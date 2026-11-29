@@ -73,9 +73,24 @@ Demo sign-in:
 The OTP is always `123456`. The analysis pipeline runs in about seven seconds.
 
 
+## Integration test
+
+`test/flows/consult_flow.dart` is the critical path from §6.8: sign in with the OTP, open the consultant, ask, then
+open a cited source's text. It runs twice:
+
+- in CI, as a widget test on the fake data (`test/consult_flow_test.dart`);
+- on an emulator or phone against staging, with the real API and plugins:
+
+```bash
+flutter test integration_test --flavor staging --dart-define=MOCK_DATA=false --dart-define=API_BASE_URL=https://api.staging.<domain> --dart-define=E2E_PHONE=5XXXXXXXX --dart-define=E2E_CODE=XXXXXX
+```
+
+`E2E_PHONE` / `E2E_CODE` are staging's fixed-code test number (`OTP_REVIEW_PHONE` / `OTP_REVIEW_CODE` in the API's
+settings), whose dentist has a completed profile.
+
 ## Release builds
 
-Two flavors (Android): `staging` (`sa.dentlegal.dentlegal.staging`, «DentLegal تجريبي», installs next to production)
+Two flavors (Android; `flutter run` without `--flavor` uses `staging`): `staging` (`sa.dentlegal.dentlegal.staging`, «DentLegal تجريبي», installs next to production)
 and `prod` (`sa.dentlegal.dentlegal`). Always build releases with the script; it turns fake data off and sets the API
 host, the `X-App-Version` from `pubspec.yaml` and the environment:
 

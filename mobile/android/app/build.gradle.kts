@@ -42,11 +42,11 @@ android {
             dimension = "env"
             applicationIdSuffix = ".staging"
             versionNameSuffix = "-staging"
-            resValue("string", "app_name", "DentLegal تجريبي")
+            manifestPlaceholders["appName"] = "DentLegal تجريبي"
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "DentLegal")
+            manifestPlaceholders["appName"] = "DentLegal"
         }
     }
 
