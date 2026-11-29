@@ -16,7 +16,7 @@
     "@dentlegal/base": "workspace:*",
     "@pinia/nuxt": "1.0.3",
     "@primeuix/themes": "1.2.5",
-    "@primevue/nuxt-module": "4.5.5",
+    "@primevue/nuxt-module": "5.0.5",
     "chart.js": "4.6.1",
     "nuxt": "4.6.4",
     "pinia": "4.1.0",
