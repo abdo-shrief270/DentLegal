@@ -46,10 +46,11 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+      # JDK 21 runs Gradle and Android Lint (lint needs it); the app still targets Java 17.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.1
