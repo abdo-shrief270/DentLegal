@@ -10,6 +10,14 @@
     "preview": "pnpm --filter @dentlegal/dashboard preview",
     "typecheck": "pnpm --filter @dentlegal/dashboard typecheck && pnpm --filter @dentlegal/site typecheck",
     "test": "pnpm -r --if-present test",
-    "e2e": "pnpm --filter @dentlegal/dashboard e2e"
+    "e2e": "pnpm --filter @dentlegal/dashboard e2e",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "9.39.2",
+    "eslint-plugin-vue": "10.6.2",
+    "globals": "16.5.0",
+    "typescript-eslint": "8.50.0",
+    "vue-eslint-parser": "10.2.0"
   }
 }
