@@ -2,8 +2,15 @@
 #   {$API_HOST}     -> Laravel (FrankenPHP in the `app` container); Laravel sets its own security headers
 #   {$PORTAL_HOST}  -> lawyer and admin dashboard (static SPA, CSP <meta> added at build)
 #   {$SITE_HOST}    -> marketing site with privacy, terms and support (pre-rendered)
+#
+# On a shared host (compose.shared-host.yaml) the host's edge proxy terminates TLS and forwards these hosts here:
+# CADDY_SITE_PREFIX=http:// serves them over plain HTTP inside Docker, and EDGE_TRUSTED_PROXIES lets the forwarded
+# client address and https scheme through (rate limits, secure cookies). Standalone, both stay at their defaults.
 {
 	email {$ACME_EMAIL}
+	servers {
+		trusted_proxies static {$EDGE_TRUSTED_PROXIES:127.0.0.1/32}
+	}
 }
 
 (common) {
@@ -17,7 +24,7 @@
 	}
 }
 
-{$API_HOST} {
+{$CADDY_SITE_PREFIX}{$API_HOST} {
 	import common
 	request_body {
 		max_size 60MB
@@ -25,7 +32,7 @@
 	reverse_proxy app:8080
 }
 
-{$PORTAL_HOST} {
+{$CADDY_SITE_PREFIX}{$PORTAL_HOST} {
 	import common
 	header {
 		X-Frame-Options "DENY"
@@ -39,7 +46,7 @@
 	file_server
 }
 
-{$SITE_HOST} {
+{$CADDY_SITE_PREFIX}{$SITE_HOST} {
 	import common
 	header X-Frame-Options "DENY"
 	root * /srv/site
@@ -51,6 +58,6 @@
 	}
 }
 
-www.{$SITE_HOST} {
+{$CADDY_SITE_PREFIX}www.{$SITE_HOST} {
 	redir https://{$SITE_HOST}{uri} 308
 }

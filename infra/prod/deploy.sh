@@ -10,7 +10,8 @@ WEB="${3:-$TAG}"
 set_env() { if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; }
 set_env IMAGE_TAG "$TAG"
 set_env WEB_TAG "$WEB"
-dc() { docker compose -f compose.yaml "$@"; }
+# COMPOSE_FILE in .env picks the files (compose.yaml, plus compose.shared-host.yaml on a shared server).
+dc() { docker compose "$@"; }
 
 dc pull --quiet
 dc up -d --wait postgres redis

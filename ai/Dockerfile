@@ -40,4 +40,6 @@ USER aisvc
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=180s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health', timeout=4)"
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# Workers come from WEB_CONCURRENCY (uvicorn's default); each worker loads the models (~5 GB), so a shared host runs 1.
+ENV WEB_CONCURRENCY=2
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -3,6 +3,7 @@
 #   app.env   Laravel settings (env/app.env.example)
 #   ai.env    ai-svc settings (env/ai.env.example)
 # All three are mode 600, owned by `deploy`, and never in git. The deploy workflow copies this file and deploy.sh.
+# On a server shared with another app, COMPOSE_FILE=compose.yaml:compose.shared-host.yaml in .env (README).
 name: dentlegal
 
 x-app: &app
@@ -21,7 +22,7 @@ x-app: &app
     DOCUMENTS_ROOT: /srv/documents
     APP_RELEASE: ${IMAGE_TAG:?}
     # Only Caddy, on this network, may set X-Forwarded-For (rate limits and HSTS see the real client).
-    TRUSTED_PROXIES: 172.30.0.0/24
+    TRUSTED_PROXIES: ${NETWORK_SUBNET:-172.31.230.0/24}
   volumes:
     - ./documents:/srv/documents
   depends_on:
@@ -38,6 +39,9 @@ services:
       PORTAL_HOST: ${PORTAL_HOST:?}
       SITE_HOST: ${SITE_HOST:?}
       ACME_EMAIL: ${ACME_EMAIL:?}
+      # Shared host (compose.shared-host.yaml): plain HTTP behind the host's own edge proxy.
+      CADDY_SITE_PREFIX: ${CADDY_SITE_PREFIX:-}
+      EDGE_TRUSTED_PROXIES: ${EDGE_TRUSTED_PROXIES:-127.0.0.1/32}
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -105,7 +109,8 @@ networks:
   default:
     ipam:
       config:
-        - subnet: 172.30.0.0/24
+        # Not 172.30.0.0/24: another app on the shared host already uses it. Override with NETWORK_SUBNET.
+        - subnet: ${NETWORK_SUBNET:-172.31.230.0/24}
 
 volumes:
   pgdata:

@@ -95,7 +95,7 @@ Then sign in to the portal and open the admin overview.
 ## 5. Common tasks
 
 All commands run on the VPS as `deploy`, from `/srv/dentlegal`. `dc` stands for
-`docker compose -f /srv/dentlegal/compose.yaml`.
+`docker compose --project-directory /srv/dentlegal` (it reads `COMPOSE_FILE` from `.env`).
 
 | Task | Command / place |
 |---|---|

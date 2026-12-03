@@ -97,7 +97,7 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           target="$DEPLOY_USER@$DEPLOY_HOST"
-          scp infra/prod/compose.yaml infra/prod/deploy.sh infra/prod/postgres-init.sh "$target:/srv/dentlegal/"
+          scp infra/prod/compose.yaml infra/prod/compose.shared-host.yaml infra/prod/deploy.sh infra/prod/postgres-init.sh "$target:/srv/dentlegal/"
           ssh "$target" "bash /srv/dentlegal/deploy.sh ${{ inputs.environment }} $GITHUB_SHA ${{ steps.name.outputs.web_tag }}"
       - name: No server yet
         if: steps.config.outputs.ready == 'true' && env.HAS_SERVER != 'true'

@@ -66,6 +66,41 @@ As root on a fresh Ubuntu 24.04 VPS:
     two-factor, then invite the lawyers and dentists from the portal. Finally index the sources in «قاعدة المعرفة» and
     install the cron entries from `infra/ops/README.md`.
 
+## Shared host (behind another app's edge proxy)
+
+When the server already runs another app whose edge proxy owns port 443 (for example the Trik app's `trik-edge`),
+DentLegal runs without public ports and that edge forwards the DentLegal hosts to it.
+
+1. **Edge network**, once, as root:
+
+   ```bash
+   docker network create --subnet 172.31.231.0/24 dentlegal-edge
+   ```
+
+2. **The other app's edge joins it and forwards the DentLegal hosts.** In that app's Compose file, add the external
+   network `dentlegal-edge` to its edge service; in its Caddyfile, add:
+
+   ```caddyfile
+   api.dent-legal.com, portal.dent-legal.com, dent-legal.com, www.dent-legal.com {
+   	request_body {
+   		max_size 60MB
+   	}
+   	reverse_proxy dentlegal-edge:80
+   }
+   ```
+
+   It terminates TLS for these hosts (its automatic certificates work as for its own) and passes the client address
+   and `https` on. Only the edge joins this network; the other app's backend networks stay separate from DentLegal.
+
+3. **In `/srv/dentlegal/.env`:** `COMPOSE_FILE=compose.yaml:compose.shared-host.yaml`. If the other app's subnets
+   overlap `172.31.230.0/24` (DentLegal's network) or `172.31.231.0/24` (the edge network), set `NETWORK_SUBNET` /
+   `EDGE_SUBNET` to free ranges (`docker network inspect` lists the used ones).
+
+What the override changes: DentLegal's Caddy publishes no ports and serves plain HTTP inside Docker, trusting the
+edge network for the forwarded address; ai-svc runs **one** worker (each holds the models, ~5 GB); memory caps:
+ai-svc 7 GB, Postgres 1.5 GB, app and Horizon 768 MB each, Redis 512 MB, scheduler 384 MB, Caddy 256 MB. Measured
+for a 4-CPU / 16 GB server with about 11 GB free.
+
 ## What a deploy does
 
 `deploy.sh <environment> <sha> <web-tag>`: sets the tags in `.env`, pulls the images, starts Postgres and Redis,

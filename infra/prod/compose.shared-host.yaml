@@ -1,0 +1,40 @@
+# Shared-host mode: DentLegal on a server that already runs another app whose edge proxy owns port 443.
+# Enable in /srv/dentlegal/.env:  COMPOSE_FILE=compose.yaml:compose.shared-host.yaml
+#
+# - DentLegal's Caddy publishes no ports. The host's edge proxy terminates TLS for the DentLegal hosts and forwards
+#   them over the `dentlegal-edge` network (create it once, see README) to `dentlegal-edge:80`.
+# - The other app's networks stay separate: only its edge joins `dentlegal-edge`.
+# - One ai-svc worker (each worker holds the models, ~5 GB) and memory caps, so neither app can starve the other.
+services:
+  caddy:
+    ports: !reset []
+    environment:
+      CADDY_SITE_PREFIX: "http://"
+      EDGE_TRUSTED_PROXIES: ${EDGE_SUBNET:-172.31.231.0/24}
+    networks:
+      default: {}
+      edge:
+        aliases: [dentlegal-edge]
+    mem_limit: 256m
+
+  app:
+    mem_limit: 768m
+  horizon:
+    mem_limit: 768m
+  scheduler:
+    mem_limit: 384m
+
+  ai:
+    environment:
+      WEB_CONCURRENCY: "1"
+    mem_limit: 7g
+
+  postgres:
+    mem_limit: 1536m
+  redis:
+    mem_limit: 512m
+
+networks:
+  edge:
+    external: true
+    name: dentlegal-edge
