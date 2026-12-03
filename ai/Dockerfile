@@ -1,5 +1,5 @@
 # ai-svc production image (PROJECT1_PLAN.md §8.3). Models are baked into the image so start-up needs no internet.
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
