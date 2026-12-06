@@ -1,7 +1,7 @@
 // The operations the dashboard needs from the backend (PROJECT1_PLAN.md §4.2).
 // Two implementations: the in-browser fake API (app/mocks/api.ts) and the Laravel client (app/services/http.ts).
 import type {
-  AiRunFilters, AiRunRow, AiRunSummary,
+  AiRunFilters, AiRunRow, AiRunSummary, InviteDelivery,
   CitationSample, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceVersion, StatsOverview,
 } from './api'
@@ -34,10 +34,12 @@ export interface DashboardApi {
   admin: {
     stats(range: '7d' | '30d'): Promise<StatsOverview>
     listDentists(): Promise<DentistRow[]>
-    inviteDentist(input: { name: string; phone: string; specialty: string; city: string }): Promise<DentistRow>
+    inviteDentist(input: { name: string; phone: string; email?: string; specialty: string; city: string }): Promise<{ row: DentistRow; delivery: InviteDelivery }>
     listLawyers(): Promise<LawyerRow[]>
-    inviteLawyer(input: { name: string; email: string; licenseNo: string; firm: string }): Promise<LawyerRow>
-    resendInvite(userId: string): Promise<void>
+    inviteLawyer(input: { name: string; email: string; licenseNo: string; firm: string }): Promise<{ row: LawyerRow; delivery: InviteDelivery }>
+    resendInvite(userId: string): Promise<InviteDelivery>
+    /** «رمز دخول جديد»: a new activation code for a dentist who forgot their password. */
+    issueAccessCode(userId: string): Promise<InviteDelivery>
     setActive(userId: string, active: boolean): Promise<void>
     listSources(): Promise<KnowledgeSource[]>
     getVersion(versionId: string): Promise<{ source: KnowledgeSource; version: SourceVersion }>

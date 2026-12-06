@@ -2,13 +2,19 @@
 // (runtimeConfig.public.mockApi = true). It keeps state in memory, so changes last until the page reloads.
 import type { DashboardApi } from '~/types/client'
 import { ApiError } from '~/types/client'
-import type { AiRunRow, AiRunSummary, DentistRow, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
+import type { AiRunRow, AiRunSummary, DentistRow, InviteDelivery, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
 import {
   AI_RUNS, buildChunks, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
   KNOWLEDGE, LAWYERS, RATINGS,
 } from './data'
 
 const SESSION_KEY = 'dl-mock-session'
+
+// Synthetic activation code and message, the same shape as the API's (app/Modules/Admin/Support/IssuedInvitation.php).
+function demoCode(name: string): InviteDelivery {
+  const code = 'DEMO-2026'
+  return { inviteCode: code, inviteMessage: `مرحبًا ${name}،\nتمت دعوتك إلى تطبيق DentLegal.\n1. حمّل التطبيق.\n2. اختر «لديّ رمز تفعيل» وأدخل رقم جوالك والرمز: ${code}\n3. اختر كلمة مرور.` }
+}
 const LATENCY_MS = 250
 
 const wait = (ms = LATENCY_MS) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -235,9 +241,10 @@ export function createMockApi(): DashboardApi {
       async inviteDentist(input) {
         await wait()
         if (dentists.some((d) => d.phone === input.phone)) throw new ApiError('duplicate', 'هذا الرقم مدعو مسبقًا.')
-        const row: DentistRow = { id: `D-${1200 + dentists.length}`, ...input, status: 'invited', joinedAt: now().slice(0, 10), lastActiveAt: null, cases: 0, consultations: 0 }
+        const { email: _email, ...fields } = input
+        const row: DentistRow = { id: `D-${1200 + dentists.length}`, ...fields, status: 'invited', joinedAt: now().slice(0, 10), lastActiveAt: null, cases: 0, consultations: 0 }
         dentists.unshift(row)
-        return clone(row)
+        return { row: clone(row), delivery: demoCode(row.name) }
       },
       async listLawyers() {
         await wait()
@@ -248,10 +255,16 @@ export function createMockApi(): DashboardApi {
         const initials = input.name.replace(/^أ\.\s*/, '').split(' ').map((w) => w.replace(/^ال/, '')[0] ?? '').join('').slice(0, 2)
         const row: LawyerRow = { id: `L-${20 + lawyers.length}`, ...input, initials, status: 'invited', inReview: 0, approvedThisMonth: 0, avgReviewHours: null }
         lawyers.push(row)
-        return clone(row)
+        return { row: clone(row), delivery: { inviteUrl: `${location.origin}/invite/${'demo'.padEnd(48, 'x')}` } }
       },
-      async resendInvite() {
+      async resendInvite(userId) {
         await wait()
+        const dentist = dentists.find((d) => d.id === userId)
+        return dentist ? demoCode(dentist.name) : { inviteUrl: `${location.origin}/invite/${'demo'.padEnd(48, 'y')}` }
+      },
+      async issueAccessCode(userId) {
+        await wait()
+        return demoCode(dentists.find((d) => d.id === userId)?.name ?? '')
       },
       async setActive(userId, active) {
         await wait()

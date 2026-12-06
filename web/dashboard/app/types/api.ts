@@ -165,6 +165,16 @@ export interface DentistRow {
   consultations: number
 }
 
+/**
+ * A new invitation's secret, shown to the admin once (only its hash is stored): a dentist's activation code with a
+ * ready-to-send message, or a lawyer's one-time link. The admin sends it by hand (WhatsApp).
+ */
+export interface InviteDelivery {
+  inviteCode?: string
+  inviteMessage?: string
+  inviteUrl?: string
+}
+
 export interface LawyerRow {
   id: string
   name: string

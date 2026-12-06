@@ -1,7 +1,7 @@
 // Laravel API client (PROJECT1_PLAN.md §4.2). Sanctum SPA cookie mode: the session lives in an httpOnly
 // cookie; $fetch sends it with `credentials: 'include'` and Laravel's XSRF token header.
 // Every call matches the Laravel routes (backend/routes/web.php, backend/routes/api.php).
-import type { AiRunRow, AiRunSummary, CitationRef, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
+import type { AiRunRow, AiRunSummary, CitationRef, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 
@@ -37,6 +37,11 @@ export function createHttpApi(baseURL: string): DashboardApi {
   const camel = (v: unknown): unknown => Array.isArray(v) ? v.map(camel)
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()), camel(x)]))
       : v
+  // Invite responses carry the row plus the one-time code or link; keep the two apart.
+  const split = <T>(data: unknown): { row: T; delivery: InviteDelivery } => {
+    const { inviteCode, inviteMessage, inviteUrl, ...row } = camel(data) as Record<string, unknown>
+    return { row: row as T, delivery: { inviteCode, inviteMessage, inviteUrl } as InviteDelivery }
+  }
   const toSample = (row: unknown): CitationSample => { const c = camel(row) as CitationSample; return { ...c, note: c.note ?? '' } }
   const snake = (v: unknown): unknown => Array.isArray(v) ? v.map(snake)
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), snake(x)]))
@@ -105,10 +110,11 @@ export function createHttpApi(baseURL: string): DashboardApi {
         }
       },
       listDentists: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/dentists'))) as DentistRow[],
-      inviteDentist: async (input) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/dentists', { method: 'POST', body: input }))) as DentistRow,
+      inviteDentist: async (input) => split<DentistRow>(await unwrap(request<{ data: unknown }>('/api/v1/admin/dentists', { method: 'POST', body: { ...input, email: input.email || null } }))),
       listLawyers: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/lawyers'))) as LawyerRow[],
-      inviteLawyer: async (input) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/lawyers', { method: 'POST', body: snake(input) }))) as LawyerRow,
-      resendInvite: async (id) => { await request(`/api/v1/admin/users/${id}/resend-invite`, { method: 'POST' }) },
+      inviteLawyer: async (input) => split<LawyerRow>(await unwrap(request<{ data: unknown }>('/api/v1/admin/lawyers', { method: 'POST', body: snake(input) }))),
+      resendInvite: async (id) => split<object>(await unwrap(request<{ data: unknown }>(`/api/v1/admin/users/${id}/resend-invite`, { method: 'POST' }))).delivery,
+      issueAccessCode: async (id) => split<object>(await unwrap(request<{ data: unknown }>(`/api/v1/admin/users/${id}/access-code`, { method: 'POST' }))).delivery,
       setActive: async (id, active) => { await request(`/api/v1/admin/users/${id}/${active ? 'activate' : 'deactivate'}`, { method: 'POST' }) },
       listSources: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/knowledge/sources'))) as KnowledgeSource[],
       getVersion: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/knowledge/versions/${id}`))) as { source: KnowledgeSource; version: SourceVersion },

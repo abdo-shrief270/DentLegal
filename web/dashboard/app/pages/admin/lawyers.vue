@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LawyerRow } from '~/types/api'
+import type { InviteDelivery, LawyerRow } from '~/types/api'
 
 definePageMeta({ layout: 'panel' })
 useHead({ title: 'المحامون — DentLegal' })
@@ -14,6 +14,18 @@ const inviteOpen = ref(false)
 const inviting = ref(false)
 const form = reactive({ name: '', email: '', licenseNo: '', firm: '' })
 const emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+// The one-time invitation link, shown once in InviteDeliveryDialog (no email provider: the admin sends it).
+const delivery = ref<InviteDelivery | null>(null)
+const deliveryName = ref('')
+
+async function resend(lawyer: LawyerRow) {
+  try {
+    delivery.value = await api.admin.resendInvite(lawyer.id)
+    deliveryName.value = lawyer.name
+  } catch (e) {
+    toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
+  }
+}
 
 onMounted(async () => {
   try {
@@ -28,9 +40,11 @@ onMounted(async () => {
 async function invite() {
   inviting.value = true
   try {
-    lawyers.value.push(await api.admin.inviteLawyer({ name: form.name.trim(), email: form.email.trim(), licenseNo: form.licenseNo.trim(), firm: form.firm.trim() }))
+    const { row, delivery: d } = await api.admin.inviteLawyer({ name: form.name.trim(), email: form.email.trim(), licenseNo: form.licenseNo.trim(), firm: form.firm.trim() })
+    lawyers.value.push(row)
     inviteOpen.value = false
-    toast.add({ severity: 'success', summary: 'أُرسلت الدعوة', detail: `بريد إلى ${form.email} لتعيين كلمة المرور وتفعيل التحقق بخطوتين`, life: 3500 })
+    delivery.value = d
+    deliveryName.value = row.name
     Object.assign(form, { name: '', email: '', licenseNo: '', firm: '' })
   } catch (e) {
     toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
@@ -83,7 +97,7 @@ function toggle(lawyer: LawyerRow) {
             <dt class="muted">متوسط زمن المراجعة</dt><dd class="m-0 font-semibold">{{ l.avgReviewHours === null ? '—' : `${l.avgReviewHours} ساعة` }}</dd>
           </dl>
           <div class="flex justify-end gap-1 border-t border-line pt-2">
-            <Button v-if="l.status === 'invited'" size="small" text label="إعادة إرسال الدعوة" @click="api.admin.resendInvite(l.id).then(() => toast.add({ severity: 'success', summary: 'أُعيد إرسال الدعوة', life: 2500 }))" />
+            <Button v-if="l.status === 'invited'" size="small" text label="رابط جديد" @click="resend(l)" />
             <Button size="small" text :severity="l.status === 'disabled' ? undefined : 'danger'" :label="l.status === 'disabled' ? 'تفعيل' : 'إيقاف'" @click="toggle(l)" />
           </div>
         </article>
@@ -102,8 +116,10 @@ function toggle(lawyer: LawyerRow) {
       </form>
       <template #footer>
         <Button severity="secondary" text label="إلغاء" @click="inviteOpen = false" />
-        <Button type="submit" form="invite-lawyer" label="إرسال الدعوة" :loading="inviting" :disabled="!form.name.trim() || !emailValid || !form.licenseNo.trim()" />
+        <Button type="submit" form="invite-lawyer" label="إنشاء الدعوة" :loading="inviting" :disabled="!form.name.trim() || !emailValid || !form.licenseNo.trim()" />
       </template>
     </Dialog>
+
+    <InviteDeliveryDialog :delivery="delivery" :name="deliveryName" @close="delivery = null" />
   </div>
 </template>

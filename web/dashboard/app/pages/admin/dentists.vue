@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DentistRow, UserStatus } from '~/types/api'
+import type { DentistRow, InviteDelivery, UserStatus } from '~/types/api'
 
 definePageMeta({ layout: 'panel' })
 useHead({ title: 'الأطباء — DentLegal' })
@@ -14,7 +14,10 @@ const search = ref('')
 const statusFilter = ref<UserStatus | 'all'>('all')
 const inviteOpen = ref(false)
 const inviting = ref(false)
-const form = reactive({ name: '', phone: '', specialty: 'طب أسنان عام', city: '' })
+const form = reactive({ name: '', phone: '', email: '', specialty: 'طب أسنان عام', city: '' })
+// The new activation code, shown once in InviteDeliveryDialog.
+const delivery = ref<InviteDelivery | null>(null)
+const deliveryName = ref('')
 
 const SPECIALTIES = ['طب أسنان عام', 'جراحة وزراعة الأسنان', 'جراحة الفم', 'تقويم الأسنان', 'علاج الجذور', 'طب أسنان الأطفال', 'اللثة', 'طب أسنان تجميلي', 'التركيبات']
 const statusOptions = [
@@ -26,6 +29,12 @@ const filtered = computed(() => rows.value.filter((r) =>
   && (!search.value.trim() || r.name.includes(search.value.trim()) || r.phone.includes(search.value.trim()))))
 
 const phoneValid = computed(() => /^5\d{8}$/.test(form.phone.replace(/\s/g, '')))
+const emailValid = computed(() => !form.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+
+function show(d: InviteDelivery, name: string) {
+  delivery.value = d
+  deliveryName.value = name
+}
 
 async function load() {
   loading.value = true
@@ -42,11 +51,13 @@ onMounted(load)
 async function invite() {
   inviting.value = true
   try {
-    const row = await api.admin.inviteDentist({ name: form.name.trim(), phone: `+966${form.phone.replace(/\s/g, '')}`, specialty: form.specialty, city: form.city.trim() })
+    const { row, delivery: d } = await api.admin.inviteDentist({
+      name: form.name.trim(), phone: `+966${form.phone.replace(/\s/g, '')}`, email: form.email.trim() || undefined, specialty: form.specialty, city: form.city.trim(),
+    })
     rows.value.unshift(row)
     inviteOpen.value = false
-    Object.assign(form, { name: '', phone: '', specialty: 'طب أسنان عام', city: '' })
-    toast.add({ severity: 'success', summary: 'أُرسلت الدعوة', detail: `رسالة نصية إلى ${row.phone} برابط تحميل التطبيق`, life: 3500 })
+    Object.assign(form, { name: '', phone: '', email: '', specialty: 'طب أسنان عام', city: '' })
+    show(d, row.name)
   } catch (e) {
     toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
   } finally {
@@ -56,11 +67,26 @@ async function invite() {
 
 async function resend(row: DentistRow) {
   try {
-    await api.admin.resendInvite(row.id)
-    toast.add({ severity: 'success', summary: 'أُعيد إرسال الدعوة', life: 2500 })
+    show(await api.admin.resendInvite(row.id), row.name)
   } catch (e) {
     toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
   }
+}
+
+function newAccessCode(row: DentistRow) {
+  confirm.require({
+    header: 'رمز دخول جديد',
+    message: `لمن نسي كلمة المرور: يُصدر رمز جديد لـ ${row.name} صالح 3 أيام. عند استخدامه يختار كلمة مرور جديدة ويُسجَّل خروجه من أجهزته الأخرى.`,
+    acceptProps: { label: 'إصدار الرمز' },
+    rejectProps: { label: 'إلغاء', severity: 'secondary', outlined: true },
+    accept: async () => {
+      try {
+        show(await api.admin.issueAccessCode(row.id), row.name)
+      } catch (e) {
+        toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
+      }
+    },
+  })
 }
 
 function toggle(row: DentistRow) {
@@ -114,14 +140,15 @@ function toggle(row: DentistRow) {
           <Column header="" class="w-px whitespace-nowrap">
             <template #body="{ data }">
               <div class="flex gap-1">
-                <Button v-if="data.status === 'invited'" size="small" text label="إعادة إرسال" @click="resend(data)" />
+                <Button v-if="data.status === 'invited'" size="small" text label="رمز جديد" @click="resend(data)" />
+                <Button v-if="data.status === 'active'" size="small" text label="رمز دخول جديد" @click="newAccessCode(data)" />
                 <Button size="small" text :severity="data.status === 'disabled' ? undefined : 'danger'" :label="data.status === 'disabled' ? 'تفعيل' : 'إيقاف'" @click="toggle(data)" />
               </div>
             </template>
           </Column>
         </DataTable>
       </div>
-      <div class="alert blue"><AppIcon name="info" /><div>يتلقى الطبيب المدعو رسالة نصية برابط التطبيق، ويدخل برقم جواله ورمز تحقق. لا يستطيع غير المدعوين التسجيل.</div></div>
+      <div class="alert blue"><AppIcon name="info" /><div>عند دعوة طبيب يظهر رمز تفعيل ترسله إليه عبر واتساب. يدخل الرمز في التطبيق مع رقم جواله ويختار كلمة مرور، ثم يسجّل الدخول برقم الجوال أو البريد وكلمة المرور. لمن نسي كلمة المرور: «رمز دخول جديد». لا يستطيع غير المدعوين التسجيل.</div></div>
     </div>
 
     <Dialog v-model:visible="inviteOpen" modal header="دعوة طبيب للتجربة" :style="{ width: '460px' }">
@@ -135,6 +162,10 @@ function toggle(row: DentistRow) {
           </InputGroup>
           <small v-if="form.phone && !phoneValid" style="color: var(--red-600)">رقم سعودي من 9 أرقام يبدأ بـ 5</small>
         </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="d-email" class="text-[13px] font-semibold">البريد الإلكتروني <span class="muted font-normal">(اختياري، للدخول به بدل الجوال)</span></label>
+          <InputText id="d-email" v-model="form.email" type="email" dir="ltr" class="text-left" :invalid="!emailValid" />
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1.5"><label for="d-spec" class="text-[13px] font-semibold">التخصص</label><Select v-model="form.specialty" input-id="d-spec" :options="SPECIALTIES" /></div>
           <div class="flex flex-col gap-1.5"><label for="d-city" class="text-[13px] font-semibold">المدينة</label><InputText id="d-city" v-model="form.city" /></div>
@@ -142,8 +173,10 @@ function toggle(row: DentistRow) {
       </form>
       <template #footer>
         <Button severity="secondary" text label="إلغاء" @click="inviteOpen = false" />
-        <Button type="submit" form="invite-dentist" label="إرسال الدعوة" :loading="inviting" :disabled="!form.name.trim() || !phoneValid || !form.city.trim()" />
+        <Button type="submit" form="invite-dentist" label="إنشاء الدعوة" :loading="inviting" :disabled="!form.name.trim() || !phoneValid || !emailValid || !form.city.trim()" />
       </template>
     </Dialog>
+
+    <InviteDeliveryDialog :delivery="delivery" :name="deliveryName" @close="delivery = null" />
   </div>
 </template>
