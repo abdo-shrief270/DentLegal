@@ -48,6 +48,23 @@ def scrub(event: dict[str, Any], _hint: dict[str, Any] | None = None) -> dict[st
     return event
 
 
+# sentry-sdk 3: nothing about users, request bodies, local variables, queries or AI prompts/answers is collected,
+# and no breadcrumbs or traces; the scrub hook still masks whatever text remains in messages and exceptions.
+PRIVACY_OPTIONS: dict[str, Any] = {
+    "data_collection": {
+        "user_info": False,
+        "http_bodies": [],
+        "stack_frame_variables": False,
+        "database_query_data": False,
+        "gen_ai": {"inputs": False, "outputs": False},
+        "mcp": {"inputs": False, "outputs": False},
+        "graphql": {"document": False, "variables": False},
+    },
+    "max_breadcrumbs": 0,
+    "traces_sample_rate": 0.0,
+}
+
+
 def init_error_tracking(settings: Settings) -> bool:
     dsn = settings.error_tracking_dsn.get_secret_value()
     if not dsn:
@@ -56,11 +73,8 @@ def init_error_tracking(settings: Settings) -> bool:
         dsn=dsn,
         environment=settings.env,
         release=settings.release or None,
-        send_default_pii=False,
-        include_local_variables=False,
-        max_breadcrumbs=0,
-        traces_sample_rate=0.0,
         before_send=scrub,  # type: ignore[arg-type]
         server_name="ai-svc",
+        **PRIVACY_OPTIONS,
     )
     return True

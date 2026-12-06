@@ -6,7 +6,7 @@ The system of record for Project 1 (PROJECT1_PLAN.md §2, §3, §4): REST API `/
 
 | Concern | Choice |
 |---|---|
-| Runtime | PHP 8.4 in production (the lock file is resolved for 8.3+), Laravel 12 |
+| Runtime | PHP 8.6 in production (the lock file is resolved for 8.3+), Laravel 12 |
 | Database | PostgreSQL 17 + `pgvector` + `pg_trgm`, Arabic full-text search |
 | Queues, cache, sessions, rate limits | Redis, Laravel Horizon |
 | Auth | Sanctum: 30-day tokens with the `dentist` ability for the app; Sanctum SPA cookie sessions + mandatory TOTP two-factor for the dashboard |

@@ -7,7 +7,7 @@ abstract final class ApiConfig {
   static const baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
 
   /// Sent as `X-App-Version`; the API answers 426 to builds below its minimum. Keep it equal to pubspec `version`.
-  static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0 (1)');
+  static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.1.0 (2)');
 
   /// Fake repositories (no network) unless the build turns MOCK_DATA off.
   static bool get useRealApi => !MockBadge.enabled;

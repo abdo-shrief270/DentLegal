@@ -3,10 +3,11 @@
 # public/ on :8080 behind the edge Caddy; the same image runs Horizon and the scheduler with another command.
 FROM php:8.6-cli-bookworm AS dev
 
-RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libicu-dev libzip-dev \
- && docker-php-ext-install pdo_pgsql intl zip pcntl bcmath \
- && pecl install redis && docker-php-ext-enable redis \
- && rm -rf /var/lib/apt/lists/* /tmp/pear
+# PHP 8.6 images ship without PECL; install-php-extensions (also used by the prod image) builds redis instead.
+COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip \
+ && install-php-extensions pdo_pgsql intl zip pcntl bcmath redis \
+ && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
@@ -15,7 +16,7 @@ COPY docker/entrypoint.dev.sh /usr/local/bin/entrypoint
 ENTRYPOINT ["entrypoint"]
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
 
-FROM dunglas/frankenphp:1-php8.4-bookworm AS prod
+FROM dunglas/frankenphp:1-php8.6-bookworm AS prod
 
 RUN install-php-extensions pdo_pgsql intl zip pcntl bcmath redis opcache exif \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"

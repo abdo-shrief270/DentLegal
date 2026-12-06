@@ -13,7 +13,7 @@ from sentry_sdk.envelope import Envelope
 from sentry_sdk.transport import Transport
 
 from app.core.config import Settings
-from app.core.error_tracking import init_error_tracking, mask, scrub
+from app.core.error_tracking import PRIVACY_OPTIONS, init_error_tracking, mask, scrub
 
 
 class CaptureTransport(Transport):
@@ -68,12 +68,9 @@ def test_an_unhandled_route_error_is_sent_scrubbed() -> None:
     sentry_sdk.init(
         dsn="https://key@errors.example.test/7",
         transport=transport,
-        before_send=scrub,
-        send_default_pii=False,
-        include_local_variables=False,
-        max_breadcrumbs=0,
-        traces_sample_rate=0.0,
-    )  # type: ignore[arg-type]
+        before_send=scrub,  # type: ignore[arg-type]
+        **PRIVACY_OPTIONS,
+    )
     try:
         app = FastAPI()
 

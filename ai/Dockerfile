@@ -27,8 +27,14 @@ COPY pyproject.toml ./
 COPY app ./app
 COPY config ./config
 # CPU-only PyTorch first: the default wheel pulls ~3 GB of CUDA libraries the VPS can't use.
-RUN pip install torch --index-url https://download.pytorch.org/whl/cpu \
- && pip install ".[models]"
+# camel-kenlm (a camel-tools dependency) has no prebuilt wheel for this Python, so a compiler is installed for the
+# build and removed in the same layer; the import check proves the result still loads without it.
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake zlib1g-dev libbz2-dev liblzma-dev \
+ && pip install torch --index-url https://download.pytorch.org/whl/cpu \
+ && pip install ".[models]" \
+ && apt-get purge -y --auto-remove build-essential cmake zlib1g-dev libbz2-dev liblzma-dev \
+ && rm -rf /var/lib/apt/lists/* \
+ && python -c "import kenlm, camel_tools, FlagEmbedding, torch"
 
 # Weights: bge-m3 (~2.3 GB), bge-reranker-v2-m3 (~2.3 GB), CAMeL Arabic NER.
 RUN python -c "from FlagEmbedding import BGEM3FlagModel, FlagReranker; BGEM3FlagModel('BAAI/bge-m3'); FlagReranker('BAAI/bge-reranker-v2-m3')"
