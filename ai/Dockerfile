@@ -35,7 +35,9 @@ RUN python -c "from FlagEmbedding import BGEM3FlagModel, FlagReranker; BGEM3Flag
 # camel_data writes its catalogue into CAMELTOOLS_DATA and expects the folder to exist.
 RUN mkdir -p "$CAMELTOOLS_DATA" && camel_data -i ner-arabert
 
-RUN useradd --system --uid 10001 aisvc && chown -R aisvc /srv/ai
+# --create-home: camel_tools creates ~/.camel_tools on import (whatever CAMELTOOLS_DATA says); without a home the
+# service fails at startup with "Permission denied: '/home/aisvc'" (the v1.0.0 deploy).
+RUN useradd --system --create-home --uid 10001 aisvc && chown -R aisvc /srv/ai
 USER aisvc
 
 EXPOSE 8000
