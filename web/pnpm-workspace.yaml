@@ -9,5 +9,11 @@ onlyBuiltDependencies:
 
 # Security (S9.3): GHSA-g3hv-75wg-m249 in minimatch < 11.0.1, reached only at build time through Nitro's archiver.
 # readdir-glob uses just the Minimatch class, which 11.x keeps.
+# Dec 2026: advisories in node-forge < 1.4.4 and minimatch 11.0.6–11.0.9 (Nitro build tooling), tar < 8 (only through @mapbox/node-pre-gyp, which Nitro's file tracer uses to locate native
+# binaries, never to unpack) and cross-spawn < 7.1.0 (Nuxt devtools). Both build-time only; builds and tests re-run.
 overrides:
-  readdir-glob>minimatch: ">=11.0.1"
+  readdir-glob>minimatch: ">=11.0.10 <12"
+  "@mapbox/node-pre-gyp>tar": ">=8.0.4"
+  "cross-spawn@<7.1.0": ">=7.1.2 <8"
+  "node-forge@<1.4.4": ">=1.4.4 <2"
+  "minimatch@>=11.0.6 <11.0.10": ">=11.0.10 <12"

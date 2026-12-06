@@ -1,7 +1,6 @@
 import 'package:dentlegal/core/security/app_lock.dart';
 import 'package:dentlegal/core/security/biometrics.dart';
 import 'package:dentlegal/features/auth/data/fake_auth_repository.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
