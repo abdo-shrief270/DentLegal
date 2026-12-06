@@ -25,6 +25,8 @@ class DemoSeeder extends Seeder
 
         $dentist = User::query()->where('phone_e164', '+966551234417')->first()
             ?? User::factory()->dentist()->create(['name' => 'د. أحمد بن سعد الغامدي (اسم تجريبي)', 'phone_e164' => '+966551234417']);
+        // Dev and staging only: sign in from the app with 551234417 and this password (the app's demo account).
+        $dentist->forceFill(['password' => 'Demo-pass-2026'])->save();
 
         Invitation::query()->firstOrCreate(
             ['phone_e164' => '+966551111111', 'role' => Role::Dentist->value],

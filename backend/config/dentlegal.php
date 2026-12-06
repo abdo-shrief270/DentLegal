@@ -18,6 +18,14 @@ return [
         'review_code' => env('OTP_REVIEW_CODE'),
     ],
 
+    // Dentist sign-in (decided 6 Dec 2026): password + activation codes sent by the admin. The SMS code endpoints stay
+    // in the code for a later SMS provider (D13) and answer 404 until AUTH_OTP=true.
+    'auth' => [
+        'otp_enabled' => (bool) env('AUTH_OTP', false),
+        'login_per_identifier_per_hour' => 10,
+        'activate_per_phone_per_hour' => 10,
+    ],
+
     'tokens' => [
         'abilities' => ['dentist'],
         'ttl_days' => 30,
@@ -81,6 +89,8 @@ return [
 
     'invitations' => [
         'dentist_days' => 30,
+        // A new code for a dentist who forgot their password («رمز دخول جديد»).
+        'access_code_days' => 3,
         'dashboard_days' => 7,
         // The SMS a dentist receives with the invite; the store links come with D9/D10.
         'app_download_url' => env('APP_DOWNLOAD_URL', 'https://dentlegal.app/download'),

@@ -16,12 +16,15 @@ final class OtpController
     /** Send a 6-digit code to an invited or active dentist. */
     public function request(RequestOtpRequest $request, RequestOtp $action): JsonResponse
     {
+        abort_unless(config('dentlegal.auth.otp_enabled'), 404);
+
         return response()->json(['data' => $action($request->phone(), $request->ip())], 202);
     }
 
     /** Verify the code and issue a 30-day token for this device. */
     public function verify(VerifyOtpRequest $request, VerifyOtp $action): JsonResponse
     {
+        abort_unless(config('dentlegal.auth.otp_enabled'), 404);
         /** @var array{platform: string, name?: string|null, app_version?: string|null} $device */
         $device = $request->validated('device');
         $result = $action($request->phone(), $request->string('code')->toString(), $device);

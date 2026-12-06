@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Admin\Http\Controllers;
 
 use App\Modules\Admin\Actions\InviteUser;
+use App\Modules\Admin\Actions\IssueAccessCode;
 use App\Modules\Admin\Actions\ResendInvitation;
 use App\Modules\Admin\Actions\SetUserActive;
 use App\Modules\Identity\Enums\Role;
@@ -27,7 +28,9 @@ final class AdminUserController
         $users = User::query()->role(Role::Dentist->value)->with('dentistProfile')
             ->withCount(['cases', 'consultations'])->orderByDesc('created_at')->limit(500)->get();
         $rows = $users->map(fn (User $u): array => self::dentistRow($u))->all();
-        $invites = Invitation::query()->where('role', Role::Dentist->value)->whereNull('accepted_at')->whereNull('revoked_at')->orderByDesc('created_at')->get();
+        // New-password codes for existing dentists («رمز دخول جديد») are not invitations to list.
+        $invites = Invitation::query()->where('role', Role::Dentist->value)->whereNull('accepted_at')->whereNull('revoked_at')->orderByDesc('created_at')->get()
+            ->reject(fn (Invitation $i): bool => (bool) ($i->meta['reset'] ?? false));
 
         return response()->json(['data' => [...$invites->map(fn (Invitation $i): array => self::dentistInviteRow($i))->all(), ...$rows]]);
     }
@@ -37,13 +40,17 @@ final class AdminUserController
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'phone' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:255'],
             'specialty' => ['nullable', 'string', 'max:80'],
             'city' => ['nullable', 'string', 'max:60'],
         ]);
         $phone = Phone::normalizeSaudiMobile($data['phone']) ?? throw ValidationException::withMessages(['phone' => 'رقم الجوال غير صحيح.']);
-        $invitation = $invite->dentist($this->admin($request), ['name' => $data['name'], 'phone_e164' => $phone, 'specialty' => $data['specialty'] ?? null, 'city' => $data['city'] ?? null]);
+        $issued = $invite->dentist($this->admin($request), [
+            'name' => $data['name'], 'phone_e164' => $phone, 'email' => $data['email'] ?? null, 'specialty' => $data['specialty'] ?? null, 'city' => $data['city'] ?? null,
+        ]);
 
-        return response()->json(['data' => self::dentistInviteRow($invitation)], 201);
+        // The code is shown once: only its hash is stored.
+        return response()->json(['data' => [...self::dentistInviteRow($issued->invitation), ...$issued->delivery()]], 201);
     }
 
     public function lawyers(): JsonResponse
@@ -72,18 +79,26 @@ final class AdminUserController
             'license_no' => ['required', 'string', 'max:40'],
             'firm' => ['nullable', 'string', 'max:160'],
         ]);
-        $invitation = $invite->lawyer($this->admin($request), ['name' => $data['name'], 'email' => $data['email'], 'license_no' => $data['license_no'], 'firm_name' => $data['firm'] ?? null]);
+        $issued = $invite->lawyer($this->admin($request), ['name' => $data['name'], 'email' => $data['email'], 'license_no' => $data['license_no'], 'firm_name' => $data['firm'] ?? null]);
 
-        return response()->json(['data' => self::lawyerInviteRow($invitation)], 201);
+        return response()->json(['data' => [...self::lawyerInviteRow($issued->invitation), ...$issued->delivery()]], 201);
     }
 
     /** {id} is the invitation id of an `invited` row. */
     public function resendInvite(Request $request, string $id, ResendInvitation $resend): JsonResponse
     {
         $invitation = Invitation::query()->whereKey($id)->whereIn('role', [Role::Dentist->value, Role::Lawyer->value])->firstOrFail();
-        $resend($this->admin($request), $invitation);
+        $issued = $resend($this->admin($request), $invitation);
 
-        return response()->json(['data' => ['id' => $invitation->id, 'expires_at' => $invitation->expires_at->toIso8601ZuluString()]]);
+        return response()->json(['data' => ['id' => $invitation->id, 'expires_at' => $invitation->expires_at->toIso8601ZuluString(), ...$issued->delivery()]]);
+    }
+
+    /** «رمز دخول جديد»: a dentist who forgot their password gets a new activation code. */
+    public function accessCode(Request $request, User $user, IssueAccessCode $issue): JsonResponse
+    {
+        $issued = $issue($this->admin($request), $user);
+
+        return response()->json(['data' => ['id' => $user->id, 'expires_at' => $issued->invitation->expires_at->toIso8601ZuluString(), ...$issued->delivery()]]);
     }
 
     public function activate(Request $request, User $user, SetUserActive $set): JsonResponse

@@ -65,17 +65,27 @@ class AdminApiTest extends TestCase
         $existing = User::factory()->dentist()->create();
         DentalCase::factory()->for($existing, 'dentist')->count(2)->create();
 
-        $this->postJson('/api/v1/admin/dentists', ['name' => 'د. سلمى الحربي', 'phone' => '0551112233', 'specialty' => 'تقويم', 'city' => 'جدة'])
+        // No SMS provider (the log driver): the activation code comes back once, for the admin to send by hand.
+        $res = $this->postJson('/api/v1/admin/dentists', ['name' => 'د. سلمى الحربي', 'phone' => '0551112233', 'specialty' => 'تقويم', 'city' => 'جدة'])
             ->assertCreated()->assertJsonPath('data.status', 'invited')->assertJsonPath('data.phone', '+966 55 *** 2233');
-        $this->assertSame('+966551112233', $this->sms[0][0]);
-        $this->assertStringContainsString('حمّل التطبيق', $this->sms[0][1]);
+        $this->assertMatchesRegularExpression('/^[A-Z2-9]{4}-[A-Z2-9]{4}$/', $res->json('data.invite_code'));
+        $this->assertStringContainsString($res->json('data.invite_code'), $res->json('data.invite_message'));
+        $this->assertSame([], $this->sms);
+        $this->assertDatabaseMissing('invitations', ['token_hash' => null, 'phone_e164' => '+966551112233']);
+
+        // With a provider configured, the SMS carries the code.
+        config(['dentlegal.sms.driver' => 'provider']);
+        $sent = $this->postJson('/api/v1/admin/dentists', ['name' => 'د. ريم', 'phone' => '0551112244'])->assertCreated()->json('data.invite_code');
+        $this->assertSame('+966551112244', $this->sms[0][0]);
+        $this->assertStringContainsString($sent, $this->sms[0][1]);
+        config(['dentlegal.sms.driver' => 'log']);
 
         $this->postJson('/api/v1/admin/dentists', ['name' => 'مكرر', 'phone' => '+966551112233'])->assertStatus(409)->assertJsonPath('error.code', 'already_invited');
         $this->postJson('/api/v1/admin/dentists', ['name' => 'رقم خاطئ', 'phone' => '123'])->assertUnprocessable();
 
         $rows = $this->getJson('/api/v1/admin/dentists')->assertOk()->json('data');
-        $this->assertSame(['invited', 'active'], array_column($rows, 'status'));
-        $this->assertSame(2, $rows[1]['cases']);
+        $this->assertSame(['invited', 'invited', 'active'], array_column($rows, 'status'));
+        $this->assertSame(2, $rows[2]['cases']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'invitation.created']);
     }
 

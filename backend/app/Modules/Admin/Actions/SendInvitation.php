@@ -4,28 +4,29 @@ declare(strict_types=1);
 
 namespace App\Modules\Admin\Actions;
 
+use App\Modules\Admin\Support\IssuedInvitation;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Sms\SmsGateway;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Delivers an invitation: an SMS for dentists (D13 gateway), an email with the one-time link for lawyers and admins
- * (D17 provider; the log mailer until it is chosen). Messages carry no case data.
+ * Delivers an invitation when a provider is configured: an SMS with the activation code for dentists (D13), an
+ * email with the one-time link for lawyers and admins (D17). Without one (the log drivers), nothing is sent, so a
+ * code or link never lands in the logs; the admin copies it from the portal and sends it by hand.
  */
 final class SendInvitation
 {
     public function __construct(private readonly SmsGateway $sms) {}
 
-    public function __invoke(Invitation $invitation, ?string $token): void
+    public function __invoke(Invitation $invitation, string $secret): void
     {
         if ($invitation->role === Role::Dentist) {
-            $this->sms->send((string) $invitation->phone_e164, sprintf(
-                'مرحبًا %s، تمت دعوتك لتجربة DentLegal. حمّل التطبيق: %s ثم سجّل الدخول برقم جوالك.',
-                $invitation->name ?? '', config('dentlegal.invitations.app_download_url'),
-            ));
-        } elseif ($token !== null) {
-            $link = rtrim((string) config('dentlegal.invitations.dashboard_url'), '/').'/invite/'.$token;
+            if (config('dentlegal.sms.driver') !== 'log') {
+                $this->sms->send((string) $invitation->phone_e164, IssuedInvitation::dentistMessage((string) $invitation->name, $secret));
+            }
+        } elseif (config('mail.default') !== 'log') {
+            $link = IssuedInvitation::dashboardUrl($secret);
             Mail::raw(
                 "مرحبًا {$invitation->name}،\n\nتمت دعوتك إلى لوحة DentLegal. لتعيين كلمة المرور وتفعيل التحقق الثنائي افتح الرابط التالي (صالح ".
                 config('dentlegal.invitations.dashboard_days')." أيام):\n{$link}\n\nإن لم تكن تتوقع هذه الرسالة فتجاهلها.",

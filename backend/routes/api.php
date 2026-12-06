@@ -13,6 +13,7 @@ use App\Modules\Feedback\Http\Controllers\AdminStatsController;
 use App\Modules\Feedback\Http\Controllers\DentistFeedbackController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\OtpController;
+use App\Modules\Identity\Http\Controllers\PasswordAuthController;
 use App\Modules\Knowledge\Http\Controllers\ChunkController;
 use App\Modules\Pipeline\Http\Controllers\AnalysisController;
 use App\Modules\Pipeline\Http\Controllers\DraftController;
@@ -25,6 +26,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->middleware('app.version')->group(function (): void {
+    // Password sign-in and activation codes (no SMS or email provider). The OTP routes answer 404 unless AUTH_OTP=true.
+    Route::post('auth/login', [PasswordAuthController::class, 'login'])->middleware('throttle:otp')->name('auth.login');
+    Route::post('auth/activate', [PasswordAuthController::class, 'activate'])->middleware('throttle:otp')->name('auth.activate');
     Route::post('auth/otp/request', [OtpController::class, 'request'])->middleware('throttle:otp')->name('auth.otp.request');
     Route::post('auth/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:otp')->name('auth.otp.verify');
 
@@ -89,6 +93,7 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::post('lawyers', [AdminUserController::class, 'inviteLawyer'])->name('admin.lawyers.invite');
     Route::post('users/{id}/resend-invite', [AdminUserController::class, 'resendInvite'])->whereUuid('id')->name('admin.users.resend');
     Route::post('users/{user}/activate', [AdminUserController::class, 'activate'])->whereUuid('user')->name('admin.users.activate');
+    Route::post('users/{user}/access-code', [AdminUserController::class, 'accessCode'])->whereUuid('user')->name('admin.users.access-code');
     Route::post('users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereUuid('user')->name('admin.users.deactivate');
 
     Route::get('ratings', [AdminFeedbackController::class, 'ratings'])->name('admin.ratings');
