@@ -16,7 +16,7 @@
   "devDependencies": {
     "eslint": "9.39.4",
     "eslint-plugin-vue": "10.6.2",
-    "globals": "16.5.0",
+    "globals": "17.14.0",
     "typescript-eslint": "8.50.0",
     "vue-eslint-parser": "10.2.0"
   }
