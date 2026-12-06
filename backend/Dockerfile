@@ -1,7 +1,7 @@
 # Laravel API image (PROJECT1_PLAN.md §8). `dev` is the local stack (compose.yaml at the repo root): the code is
 # mounted, `php artisan serve` reloads per request. `prod` is the production image (S0.4): FrankenPHP serves
 # public/ on :8080 behind the edge Caddy; the same image runs Horizon and the scheduler with another command.
-FROM php:8.4-cli-bookworm AS dev
+FROM php:8.6-cli-bookworm AS dev
 
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libicu-dev libzip-dev \
  && docker-php-ext-install pdo_pgsql intl zip pcntl bcmath \
