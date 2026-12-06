@@ -121,7 +121,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
-            if (MockBadge.enabled) ...[
+            if (MockBadge.visible) ...[
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(12),

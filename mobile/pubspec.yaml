@@ -47,13 +47,14 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
   fonts:
-    - family: IBMPlexSansArabic
+    # Tajawal (OFL). It has no 600 weight, so Flutter draws w600 with Bold.
+    - family: Tajawal
       fonts:
-        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
-        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/Tajawal-Medium.ttf
           weight: 500
-        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+        - asset: assets/fonts/Tajawal-Bold.ttf
           weight: 700
+        - asset: assets/fonts/Tajawal-ExtraBold.ttf
+          weight: 800
 

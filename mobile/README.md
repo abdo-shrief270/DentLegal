@@ -11,7 +11,7 @@ Flutter app for dentists (Android and iOS), Project 1. See `PROJECT1_PLAN.md` §
 | Models | freezed 4 |
 | Navigation | go_router (`StatefulShellRoute` for the four tabs) |
 | Dates | Hijri (Umm al-Qura) and Gregorian, Western digits (`lib/core/utils/dates.dart`) |
-| Font / icons | IBM Plex Sans Arabic (OFL, bundled in `assets/fonts/`), Lucide |
+| Font / icons | Tajawal (OFL, bundled in `assets/fonts/`), Lucide |
 
 ## Structure
 

@@ -14,7 +14,7 @@ export default defineNuxtConfig({
   features: { inlineStyles: true },
   experimental: { payloadExtraction: false },
   nitro: {
-    prerender: { routes: ['/', '/privacy', '/terms', '/support', '/sitemap.xml'], crawlLinks: true, failOnError: true },
+    prerender: { routes: ['/', '/how-it-works', '/privacy', '/terms', '/support', '/sitemap.xml'], crawlLinks: true, failOnError: true },
   },
   app: {
     head: {
