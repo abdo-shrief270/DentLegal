@@ -1,7 +1,7 @@
 # Edge image: Caddy with the production Caddyfile and the static builds of the dashboard and the marketing site.
 # Built by .github/workflows/deploy.yml per environment (the dashboard's API host is set at build time), with
 # infra/prod as the context after the workflow copies the builds into portal/ and site/.
-FROM caddy:2.10.2-alpine
+FROM caddy:2.11.9-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY portal /srv/portal
 COPY site /srv/site
