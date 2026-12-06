@@ -17,7 +17,6 @@ deploy workflow, which are set up together with the VPS.
 | Domain / DNS | `<domain>`, `api.`, `portal.` | client |
 | GitHub repository | code, CI, deploy | client (owner), Abdelrahman |
 | Anthropic Console | AI keys per workspace, spend limits | client |
-| SMS provider (D13) | OTP messages, sender ID | client |
 | Email provider (D17) | dashboard invitations | client |
 | Off-site backup bucket (D29) | encrypted nightly backups | client |
 | Firebase | push notifications | client |
@@ -105,7 +104,9 @@ All commands run on the VPS as `deploy`, from `/srv/dentlegal`. `dc` stands for
 | Restart one service | `dc restart ai-svc` |
 | Check configuration | `dc exec app php artisan security:check` |
 | Disable a user | admin portal → «الأطباء» or «المحامون» → «إيقاف» (signs them out everywhere) |
-| Resend an invitation | admin portal → the user's row → «إعادة إرسال الدعوة» |
+| Invite a dentist or lawyer | admin portal → «دعوة طبيب» / «دعوة محامٍ»; the activation code or link appears once, to send by WhatsApp (no SMS or email provider) |
+| New code or link for an unused invitation | the row → «رمز جديد» (dentist) or «رابط جديد» (lawyer); the old one stops working |
+| Dentist forgot their password | the dentist's row → «رمز دخول جديد» (valid 3 days); the dentist uses it in «لديّ رمز تفعيل» and is signed out of other devices |
 | Lawyer lost two-factor | the lawyer uses a recovery code; if none is left, an admin disables and re-invites the account |
 | New regulation edition | admin portal → «قاعدة المعرفة» → «رفع إصدار جديد», check the chunks, then «نشر الإصدار» |
 | Retention purge dry run | `dc exec app php artisan retention:purge --dry-run` |
@@ -151,7 +152,7 @@ Targets: RPO 24 h, RTO 4 h.
 - [ ] Production deployed from a tag; sources indexed and published; smoke test passed against production.
 - [ ] Every credential in section 1 belongs to the client, with Abdelrahman added where needed.
 - [ ] Rotated at handover: `APP_KEY` is **not** rotated (it would invalidate encrypted columns); rotated: Anthropic
-      keys, database and Redis passwords, the ai-svc service token, SMS/email API keys, deploy SSH key, bucket key.
+      keys, database and Redis passwords, the ai-svc service token, deploy SSH key, bucket key.
 - [ ] Backup key and document key held offline by both the client and Abdelrahman.
 - [ ] A test alert received from the host alarm, the uptime check and error tracking.
 - [ ] Restore test recorded.

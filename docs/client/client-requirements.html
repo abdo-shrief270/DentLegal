@@ -49,7 +49,7 @@
 <div class="cover">
   <h1>DentLegal — What we need from the client</h1>
   <div class="meta">Project 1 · servers, domain, third-party services, AI accounts, store accounts, decisions and content<br>
-  Prepared 29 November 2026 · from the project plan and the current build</div>
+  Updated 6 December 2026 · from the project plan and the current build</div>
 </div>
 
 <p>The software is built and tested. What remains to launch depends on accounts, services and decisions that must be
@@ -65,35 +65,35 @@ is needed, what to do, and how urgent it is. Costs are the plan's estimates at l
 
 <div class="box warn">
 <b>How to share access and secrets.</b> For every account: create it in the client's (company's) name, then
-<b>invite Abdelrahman as a member/admin</b>. Never send passwords, API keys or codes by WhatsApp or email. Share them
+<b>invite Abdelrahman as a member/admin</b>. Never send account passwords or API keys by WhatsApp or email (the dentists' one-time activation codes are the exception: they are meant for WhatsApp). Share them
 through a shared password manager (for example Bitwarden or 1Password). The client keeps ownership of every account.
 </div>
 
 <h2>1. Start here: the five items that unblock the most</h2>
+<p><span class="tag done">DONE</span> Server: the existing Hostinger KVM 4. <span class="tag done">DONE</span> Domain: <b>dent-legal.com</b>. <span class="tag done">DONE</span> No SMS or email provider is needed: dentists sign in with a password (section 5).</p>
 <table>
 <tr><th style="width:4%">#</th><th style="width:30%">Item</th><th>Why it comes first</th></tr>
-<tr><td>1</td><td><b>Legal entity and D-U-N-S number</b> (question B1)</td><td>Apple and Google organisation accounts and the SMS sender ID all need a company. Getting a D-U-N-S number can take up to about 30 days, so it is the longest lead time in the project.</td></tr>
-<tr><td>2</td><td><b>Staging server</b> (Hostinger KVM 4)</td><td>Everything is ready to deploy. With a server, the system runs end to end on synthetic data and the remaining tests (smoke test, restore test, alerts) can be done.</td></tr>
-<tr><td>3</td><td><b>Domain</b></td><td>The API, the lawyer/admin portal and the website need their addresses; TLS certificates, email sending and the store listings depend on it.</td></tr>
-<tr><td>4</td><td><b>Anthropic (Claude) account</b> with a staging API key</td><td>The AI consultant, case analysis and draft replies use Claude. The evaluation runs and tuning wait for the key.</td></tr>
-<tr><td>5</td><td><b>Pilot lawyer named</b>, and the client's lawyer's approval for AI processing (B2, B3)</td><td>The lawyer checks the indexed regulations, the evaluation answers and reviews pilot cases. Sending de-identified case text to the AI provider (processed outside the Kingdom) needs the client's lawyer's sign-off before any real data.</td></tr>
+<tr><td>1</td><td><b>Anthropic (Claude) account</b> with an API key</td><td>The AI consultant, case analysis and draft replies use Claude. Everything else already works without it; these features wait for the key.</td></tr>
+<tr><td>2</td><td><b>Pilot lawyer named</b>, and the client's lawyer's approval for AI processing (B2, B3)</td><td>The lawyer checks the indexed regulations, the evaluation answers and reviews pilot cases. Sending de-identified case text to the AI provider (processed outside the Kingdom) needs the client's lawyer's sign-off before any real data.</td></tr>
+<tr><td>3</td><td><b>Written approval of two changes</b> to the plan</td><td>(a) DentLegal shares an existing server with another app instead of its own production server; (b) dentists sign in with a password and an activation code instead of an SMS code. Both are described below.</td></tr>
+<tr><td>4</td><td><b>Legal entity and D-U-N-S number</b> (question B1)</td><td>Apple and Google organisation accounts need a company and its D-U-N-S number, which can take up to about 30 days. Needed for the store releases.</td></tr>
+<tr><td>5</td><td><b>Apple and Google developer accounts</b></td><td>To publish the app. Until then the Android app can be installed directly on test phones.</td></tr>
 </table>
 
-<h2>2. Servers and hosting</h2>
-<p>Decided on 22 Nov 2026 (D3): Hostinger VPS, outside the Kingdom, with the client's written agreement <span class="tag done">DONE</span>.</p>
+<h2>2. Server and hosting</h2>
+<p>Decided on 22 Nov 2026 (D3): Hostinger VPS outside the Kingdom, with the client's written agreement <span class="tag done">DONE</span>.</p>
 <table>
-<tr><th style="width:24%">Item</th><th>What to do</th><th style="width:15%">When</th></tr>
-<tr><td class="c1">Staging server</td><td>Hostinger <b>VPS KVM 4</b> (4 vCPU, 16 GB RAM, 200 GB NVMe), <b>Ubuntu 24.04</b>, in a <b>European data centre</b> (Germany or France; it can't be moved later without a rebuild, D3a). A 24-month term keeps the price low. Add Abdelrahman to the Hostinger account (hPanel).</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td class="c1">Production server</td><td>Hostinger <b>VPS KVM 8</b> (8 vCPU, 32 GB RAM, 400 GB NVMe), same OS and data centre. The AI models run on this server, so it needs this size.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
+<tr><th style="width:24%">Item</th><th>Status / what to do</th><th style="width:15%">When</th></tr>
+<tr><td class="c1">Server</td><td><span class="tag done">DONE</span> The existing Hostinger <b>KVM 4</b> (4 vCPU, 16 GB RAM), which already runs another app. DentLegal runs next to it with its own containers, network, database and memory limits; the other app's proxy forwards the DentLegal addresses. There is no separate staging server: the production server is tested with synthetic data before launch and reset before the pilot. If the load grows, DentLegal moves to its own server with a backup and restore.</td><td class="small muted">Needs the client's written approval (shared server)</td></tr>
 <tr><td class="c1">Server backups</td><td>Keep Hostinger's automatic backups on. The daily-backup add-on is optional.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
 <tr><td class="c1">Off-site backup storage (D29)</td><td>An account at <b>Backblaze B2</b> or <b>Cloudflare R2</b> (EU region), with one bucket for encrypted nightly backups. Abdelrahman sets the 30-day retention and a write-only key.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
 </table>
 
 <h2>3. Domain and DNS</h2>
 <table>
-<tr><th style="width:24%">Item</th><th>What to do</th><th style="width:15%">When</th></tr>
-<tr><td class="c1">Domain (D16)</td><td>Register one domain. <b>.com</b> is immediate; <b>.sa</b> needs a commercial registration through SaudiNIC. Give Abdelrahman access to its DNS (at the registrar, Hostinger, or Cloudflare in <b>DNS-only</b> mode, not proxied).</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td class="c1">Addresses that will be created</td><td>Production: <b>api.&lt;domain&gt;</b> (app API), <b>portal.&lt;domain&gt;</b> (lawyer and admin portal), <b>&lt;domain&gt;</b> and <b>www.&lt;domain&gt;</b> (website with privacy, terms and support pages). Staging: the same under <b>staging.&lt;domain&gt;</b>. Certificates are issued automatically.</td><td class="small muted">Abdelrahman sets them up</td></tr>
+<tr><th style="width:24%">Item</th><th>Status / what to do</th><th style="width:15%">When</th></tr>
+<tr><td class="c1">Domain</td><td><span class="tag done">DONE</span> <b>dent-legal.com</b>, registered at Hostinger (valid until 3 Dec 2027). Optional: also <b>dentlegal.app</b> and <b>getdentlegal.com</b> (both free at the last check), redirecting to it, because the hyphen is easy to miss when the name is said aloud.</td><td class="small muted">Optional extras</td></tr>
+<tr><td class="c1">DNS records</td><td>In hPanel: A records for <b>dent-legal.com</b>, <b>www</b>, <b>api</b> and <b>portal</b> pointing at the server's IP. Certificates are issued automatically.</td><td><span class="tag now">NOW</span></td></tr>
 </table>
 
 <h2>4. AI provider (Anthropic / Claude)</h2>
@@ -105,15 +105,14 @@ through a shared password manager (for example Bitwarden or 1Password). The clie
 </table>
 
 <h2>5. Third-party services</h2>
+<div class="box info small"><b>No SMS or email provider is needed</b> (decided 6 Dec 2026). Dentists sign in with their phone number or email and a password. The admin creates each dentist in the portal and gets a one-time <b>activation code</b> to send by WhatsApp; the dentist enters it in the app and chooses a password. A forgotten password gets a new code the same way. Lawyers receive a one-time link the same way. This removes the SMS sender ID registration (about 20 business days) and the SMS costs.</div>
 <table>
 <tr><th style="width:24%">Service</th><th>What to do</th><th style="width:15%">When</th></tr>
-<tr><td class="c1">SMS for login codes (D13)</td><td>Choose a Saudi SMS provider with an API: <b>Taqnyat</b> or <b>Authentica</b> for low volume (about 0.11 SAR per message), or <b>Unifonic</b> for enterprise. Open the account and <b>request the sender ID "DentLegal"</b>. It is registered with CST through the provider, needs company documents and takes about <b>20 business days</b>. The message template must also be registered:<div class="ar quote" dir="rtl">رمز الدخول إلى DentLegal: 471953. صالح لمدة 5 دقائق. لا تشاركه مع أحد.</div>Until then, staging uses a test number with a fixed code.</td><td><span class="tag now">NOW</span> (long lead time)</td></tr>
-<tr><td class="c1">Email sending (D17)</td><td><b>Amazon SES</b> (Bahrain region) or <b>ZeptoMail</b>. Used only for lawyer/admin invitations and alerts; no case content. Needs the domain's DNS records (SPF/DKIM) added for delivery.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
-<tr><td class="c1">Push notifications</td><td>A <b>Firebase</b> project owned by the client, with apps for Android and iOS (production and staging). Upload the Apple push key (APNs .p8, from the Apple account). Add Abdelrahman. Used for the <bdi dir="rtl">«رد معتمد جاهز»</bdi> notification when a lawyer approves a reply.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
-<tr><td class="c1">Error tracking (D14)</td><td>A free <b>Sentry</b> account (organisation in the client's name), with one project each for the API, the AI service and the app. Alternative: GlitchTip on our own server if the client prefers no third-party telemetry. Only technical error details are sent, with personal data removed.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
+<tr><td class="c1">Push notifications</td><td>A <b>Firebase</b> project owned by the client, with apps for Android and iOS. Upload the Apple push key (APNs .p8, from the Apple account). Add Abdelrahman. Used for the <bdi dir="rtl">«رد معتمد جاهز»</bdi> notification when a lawyer approves a reply. Without it, the dentist sees the reply when opening the app.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
+<tr><td class="c1">Error tracking (D14)</td><td>A free <b>Sentry</b> account (organisation in the client's name), with one project each for the API, the AI service and the app. Alternative: GlitchTip on our server. Only technical error details are sent, with personal data removed.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
 <tr><td class="c1">Uptime monitoring</td><td>A free <b>UptimeRobot</b> or <b>Better Stack</b> account. It checks the API and the portal every minute.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
-<tr><td class="c1">Alerts</td><td>The email addresses that should receive the daily AI health report and server alerts, plus optionally a Slack, Microsoft Teams or Google Chat channel (an incoming-webhook link) for urgent alerts.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
-<tr><td class="c1">Password manager</td><td>A shared vault (Bitwarden, 1Password or similar) for every key and password above, owned by the client, with Abdelrahman as a member.</td><td><span class="tag now">NOW</span></td></tr>
+<tr><td class="c1">Alerts</td><td>A Slack, Microsoft Teams or Google Chat channel with an incoming-webhook link, for server alerts and the daily AI health report (no email needed).</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
+<tr><td class="c1">Password manager</td><td>A shared vault (Bitwarden, 1Password or similar) for every key and password, owned by the client, with Abdelrahman as a member.</td><td><span class="tag now">NOW</span></td></tr>
 </table>
 
 <h2>6. App store accounts</h2>
@@ -127,21 +126,20 @@ through a shared password manager (for example Bitwarden or 1Password). The clie
 <tr><td class="c1">Android upload key</td><td>Generated once at the first release and kept in the password manager by both sides (losing it blocks updates). Abdelrahman prepares it with the client.</td><td class="small muted">At first release</td></tr>
 </table>
 
-<h2>7. Decisions needed</h2>
+<h2>7. Decisions</h2>
 <table>
-<tr><th style="width:9%">Ref</th><th style="width:31%">Decision</th><th>Options / recommendation</th><th style="width:15%">When</th></tr>
-<tr><td>B1</td><td>Legal entity to publish under, and its D-U-N-S number</td><td>Saudi commercial registration or another company.</td><td><span class="tag now">NOW</span></td></tr>
+<tr><th style="width:9%">Ref</th><th style="width:31%">Decision</th><th>Options / status</th><th style="width:15%">When</th></tr>
+<tr><td>—</td><td>Shared server and password sign-in</td><td>Written approval of the two changes in section 1, item 3.</td><td><span class="tag now">NOW</span></td></tr>
 <tr><td>B2</td><td>Pilot lawyer named</td><td>About 10 hours during the build, then about 1 hour per working day during the pilot.</td><td><span class="tag now">NOW</span></td></tr>
 <tr><td>B3 / D4</td><td>Approval to send de-identified case text to the AI provider</td><td>From the client's lawyer, in writing. There is no AI processing location inside the Kingdom. If the answer is no, the project needs a self-hosted model, which changes price and timeline.</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>D13</td><td>SMS provider</td><td>Taqnyat or Authentica (low volume), Unifonic (enterprise).</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>D16</td><td>Domain</td><td>.com now; .sa if the company has a CR and prefers it.</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>D17</td><td>Email provider</td><td>Amazon SES (Bahrain) or ZeptoMail.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
-<tr><td>D14</td><td>Error tracking</td><td>Sentry free tier (recommended, quicker) or GlitchTip on our own server.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
+<tr><td>B1</td><td>Legal entity to publish under, and its D-U-N-S number</td><td>Saudi commercial registration or another company.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>D11</td><td>Store listing type</td><td>Public with invite-only login (recommended), or Apple Unlisted (irreversible).</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>D20</td><td>PDF of the approved reply</td><td>An optional feature (an Arabic PDF with Hijri and Gregorian dates). Built only if there is spare time in the schedule.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
+<tr><td>Q-C8</td><td>Final payment if store review is delayed</td><td>If the stores take longer than week 9 for reasons outside the app, how the final milestone is handled. Open question to agree between the client and Abdelrahman; no change is proposed.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
+<tr><td>D14</td><td>Error tracking</td><td>Sentry free tier (recommended, quicker) or GlitchTip on our server.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
 <tr><td>D18</td><td>How long pilot data is kept</td><td>Proposal: until the end of the pilot plus 90 days, then deleted or moved to the production phase with the dentists' consent.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
 <tr><td>D28</td><td>Pilot timing around Ramadan</td><td>Accept a short overlap, start earlier, or start after Eid al-Fitr.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
-<tr><td>Q-C8</td><td>Final payment if store review is delayed</td><td>If the stores take longer than week 9 for reasons outside the app, how the final milestone is handled. Open question to agree between the client and Abdelrahman; no change is proposed.</td><td><span class="tag store">BEFORE STORES</span></td></tr>
+<tr><td>D3, D16, D13, D17</td><td>Hosting, domain, SMS, email</td><td><span class="tag done">DONE</span> Hostinger outside the Kingdom; dent-legal.com; no SMS and no email provider (password sign-in with activation codes).</td><td><span class="tag done">DONE</span></td></tr>
 </table>
 
 <h2>8. Content, texts and people</h2>
@@ -158,52 +156,43 @@ through a shared password manager (for example Bitwarden or 1Password). The clie
 <tr><td class="c1">First admin</td><td>The email of the person who will administer the platform (invites lawyers and dentists, publishes regulation updates). They receive a one-time sign-up link and the Arabic admin guide.</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
 </table>
 
-<h2>9. Running costs (plan estimate, pilot of 10–20 dentists)</h2>
-<p class="small muted">List prices at the time of planning, 1 USD = 3.75 SAR. Paid by the client directly to each provider. Verify at purchase; Hostinger prices assume a 24-month term and rise at renewal.</p>
+<h2>9. Running costs (estimate, pilot of 10–20 dentists)</h2>
+<p class="small muted">List prices at the time of planning, 1 USD = 3.75 SAR. Paid by the client directly to each provider. Verify at purchase. The server already exists, so DentLegal adds no hosting cost beyond its share of that server; with no SMS and no staging server, the plan's earlier estimate (≈ 505 SAR a month) drops.</p>
 <table>
 <tr><th>Item</th><th>Assumption</th><th style="text-align:right">USD / month</th><th style="text-align:right">SAR / month</th></tr>
-<tr><td>Production server</td><td>Hostinger KVM 8, 24-month term</td><td class="num" style="text-align:right">≈ 26</td><td class="num" style="text-align:right">≈ 98</td></tr>
-<tr><td>Staging server</td><td>Hostinger KVM 4, 24-month term</td><td class="num" style="text-align:right">≈ 13</td><td class="num" style="text-align:right">≈ 49</td></tr>
+<tr><td>Server</td><td>The existing Hostinger KVM 4 (already paid)</td><td class="num" style="text-align:right">—</td><td class="num" style="text-align:right">—</td></tr>
 <tr><td>Off-site backups</td><td>About 100 GB (B2 or R2)</td><td class="num" style="text-align:right">≈ 2–5</td><td class="num" style="text-align:right">≈ 8–19</td></tr>
 <tr><td>AI (Anthropic)</td><td>300 answers and 40 cases a month, plus weekly quality checks; spend limit $150</td><td class="num" style="text-align:right">≈ 70</td><td class="num" style="text-align:right">≈ 265</td></tr>
-<tr><td>SMS login codes</td><td>About 160 messages a month</td><td class="num" style="text-align:right">≈ 5–11</td><td class="num" style="text-align:right">≈ 18–40</td></tr>
 <tr><td>Store fees (spread monthly)</td><td>Apple $99/year, Google $25 once</td><td class="num" style="text-align:right">≈ 8</td><td class="num" style="text-align:right">≈ 31</td></tr>
-<tr><td>Domain, email, monitoring</td><td>Domain about 100 SAR/year; free tiers for email, error tracking and uptime</td><td class="num" style="text-align:right">≈ 3</td><td class="num" style="text-align:right">≈ 10</td></tr>
-<tr><td><b>Total (expected)</b></td><td></td><td class="num" style="text-align:right"><b>≈ 135</b></td><td class="num" style="text-align:right"><b>≈ 505</b></td></tr>
-<tr><td>After the first hosting term</td><td>Server renewal prices</td><td class="num" style="text-align:right">≈ 175</td><td class="num" style="text-align:right">≈ 655</td></tr>
+<tr><td>Domain and monitoring</td><td>Domain about 50–100 SAR/year; free tiers for error tracking and uptime</td><td class="num" style="text-align:right">≈ 2</td><td class="num" style="text-align:right">≈ 7</td></tr>
+<tr><td><b>Total (expected)</b></td><td></td><td class="num" style="text-align:right"><b>≈ 85</b></td><td class="num" style="text-align:right"><b>≈ 315</b></td></tr>
 </table>
 <h3>One-off costs</h3>
 <ul>
 <li>Apple Developer Program: $99 per year (≈ 371 SAR).</li>
 <li>Google Play: $25 once (≈ 94 SAR).</li>
-<li>SMS sender ID registration: about 230 SAR (depends on the provider), plus a minimum SMS package (for example 529 SAR for 5,000 messages, which lasts well beyond the pilot).</li>
-<li>Domain: about 50–150 SAR per year.</li>
 <li>AI usage during setup and quality checks: about 250–400 SAR in total.</li>
 </ul>
 
 <h2>10. Checklist</h2>
 <table class="small">
 <tr><th style="width:5%">✓</th><th>Item</th><th style="width:17%">Priority</th></tr>
-<tr><td>☐</td><td>Legal entity confirmed and D-U-N-S number (request it now if missing)</td><td><span class="tag now">NOW</span></td></tr>
+<tr><td>☐</td><td>Written approval: shared server and password sign-in</td><td><span class="tag now">NOW</span></td></tr>
 <tr><td>☐</td><td>Pilot lawyer named; client's lawyer approves de-identified AI processing (in writing)</td><td><span class="tag now">NOW</span></td></tr>
+<tr><td>☐</td><td>Anthropic organisation, workspace with a spend limit, key shared; ZDR requested</td><td><span class="tag now">NOW</span></td></tr>
+<tr><td>☐</td><td>DNS records for dent-legal.com, www, api and portal</td><td><span class="tag now">NOW</span></td></tr>
 <tr><td>☐</td><td>Shared password manager set up, Abdelrahman added</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>☐</td><td>Hostinger KVM 4 (staging), Europe, Ubuntu 24.04; Abdelrahman added</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>☐</td><td>Domain registered; DNS access shared</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>☐</td><td>Anthropic organisation, two workspaces with spend limits, keys shared; ZDR requested</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>☐</td><td>SMS provider account opened; sender ID "DentLegal" and template requested</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>☐</td><td>Apple Developer (Organization) and Google Play (Organization) enrolment started; Abdelrahman invited</td><td><span class="tag now">NOW</span></td></tr>
 <tr><td>☐</td><td>Additional regulation PDFs (if any); reply style reference</td><td><span class="tag now">NOW</span></td></tr>
-<tr><td>☐</td><td>Hostinger KVM 8 (production)</td><td><span class="tag store">BEFORE STORES</span></td></tr>
-<tr><td>☐</td><td>Email provider (SES or ZeptoMail) with the domain verified</td><td><span class="tag store">BEFORE STORES</span></td></tr>
+<tr><td>☐</td><td>Legal entity and D-U-N-S; Apple Developer and Google Play (Organization) enrolment; Abdelrahman invited</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>☐</td><td>Firebase project with the APNs key; Abdelrahman added</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>☐</td><td>App ID confirmed; listing type decided (D11)</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>☐</td><td>App name, logo/icon files, store texts; screenshots approved</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>☐</td><td>Disclaimer, privacy notice, terms and consent texts final (client's lawyer)</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>☐</td><td>Website texts approved; support email, WhatsApp and company name</td><td><span class="tag store">BEFORE STORES</span></td></tr>
 <tr><td>☐</td><td>Decisions D20 (PDF) and Q-C8 (payment if store review is delayed)</td><td><span class="tag store">BEFORE STORES</span></td></tr>
-<tr><td>☐</td><td>Backup bucket (B2 or R2); Sentry and uptime accounts; alert emails and channel</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
+<tr><td>☐</td><td>Backup bucket (B2 or R2); Sentry and uptime accounts; alert channel</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
 <tr><td>☐</td><td>Pilot dentist list; first admin's email; decisions D18 and D28</td><td><span class="tag pilot">BEFORE PILOT</span></td></tr>
-<tr><td>☑</td><td>Hosting outside the Kingdom agreed in writing; 9-week schedule agreed; first payment received</td><td><span class="tag done">DONE</span></td></tr>
+<tr><td>☑</td><td>Hosting outside the Kingdom agreed; server ready (KVM 4); domain dent-legal.com; no SMS or email provider needed; 9-week schedule agreed; first payment received</td><td><span class="tag done">DONE</span></td></tr>
 </table>
 
 <p class="small muted">All data used during development and testing is synthetic. No real patient data is needed or should be sent at any stage before the pilot.</p>
