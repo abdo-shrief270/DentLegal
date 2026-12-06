@@ -42,6 +42,10 @@ updates:
     directories: [/backend, /ai, /infra/prod]
     schedule: { interval: monthly }
     open-pull-requests-limit: 3
+    ignore:
+      # PHP 8.6 isn't usable yet: phpredis doesn't compile on it and Laravel 12 raises deprecations. Revisit later.
+      - dependency-name: php
+        update-types: ["version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
