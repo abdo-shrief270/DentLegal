@@ -88,7 +88,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
             const SizedBox(height: 24),
             FilledButton.icon(onPressed: _busy ? null : _unlock, icon: const Icon(LucideIcons.fingerprint), label: const Text('فتح')),
             const SizedBox(height: 8),
-            TextButton(onPressed: () => ref.read(appLockProvider.notifier).useOtpInstead(), child: const Text('تسجيل الدخول برمز التحقق')),
+            TextButton(onPressed: () => ref.read(appLockProvider.notifier).signInInstead(), child: const Text('تسجيل الدخول بكلمة المرور')),
           ],
         ),
       ),

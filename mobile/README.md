@@ -19,7 +19,7 @@ Flutter app for dentists (Android and iOS), Project 1. See `PROJECT1_PLAN.md` §
 lib/
   core/          theme, router, shared widgets, date and bidi helpers
   features/
-    auth/        onboarding, phone login, OTP, profile completion
+    auth/        onboarding, sign-in (phone or email + password), activation code, profile completion
     cases/       home, cases list, case details, processing, analysis, draft, approved reply
     case_wizard/ four-step new-case wizard and document picker
     consult/     AI legal assistant chat
@@ -40,19 +40,19 @@ flutter run --dart-define=MOCK_DATA=false --dart-define=API_BASE_URL=http://10.0
 |---|---|
 | HTTP client: JSON, `X-App-Version`, bearer token, error envelope → `ApiError` (Arabic message), 401 → back to sign-in | `lib/core/api/api_client.dart` |
 | Token: Keychain / Keystore via `flutter_secure_storage`; restored before the first frame | `lib/core/api/token_store.dart`, `lib/main.dart` |
-| Auth: OTP, device registration, profile, versioned consents, logout, account deletion | `features/auth/data/http_auth_repository.dart` |
+| Auth: sign-in with phone or email + password, activation code (first sign-in and forgotten password), device registration, profile, versioned consents, logout, account deletion | `features/auth/data/http_auth_repository.dart` |
 | Cases: list, detail, create + encrypted uploads, analysis start (idempotency key), status polling every 3 s, analysis, draft, send for review (records the lawyer-access consent), ratings, «نص المادة» | `features/cases/data/http_cases_repository.dart`, `api_mappers.dart` |
 | Consultant: suggested questions, threads, polling the answer every 2 s | `features/consult/data/http_consult_repository.dart` |
 | Feedback | `features/account/data/http_feedback_repository.dart` |
 | Documents: PDF from Files (`file_picker`), photo from the camera (`image_picker`); ≤ 20 MB | `features/case_wizard/data/device_document_picker.dart` |
 
-Tests: `test/api/` runs the HTTP layer against recorded API shapes with a fake Dio adapter (no network). `test_live/` is a smoke test against a running Laravel with the demo seeder (sign in by OTP, profile, create a case with a PDF, list, logout); see the command at the top of the file. It passed against the current backend.
+Tests: `test/api/` runs the HTTP layer against recorded API shapes with a fake Dio adapter (no network). `test_live/` is a smoke test against a running Laravel with the demo seeder (sign in with the demo dentist's password, profile, create a case with a PDF, list, logout); see the command at the top of the file. It passed against the current backend.
 
 Protections (real API mode on a device):
 
 | | |
 |---|---|
-| Biometric lock (S5.4) | `local_auth`: locked on a signed-in cold start and after 5 minutes in the background; the switch in «حسابي» (on by default, turning it on asks for the biometric); «تسجيل الدخول برمز التحقق» signs out to the OTP flow. `lib/core/security/` |
+| Biometric lock (S5.4) | `local_auth`: locked on a signed-in cold start and after 5 minutes in the background; the switch in «حسابي» (on by default, turning it on asks for the biometric); «تسجيل الدخول بكلمة المرور» signs out to the password sign-in. `lib/core/security/` |
 | Document viewer (S3.12) | Tap a document on the case screen: the original comes through the 5-minute signed link into memory (PDF with `pdfrx`, images with zoom), never to disk, with screenshots blocked |
 | Screenshot protection (S9.1) | `screen_protector` on the document viewer, analysis, draft and approved screens (Android FLAG_SECURE, iOS screenshot protection); iOS app-switcher snapshot blurred |
 
@@ -70,23 +70,23 @@ Demo sign-in:
 | any other number starting with 5 | new account → profile completion |
 | `500000000` | "not invited" error |
 
-The OTP is always `123456`. The analysis pipeline runs in about seven seconds.
+Sign in as `551234417` (or `ahmed@example.com`) with `Demo-pass-2026`; «لديّ رمز تفعيل» with any number starting with 5 and the code `DEMO-2026` creates a new account. The analysis pipeline runs in about seven seconds.
 
 
 ## Integration test
 
-`test/flows/consult_flow.dart` is the critical path from §6.8: sign in with the OTP, open the consultant, ask, then
+`test/flows/consult_flow.dart` is the critical path from §6.8: sign in with phone and password, open the consultant, ask, then
 open a cited source's text. It runs twice:
 
 - in CI, as a widget test on the fake data (`test/consult_flow_test.dart`);
 - on an emulator or phone against staging, with the real API and plugins:
 
 ```bash
-flutter test integration_test --flavor staging --dart-define=MOCK_DATA=false --dart-define=API_BASE_URL=https://api.staging.<domain> --dart-define=E2E_PHONE=5XXXXXXXX --dart-define=E2E_CODE=XXXXXX
+flutter test integration_test --flavor prod --dart-define=MOCK_DATA=false --dart-define=API_BASE_URL=https://api.dent-legal.com --dart-define=E2E_LOGIN=05XXXXXXXX --dart-define=E2E_PASSWORD=…
 ```
 
-`E2E_PHONE` / `E2E_CODE` are staging's fixed-code test number (`OTP_REVIEW_PHONE` / `OTP_REVIEW_CODE` in the API's
-settings), whose dentist has a completed profile.
+`E2E_LOGIN` / `E2E_PASSWORD` are a test dentist account (phone or email) whose profile is complete, activated once
+with a code from the admin portal. Before launch only: synthetic data on the production server.
 
 ## Release builds
 

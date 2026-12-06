@@ -18,7 +18,7 @@ class _NoBiometrics implements Biometrics {
 /// The §6.8 critical path on the fake repositories, in CI. The same flow runs on a device against staging
 /// (integration_test/consult_flow_test.dart).
 void main() {
-  testWidgets('sign in with the OTP, ask the consultant, open a cited source', (tester) async {
+  testWidgets('sign in with phone and password, ask the consultant, open a cited source', (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(
@@ -27,6 +27,6 @@ void main() {
     addTearDown(container.dispose);
 
     await startApp(tester, container);
-    await runConsultFlow(tester, const ConsultFlowInput(phone: FakeAuthRepository.demoPhone, code: FakeAuthRepository.demoCode));
+    await runConsultFlow(tester, const ConsultFlowInput(login: FakeAuthRepository.demoPhone, password: FakeAuthRepository.demoPassword));
   });
 }

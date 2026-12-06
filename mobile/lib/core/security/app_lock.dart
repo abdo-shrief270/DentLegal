@@ -67,8 +67,8 @@ class AppLock extends _$AppLock {
     return ok;
   }
 
-  /// «تسجيل الدخول برمز التحقق»: sign out and use the OTP flow instead.
-  Future<void> useOtpInstead() async {
+  /// «تسجيل الدخول بكلمة المرور»: sign out and sign in with the password instead of the biometric.
+  Future<void> signInInstead() async {
     await ref.read(authControllerProvider.notifier).logout();
     state = state.copyWith(locked: false);
   }

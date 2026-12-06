@@ -9,7 +9,7 @@ import '../../../core/api/token_store.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
 
-/// Invite-only OTP sign-in against the Laravel API (PROJECT1_PLAN.md §4.2, S5.1–S5.3).
+/// Invite-only sign-in with a password against the Laravel API (`/auth/login`, `/auth/activate`).
 class HttpAuthRepository implements AuthRepository {
   HttpAuthRepository(this._api, this._tokens, {String? platform}) : _platform = platform ?? (!kIsWeb && Platform.isIOS ? 'ios' : 'android');
 
@@ -18,28 +18,23 @@ class HttpAuthRepository implements AuthRepository {
   final String _platform;
 
   @override
-  Future<OtpRequest> requestOtp(String phone) => _auth(() async {
-    final data = await _api.post<Json>('/auth/otp/request', body: {'phone': phone});
-    return OtpRequest(
-      phone: phone,
-      resendAfter: Duration(seconds: (data['resend_after_s'] as num?)?.toInt() ?? 60),
-      expiresIn: Duration(seconds: (data['expires_in_s'] as num?)?.toInt() ?? 300),
-    );
+  Future<Session> login(String login, String password) => _auth(() async {
+    final data = await _api.post<Json>('/auth/login', body: {'login': login.trim(), 'password': password, 'device': _device});
+    return _signedIn(data);
   });
 
   @override
-  Future<Session> verifyOtp(String phone, String code) => _auth(() async {
-    final data = await _api.post<Json>(
-      '/auth/otp/verify',
-      body: {
-        'phone': phone,
-        'code': code,
-        'device': {'platform': _platform, 'app_version': ApiConfig.appVersion},
-      },
-    );
+  Future<Session> activate(String phone, String code, String password) => _auth(() async {
+    final data = await _api.post<Json>('/auth/activate', body: {'phone': phone, 'code': code, 'password': password, 'device': _device});
+    return _signedIn(data);
+  });
+
+  Json get _device => {'platform': _platform, 'app_version': ApiConfig.appVersion};
+
+  Future<Session> _signedIn(Json data) async {
     await _tokens.write(data['token'] as String);
     return sessionFromMe(data['user'] as Json);
-  });
+  }
 
   @override
   Future<Session> completeProfile(DentistProfile profile, {required bool acceptedTerms, required bool acceptedAiProcessing}) => _auth(() async {

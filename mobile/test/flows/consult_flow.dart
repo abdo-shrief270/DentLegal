@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The critical dentist path (PROJECT1_PLAN.md §6.8): sign in with the OTP → consultant → ask → answer with a cited
+/// The critical dentist path (PROJECT1_PLAN.md §6.8): sign in with phone + password → consultant → ask → answer with a cited
 /// source → the source's text. Shared by the widget test on fake data (CI) and the device test against staging.
 class ConsultFlowInput {
-  const ConsultFlowInput({required this.phone, required this.code, this.question});
+  const ConsultFlowInput({required this.login, required this.password, this.question});
 
-  /// The national number without +966, e.g. 551234417.
-  final String phone;
-  final String code;
+  /// Phone number (any format) or email of a dentist whose profile is complete.
+  final String login;
+  final String password;
 
   /// Typed into the chat; null taps the first suggested question.
   final String? question;
@@ -42,19 +42,14 @@ Future<void> runConsultFlow(WidgetTester tester, ConsultFlowInput input) async {
   // Onboarding → login.
   await waitFor(tester, find.text('تسجيل الدخول'));
   await tester.tap(find.text('تسجيل الدخول'));
-  await waitFor(tester, find.text('إرسال رمز التحقق'));
+  await waitFor(tester, find.text('لديّ رمز تفعيل'));
 
   await tester.pump(const Duration(seconds: 1)); // let the page transition finish
-  await tester.enterText(find.byType(TextField).last, input.phone);
+  final fields = find.byType(TextField);
+  await tester.enterText(fields.at(fields.evaluate().length - 2), input.login);
+  await tester.enterText(fields.last, input.password);
   await tester.pump();
-  await tester.tap(find.text('إرسال رمز التحقق'));
-  await waitFor(tester, find.text('تحقق ودخول'));
-
-  await tester.pump(const Duration(seconds: 1)); // the login page stays on stage until the transition ends
-  await tester.enterText(find.byType(TextField).last, input.code);
-  await tester.pump();
-  // The screen submits a complete code by itself; tap only if it is still waiting.
-  if (find.text('تحقق ودخول').evaluate().isNotEmpty) await tester.tap(find.text('تحقق ودخول'));
+  await tester.tap(find.widgetWithText(FilledButton, 'دخول'));
 
   // Home → «استشارة قانونية».
   await waitFor(tester, find.text('استشارة قانونية'));

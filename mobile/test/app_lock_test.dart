@@ -92,7 +92,7 @@ void main() {
 
     c = make();
     await c.read(appLockProvider.notifier).init();
-    await c.read(appLockProvider.notifier).useOtpInstead();
+    await c.read(appLockProvider.notifier).signInInstead();
     expect(c.read(appLockProvider).locked, isFalse);
     expect(c.read(authControllerProvider), isNull);
   });

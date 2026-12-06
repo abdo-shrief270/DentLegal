@@ -2,11 +2,14 @@ import '../../../core/fake/fake_latency.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
 
-/// Demo rules: any Saudi mobile is "invited" except 500000000; OTP is 123456.
-/// 551234417 is Dr Ahmed, who already completed his profile; other numbers go through profile completion.
+/// Demo rules: 551234417 (or [demoEmail]) with [demoPassword] is Dr Ahmed, whose profile is complete. Any other
+/// Saudi mobile can be activated with [demoActivationCode] and a new password, then goes through profile completion;
+/// 500000000 is never invited.
 class FakeAuthRepository implements AuthRepository {
-  static const demoCode = '123456';
   static const demoPhone = '551234417';
+  static const demoEmail = 'ahmed@example.com';
+  static const demoPassword = 'Demo-pass-2026';
+  static const demoActivationCode = 'DEMO-2026';
   static const _notInvited = '500000000';
 
   final Map<String, DentistProfile> _profiles = {
@@ -18,24 +21,45 @@ class FakeAuthRepository implements AuthRepository {
       licenseNo: '21-RD-0045871',
     ),
   };
+  final Map<String, String> _passwords = {demoPhone: demoPassword};
   String? _phone;
 
-  @override
-  Future<OtpRequest> requestOtp(String phone) async {
-    await fakeLatency();
-    if (phone == _notInvited) {
-      throw const AuthException('invitation_required', 'هذا الرقم غير مدعو للتجربة. تواصل مع إدارة المنصة.');
-    }
-    return OtpRequest(phone: phone, resendAfter: const Duration(seconds: 60), expiresIn: const Duration(minutes: 5));
+  /// "+966 55 123 4417", "0551234417" → "551234417"; anything else unchanged.
+  static String nationalNumber(String input) {
+    final digits = input.replaceAll(RegExp(r'[\s\-()]'), '');
+    return digits.replaceFirst(RegExp(r'^(\+|00)?966'), '').replaceFirst(RegExp(r'^0(?=5)'), '');
   }
 
   @override
-  Future<Session> verifyOtp(String phone, String code) async {
+  Future<Session> login(String login, String password) async {
     await fakeLatency();
-    if (code != demoCode) throw const AuthException('otp_invalid', 'رمز التحقق غير صحيح.');
+    final id = login.trim().toLowerCase();
+    final phone = id == demoEmail ? demoPhone : nationalNumber(id);
+    if (_passwords[phone] != password) {
+      throw const AuthException('invalid_credentials', 'بيانات الدخول غير صحيحة. تأكد من رقم الجوال أو البريد وكلمة المرور.');
+    }
     _phone = phone;
     return Session(phone: phone, profile: _profiles[phone]);
   }
+
+  @override
+  Future<Session> activate(String phone, String code, String password) async {
+    await fakeLatency();
+    final number = nationalNumber(phone);
+    final normalized = code.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+    if (number == _notInvited || normalized != demoActivationCode.replaceAll('-', '')) {
+      throw const AuthException('activation_invalid', 'رمز التفعيل غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا من إدارة المنصة.');
+    }
+    if (!isStrongPassword(password)) {
+      throw const AuthException('validation_failed', 'كلمة المرور 10 أحرف على الأقل وتجمع بين حروف وأرقام.');
+    }
+    _passwords[number] = password;
+    _phone = number;
+    return Session(phone: number, profile: _profiles[number]);
+  }
+
+  /// The API's rule (the dashboard's too): 10+ characters with letters and numbers.
+  static bool isStrongPassword(String p) => p.length >= 10 && RegExp('[A-Za-z]').hasMatch(p) && RegExp(r'\d').hasMatch(p);
 
   @override
   Future<Session> completeProfile(DentistProfile profile, {required bool acceptedTerms, required bool acceptedAiProcessing}) async {

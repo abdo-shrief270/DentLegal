@@ -25,10 +25,3 @@ abstract class Session with _$Session {
 
   bool get needsProfile => profile == null;
 }
-
-class OtpRequest {
-  const OtpRequest({required this.phone, required this.resendAfter, required this.expiresIn});
-  final String phone;
-  final Duration resendAfter;
-  final Duration expiresIn;
-}

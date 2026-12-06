@@ -7,9 +7,9 @@ import '../../features/account/presentation/account_page.dart';
 import '../../features/account/presentation/feedback_page.dart';
 import '../../features/auth/domain/auth_models.dart';
 import '../../features/auth/presentation/auth_controller.dart';
+import '../../features/auth/presentation/activate_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_page.dart';
-import '../../features/auth/presentation/otp_page.dart';
 import '../../features/auth/presentation/profile_completion_page.dart';
 import '../../features/case_wizard/presentation/new_case_page.dart';
 import '../../features/cases/presentation/analysis_page.dart';
@@ -27,7 +27,7 @@ part 'app_router.g.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-const _publicPaths = {'/onboarding', '/login', '/otp'};
+const _publicPaths = {'/onboarding', '/login', '/activate'};
 
 /// Pure redirect rules, unit-tested in test/router_redirect_test.dart.
 @visibleForTesting
@@ -54,10 +54,7 @@ GoRouter appRouter(Ref ref) {
     routes: [
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
-      GoRoute(
-        path: '/otp',
-        builder: (_, state) => OtpPage(phone: state.uri.queryParameters['phone'] ?? ''),
-      ),
+      GoRoute(path: '/activate', builder: (_, _) => const ActivatePage()),
       GoRoute(path: '/profile/complete', builder: (_, _) => const ProfileCompletionPage()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),

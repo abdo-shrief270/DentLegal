@@ -32,10 +32,12 @@ class AuthController extends _$AuthController {
 
   AuthRepository get _repo => ref.read(authRepositoryProvider);
 
-  Future<OtpRequest> requestOtp(String phone) => _repo.requestOtp(phone);
+  Future<void> login(String login, String password) async {
+    state = await _repo.login(login, password);
+  }
 
-  Future<void> verifyOtp(String phone, String code) async {
-    state = await _repo.verifyOtp(phone, code);
+  Future<void> activate(String phone, String code, String password) async {
+    state = await _repo.activate(phone, code, password);
   }
 
   Future<void> completeProfile(DentistProfile profile, {required bool acceptedTerms, required bool acceptedAiProcessing}) async {

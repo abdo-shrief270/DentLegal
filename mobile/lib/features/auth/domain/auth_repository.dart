@@ -1,10 +1,14 @@
 import 'auth_models.dart';
 
-/// Invite-only OTP sign-in (PROJECT1_PLAN.md §4.2). Fake now; Laravel + SMS provider later.
+/// Invite-only sign-in with a password (decided 6 Dec 2026: no SMS or email provider). The admin gives each dentist
+/// an activation code; the dentist sets a password with it, then signs in with phone or email + password.
 abstract interface class AuthRepository {
-  /// Throws [AuthException] with `invitation_required` when the phone is not invited.
-  Future<OtpRequest> requestOtp(String phone);
-  Future<Session> verifyOtp(String phone, String code);
+  /// Phone number (any format) or email + password. Throws [AuthException] `invalid_credentials` otherwise.
+  Future<Session> login(String login, String password);
+
+  /// Phone number + the admin's activation code + a new password: the first sign-in, or a new password after a
+  /// forgotten one (other devices are signed out). Throws [AuthException] `activation_invalid` for a wrong code.
+  Future<Session> activate(String phone, String code, String password);
   Future<Session> completeProfile(DentistProfile profile, {required bool acceptedTerms, required bool acceptedAiProcessing});
   Future<void> logout();
   Future<void> requestAccountDeletion();

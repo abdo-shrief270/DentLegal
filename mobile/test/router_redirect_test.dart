@@ -11,7 +11,8 @@ void main() {
 
   test('signed-out users only reach the public screens', () {
     expect(redirectFor(null, '/onboarding'), isNull);
-    expect(redirectFor(null, '/otp'), isNull);
+    expect(redirectFor(null, '/activate'), isNull);
+    expect(redirectFor(null, '/otp'), '/onboarding'); // the SMS code screen is gone
     expect(redirectFor(null, '/home'), '/onboarding');
     expect(redirectFor(null, '/cases/c-0152/draft'), '/onboarding');
   });

@@ -1,7 +1,8 @@
 // Live smoke test of the HTTP layer against a running Laravel API with the demo seeder (synthetic data only).
 // Not part of `flutter test`; run it on purpose:
-//   php artisan migrate:fresh --seed && php artisan db:seed --class=DemoSeeder && SMS_DRIVER=log php artisan serve --port=8123
-//   flutter test test_live --dart-define=API_BASE_URL=http://127.0.0.1:8123 --dart-define=SMS_LOG=<backend>/storage/logs
+//   php artisan migrate:fresh --seed && php artisan db:seed --class=DemoSeeder && php artisan serve --port=8123
+//   flutter test test_live --dart-define=API_BASE_URL=http://127.0.0.1:8123
+// The demo seeder gives the demo dentist (0551234417) the password Demo-pass-2026.
 import 'dart:io';
 
 import 'package:dentlegal/core/api/api_client.dart';
@@ -12,16 +13,6 @@ import 'package:dentlegal/features/cases/domain/case_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const baseUrl = String.fromEnvironment('API_BASE_URL');
-const smsLog = String.fromEnvironment('SMS_LOG');
-
-/// The newest 6-digit code the log SMS driver wrote for the phone.
-String latestOtp() {
-  final logs = Directory(smsLog).listSync().whereType<File>().where((f) => f.path.contains('sms')).toList()
-    ..sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
-  final matches = RegExp(r'\b(\d{6})\b').allMatches(logs.last.readAsStringSync()).toList();
-  return matches.last.group(1)!;
-}
-
 void main() {
   test('sign in, read the profile, create a case with a document, list cases', () async {
     final tokens = MemoryTokenStore();
@@ -29,8 +20,7 @@ void main() {
     final auth = HttpAuthRepository(api, tokens, platform: 'android');
     final cases = HttpCasesRepository(api);
 
-    await auth.requestOtp('0551234417');
-    final session = await auth.verifyOtp('0551234417', latestOtp());
+    final session = await auth.login('0551234417', 'Demo-pass-2026');
     expect(await tokens.read(), isNotNull);
     expect(session.profile, isNotNull);
     expect((await auth.restore())?.phone, session.phone);

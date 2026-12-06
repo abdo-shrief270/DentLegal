@@ -80,26 +80,35 @@ void main() {
   });
 
   group('auth', () {
-    test('verify stores the token and maps the session; errors become AuthException', () async {
+    test('login and activation store the token and map the session; errors become AuthException', () async {
       final repo = HttpAuthRepository(
         client({
-          'POST /auth/otp/verify': (_) => {
-            'data': {'token': 'tok-new', 'needs_profile': false, 'user': me},
+          'POST /auth/login': (r) => (r.data as Map)['password'] == 'Dent-pass-2026'
+              ? {
+                  'data': {'token': 'tok-login', 'needs_profile': false, 'user': me},
+                }
+              : FakeAdapter.status(422, {
+                  'error': {'code': 'invalid_credentials', 'message': 'بيانات الدخول غير صحيحة.'},
+                }),
+          'POST /auth/activate': (_) => {
+            'data': {'token': 'tok-activated', 'needs_profile': false, 'user': me},
           },
-          'POST /auth/otp/request': (_) => FakeAdapter.status(403, {
-            'error': {'code': 'invitation_required', 'message': 'هذا الرقم غير مدعو.'},
-          }),
         }),
         tokens,
         platform: 'android',
       );
 
-      final session = await repo.verifyOtp('551234417', '123456');
-
-      expect(await tokens.read(), 'tok-new');
+      final session = await repo.login(' 0551234417 ', 'Dent-pass-2026');
+      expect(await tokens.read(), 'tok-login');
       expect(session.profile?.facility, 'عيادة تجريبية');
-      expect(adapter.bodies('POST', '/auth/otp/verify').single['device'], {'platform': 'android', 'app_version': isNotEmpty});
-      await expectLater(repo.requestOtp('500000000'), throwsA(isA<AuthException>().having((e) => e.code, 'code', 'invitation_required')));
+      final sent = adapter.bodies('POST', '/auth/login').single;
+      expect(sent['login'], '0551234417');
+      expect(sent['device'], {'platform': 'android', 'app_version': isNotEmpty});
+      await expectLater(repo.login('0551234417', 'wrong'), throwsA(isA<AuthException>().having((e) => e.code, 'code', 'invalid_credentials')));
+
+      await repo.activate('551234417', 'ABCD-2345', 'New-pass-2027');
+      expect(await tokens.read(), 'tok-activated');
+      expect(adapter.bodies('POST', '/auth/activate').single, containsPair('code', 'ABCD-2345'));
     });
 
     test('profile completion records the current consent versions', () async {
