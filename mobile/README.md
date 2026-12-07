@@ -124,6 +124,11 @@ In CI the same values come from `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSW
 `ANDROID_KEY_PASSWORD`. Without a key, release builds are signed with the debug key so they run locally; Google Play
 rejects those, so an unsigned store build can't go out by mistake. Enrol in Play App Signing when creating the app.
 
+**Build on GitHub instead of a laptop:** Actions → **Mobile release** → Run workflow (environment `production` or
+`staging`, `appbundle` or `apk`). It needs the variable `API_HOST` and the secrets `ANDROID_KEYSTORE_BASE64`
+(`base64 -w0 dentlegal-upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and stops
+if the keystore is missing. The signed `.aab` and its debug symbols are attached to the run as one artifact.
+
 **iOS:** the IPA is built on macOS with Xcode (Codemagic or a macOS runner, D15); the staging/prod schemes and the
 signing profiles are set up there.
 
