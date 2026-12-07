@@ -120,15 +120,15 @@ const base = useRuntimeConfig().app.baseURL
     <section class="hero">
       <div class="hero-grid" aria-hidden="true" />
       <span class="orb h-80 w-80 bg-teal-500 top-10 end-10" aria-hidden="true" />
-      <div class="container-page relative py-20 text-center sm:py-28">
+      <div class="container-page relative py-14 text-center sm:py-28">
         <span v-reveal class="eyebrow eyebrow-dark">كيف يعمل</span>
-        <h1 v-reveal="100" class="mx-auto mt-5 max-w-3xl text-4xl leading-[1.3] sm:text-6xl !text-white">
+        <h1 v-reveal="100" class="mx-auto mt-5 max-w-3xl text-[2.1rem] leading-[1.3] sm:text-6xl !text-white">
           قصة شكوى <span class="text-gradient">من أول رسالة إلى ردّ معتمد</span>
         </h1>
-        <p v-reveal="200" class="mx-auto mt-6 max-w-2xl text-lg text-teal-100">
+        <p v-reveal="200" class="mx-auto mt-6 max-w-2xl text-base text-teal-100 sm:text-lg">
           تابع د. سلمى، طبيبة أسنان (شخصية افتراضية)، وهي تستخدم DentLegal في عشر محطات. مرّر للأسفل لترى كل شاشة في وقتها.
         </p>
-        <ol v-reveal="300" class="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-2" aria-label="المحطات">
+        <ol v-reveal="300" class="mx-auto mt-8 flex max-w-3xl sm:mt-10 flex-wrap justify-center gap-2" aria-label="المحطات">
           <li v-for="(c, i) in chapters" :key="c.id">
             <button type="button" class="chip" @click="go(i)"><b>{{ i + 1 }}</b> {{ c.label }}</button>
           </li>
@@ -137,16 +137,16 @@ const base = useRuntimeConfig().app.baseURL
       </div>
     </section>
 
-    <section ref="story" class="story container-page relative py-16 lg:grid lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-16" aria-label="رحلة الطبيب">
+    <section ref="story" class="story container-page relative py-6 sm:py-16 lg:grid lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-16" aria-label="رحلة الطبيب">
       <!-- Chapters -->
       <div>
         <article v-for="(c, i) in chapters" :id="`ch-${c.id}`" :key="c.id" :data-chapter="i" class="chapter" :class="{ 'is-active': active === i }">
           <div class="chapter-rail" aria-hidden="true"><span class="chapter-dot">{{ i + 1 }}</span></div>
           <div class="min-w-0">
             <span class="eyebrow">{{ i + 1 }} · {{ c.label }}</span>
-            <h2 class="mt-3 text-3xl sm:text-4xl">{{ c.title }}</h2>
+            <h2 class="mt-3 text-[1.7rem] sm:text-4xl">{{ c.title }}</h2>
             <p class="story-line mt-4">{{ c.story }}</p>
-            <p class="mt-3 text-lg text-muted">{{ c.text }}</p>
+            <p class="mt-3 text-base text-muted sm:text-lg">{{ c.text }}</p>
             <ul class="mt-5 flex flex-wrap gap-2">
               <li v-for="p in c.points" :key="p" class="point"><AppIcon name="check" :size="15" /> {{ p }}</li>
             </ul>
@@ -169,13 +169,13 @@ const base = useRuntimeConfig().app.baseURL
                 <img :src="`${base}favicon.svg`" width="36" height="36" alt="" class="rounded-lg" />
                 <div>
                   <p class="text-sm font-bold">DentLegal <span class="font-normal text-muted">· الآن</span></p>
-                  <p class="text-sm">اعتُمد الرد على قضيتك DL-2026-0152. اضغط لعرضه.</p>
+                  <p class="text-sm">اعتُمد الرد على قضيتك <bdi class="whitespace-nowrap">DL-2026-0152</bdi>. اضغط لعرضه.</p>
                 </div>
               </div>
             </div>
 
             <!-- Small screens: the device sits inside each chapter. -->
-            <div class="mt-8 flex justify-center lg:hidden">
+            <div class="chapter-device mt-8 flex justify-center lg:hidden">
               <div v-if="c.device === 'laptop'" class="laptop w-full"><img :src="`${base}screens/${c.screen}.webp`" alt="بوابة المحامي: مراجعة مسودة الرد واعتمادها" loading="lazy" width="1440" height="834" /></div>
               <PhoneFrame v-else :screen="c.screen" :alt="`شاشة ${c.label} في تطبيق DentLegal`" />
             </div>
@@ -189,10 +189,14 @@ const base = useRuntimeConfig().app.baseURL
           <div class="stage-glow" aria-hidden="true" />
           <div class="device-swap" :class="{ 'show-laptop': current.device === 'laptop' }">
             <figure class="phone stage-phone">
-              <span class="phone-notch" aria-hidden="true" />
-              <img v-for="(c, i) in chapters.filter((x) => !x.device)" :key="c.id" :src="`${base}screens/${c.screen}.webp`"
-                :alt="current.screen === c.screen ? `شاشة ${c.label} في تطبيق DentLegal` : ''" :aria-hidden="current.screen !== c.screen"
-                width="390" height="844" :loading="i < 2 ? 'eager' : 'lazy'" class="phone-swap" :class="{ 'is-on': current.screen === c.screen }" />
+              <div class="phone-screen" :style="{ '--bar': statusBarColor(current.screen) }">
+                <span class="phone-notch" aria-hidden="true" />
+                <div class="phone-viewport">
+                  <img v-for="(c, i) in chapters.filter((x) => !x.device)" :key="c.id" :src="`${base}screens/${c.screen}.webp`"
+                    :alt="current.screen === c.screen ? `شاشة ${c.label} في تطبيق DentLegal` : ''" :aria-hidden="current.screen !== c.screen"
+                    width="390" height="844" :loading="i < 2 ? 'eager' : 'lazy'" class="phone-swap" :class="{ 'is-on': current.screen === c.screen }" />
+                </div>
+              </div>
             </figure>
             <div class="laptop stage-laptop">
               <img :src="`${base}screens/lawyer-review.webp`" alt="بوابة المحامي: مراجعة مسودة الرد واعتمادها" width="1440" height="834" loading="lazy" />
@@ -205,8 +209,8 @@ const base = useRuntimeConfig().app.baseURL
       </div>
     </section>
 
-    <section class="container-page pb-20">
-      <div v-reveal class="relative overflow-hidden rounded-[32px] px-6 py-14 text-center text-white sm:px-12 cta">
+    <section class="container-page pb-14 sm:pb-20">
+      <div v-reveal class="relative overflow-hidden rounded-[28px] px-5 py-12 sm:rounded-[32px] sm:py-14 text-center text-white sm:px-12 cta">
         <div class="hero-grid" aria-hidden="true" />
         <h2 class="relative text-3xl sm:text-4xl !text-white">جاهز لتكون قصتك التالية أهدأ؟</h2>
         <p class="relative mx-auto mt-4 max-w-xl text-lg text-teal-100">حمّل التطبيق واطلب رمز التفعيل من إدارة المنصة.</p>
@@ -243,7 +247,7 @@ const base = useRuntimeConfig().app.baseURL
 .stage-glow { position: absolute; width: 360px; height: 360px; border-radius: 999px; background: radial-gradient(circle, rgba(22, 160, 138, .35), transparent 70%); filter: blur(20px); }
 .device-swap { position: relative; width: 100%; display: grid; place-items: center; perspective: 1400px; }
 .stage-phone { max-width: 300px; transition: transform .8s cubic-bezier(.2, .7, .2, 1), opacity .6s ease; }
-.stage-phone img { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); }
+.phone-screen { transition: background-color .55s ease; }
 .phone-swap { opacity: 0; transform: translateY(18px) scale(.97); transition: opacity .55s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
 .phone-swap.is-on { opacity: 1; transform: none; }
 .laptop.stage-laptop { position: absolute; top: 50%; left: 50%; width: 140%; max-width: 600px; opacity: 0; transform: translate(-56%, -50%) rotateY(-25deg) translateX(-30px) scale(.9); transition: transform .8s cubic-bezier(.2, .7, .2, 1), opacity .6s ease; pointer-events: none; }
@@ -265,7 +269,22 @@ const base = useRuntimeConfig().app.baseURL
 .notify.is-on { opacity: 1; transform: none; }
 .cta { background: radial-gradient(700px 400px at 20% 0%, rgba(22, 160, 138, .45), transparent 60%), linear-gradient(135deg, #0a2e3b, #0d6b5d); }
 
-@media (max-width: 1023px) { .chapter { opacity: 1; } .notify { opacity: 1; transform: none; } .stamp { opacity: 1; } }
+@media (max-width: 1023px) {
+  /* One column: no rail, a divider between chapters, smaller devices. */
+  .chapter { opacity: 1; display: block; padding-block: 40px; }
+  .chapter + .chapter { border-top: 1px solid var(--color-line); }
+  .chapter-rail { display: none; }
+  .chapter-device :deep(.phone) { max-width: 240px; }
+  .notify { opacity: 1; transform: none; }
+  .stamp { opacity: 1; }
+}
+@media (max-width: 639px) {
+  .story-line { font-size: 1.05rem; }
+  .stamp-card { padding-inline-end: 124px; }
+  .stamp { font-size: 20px; padding: 2px 12px; margin-top: -22px; inset-inline-end: 14px; }
+  .bubble-wrap { padding: 12px; }
+  .chip { padding: 5px 11px; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .chapter, .phone-swap, .stage-phone, .stage-laptop, .notify, .story-progress { transition: none; }
   .scroll-cue span, .bubble, .stamp.is-on { animation: none; }

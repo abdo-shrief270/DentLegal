@@ -47,7 +47,7 @@ const links = [
     </header>
     <main id="main" class="flex-1"><slot /></main>
     <footer class="bg-navy-950 text-teal-100 text-sm">
-      <div class="container-page py-10 grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+      <div class="container-page py-8 grid gap-6 sm:py-10 md:grid-cols-[1fr_auto] md:items-center">
         <div>
           <BrandMark />
           <p class="mt-3 max-w-md text-teal-100/80">الحماية القانونية لأطباء الأسنان: تحليل ذكي بمصادر نظامية، ورد يعتمده محامٍ مرخّص.</p>
@@ -56,12 +56,12 @@ const links = [
       </div>
       <div class="border-t border-white/10">
         <div class="container-page py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {{ year }} {{ company }}. جميع الحقوق محفوظة.</p>
-          <ul class="flex flex-wrap gap-5">
-            <li><NuxtLink to="/how-it-works" class="text-teal-100">كيف يعمل</NuxtLink></li>
-            <li><NuxtLink to="/privacy" class="text-teal-100">سياسة الخصوصية</NuxtLink></li>
-            <li><NuxtLink to="/terms" class="text-teal-100">الشروط والأحكام</NuxtLink></li>
-            <li><NuxtLink to="/support" class="text-teal-100">الدعم والتواصل</NuxtLink></li>
+          <p class="order-last sm:order-none">© {{ year }} {{ company }}. جميع الحقوق محفوظة.</p>
+          <ul class="grid grid-cols-2 gap-x-5 sm:flex sm:flex-wrap">
+            <li><NuxtLink to="/how-it-works" class="footer-link">كيف يعمل</NuxtLink></li>
+            <li><NuxtLink to="/privacy" class="footer-link">سياسة الخصوصية</NuxtLink></li>
+            <li><NuxtLink to="/terms" class="footer-link">الشروط والأحكام</NuxtLink></li>
+            <li><NuxtLink to="/support" class="footer-link">الدعم والتواصل</NuxtLink></li>
           </ul>
         </div>
       </div>
@@ -74,4 +74,7 @@ const links = [
 .nav-link:hover { color: #fff; }
 .nav-link::after { content: ''; position: absolute; inset-inline: 0; bottom: -6px; height: 2px; border-radius: 2px; background: var(--color-teal-300); transform: scaleX(0); transition: transform .25s ease; }
 .nav-link:hover::after { transform: scaleX(1); }
+.footer-link { display: inline-block; padding-block: 10px; color: var(--color-teal-100); }
+.footer-link:hover { color: #fff; }
+@media (min-width: 640px) { .footer-link { padding-block: 4px; } }
 </style>

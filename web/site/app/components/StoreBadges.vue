@@ -10,7 +10,7 @@ const stores = computed(() => [
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-3" :class="{ 'badges-light': props.light }">
+  <div class="store-badges" :class="{ 'badges-light': props.light }">
     <component :is="s.url ? 'a' : 'span'" v-for="s in stores" :key="s.key" :href="s.url || undefined" class="store-badge"
       :class="{ 'is-pending': !s.url }" :rel="s.url ? 'noopener' : undefined" :data-store="s.key"
       :aria-label="s.url ? `${s.top} ${s.name}` : `${s.name}: الرابط قريبًا`">
@@ -24,8 +24,8 @@ const stores = computed(() => [
         <path fill="#00f076" d="M3.6 2.3c.5-.5 1.1-.65 1.7-.3l11.5 6.6-3.4 3.4z" />
       </svg>
       <span class="flex flex-col leading-tight text-start">
-        <span class="text-[11px] opacity-80">{{ s.url ? s.top : 'قريبًا على' }}</span>
-        <span class="text-lg font-bold" dir="ltr">{{ s.name }}</span>
+        <span class="text-xs opacity-80">{{ s.url ? s.top : 'قريبًا على' }}</span>
+        <span class="store-name text-lg font-bold whitespace-nowrap" dir="ltr">{{ s.name }}</span>
       </span>
     </component>
   </div>

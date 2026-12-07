@@ -62,14 +62,30 @@
   .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse at 40% 40%, #000 30%, transparent 75%); pointer-events: none; }
   .orb { position: absolute; border-radius: 999px; filter: blur(60px); opacity: .5; animation: drift 18s ease-in-out infinite alternate; pointer-events: none; }
   .float-card { position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); backdrop-filter: blur(12px); box-shadow: 0 20px 40px -20px rgba(0, 0, 0, .6); font-size: 14px; font-weight: 700; color: #fff; animation: bob 6s ease-in-out infinite; }
+  @media (max-width: 639px) {
+    .float-card { gap: 8px; padding: 6px 10px; border-radius: 12px; font-size: 12.5px; }
+    .float-card > span:first-child { width: 28px; height: 28px; border-radius: 9px; }
+  }
 
   /* Phone frame around app screens */
-  .phone { position: relative; margin: 0; width: 100%; max-width: 280px; aspect-ratio: 390 / 844; border-radius: 44px; padding: 10px; background: linear-gradient(145deg, #1b3a45, #061f28); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .08) inset, 0 40px 80px -30px rgba(6, 31, 40, .55), 0 18px 30px -18px rgba(6, 31, 40, .4); }
-  .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 34px; display: block; background: #f3f6f7; }
-  .phone-notch { position: absolute; top: 18px; left: 50%; translate: -50% 0; width: 84px; height: 22px; border-radius: 999px; background: #061f28; z-index: 1; }
+  .phone { position: relative; margin: 0; width: 100%; max-width: 280px; border-radius: 44px; padding: 9px; background: linear-gradient(145deg, #1b3a45, #061f28); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .08) inset, 0 40px 80px -30px rgba(6, 31, 40, .55), 0 18px 30px -18px rgba(6, 31, 40, .4); }
+  /* Status bar (in the capture's own top colour) above the app screen, so the notch sits in it, not on the title. */
+  .phone-screen { position: relative; overflow: hidden; border-radius: 35px; padding-top: 9%; background: var(--bar, #f4f6f8); }
+  .phone-viewport { position: relative; aspect-ratio: 390 / 844; }
+  .phone-viewport img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #f4f6f8; }
+  .phone-notch { position: absolute; top: 0; left: 0; right: 0; margin: 1% auto 0; /* % margins follow the width, like the status bar */ width: 28%; height: 0; padding-top: 7%; border-radius: 999px; background: #061f28; z-index: 1; }
+  @media (max-width: 639px) { .phone { border-radius: 36px; padding: 7px; } .phone-screen { border-radius: 30px; } }
 
   /* Store badges */
-  .store-badge { display: inline-flex; align-items: center; gap: 10px; min-width: 176px; padding: 9px 18px; border-radius: 14px; background: #000; color: #fff; border: 1px solid rgba(255, 255, 255, .25); text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+  .store-badge { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 176px; padding: 9px 18px; border-radius: 14px; background: #000; color: #fff; border: 1px solid rgba(255, 255, 255, .25); text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+  /* Phones: the two badges share one row, each half the width. */
+  .store-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (min-width: 640px) { .store-badges { display: flex; flex-wrap: wrap; gap: 12px; } }
+  @media (max-width: 639px) {
+    .store-badge { min-width: 0; gap: 8px; padding: 9px 10px; }
+    .store-badge svg { width: 24px; height: 24px; }
+    .store-badge .store-name { font-size: 16px; }
+  }
   a.store-badge:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -14px rgba(0, 0, 0, .7); }
   .store-badge.is-pending { opacity: .75; cursor: default; }
 

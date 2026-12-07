@@ -29,3 +29,8 @@ export function usePageMeta(title: string, description: string, path: string) {
   })
   useHead({ link: siteUrl ? [{ rel: 'canonical', href: `${siteUrl}${path}` }] : [] })
 }
+
+/** Top colour of an app screen capture, used for the phone frame's status bar (onboarding is the only dark one). */
+export function statusBarColor(screen: string): string {
+  return screen === 'onboarding' ? '#0c3341' : '#f4f6f8'
+}
