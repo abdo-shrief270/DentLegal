@@ -86,7 +86,7 @@ const untilt = (e: PointerEvent) => {
         <div class="relative z-10">
           <span v-reveal class="eyebrow eyebrow-dark">لأطباء الأسنان في المملكة العربية السعودية</span>
           <h1 v-reveal="100" class="mt-5 text-[2.15rem] leading-[1.3] sm:text-6xl sm:leading-[1.25] !text-white">
-            حين تصلك شكوى،<br><span class="text-gradient">موقفك النظامي واضح</span>
+            إدارة المخاطر القانونية<br><span class="text-gradient">لطبيب الأسنان</span>
           </h1>
           <p v-reveal="200" class="mt-4 max-w-xl text-base text-teal-100 sm:mt-6 sm:text-xl">
             DentLegal يحلّل قضيتك بالأنظمة الصحية السعودية مع ذكر المادة، ويُعدّ مسودة ردّك، ثم يعتمدها محامٍ مرخّص.
@@ -128,7 +128,7 @@ const untilt = (e: PointerEvent) => {
     <section id="how" class="container-page py-14 sm:py-20" aria-labelledby="how-title">
       <div class="text-center">
         <span v-reveal class="eyebrow">كيف يعمل</span>
-        <h2 id="how-title" v-reveal="100" class="mt-4 text-3xl sm:text-4xl">من الشكوى إلى رد معتمد في أربع محطات</h2>
+        <h2 id="how-title" v-reveal="100" class="mt-4 text-3xl sm:text-4xl">ردود قانونية تحميك</h2>
       </div>
       <ol class="relative mt-10 grid gap-7 sm:mt-14 sm:gap-8 md:grid-cols-4">
         <span class="journey-line hidden md:block" aria-hidden="true" />
@@ -155,7 +155,7 @@ const untilt = (e: PointerEvent) => {
         <div class="flex flex-wrap items-end justify-between gap-6">
           <div>
             <span v-reveal class="eyebrow eyebrow-dark">من داخل التطبيق</span>
-            <h2 id="screens-title" v-reveal="100" class="mt-4 text-3xl sm:text-4xl !text-white">شاشات صُمّمت للطبيب المشغول</h2>
+            <h2 id="screens-title" v-reveal="100" class="mt-4 text-3xl sm:text-4xl !text-white">بيئة عمل أكثر أماناً ووعياً واستقراراً</h2>
             <p v-reveal="200" class="mt-3 max-w-xl text-teal-100">عربية بالكامل، واضحة، وكل خطوة فيها تخبرك بما سيحدث بعدها. البيانات الظاهرة في الصور أمثلة توضيحية مختلقة.</p>
           </div>
           <p class="text-sm text-teal-100/80 sm:hidden" aria-hidden="true">← اسحب لرؤية المزيد</p>
