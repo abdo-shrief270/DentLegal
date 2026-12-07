@@ -42,13 +42,21 @@
 	root * /srv/portal
 	@assets path /_nuxt/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
+	# no-transform: a CDN in front (Cloudflare) must not rewrite the pages, e.g. inject its analytics beacon, which the
+	# CSP blocks and which has no place on the lawyers' portal. no-cache: a new deploy is picked up on the next load.
+	@pages not path /_nuxt/*
+	header @pages Cache-Control "no-cache, no-transform"
 	try_files {path} /200.html
 	file_server
 }
 
 {$CADDY_SITE_PREFIX}{$SITE_HOST} {
 	import common
-	header X-Frame-Options "DENY"
+	header {
+		X-Frame-Options "DENY"
+		# Keeps a CDN in front from injecting scripts (Cloudflare's beacon) that the pages' CSP would block.
+		Cache-Control "no-transform"
+	}
 	root * /srv/site
 	try_files {path} {path}/index.html
 	file_server
