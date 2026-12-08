@@ -14,6 +14,6 @@ class HttpFeedbackRepository implements FeedbackRepository {
   @override
   Future<void> send({required FeedbackCategory category, required String message, required String screen}) => _api.post<Json>(
     '/feedback',
-    body: {'category': category.name, 'message': message, 'screen': screen, 'platform': !kIsWeb && Platform.isIOS ? 'ios' : 'android'},
+    body: {'category': category.name, 'message': message, 'screen': screen, 'platform': kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android')},
   );
 }

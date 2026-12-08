@@ -63,6 +63,19 @@ class PasswordAuthTest extends TestCase
         return $this->postJson('/api/v1/auth/login', ['login' => $login, 'password' => $password, 'device' => self::DEVICE]);
     }
 
+    public function test_the_web_build_signs_in_as_a_web_device(): void
+    {
+        $this->activate('0551110003', $this->invite('0551110003'))->assertOk();
+        $this->asApp();
+
+        $this->postJson('/api/v1/auth/login', ['login' => '0551110003', 'password' => 'Dent-pass-2026', 'device' => ['platform' => 'web', 'name' => 'Browser']])
+            ->assertOk();
+        $this->assertDatabaseHas('devices', ['platform' => 'web', 'name' => 'Browser']);
+
+        $this->postJson('/api/v1/auth/login', ['login' => '0551110003', 'password' => 'Dent-pass-2026', 'device' => ['platform' => 'windows']])
+            ->assertUnprocessable();
+    }
+
     public function test_an_invited_dentist_activates_with_the_code_and_signs_in_by_phone_or_email(): void
     {
         $code = $this->invite('0551110001', 'Dr.Test@Example.com');

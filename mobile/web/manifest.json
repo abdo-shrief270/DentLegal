@@ -1,12 +1,12 @@
 {
-    "name": "dentlegal",
-    "short_name": "dentlegal",
+    "name": "DentLegal | بوابة الطبيب",
+    "short_name": "DentLegal",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "DentLegal dentist app",
-    "orientation": "portrait-primary",
+    "background_color": "#0a2e3b",
+    "theme_color": "#0a2e3b",
+    "description": "DentLegal للأطباء: قضاياك واستشاراتك من المتصفح.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
@@ -31,5 +31,7 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "ar",
+    "dir": "rtl"
 }

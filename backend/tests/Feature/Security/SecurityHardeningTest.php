@@ -40,6 +40,32 @@ class SecurityHardeningTest extends TestCase
         $this->assertNotSame('https://evil.example', $preflight('https://evil.example')->headers->get('Access-Control-Allow-Origin'));
     }
 
+    public function test_cors_allows_the_dentist_web_app_without_credentials(): void
+    {
+        $web = 'https://app.dentlegal.example';
+        config([
+            'dentlegal.dentist_web_url' => $web,
+            'cors.allowed_origins' => [(string) config('dentlegal.invitations.dashboard_url'), $web],
+        ]);
+        $preflight = fn (string $origin) => $this->call('OPTIONS', '/api/v1/cases', server: [
+            'HTTP_ORIGIN' => $origin, 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+            'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'authorization,x-app-version',
+        ]);
+
+        $app = $preflight($web);
+        $app->assertHeader('Access-Control-Allow-Origin', $web);
+        $app->assertHeaderMissing('Access-Control-Allow-Credentials');
+        $this->assertStringContainsString('authorization', strtolower((string) $app->headers->get('Access-Control-Allow-Headers')));
+
+        // The portal keeps its credentialed CORS.
+        $preflight((string) config('dentlegal.invitations.dashboard_url'))->assertHeader('Access-Control-Allow-Credentials', 'true');
+
+        // Real requests too, not only preflights.
+        $real = $this->getJson('/api/v1/cases', ['Origin' => $web]);
+        $real->assertHeader('Access-Control-Allow-Origin', $web);
+        $real->assertHeaderMissing('Access-Control-Allow-Credentials');
+    }
+
     public function test_every_api_and_dashboard_route_is_rate_limited(): void
     {
         // Framework and tooling routes outside the product API.

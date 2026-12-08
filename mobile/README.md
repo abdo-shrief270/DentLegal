@@ -129,6 +129,11 @@ rejects those, so an unsigned store build can't go out by mistake. Enrol in Play
 (`base64 -w0 dentlegal-upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and stops
 if the keystore is missing. The signed `.aab` and its debug symbols are attached to the run as one artifact.
 
+**Web (app.<domain>):** the same app for the browser, so dentists can use it before the store apps are approved.
+`tool/build_release.sh prod web` builds it; the deploy workflow does that on every production deploy and Caddy serves
+it with a strict CSP. On a wide screen it stays a phone-width column (`WebFrame`); biometrics and screen protection are
+skipped on web. It signs in with a bearer token (device platform `web`); the API allows its origin without credentials.
+
 **iOS:** the IPA is built on macOS with Xcode (Codemagic or a macOS runner, D15); the staging/prod schemes and the
 signing profiles are set up there.
 

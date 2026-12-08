@@ -3,6 +3,7 @@
 use App\Http\Middleware\RequireAppVersion;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\WithholdCredentialsFromDentistWeb;
 use App\Modules\Admin\Console\InviteAdmin;
 use App\Modules\Citations\Console\BackfillCitations;
 use App\Modules\Compliance\Console\PurgeExpiredData;
@@ -27,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum SPA mode for the dashboard (portal.<domain>): cookie session + CSRF on API routes from stateful domains.
         $middleware->statefulApi();
         $middleware->append(SecurityHeaders::class);
+        // Outermost, so it sees the CORS headers HandleCors adds (including on preflights it answers itself).
+        $middleware->prepend(WithholdCredentialsFromDentistWeb::class);
         // Behind Caddy (§8): trust X-Forwarded-* only from the proxies listed in TRUSTED_PROXIES (comma-separated
         // IPs/CIDRs, e.g. the Docker network), so request()->ip() and isSecure() see the real client. Empty = none.
         $proxies = array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '')))));

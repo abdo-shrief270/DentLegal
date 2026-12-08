@@ -11,7 +11,7 @@ import '../domain/auth_repository.dart';
 
 /// Invite-only sign-in with a password against the Laravel API (`/auth/login`, `/auth/activate`).
 class HttpAuthRepository implements AuthRepository {
-  HttpAuthRepository(this._api, this._tokens, {String? platform}) : _platform = platform ?? (!kIsWeb && Platform.isIOS ? 'ios' : 'android');
+  HttpAuthRepository(this._api, this._tokens, {String? platform}) : _platform = platform ?? (kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android'));
 
   final ApiClient _api;
   final TokenStore _tokens;

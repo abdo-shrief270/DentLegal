@@ -45,9 +45,10 @@ As root on a fresh Ubuntu 24.04 VPS:
    docker login ghcr.io -u <github-user>
    ```
 
-8. **DNS:** A (and AAAA) records for `api.`, `portal.`, the bare domain and `www.` pointing at the VPS, at the
+8. **DNS:** A (and AAAA) records for `api.`, `portal.`, `app.` (the dentist web app), the bare domain and `www.` pointing at the VPS, at the
    registrar or in Cloudflare **DNS-only** mode. Caddy gets the certificates on first start.
-9. **GitHub environment** (`staging`, `production`): variables `API_HOST`, `PORTAL_HOST`, `SITE_HOST` and the site
+9. **GitHub environment** (`staging`, `production`): variables `API_HOST`, `PORTAL_HOST`, `SITE_HOST` (optional
+   `DENTIST_WEB_HOST`, default `app.<SITE_HOST>`; the deploy writes it into the server's `.env`) and the site
    texts (`CONTACT_EMAIL`, `WHATSAPP`, `LEGAL_APPROVED`, store URLs); secrets `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`),
    `DEPLOY_SSH_KEY` (a key used only for deploys) and `DEPLOY_KNOWN_HOSTS` (from `ssh-keyscan <host>`). Give
    `production` required reviewers.
@@ -81,7 +82,7 @@ DentLegal runs without public ports and that edge forwards the DentLegal hosts t
    network `dentlegal-edge` to its edge service; in its Caddyfile, add:
 
    ```caddyfile
-   api.dent-legal.com, portal.dent-legal.com, dent-legal.com, www.dent-legal.com {
+   api.dent-legal.com, portal.dent-legal.com, app.dent-legal.com, dent-legal.com, www.dent-legal.com {
    	request_body {
    		max_size 60MB
    	}

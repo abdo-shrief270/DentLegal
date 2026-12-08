@@ -43,7 +43,7 @@ final class DentistFeedbackController
             'category' => ['required', 'in:bug,suggestion,other'],
             'message' => ['required', 'string', 'min:3', 'max:2000'],
             'screen' => ['nullable', 'string', 'max:60'],
-            'platform' => ['nullable', 'in:ios,android'],
+            'platform' => ['nullable', 'in:ios,android,web'],
         ]);
         $feedback = Feedback::query()->create([
             'user_id' => $this->user($request)->id,

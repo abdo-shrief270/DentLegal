@@ -1,6 +1,7 @@
 # One environment's deploy, called by deploy.yml: build the edge image (Caddy + dashboard + site, which need the
 # environment's hosts at build time), then copy the Compose files to the VPS and run infra/prod/deploy.sh there.
-# GitHub environment settings: variables API_HOST, PORTAL_HOST, SITE_HOST (and optional site texts); secrets
+# GitHub environment settings: variables API_HOST, PORTAL_HOST, SITE_HOST (and optional site texts; DENTIST_WEB_HOST,
+# the dentist web app, defaults to app.<SITE_HOST>); secrets
 # DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS; `production` also has required reviewers.
 name: Deploy environment
 
@@ -23,6 +24,7 @@ jobs:
       API_HOST: ${{ vars.API_HOST }}
       PORTAL_HOST: ${{ vars.PORTAL_HOST }}
       SITE_HOST: ${{ vars.SITE_HOST }}
+      DENTIST_WEB_HOST: ${{ vars.DENTIST_WEB_HOST || format('app.{0}', vars.SITE_HOST) }}
       HAS_SERVER: ${{ secrets.DEPLOY_HOST != '' }}
     steps:
       - name: Check configuration
@@ -64,6 +66,23 @@ jobs:
           pnpm site:build
           cp -r dashboard/.output/public ../infra/prod/portal
           cp -r site/.output/public ../infra/prod/site
+      # The dentist app for the browser (app.<domain>), from the same code as the store apps.
+      - uses: subosito/flutter-action@v2
+        if: steps.config.outputs.ready == 'true'
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Build the dentist web app
+        if: steps.config.outputs.ready == 'true'
+        working-directory: mobile
+        env:
+          API_BASE_URL: https://${{ vars.API_HOST }}
+          ERROR_TRACKING_DSN: ${{ secrets.ERROR_TRACKING_DSN }}
+        run: |
+          flutter pub get
+          tool/build_release.sh ${{ inputs.environment == 'production' && 'prod' || 'staging' }} web
+          cp -r build/web ../infra/prod/app
       - uses: docker/setup-buildx-action@v4
         if: steps.config.outputs.ready == 'true'
       - uses: docker/login-action@v4
@@ -98,7 +117,7 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           target="$DEPLOY_USER@$DEPLOY_HOST"
           scp infra/prod/compose.yaml infra/prod/compose.shared-host.yaml infra/prod/deploy.sh infra/prod/postgres-init.sh "$target:/srv/dentlegal/"
-          ssh "$target" "bash /srv/dentlegal/deploy.sh ${{ inputs.environment }} $GITHUB_SHA ${{ steps.name.outputs.web_tag }}"
+          ssh "$target" "bash /srv/dentlegal/deploy.sh ${{ inputs.environment }} $GITHUB_SHA ${{ steps.name.outputs.web_tag }} $DENTIST_WEB_HOST"
       - name: No server yet
         if: steps.config.outputs.ready == 'true' && env.HAS_SERVER != 'true'
         run: |

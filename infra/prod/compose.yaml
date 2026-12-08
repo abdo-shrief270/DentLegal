@@ -25,6 +25,8 @@ x-app: &app
     APP_RELEASE: ${IMAGE_TAG:?}
     # Only Caddy, on this network, may set X-Forwarded-For (rate limits and HSTS see the real client).
     TRUSTED_PROXIES: ${NETWORK_SUBNET:-172.31.230.0/24}
+    # The dentist web app's origin: CORS without credentials (config/cors.php).
+    DENTIST_WEB_URL: https://${DENTIST_WEB_HOST:?}
   volumes:
     - ./documents:/srv/documents
   depends_on:
@@ -40,6 +42,7 @@ services:
       API_HOST: ${API_HOST:?}
       PORTAL_HOST: ${PORTAL_HOST:?}
       SITE_HOST: ${SITE_HOST:?}
+      DENTIST_WEB_HOST: ${DENTIST_WEB_HOST:?}
       ACME_EMAIL: ${ACME_EMAIL:?}
       # Shared host (compose.shared-host.yaml): plain HTTP behind the host's own edge proxy.
       CADDY_SITE_PREFIX: ${CADDY_SITE_PREFIX:-}

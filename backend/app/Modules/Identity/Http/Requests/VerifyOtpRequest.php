@@ -18,7 +18,7 @@ final class VerifyOtpRequest extends FormRequest
             'phone' => ['required', 'string', 'max:20'],
             'code' => ['required', 'string', 'regex:/^\d{6}$/'],
             'device' => ['required', 'array'],
-            'device.platform' => ['required', Rule::in([Platform::Ios->value, Platform::Android->value])],
+            'device.platform' => ['required', Rule::in([Platform::Ios->value, Platform::Android->value, Platform::Web->value])],
             'device.name' => ['nullable', 'string', 'max:80'],
             'device.app_version' => ['nullable', 'string', 'max:32'],
         ];

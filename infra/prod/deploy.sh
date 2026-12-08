@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Runs on the VPS as `deploy`, from the deploy workflow: pull the release images, migrate, start, check health.
-#   deploy.sh <environment: staging|production> <image-tag> [web-tag]
+#   deploy.sh <environment: staging|production> <image-tag> [web-tag] [dentist-web-host]
 set -euo pipefail
 cd /srv/dentlegal
 
 ENV_NAME="${1:?environment}"
 TAG="${2:?image tag}"
 WEB="${3:-$TAG}"
+DENTIST_WEB="${4:-}"
 set_env() { if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; }
 set_env IMAGE_TAG "$TAG"
 set_env WEB_TAG "$WEB"
+# The dentist web app's host (app.<domain>) comes from the workflow, so the server's .env needs no hand edit.
+[[ -n "$DENTIST_WEB" ]] && set_env DENTIST_WEB_HOST "$DENTIST_WEB"
 # COMPOSE_FILE in .env picks the files (compose.yaml, plus compose.shared-host.yaml on a shared server).
 dc() { docker compose "$@"; }
 
