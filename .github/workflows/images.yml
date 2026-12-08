@@ -55,7 +55,8 @@ jobs:
       - name: Placeholder static builds
         if: matrix.name == 'web'
         run: |
-          mkdir -p infra/prod/portal infra/prod/site
+          mkdir -p infra/prod/portal infra/prod/site infra/prod/app
+          echo '<!doctype html><title>app</title>' > infra/prod/app/index.html
           echo '<!doctype html><title>portal</title>' > infra/prod/portal/200.html
           echo '<!doctype html><title>site</title>' > infra/prod/site/index.html
           echo '<!doctype html><title>404</title>' > infra/prod/site/404.html
