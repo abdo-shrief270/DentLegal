@@ -2,7 +2,7 @@
 // Two implementations: the in-browser fake API (app/mocks/api.ts) and the Laravel client (app/services/http.ts).
 import type {
   AiRunFilters, AiRunRow, AiRunSummary, InviteDelivery,
-  CitationSample, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
+  AddonPack, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceVersion, StatsOverview,
 } from './api'
 
@@ -41,6 +41,16 @@ export interface DashboardApi {
     /** «رمز دخول جديد»: a new activation code for a dentist who forgot their password. */
     issueAccessCode(userId: string): Promise<InviteDelivery>
     setActive(userId: string, active: boolean): Promise<void>
+    getDentist(id: string): Promise<DentistDetail>
+    updateDentist(id: string, patch: DentistProfilePatch): Promise<DentistDetail>
+    /** Sets the one-time allowance (credits already used stay used). */
+    setAllowance(id: string, credits: number, note: string): Promise<{ line: CreditLine; credits: CreditSummary }>
+    /** A pack (its credits and reference price) or a custom amount. */
+    grantAddon(id: string, input: { packId?: string; credits?: number; priceSar?: number | null; note: string }): Promise<{ line: CreditLine; credits: CreditSummary }>
+    creditHistory(id: string, filter: { type?: CreditLine['type']; cursor?: string | null }): Promise<{ rows: CreditLine[]; nextCursor: string | null }>
+    listAddonPacks(): Promise<AddonPack[]>
+    createAddonPack(input: { name: string; credits: number; priceSar: number | null; description: string | null }): Promise<AddonPack>
+    updateAddonPack(id: string, patch: Partial<Omit<AddonPack, 'id' | 'timesGranted'>>): Promise<AddonPack>
     listSources(): Promise<KnowledgeSource[]>
     getVersion(versionId: string): Promise<{ source: KnowledgeSource; version: SourceVersion }>
     listChunks(versionId: string): Promise<KnowledgeChunk[]>

@@ -2,9 +2,9 @@
 // (runtimeConfig.public.mockApi = true). It keeps state in memory, so changes last until the page reloads.
 import type { DashboardApi } from '~/types/client'
 import { ApiError } from '~/types/client'
-import type { AiRunRow, AiRunSummary, DentistRow, InviteDelivery, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
+import type { AddonPack, AiRunRow, AiRunSummary, CreditLine, CreditSummary, DentistDetail, DentistRow, InviteDelivery, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
 import {
-  AI_RUNS, buildChunks, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
+  ADDON_PACKS, AI_RUNS, buildChunks, buildCreditHistory, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
   KNOWLEDGE, LAWYERS, RATINGS,
 } from './data'
 
@@ -62,6 +62,60 @@ export function createMockApi(): DashboardApi {
   const sources: KnowledgeSource[] = shiftDates(clone(KNOWLEDGE), offset)
   const ratings = shiftDates(clone(RATINGS), offset)
   const feedback = shiftDates(clone(FEEDBACK), offset)
+  const packs: AddonPack[] = clone(ADDON_PACKS)
+  // Per-dentist profile extras and credit history, built on first view.
+  const extras = new Map<string, { email: string | null; facilityName: string | null; scfhsLicenseNo: string | null; lines: CreditLine[] }>()
+  const DEFAULT_ALLOWANCE = 1000
+  const extra = (id: string) => {
+    let e = extras.get(id)
+    if (!e) {
+      const row = dentists.find((d) => d.id === id)
+      const lines = row && row.status !== 'invited' ? shiftDates(buildCreditHistory(id, DEFAULT_ALLOWANCE), offset) : []
+      e = { email: null, facilityName: row ? `عيادة ${row.city}` : null, scfhsLicenseNo: null, lines }
+      extras.set(id, e)
+    }
+    return e
+  }
+  const summary = (lines: CreditLine[]): CreditSummary => {
+    const r = (n: number) => +n.toFixed(2)
+    const allowance = lines.filter((l) => l.type === 'allowance').reduce((s, l) => s + l.amount, 0)
+    const addons = lines.filter((l) => l.type === 'addon').reduce((s, l) => s + l.amount, 0)
+    const usage = lines.filter((l) => l.type === 'usage' && !l.waived)
+    const allowanceUsed = usage.reduce((s, l) => s + l.fromAllowance, 0)
+    const addonsUsed = usage.reduce((s, l) => s + l.fromAddons, 0)
+    const balance = Math.max(0, allowance - allowanceUsed) + Math.max(0, addons - addonsUsed)
+    return {
+      allowance: r(allowance), allowanceUsed: r(allowanceUsed), allowanceRemaining: r(Math.max(0, allowance - allowanceUsed)),
+      addons: r(addons), addonsUsed: r(addonsUsed), addonsRemaining: r(Math.max(0, addons - addonsUsed)),
+      held: 0, balance: r(balance), available: r(balance), used: r(allowanceUsed + addonsUsed),
+    }
+  }
+  const detail = (id: string): DentistDetail => {
+    const row = dentists.find((d) => d.id === id)
+    if (!row || row.status === 'invited') throw new ApiError('not_found', 'لم يتم العثور على الطبيب.')
+    const e = extra(id)
+    const usage = e.lines.filter((l) => l.type === 'usage')
+    const sum = (k: 'input' | 'output' | 'cacheRead' | 'cacheWrite') => usage.reduce((s, l) => s + (l.tokens?.[k] ?? 0), 0)
+    const cost = +usage.reduce((s, l) => s + (l.cost ?? 0), 0).toFixed(2)
+    return clone({
+      id, name: row.name, phone: row.phone, email: e.email, status: row.status, specialty: row.specialty, city: row.city,
+      facilityName: e.facilityName, scfhsLicenseNo: e.scfhsLicenseNo, joinedAt: row.joinedAt, lastActiveAt: row.lastActiveAt,
+      cases: row.cases, consultations: row.consultations,
+      credits: { ...summary(e.lines), creditUsd: 0.01, holds: { consult: 75, case: 400 } },
+      usage: {
+        requests: usage.length, cost, costUsd: +(cost / 100).toFixed(4), waived: +usage.filter((l) => l.waived).reduce((s, l) => s + (l.cost ?? 0), 0).toFixed(2),
+        tokens: { input: sum('input'), output: sum('output'), cacheRead: sum('cacheRead'), cacheWrite: sum('cacheWrite') },
+      },
+    })
+  }
+  const grantLine = (id: string, line: Omit<CreditLine, 'id' | 'createdAt' | 'balanceAfter' | 'actor'>): { line: CreditLine; credits: CreditSummary } => {
+    const e = extra(id)
+    const full: CreditLine = { ...line, id: `${id}-g${e.lines.length}`, createdAt: now(), balanceAfter: 0, actor: me().name }
+    e.lines.unshift(full)
+    const credits = summary(e.lines)
+    full.balanceAfter = credits.balance
+    return { line: clone(full), credits }
+  }
   let session = readSession()
   let inviteUser: SessionUser | null = null
 
@@ -236,7 +290,7 @@ export function createMockApi(): DashboardApi {
       },
       async listDentists() {
         await wait()
-        return clone(dentists)
+        return clone(dentists.map((d) => ({ ...d, credits: d.status === 'invited' ? null : summary(extra(d.id).lines) })))
       },
       async inviteDentist(input) {
         await wait()
@@ -270,6 +324,65 @@ export function createMockApi(): DashboardApi {
         await wait()
         const row = dentists.find((d) => d.id === userId) ?? lawyers.find((l) => l.id === userId)
         if (row) row.status = active ? 'active' : 'disabled'
+      },
+      async getDentist(id) {
+        await wait()
+        return detail(id)
+      },
+      async updateDentist(id, patch) {
+        await wait()
+        const row = dentists.find((d) => d.id === id)
+        if (!row) throw new ApiError('not_found', 'لم يتم العثور على الطبيب.')
+        const e = extra(id)
+        if (patch.phone !== undefined) {
+          const phone = `+966${patch.phone.replace(/\D/g, '').replace(/^(966|0)/, '')}`
+          if (!/^\+9665\d{8}$/.test(phone)) throw new ApiError('validation_failed', 'رقم الجوال غير صحيح.')
+          if (dentists.some((d) => d.id !== id && d.phone === phone)) throw new ApiError('validation_failed', 'رقم الجوال مستخدم في حساب آخر.')
+          row.phone = phone
+        }
+        if (patch.name !== undefined) row.name = patch.name
+        if (patch.specialty !== undefined) row.specialty = patch.specialty ?? ''
+        if (patch.city !== undefined) row.city = patch.city ?? ''
+        if (patch.email !== undefined) e.email = patch.email
+        if (patch.facilityName !== undefined) e.facilityName = patch.facilityName
+        if (patch.scfhsLicenseNo !== undefined) e.scfhsLicenseNo = patch.scfhsLicenseNo
+        return detail(id)
+      },
+      async setAllowance(id, credits, note) {
+        await wait()
+        // Like the API: the line's amount is the change to the allowance (credits already used stay used).
+        const current = summary(extra(id).lines)
+        return grantLine(id, { type: 'allowance', amount: +(credits - current.allowance).toFixed(2), fromAllowance: 0, fromAddons: 0, note: note || null, priceSar: null })
+      },
+      async grantAddon(id, input) {
+        await wait()
+        const pack = input.packId ? packs.find((p) => p.id === input.packId && p.active) : undefined
+        if (input.packId && !pack) throw new ApiError('not_found', 'الباقة غير متاحة.')
+        const credits = input.credits ?? pack?.credits ?? 0
+        if (pack) pack.timesGranted = (pack.timesGranted ?? 0) + 1
+        return grantLine(id, { type: 'addon', amount: credits, fromAllowance: 0, fromAddons: 0, note: input.note || null, packName: pack?.name ?? null, priceSar: input.priceSar ?? pack?.priceSar ?? null })
+      },
+      async creditHistory(id, filter) {
+        await wait()
+        const rows = extra(id).lines.filter((l) => !filter.type || l.type === filter.type)
+        return { rows: clone(rows), nextCursor: null }
+      },
+      async listAddonPacks() {
+        await wait()
+        return clone(packs)
+      },
+      async createAddonPack(input) {
+        await wait()
+        const pack: AddonPack = { id: `P-${packs.length + 1}`, ...input, active: true, timesGranted: 0 }
+        packs.push(pack)
+        return clone(pack)
+      },
+      async updateAddonPack(id, patch) {
+        await wait()
+        const pack = packs.find((p) => p.id === id)
+        if (!pack) throw new ApiError('not_found', 'الباقة غير موجودة.')
+        Object.assign(pack, patch)
+        return clone(pack)
       },
       async listSources() {
         await wait()

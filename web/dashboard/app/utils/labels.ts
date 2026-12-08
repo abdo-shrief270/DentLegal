@@ -74,3 +74,16 @@ export function unsupportedParagraphs(n: number): string {
     many: (k) => `${k} فقرة قانونية غير مسندة`,
   })
 }
+
+/** Credits with up to 2 decimals (1 credit = $0.01). */
+export function formatCredits(n: number): string {
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+export const CREDIT_OPERATION: Record<string, string> = { consult: 'استشارة', analysis: 'تحليل قضية', draft: 'مسودة رد' }
+
+export const CREDIT_LINE_TYPE: Record<'allowance' | 'addon' | 'usage', { label: string; cls: string }> = {
+  allowance: { label: 'الرصيد الأساسي', cls: 'b-blue' },
+  addon: { label: 'إضافة', cls: 'b-green' },
+  usage: { label: 'استخدام', cls: 'b-gray' },
+}

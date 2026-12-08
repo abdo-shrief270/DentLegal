@@ -1,7 +1,7 @@
 // Laravel API client (PROJECT1_PLAN.md §4.2). Sanctum SPA cookie mode: the session lives in an httpOnly
 // cookie; $fetch sends it with `credentials: 'include'` and Laravel's XSRF token header.
 // Every call matches the Laravel routes (backend/routes/web.php, backend/routes/api.php).
-import type { AiRunRow, AiRunSummary, CitationRef, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
+import type { AddonPack, AiRunRow, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 
@@ -11,7 +11,7 @@ function xsrfToken(): string | undefined {
 }
 
 export function createHttpApi(baseURL: string): DashboardApi {
-  const request = async <T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string> } = {}): Promise<T> => {
+  const request = async <T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string> } = {}): Promise<T> => {
     try {
       const token = xsrfToken()
       return await $fetch<T>(path, {
@@ -116,6 +116,27 @@ export function createHttpApi(baseURL: string): DashboardApi {
       resendInvite: async (id) => split<object>(await unwrap(request<{ data: unknown }>(`/api/v1/admin/users/${id}/resend-invite`, { method: 'POST' }))).delivery,
       issueAccessCode: async (id) => split<object>(await unwrap(request<{ data: unknown }>(`/api/v1/admin/users/${id}/access-code`, { method: 'POST' }))).delivery,
       setActive: async (id, active) => { await request(`/api/v1/admin/users/${id}/${active ? 'activate' : 'deactivate'}`, { method: 'POST' }) },
+      getDentist: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/dentists/${id}`))) as DentistDetail,
+      updateDentist: async (id, patch) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/dentists/${id}`, { method: 'PATCH', body: snake(patch) }))) as DentistDetail,
+      async setAllowance(id, credits, note) {
+        const res = camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/dentists/${id}/credits/allowance`, { method: 'PUT', body: { credits, note: note || null } }))) as { transaction: CreditLine; credits: CreditSummary }
+        return { line: res.transaction, credits: res.credits }
+      },
+      async grantAddon(id, input) {
+        const body = { pack_id: input.packId ?? null, credits: input.credits ?? null, price_sar: input.priceSar ?? null, note: input.note || null }
+        const res = camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/dentists/${id}/credits/addons`, { method: 'POST', body }))) as { transaction: CreditLine; credits: CreditSummary }
+        return { line: res.transaction, credits: res.credits }
+      },
+      async creditHistory(id, filter) {
+        const query: Record<string, string> = {}
+        if (filter.type) query.type = filter.type
+        if (filter.cursor) query.cursor = filter.cursor
+        const res = await request<{ data: unknown[]; meta: { next_cursor: string | null } }>(`/api/v1/admin/dentists/${id}/credits/history`, { query })
+        return { rows: camel(res.data) as CreditLine[], nextCursor: res.meta.next_cursor }
+      },
+      listAddonPacks: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/addon-packs'))) as AddonPack[],
+      createAddonPack: async (input) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/addon-packs', { method: 'POST', body: snake(input) }))) as AddonPack,
+      updateAddonPack: async (id, patch) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/addon-packs/${id}`, { method: 'PATCH', body: snake(patch) }))) as AddonPack,
       listSources: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/knowledge/sources'))) as KnowledgeSource[],
       getVersion: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/knowledge/versions/${id}`))) as { source: KnowledgeSource; version: SourceVersion },
       listChunks: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/knowledge/versions/${id}/chunks`, { query: { per_page: '200' } }))) as KnowledgeChunk[],

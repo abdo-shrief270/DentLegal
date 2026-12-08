@@ -129,7 +129,11 @@ function toggle(row: DentistRow) {
         <DataTable :value="filtered" :loading="loading" data-key="id" paginator :rows="10" row-hover>
           <template #empty><div class="py-10 text-center muted">لا يوجد أطباء مطابقون.</div></template>
           <Column header="الطبيب">
-            <template #body="{ data }"><div class="font-semibold">{{ data.name }}</div><div class="text-xs muted">{{ data.specialty }} · {{ data.city }}</div></template>
+            <template #body="{ data }">
+              <NuxtLink v-if="data.status !== 'invited'" :to="`/admin/dentists/${data.id}`" class="link font-semibold">{{ data.name }}</NuxtLink>
+              <div v-else class="font-semibold">{{ data.name }}</div>
+              <div class="text-xs muted">{{ data.specialty }} · {{ data.city }}</div>
+            </template>
           </Column>
           <Column header="الجوال"><template #body="{ data }"><span class="mono">{{ data.phone }}</span></template></Column>
           <Column header="الحالة"><template #body="{ data }"><span class="badge" :class="USER_STATUS[data.status as UserStatus].cls">{{ USER_STATUS[data.status as UserStatus].label }}</span></template></Column>
@@ -137,6 +141,15 @@ function toggle(row: DentistRow) {
           <Column header="آخر نشاط"><template #body="{ data }"><span v-if="data.lastActiveAt">{{ formatRelative(data.lastActiveAt) }}</span><span v-else class="faint">—</span></template></Column>
           <Column field="cases" header="القضايا" />
           <Column field="consultations" header="الاستشارات" />
+          <Column header="رصيد النقاط">
+            <template #body="{ data }">
+              <template v-if="data.credits">
+                <div class="font-semibold" :class="{ danger: data.credits.available < 75 }">{{ formatCredits(data.credits.available) }}</div>
+                <div class="text-xs muted">مستخدم {{ formatCredits(data.credits.used) }}</div>
+              </template>
+              <span v-else class="faint">—</span>
+            </template>
+          </Column>
           <Column header="" class="w-px whitespace-nowrap">
             <template #body="{ data }">
               <div class="flex gap-1">

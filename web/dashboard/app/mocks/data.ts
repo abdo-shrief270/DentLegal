@@ -1,8 +1,6 @@
 // Synthetic demo data for the fake API. Fictional people and cases only — no real patient data.
 // Cases, lawyers and regulation excerpts are taken from the approved prototype (site/prototype/js/data.js).
-import type {
-  CaseDocumentRef, CitationSample, DentistRow, DraftContent, DraftVersion, FeedbackRow, InternalNote,
-  KnowledgeChunk, KnowledgeSource, LawyerRow, QualityCheck, RatingRow, RetrievedSource, ReviewDetail, SessionUser, AiRunRow } from '~/types/api'
+import type { AddonPack, AiRunRow, CaseDocumentRef, CitationSample, CreditCall, CreditLine, CreditOperation, DentistRow, DraftContent, DraftVersion, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, QualityCheck, RatingRow, RetrievedSource, ReviewDetail, SessionUser } from '~/types/api'
 
 export const DEMO_NOW = '2026-12-20T09:30:00+03:00'
 
@@ -361,3 +359,44 @@ export const AI_RUNS: AiRunRow[] = Array.from({ length: 36 }, (_, i): AiRunRow =
     requestId: failed ? null : `req_demo_${String(i).padStart(4, '0')}`,
   }
 })
+
+// --- AI credits (synthetic) ---------------------------------------------------------------------------------------------
+
+export const ADDON_PACKS: AddonPack[] = [
+  { id: 'P-1', name: 'باقة أساسية', credits: 500, priceSar: 99, description: 'نحو 100 استشارة أو قضيتان', active: true, timesGranted: 3 },
+  { id: 'P-2', name: 'باقة موسّعة', credits: 1500, priceSar: 249, description: 'للعيادات ذات القضايا المتعددة', active: true, timesGranted: 1 },
+  { id: 'P-3', name: 'باقة تجريبية قديمة', credits: 200, priceSar: 49, description: null, active: false, timesGranted: 2 },
+]
+
+/** Synthetic usage for one dentist: a few consultations and one case run, with token counts priced like the API's. */
+export function buildCreditHistory(dentistId: string, allowance: number): CreditLine[] {
+  const prices = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+  const call = (runType: string, input: number, output: number, cacheRead: number, cacheWrite: number, at: string): CreditCall => {
+    const costUsd = +(((input * prices.input + output * prices.output + cacheRead * prices.cacheRead + cacheWrite * prices.cacheWrite) / 1e6) * 1.1).toFixed(6)
+    return { runType, status: 'succeeded', inputTokens: input, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, costUsd, cost: +(costUsd * 100).toFixed(2), createdAt: at }
+  }
+  const lines: CreditLine[] = [{
+    id: `${dentistId}-a`, type: 'allowance', createdAt: '2026-12-02T09:00:00+03:00', amount: allowance, fromAllowance: -allowance, fromAddons: 0,
+    balanceAfter: allowance, note: 'الرصيد الابتدائي', actor: null, priceSar: null,
+  }]
+  let balance = allowance
+  const usage = (id: string, operation: CreditOperation, at: string, calls: CreditCall[], waived = false, caseId: string | null = null) => {
+    const cost = +calls.reduce((sum, c) => sum + c.cost, 0).toFixed(2)
+    if (!waived) balance = +(balance - cost).toFixed(2)
+    lines.unshift({
+      id: `${dentistId}-${id}`, type: 'usage', createdAt: at, amount: waived ? 0 : -cost, fromAllowance: waived ? 0 : cost, fromAddons: 0, balanceAfter: balance,
+      note: null, operation, outcome: waived ? 'refused' : 'succeeded', waived, cost, costUsd: +(cost / 100).toFixed(6), caseId, consultationMessageId: operation === 'consult' ? `M-${id}` : null,
+      tokens: {
+        input: calls.reduce((s, c) => s + c.inputTokens, 0), output: calls.reduce((s, c) => s + c.outputTokens, 0),
+        cacheRead: calls.reduce((s, c) => s + c.cacheReadTokens, 0), cacheWrite: calls.reduce((s, c) => s + c.cacheWriteTokens, 0),
+      },
+      calls: waived ? calls.map((c) => ({ ...c, status: 'refused' })) : calls,
+    })
+  }
+  usage('u1', 'consult', '2026-12-10T10:12:00+03:00', [call('consult', 3400, 620, 5200, 0, '2026-12-10T10:12:00+03:00')])
+  usage('u2', 'consult', '2026-12-12T19:40:00+03:00', [call('consult', 3100, 840, 5200, 0, '2026-12-12T19:40:00+03:00'), call('consult', 4400, 700, 5200, 0, '2026-12-12T19:40:20+03:00')])
+  usage('u3', 'analysis', '2026-12-15T11:02:00+03:00', [call('case_analysis', 21000, 6100, 0, 7400, '2026-12-15T11:02:00+03:00')], false, 'C-2041')
+  usage('u4', 'draft', '2026-12-15T11:05:00+03:00', [call('case_draft', 24500, 7300, 7400, 0, '2026-12-15T11:05:00+03:00')], false, 'C-2041')
+  usage('u5', 'consult', '2026-12-18T08:30:00+03:00', [call('consult', 2900, 150, 5200, 0, '2026-12-18T08:30:00+03:00')], true)
+  return lines
+}

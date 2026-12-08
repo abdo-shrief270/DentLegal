@@ -16,6 +16,7 @@ const groups = computed<NavGroup[]>(() =>
           { to: '/admin', label: 'نظرة عامة', icon: 'grid', exact: true },
           { to: '/admin/dentists', label: 'الأطباء', icon: 'users' },
           { to: '/admin/lawyers', label: 'المحامون', icon: 'scale' },
+          { to: '/admin/addons', label: 'باقات النقاط', icon: 'layers' },
         ] },
         { title: 'المحتوى', items: [{ to: '/admin/knowledge', label: 'قاعدة المعرفة', icon: 'database' }] },
         { title: 'الجودة', items: [

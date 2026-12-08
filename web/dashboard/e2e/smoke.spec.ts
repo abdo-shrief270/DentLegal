@@ -108,6 +108,7 @@ test('admin: every page loads', async ({ page }) => {
   const pages: [string, string][] = [
     ['الأطباء', '/admin/dentists'],
     ['المحامون', '/admin/lawyers'],
+    ['باقات النقاط', '/admin/addons'],
     ['قاعدة المعرفة', '/admin/knowledge'],
     ['التقييمات', '/admin/ratings'],
     ['الملاحظات', '/admin/feedback'],
@@ -122,6 +123,33 @@ test('admin: every page loads', async ({ page }) => {
   }
   await page.goto('/lawyer')
   await expect(page).not.toHaveURL(/\/lawyer$/) // an admin is sent back to the admin area
+  expect(errors).toEqual([])
+})
+
+test('admin: a dentist\'s credits — grant a pack and see it in the history', async ({ page }) => {
+  test.skip(external, 'changes a real dentist\'s credits')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'الأطباء' }).click()
+  await page.getByRole('link', { name: 'د. أحمد بن سعد الغامدي' }).click()
+  await page.waitForURL('**/admin/dentists/D-1042')
+  await expect(page.getByText('نقاط الذكاء الاصطناعي')).toBeVisible()
+  const available = Number((await page.locator('.kpi').first().locator('.v').textContent())?.replace(/,/g, ''))
+
+  await page.getByRole('button', { name: 'إضافة رصيد' }).click()
+  const dialog = page.getByRole('dialog', { name: 'إضافة رصيد' })
+  await dialog.getByRole('textbox', { name: /ملاحظة/ }).fill('حوالة تجريبية')
+  await dialog.getByRole('button', { name: 'إضافة', exact: true }).click()
+  await expect(dialog).toBeHidden()
+
+  await expect(page.locator('tbody tr').first()).toContainText('إضافة: باقة أساسية')
+  await expect(page.locator('tbody tr').first()).toContainText('+500')
+  if (!Number.isNaN(available)) await expect(page.locator('.kpi').first()).toContainText((available + 500).toLocaleString('en-US', { maximumFractionDigits: 2 }))
+
+  // A usage line opens to its calls: tokens and cost per call.
+  await page.getByRole('button', { name: 'الاستخدام' }).click()
+  await page.locator('tbody tr').first().locator('button').first().click()
+  await expect(page.getByText('إخراج').last()).toBeVisible()
   expect(errors).toEqual([])
 })
 

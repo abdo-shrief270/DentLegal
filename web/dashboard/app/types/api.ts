@@ -163,6 +163,111 @@ export interface DentistRow {
   lastActiveAt: string | null
   cases: number
   consultations: number
+  /** AI credits (1 credit = $0.01); null for an invitation not yet accepted or a dentist who hasn't used the app yet. */
+  credits?: CreditSummary | null
+}
+
+/** A dentist's AI credits, in credits (1 credit = $0.01 of Claude usage). The allowance is one-time; add-ons come on top. */
+export interface CreditSummary {
+  allowance: number
+  allowanceUsed: number
+  allowanceRemaining: number
+  addons: number
+  addonsUsed: number
+  addonsRemaining: number
+  /** Reserved by requests still running. */
+  held: number
+  balance: number
+  available: number
+  used: number
+}
+
+export interface CreditBalance extends CreditSummary {
+  creditUsd: number
+  /** What one request reserves while it runs. */
+  holds: { consult: number; case: number }
+}
+
+export type CreditOperation = 'consult' | 'analysis' | 'draft'
+
+export interface TokenCounts { input: number; output: number; cacheRead: number; cacheWrite: number }
+
+/** One Claude call inside a usage line. */
+export interface CreditCall {
+  runType: string
+  status: string
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  costUsd: number
+  cost: number
+  createdAt: string | null
+}
+
+/** A line of a dentist's credit history. */
+export interface CreditLine {
+  id: string
+  type: 'allowance' | 'addon' | 'usage'
+  createdAt: string
+  /** Change to the balance: positive for grants, negative for usage, 0 for a waived request. */
+  amount: number
+  fromAllowance: number
+  fromAddons: number
+  balanceAfter: number
+  note: string | null
+  operation?: CreditOperation
+  outcome?: string
+  /** Failed or refused: the cost is recorded but not charged. */
+  waived?: boolean
+  cost?: number
+  costUsd?: number
+  caseId?: string | null
+  consultationMessageId?: string | null
+  tokens?: TokenCounts
+  calls?: CreditCall[]
+  packName?: string | null
+  priceSar?: number | null
+  actor?: string | null
+}
+
+export interface DentistDetail {
+  id: string
+  name: string
+  phone: string | null
+  email: string | null
+  status: UserStatus
+  specialty: string | null
+  city: string | null
+  facilityName: string | null
+  scfhsLicenseNo: string | null
+  joinedAt: string
+  lastActiveAt: string | null
+  cases: number
+  consultations: number
+  credits: CreditBalance
+  usage: { requests: number; cost: number; costUsd: number; waived: number; tokens: TokenCounts }
+}
+
+export interface DentistProfilePatch {
+  name?: string
+  phone?: string
+  email?: string | null
+  specialty?: string | null
+  city?: string | null
+  facilityName?: string | null
+  scfhsLicenseNo?: string | null
+}
+
+/** An add-on pack admins grant to dentists who paid outside the app (the price is for reference). */
+export interface AddonPack {
+  id: string
+  name: string
+  credits: number
+  priceSar: number | null
+  description: string | null
+  active: boolean
+  timesGranted?: number
 }
 
 /**
