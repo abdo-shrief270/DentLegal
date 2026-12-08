@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../security/screen_guard.dart';
 import '../../features/account/presentation/account_page.dart';
 import '../../features/account/presentation/feedback_page.dart';
+import '../../features/credits/presentation/credits_page.dart';
 import '../../features/auth/domain/auth_models.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/activate_page.dart';
@@ -114,7 +115,10 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: '/account',
                 builder: (_, _) => const AccountPage(),
-                routes: [GoRoute(path: 'feedback', parentNavigatorKey: _rootKey, builder: (_, _) => const FeedbackPage())],
+                routes: [
+                  GoRoute(path: 'feedback', parentNavigatorKey: _rootKey, builder: (_, _) => const FeedbackPage()),
+                  GoRoute(path: 'credits', parentNavigatorKey: _rootKey, builder: (_, _) => const CreditsPage()),
+                ],
               ),
             ],
           ),

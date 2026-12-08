@@ -9,10 +9,11 @@ import '../../../core/widgets/mock_badge.dart';
 import '../../../core/widgets/section_title.dart';
 import '../../../core/widgets/tone_badge.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../credits/presentation/credits_card.dart';
 import '../../../core/security/app_lock.dart';
 import '../../../core/utils/bidi.dart';
 
-/// «حسابي»: profile, security, feedback, legal pages, logout and account deletion (store requirement).
+/// «حسابي»: profile, AI credits, security, feedback, legal pages, logout and account deletion (store requirement).
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
 
@@ -94,6 +95,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ],
               ),
             ),
+          const SectionTitle('الرصيد', icon: LucideIcons.zap),
+          const CreditsCard(),
           const SectionTitle('الأمان والإشعارات', icon: LucideIcons.shieldCheck),
           AppCard(
             padding: EdgeInsets.zero,
