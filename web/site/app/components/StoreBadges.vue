@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // App Store and Google Play badges. The links come from NUXT_PUBLIC_APP_STORE_URL / NUXT_PUBLIC_PLAY_STORE_URL; a store
-// whose link isn't set yet shows its badge without a link.
+// whose link isn't set yet shows its badge without a link. The browser badge (NUXT_PUBLIC_WEB_APP_URL) opens the dentist
+// app on the web, which works before the store apps are approved.
 const props = defineProps<{ light?: boolean }>()
-const { appStoreUrl, playStoreUrl } = useSite()
+const { appStoreUrl, playStoreUrl, webAppUrl } = useSite()
 const stores = computed(() => [
   { key: 'ios', url: appStoreUrl, top: 'حمّله من', name: 'App Store' },
   { key: 'android', url: playStoreUrl, top: 'احصل عليه من', name: 'Google Play' },
@@ -28,5 +29,14 @@ const stores = computed(() => [
         <span class="store-name text-lg font-bold whitespace-nowrap" dir="ltr">{{ s.name }}</span>
       </span>
     </component>
+    <a v-if="webAppUrl" :href="webAppUrl" class="store-badge web-badge" data-store="web" aria-label="استخدم DentLegal من المتصفح">
+      <svg class="h-7 w-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+      </svg>
+      <span class="flex flex-col leading-tight text-start">
+        <span class="text-xs opacity-80">أو استخدمه الآن من</span>
+        <span class="store-name text-lg font-bold whitespace-nowrap">المتصفح</span>
+      </span>
+    </a>
   </div>
 </template>

@@ -9,6 +9,7 @@ export function useSite() {
     company: String(c.companyName),
     appStoreUrl: String(c.appStoreUrl),
     playStoreUrl: String(c.playStoreUrl),
+    webAppUrl: String(c.webAppUrl),
     legalApproved: Boolean(c.legalApproved),
   }
 }

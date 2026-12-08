@@ -34,6 +34,7 @@ describe.skipIf(!existsSync(out))('pre-rendered site', () => {
     const home = page('')
     expect(home).toContain('data-store="ios"')
     expect(home).toContain('data-store="android"')
+    if (process.env.NUXT_PUBLIC_WEB_APP_URL) expect(home).toContain(`href="${process.env.NUXT_PUBLIC_WEB_APP_URL}"`)
     for (const screen of ['home', 'analysis', 'draft', 'approved']) {
       expect(home).toContain(`screens/${screen}.webp`)
       expect(existsSync(join(out, 'screens', `${screen}.webp`))).toBe(true)

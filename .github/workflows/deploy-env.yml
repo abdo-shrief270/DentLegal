@@ -59,6 +59,7 @@ jobs:
           NUXT_PUBLIC_WHATSAPP: ${{ vars.WHATSAPP }}
           NUXT_PUBLIC_APP_STORE_URL: ${{ vars.APP_STORE_URL }}
           NUXT_PUBLIC_PLAY_STORE_URL: ${{ vars.PLAY_STORE_URL }}
+          NUXT_PUBLIC_WEB_APP_URL: https://${{ env.DENTIST_WEB_HOST }}
           NUXT_PUBLIC_LEGAL_APPROVED: ${{ vars.LEGAL_APPROVED || 'false' }}
         run: |
           pnpm install --frozen-lockfile

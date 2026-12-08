@@ -32,6 +32,8 @@ export default defineNuxtConfig({
       companyName: 'DentLegal',
       appStoreUrl: '', // badges appear once the apps are live (§7.3)
       playStoreUrl: '',
+      // The dentist app in the browser (app.<domain>); shown next to the store badges while set.
+      webAppUrl: '',
       // false until the client's lawyer approves the privacy notice and terms (S9.2); shows a notice on those pages.
       legalApproved: false,
     },

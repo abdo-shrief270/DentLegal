@@ -88,6 +88,10 @@
   }
   a.store-badge:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -14px rgba(0, 0, 0, .7); }
   .store-badge.is-pending { opacity: .75; cursor: default; }
+  /* The browser badge: teal instead of store black, and a full row on phones. */
+  .web-badge { background: var(--color-teal-600); border-color: rgba(255, 255, 255, .3); }
+  a.web-badge:hover { background: var(--color-teal-700); }
+  @media (max-width: 639px) { .web-badge { grid-column: 1 / -1; } }
 
   /* Masking demo */
   .mask-demo { border-radius: 18px; background: #fff; border: 1px solid var(--color-line); padding: 18px 20px; box-shadow: 0 20px 50px -30px rgba(10, 46, 59, .45); }

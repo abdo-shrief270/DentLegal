@@ -41,8 +41,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm site:build
+        env:
+          NUXT_PUBLIC_WEB_APP_URL: https://app.example.test
       # After the builds: the site tests read the pre-rendered HTML.
       - run: pnpm test
+        env:
+          NUXT_PUBLIC_WEB_APP_URL: https://app.example.test
       # Dashboard smoke test (S9.4) on the generated build with the fake API: sign-in + 2FA → claim → edit → approve,
       # and every admin page. The same test runs against staging with E2E_BASE_URL (dashboard/e2e/README.md).
       - run: pnpm --filter @dentlegal/dashboard exec playwright install --with-deps chromium
