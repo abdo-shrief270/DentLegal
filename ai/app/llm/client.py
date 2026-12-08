@@ -29,6 +29,30 @@ class LlmRequestError(Exception):
 
 
 @dataclass
+class Budget:
+    """Hard spending cap for one request: the dentist's credit hold in Laravel. None means no cap (admin/eval use).
+
+    Every call after the first is made only if its worst case (all input at the cache-write price, the full max_tokens
+    of output) still fits, so the total cost of a request never exceeds the cap.
+    """
+
+    limit_usd: float | None = None
+    spent_usd: float = 0.0
+
+    def fits(self, worst_usd: float) -> bool:
+        return self.limit_usd is None or self.spent_usd + worst_usd <= self.limit_usd + 1e-9
+
+    def remaining(self) -> float | None:
+        return None if self.limit_usd is None else max(0.0, self.limit_usd - self.spent_usd)
+
+
+def input_tokens_of(result: LlmResult) -> int:
+    """Total prompt size of a call, cached or not."""
+    u = result.usage
+    return u["input_tokens"] + u["cache_read_tokens"] + u["cache_write_tokens"]
+
+
+@dataclass
 class LlmCall:
     system: str
     messages: list[dict[str, Any]]
@@ -81,15 +105,30 @@ class ClaudeClient:
     use_fallbacks: bool
     prices: Prices = field(default_factory=Prices)
 
-    def run(self, call: LlmCall) -> LlmResult:
+    def run(self, call: LlmCall, budget: Budget | None = None) -> LlmResult:
+        budget = budget if budget is not None else Budget()
         result = self._once(call, call.max_tokens)
+        budget.spent_usd += result.cost_usd
         if result.stop_reason == "max_tokens":
-            # One retry with 50% more room (§5.12); thinking counts towards max_tokens.
-            retry = self._once(call, int(call.max_tokens * 1.5))
+            # One retry with 50% more room (§5.12); thinking counts towards max_tokens. Skipped when it could
+            # exceed the budget: the truncated result then fails validation and the runner reports budget_exhausted.
+            room = int(call.max_tokens * 1.5)
+            if not budget.fits(self.worst_cost(input_tokens_of(result), room)):
+                return result
+            retry = self._once(call, room)
+            budget.spent_usd += retry.cost_usd
             retry.attempts = 2
+            # The row stands for both attempts: tokens and cost add up, so tokens × prices = cost holds per row.
+            retry.usage = {k: retry.usage[k] + result.usage[k] for k in retry.usage}
             retry.cost_usd += result.cost_usd
             return retry
         return result
+
+    def worst_cost(self, input_tokens: int, max_tokens: int) -> float:
+        """Upper bound of one call: every input token at the highest input price, the full output allowance."""
+        p = self.prices
+        usd = (input_tokens * max(p.input, p.cache_write_5m) + max_tokens * p.output) / 1_000_000
+        return usd * (p.us_geo_multiplier if self.inference_geo == "us" else 1.0)
 
     def transcribe_page(self, png: bytes, system: str, effort: str = "low", max_tokens: int = 8000) -> tuple[str, dict[str, Any]]:
         """Plain-text transcription of one page image (public sources only, never case documents: §5.6 kb_transcribe)."""

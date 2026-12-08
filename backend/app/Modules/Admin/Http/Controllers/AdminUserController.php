@@ -8,6 +8,7 @@ use App\Modules\Admin\Actions\InviteUser;
 use App\Modules\Admin\Actions\IssueAccessCode;
 use App\Modules\Admin\Actions\ResendInvitation;
 use App\Modules\Admin\Actions\SetUserActive;
+use App\Modules\Credits\Models\CreditAccount;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\User;
@@ -27,7 +28,8 @@ final class AdminUserController
     {
         $users = User::query()->role(Role::Dentist->value)->with('dentistProfile')
             ->withCount(['cases', 'consultations'])->orderByDesc('created_at')->limit(500)->get();
-        $rows = $users->map(fn (User $u): array => self::dentistRow($u))->all();
+        $accounts = CreditAccount::query()->whereIn('user_id', $users->pluck('id'))->get()->keyBy('user_id');
+        $rows = $users->map(fn (User $u): array => [...self::dentistRow($u), 'credits' => $accounts->get($u->id)?->summary()])->all();
         // New-password codes for existing dentists («رمز دخول جديد») are not invitations to list.
         $invites = Invitation::query()->where('role', Role::Dentist->value)->whereNull('accepted_at')->whereNull('revoked_at')->orderByDesc('created_at')->get()
             ->reject(fn (Invitation $i): bool => (bool) ($i->meta['reset'] ?? false));
@@ -133,7 +135,7 @@ final class AdminUserController
             'id' => $i->id, 'name' => $i->name, 'phone' => $i->phone_e164 ? Phone::mask($i->phone_e164) : null,
             'specialty' => $i->meta['specialty'] ?? null, 'city' => $i->meta['city'] ?? null, 'status' => 'invited',
             'invite_expired' => $i->expires_at->isPast(), 'joined_at' => $i->created_at->toIso8601ZuluString(), 'last_active_at' => null,
-            'cases' => 0, 'consultations' => 0,
+            'cases' => 0, 'consultations' => 0, 'credits' => null,
         ];
     }
 

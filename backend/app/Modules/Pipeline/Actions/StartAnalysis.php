@@ -8,6 +8,8 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Cases\Actions\TransitionCase;
 use App\Modules\Cases\Enums\CaseStatus;
 use App\Modules\Cases\Models\DentalCase;
+use App\Modules\Credits\Support\CreditLedger;
+use App\Modules\Credits\Support\Credits;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Identity\Enums\ConsentType;
 use App\Modules\Identity\Models\User;
@@ -26,13 +28,13 @@ use Throwable;
 /**
  * POST /cases/{case}/analysis (PROJECT1_PLAN.md §4.3, §4.4). Requires the AI-processing consent and at least one
  * document. An Idempotency-Key returns the same run on double taps. A failed case can be re-run: documents already
- * extracted are not processed again.
+ * extracted are not processed again. Credits for the analysis and the draft are held when the run starts.
  */
 final class StartAnalysis
 {
     public const PER_DAY = 10;
 
-    public function __construct(private readonly TransitionCase $transition, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly TransitionCase $transition, private readonly AuditLogger $audit, private readonly CreditLedger $credits) {}
 
     public function __invoke(User $dentist, DentalCase $case, ?string $idempotencyKey): PipelineJob
     {
@@ -58,6 +60,8 @@ final class StartAnalysis
             $job = PipelineJob::query()->create([
                 'case_id' => $case->id, 'status' => 'queued', 'steps' => PipelineStep::initial(), 'idempotency_key' => $idempotencyKey,
             ]);
+            // Analysis + draft: 402 credits_exhausted rolls the run (and the status change) back.
+            $this->credits->hold($dentist, 'case', $job, Credits::toMicros((int) config('dentlegal.credits.hold.case')));
             $this->audit->record('analysis.started', $dentist, $case, ['pipeline_job_id' => $job->id]);
 
             return $job;

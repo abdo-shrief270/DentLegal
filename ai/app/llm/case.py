@@ -14,7 +14,7 @@ from typing import Any
 
 from app.core.config import Settings
 from app.core.errors import ServiceError
-from app.llm.client import ClaudeClient, LlmCall
+from app.llm.client import Budget, ClaudeClient, LlmCall
 from app.llm.consult import para_json, sources_json
 from app.llm.context import DocPage, DocumentEntry, Manifest, build_documents, build_sources, escape
 from app.llm.prompts import CASE_ANALYSIS_PROMPT_VERSION, CASE_ANALYSIS_SYSTEM, CASE_DRAFT_PROMPT_VERSION, CASE_DRAFT_SYSTEM
@@ -56,7 +56,7 @@ class CaseService:
 
     # --- analyze ------------------------------------------------------------------------------------------------
 
-    def analyze(self, case: CaseFacts, documents: list[DocumentEntry]) -> dict[str, Any]:
+    def analyze(self, case: CaseFacts, documents: list[DocumentEntry], budget: Budget | None = None) -> dict[str, Any]:
         case, documents, residual = self._guard(case, documents)
         complaint = next((d.display_text[:COMPLAINT_EXCERPT] for d in documents if d.kind == "complaint_letter"), "")
         retrieval = self._retriever.retrieve_many(
@@ -69,7 +69,7 @@ class CaseService:
         note = "" if retrieval.answerable else "\nNote: retrieval found little relevant regulatory text for this case."
         messages = self._messages(source_block, case, documents, extra=note)
         call = LlmCall(CASE_ANALYSIS_SYSTEM, messages, CASE_ANALYSIS_SCHEMA, self._s.analysis_effort, self._s.case_max_tokens)
-        self._size_guard(call)
+        counted = self._size_guard(call)
 
         outcome = self._runner.run(
             system=call.system,
@@ -80,6 +80,8 @@ class CaseService:
             max_tokens=call.max_tokens,
             verify=lambda a: verify(_analysis_claims(a), manifest, any_citation_counts=True),
             labels=_analysis_labels,
+            budget=budget,
+            input_tokens=counted,
         )
         run = self._run_meta("case_analysis", CASE_ANALYSIS_PROMPT_VERSION, retrieval, outcome, residual)
         base = {"sources": sources_json(retrieval, sources), "source_chunk_ids": [e.chunk_id for e in sources.values()], "run": run}
@@ -106,7 +108,14 @@ class CaseService:
 
     # --- draft --------------------------------------------------------------------------------------------------
 
-    def draft(self, case: CaseFacts, documents: list[DocumentEntry], analysis: CaseAnalysis, source_chunk_ids: list[int]) -> dict[str, Any]:
+    def draft(
+        self,
+        case: CaseFacts,
+        documents: list[DocumentEntry],
+        analysis: CaseAnalysis,
+        source_chunk_ids: list[int],
+        budget: Budget | None = None,
+    ) -> dict[str, Any]:
         case, documents, residual = self._guard(case, documents)
         rows = self._repo.fetch(source_chunk_ids)
         if source_chunk_ids and not rows:
@@ -117,7 +126,7 @@ class CaseService:
         manifest: Manifest = {**sources, **{d.ref: d for d in documents}}
         messages = self._messages(source_block, case, documents, extra=f"\n<analysis>\n{_analysis_block(analysis)}\n</analysis>")
         call = LlmCall(CASE_DRAFT_SYSTEM, messages, DRAFT_SCHEMA, self._s.draft_effort, self._s.case_max_tokens)
-        self._size_guard(call)
+        counted = self._size_guard(call)
 
         outcome = self._runner.run(
             system=call.system,
@@ -128,6 +137,8 @@ class CaseService:
             max_tokens=call.max_tokens,
             verify=lambda d: verify([Claim(p.text, p.legal_claim, p.citations) for p in d.paragraphs()], manifest),
             labels=_draft_labels,
+            budget=budget,
+            input_tokens=counted,
         )
         run = self._run_meta("case_draft", CASE_DRAFT_PROMPT_VERSION, retrieval, outcome, residual)
         base = {"sources": sources_json(retrieval, sources), "run": run}
@@ -195,14 +206,17 @@ class CaseService:
             }
         ]
 
-    def _size_guard(self, call: LlmCall) -> None:
-        """Refuse, never truncate, bundles over the limit. Counting is an API call, so small bundles skip it."""
+    def _size_guard(self, call: LlmCall) -> int | None:
+        """Refuse, never truncate, bundles over the limit. Counting is an API call, so small bundles skip it.
+
+        Returns the counted size when it was counted (the budget check then uses it instead of an estimate)."""
         chars = len(call.system) + sum(len(part["text"]) for m in call.messages for part in m["content"])
         if chars < self._s.case_bundle_max_tokens:  # well under the limit at any Arabic chars-per-token ratio
-            return
+            return None
         tokens = self._claude.count_tokens(call)
         if tokens > self._s.case_bundle_max_tokens:
             raise ServiceError(413, "bundle_too_large", f"case bundle is {tokens} tokens (limit {self._s.case_bundle_max_tokens})")
+        return tokens
 
     @staticmethod
     def _run_meta(run_type: str, prompt_version: str, retrieval: RetrievalResult, outcome: Outcome[Any], residual: int) -> dict[str, Any]:
@@ -215,6 +229,7 @@ class CaseService:
             "llm": outcome.calls,
             "cost_usd": outcome.cost_usd,
             "repaired": outcome.repaired,
+            "repair_skipped": outcome.repair_skipped,
         }
         if outcome.refused:
             run["refusal_category"] = outcome.refusal_category

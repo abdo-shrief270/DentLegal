@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Pipeline\Jobs;
 
 use App\Modules\Ai\AiServiceException;
+use App\Modules\Credits\Models\CreditHold;
+use App\Modules\Credits\Support\AiCharges;
 use App\Modules\Pipeline\Actions\MarkPipelineFailed;
+use App\Modules\Pipeline\Models\AiRun;
 use App\Modules\Pipeline\Models\PipelineJob;
 use App\Modules\Pipeline\PipelineFailure;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
@@ -42,6 +46,8 @@ abstract class PipelineStepJob implements ShouldQueue
         try {
             $this->run($job);
         } catch (AiServiceException $e) {
+            // Calls made before the error are recorded (not charged), whether or not the step is retried.
+            $this->recordFailedRun($job, $e->run);
             if ($e->retryable && $this->attempts() < $this->tries) {
                 throw $e;
             }
@@ -52,6 +58,33 @@ abstract class PipelineStepJob implements ShouldQueue
     }
 
     abstract protected function run(PipelineJob $job): void;
+
+    /** The credit-history operation of this step's AI calls (analysis, draft), or null when it makes none. */
+    protected function operation(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Records an ai-svc run and its usage line for the case's dentist: charged when `$charge`, otherwise only recorded.
+     *
+     * @param  array<string, mixed>  $run
+     * @param  list<array<string, mixed>>  $sources
+     */
+    protected function recordRun(PipelineJob $job, array $run, array $sources, string $status, ?Model $subject, bool $charge): ?AiRun
+    {
+        return app(AiCharges::class)->record(
+            CreditHold::forSubject($job), $job->case->dentist_id, $run, $sources, $status, $subject, (string) $this->operation(), $charge, $job->case, $job->case_id,
+        );
+    }
+
+    /** @param  array<string, mixed>  $run  calls ai-svc made before failing: their cost is recorded, not charged */
+    private function recordFailedRun(PipelineJob $job, array $run): void
+    {
+        if ($this->operation() !== null) {
+            $this->recordRun($job, $run, [], 'failed', $job->case, false);
+        }
+    }
 
     /** Definitive failure: mark the run now (also outside a worker), then stop the chain. Marking is idempotent. */
     private function giveUp(PipelineFailure $e): void

@@ -8,6 +8,8 @@ use App\Modules\Ai\AiServiceException;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Cases\Actions\TransitionCase;
 use App\Modules\Cases\Enums\CaseStatus;
+use App\Modules\Credits\Models\CreditHold;
+use App\Modules\Credits\Support\CreditLedger;
 use App\Modules\Pipeline\Models\PipelineJob;
 use App\Modules\Pipeline\PipelineFailure;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,7 @@ use Throwable;
 /** Marks a run and its case failed with a code the app can show («إعادة المحاولة» resumes from the failed step). */
 final class MarkPipelineFailed
 {
-    public function __construct(private readonly TransitionCase $transition, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly TransitionCase $transition, private readonly AuditLogger $audit, private readonly CreditLedger $credits) {}
 
     public function __invoke(string $pipelineJobId, ?Throwable $e): void
     {
@@ -37,6 +39,8 @@ final class MarkPipelineFailed
                 $steps[$job->current_step]['status'] = 'failed';
             }
             $job->forceFill(['status' => 'failed', 'error_code' => $code, 'steps' => $steps, 'finished_at' => now()])->save();
+            // What the analysis already charged stays charged (it produced a result); the rest goes back.
+            $this->credits->release(CreditHold::forSubject($job));
             if ($job->case->status === CaseStatus::Analyzing) {
                 ($this->transition)($job->case, CaseStatus::Failed, ['pipeline_job_id' => $job->id], $code);
             }

@@ -76,6 +76,21 @@ return [
         'master_key' => env('DOCUMENT_MASTER_KEY'),
     ],
 
+    // AI credits: 1 credit = $0.01 of Claude usage at list price. Each dentist gets a one-time allowance (admins
+    // can change it per dentist) and add-ons on top. Holds reserve the worst case of a request before it runs; the
+    // exact cost is charged afterwards and the rest released, so a dentist can never spend more than they have.
+    'credits' => [
+        'default_allowance' => (int) env('CREDITS_DEFAULT_ALLOWANCE', 1000),
+        'hold' => [
+            // A consultation: up to 3 calls of ≤ 8 000 output tokens over a small prompt.
+            'consult' => (int) env('CREDITS_HOLD_CONSULT', 75),
+            // A case: analysis + draft, each up to 32 000 output tokens over a bundle of up to 150 000 tokens.
+            'case' => (int) env('CREDITS_HOLD_CASE', 400),
+        ],
+        // The analysis may use at most this much of the case hold, so the draft always has room.
+        'analysis_max' => (int) env('CREDITS_ANALYSIS_MAX', 200),
+    ],
+
     'consultant' => [
         // §4.7: per dentist.
         'per_hour' => 20,

@@ -40,20 +40,20 @@ final class HttpAiService implements AiService
         return new MaskedTexts($body['masked'], $body['entity_counts'] ?? [], $body['placeholder_state'] ?? []);
     }
 
-    public function consult(string $maskedQuestion, array $history = []): array
+    public function consult(string $maskedQuestion, array $history = [], ?float $budgetUsd = null): array
     {
-        return $this->post('/v1/consult', ['question' => $maskedQuestion, 'history' => $history], (int) config('dentlegal.ai_service.consult_timeout'));
+        return $this->post('/v1/consult', ['question' => $maskedQuestion, 'history' => $history, 'budget_usd' => $budgetUsd], (int) config('dentlegal.ai_service.consult_timeout'));
     }
 
-    public function analyzeCase(array $case, array $documents): array
+    public function analyzeCase(array $case, array $documents, ?float $budgetUsd = null): array
     {
-        return $this->post('/v1/case/analyze', ['case' => $case, 'documents' => $documents], (int) config('dentlegal.ai_service.case_timeout'));
+        return $this->post('/v1/case/analyze', ['case' => $case, 'documents' => $documents, 'budget_usd' => $budgetUsd], (int) config('dentlegal.ai_service.case_timeout'));
     }
 
-    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds): array
+    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds, ?float $budgetUsd = null): array
     {
         return $this->post('/v1/case/draft', [
-            'case' => $case, 'documents' => $documents, 'analysis' => $analysis, 'source_chunk_ids' => $sourceChunkIds,
+            'case' => $case, 'documents' => $documents, 'analysis' => $analysis, 'source_chunk_ids' => $sourceChunkIds, 'budget_usd' => $budgetUsd,
         ], (int) config('dentlegal.ai_service.case_timeout'));
     }
 
@@ -118,7 +118,8 @@ final class HttpAiService implements AiService
 
         if ($response->failed()) {
             $code = (string) ($response->json('error.code') ?? 'ai_unavailable');
-            throw new AiServiceException("ai-svc answered {$response->status()} ({$code})", $code, $response->serverError());
+            $run = $response->json('error.run');
+            throw new AiServiceException("ai-svc answered {$response->status()} ({$code})", $code, $response->serverError(), run: is_array($run) ? $run : []);
         }
 
         return (array) $response->json();

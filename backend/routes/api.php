@@ -6,6 +6,9 @@ use App\Modules\Admin\Http\Controllers\AdminUserController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
+use App\Modules\Credits\Http\Controllers\AdminAddonPackController;
+use App\Modules\Credits\Http\Controllers\AdminDentistController;
+use App\Modules\Credits\Http\Controllers\CreditController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
 use App\Modules\Documents\Http\Controllers\DocumentViewController;
 use App\Modules\Feedback\Http\Controllers\AdminFeedbackController;
@@ -40,6 +43,8 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('me/consents', [MeController::class, 'consents'])->name('me.consents');
         Route::put('me/devices/current', [MeController::class, 'updateDevice'])->name('me.device');
         Route::delete('me', [MeController::class, 'destroy'])->name('me.destroy');
+        Route::get('me/credits', [CreditController::class, 'show'])->name('me.credits');
+        Route::get('me/credits/history', [CreditController::class, 'history'])->name('me.credits.history');
 
         Route::get('consultations/suggested-questions', [ConsultationController::class, 'suggestedQuestions'])->name('consultations.suggested');
         Route::get('consultations', [ConsultationController::class, 'index'])->name('consultations.index');
@@ -91,6 +96,14 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::post('dentists', [AdminUserController::class, 'inviteDentist'])->name('admin.dentists.invite');
     Route::get('lawyers', [AdminUserController::class, 'lawyers'])->name('admin.lawyers.index');
     Route::post('lawyers', [AdminUserController::class, 'inviteLawyer'])->name('admin.lawyers.invite');
+    Route::get('dentists/{id}', [AdminDentistController::class, 'show'])->whereUuid('id')->name('admin.dentists.show');
+    Route::patch('dentists/{id}', [AdminDentistController::class, 'update'])->whereUuid('id')->name('admin.dentists.update');
+    Route::put('dentists/{id}/credits/allowance', [AdminDentistController::class, 'setAllowance'])->whereUuid('id')->name('admin.dentists.allowance');
+    Route::post('dentists/{id}/credits/addons', [AdminDentistController::class, 'grantAddon'])->whereUuid('id')->name('admin.dentists.addons');
+    Route::get('dentists/{id}/credits/history', [AdminDentistController::class, 'history'])->whereUuid('id')->name('admin.dentists.credits');
+    Route::get('addon-packs', [AdminAddonPackController::class, 'index'])->name('admin.packs.index');
+    Route::post('addon-packs', [AdminAddonPackController::class, 'store'])->name('admin.packs.store');
+    Route::patch('addon-packs/{pack}', [AdminAddonPackController::class, 'update'])->whereUuid('pack')->name('admin.packs.update');
     Route::post('users/{id}/resend-invite', [AdminUserController::class, 'resendInvite'])->whereUuid('id')->name('admin.users.resend');
     Route::post('users/{user}/activate', [AdminUserController::class, 'activate'])->whereUuid('user')->name('admin.users.activate');
     Route::post('users/{user}/access-code', [AdminUserController::class, 'accessCode'])->whereUuid('user')->name('admin.users.access-code');

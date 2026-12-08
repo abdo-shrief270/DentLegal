@@ -4,6 +4,8 @@ namespace Tests\Feature\Pipeline;
 
 use App\Modules\Cases\Enums\CaseStatus;
 use App\Modules\Cases\Models\DentalCase;
+use App\Modules\Credits\Models\CreditAccount;
+use App\Modules\Credits\Support\Credits;
 use App\Modules\Documents\Actions\UploadDocument;
 use App\Modules\Documents\Enums\DocumentKind;
 use App\Modules\Identity\Enums\ConsentType;
@@ -132,6 +134,45 @@ class AnalysisPipelineTest extends TestCase
 
         $this->postJson("/api/v1/cases/{$this->case->id}/submit-review")->assertOk()->assertJsonPath('data.status', 'lawyer_review');
         $this->assertDatabaseHas('drafts', ['case_id' => $this->case->id, 'status' => 'in_review']);
+    }
+
+    public function test_credits_are_held_for_the_run_charged_per_step_and_the_rest_released(): void
+    {
+        Queue::fake();
+        $this->consent(ConsentType::AiProcessing);
+        $this->fakeAiSvc();
+        $jobId = $this->postJson("/api/v1/cases/{$this->case->id}/analysis")->json('data.job_id');
+        $this->assertSame(Credits::toMicros(400), CreditAccount::query()->findOrFail($this->dentist->id)->held_micros);
+
+        $this->runChain(PipelineJob::query()->findOrFail($jobId));
+
+        // The analysis may use at most 200 of the 400 held; the draft gets what is left.
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/case/analyze') && $r['budget_usd'] === 2.0);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/case/draft') && abs($r['budget_usd'] - 3.905) < 1e-9);
+        $account = CreditAccount::query()->findOrFail($this->dentist->id);
+        $this->assertSame(190_000, $account->allowance_used_micros); // 0.095 USD per step
+        $this->assertSame(0, $account->held_micros);
+        $usage = $this->getJson('/api/v1/me/credits/history?type=usage')->assertOk()->json('data');
+        $this->assertSame(['draft', 'analysis'], array_column($usage, 'operation'));
+        $this->assertSame([$this->case->id, $this->case->id], array_column($usage, 'case_id'));
+        $this->assertSame(9000, $usage[0]['tokens']['input']);
+    }
+
+    public function test_a_refused_analysis_is_recorded_but_not_charged(): void
+    {
+        Queue::fake();
+        $this->consent(ConsentType::AiProcessing);
+        $this->fakeAiSvc('refused');
+        $jobId = $this->postJson("/api/v1/cases/{$this->case->id}/analysis")->json('data.job_id');
+        $this->runChain(PipelineJob::query()->findOrFail($jobId));
+
+        $account = CreditAccount::query()->findOrFail($this->dentist->id);
+        $this->assertSame(0, $account->allowance_used_micros);
+        $this->assertSame(0, $account->held_micros);
+        $this->getJson('/api/v1/me/credits/history?type=usage')->assertOk()
+            ->assertJsonPath('data.0.waived', true)
+            ->assertJsonPath('data.0.outcome', 'refused')
+            ->assertJsonPath('data.0.cost', 1);
     }
 
     public function test_a_refusal_fails_the_run_and_the_case_can_be_retried(): void

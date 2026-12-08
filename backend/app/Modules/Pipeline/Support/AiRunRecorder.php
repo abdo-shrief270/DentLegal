@@ -14,16 +14,18 @@ final class AiRunRecorder
     /**
      * @param  array<string, mixed>  $run
      * @param  list<array<string, mixed>>  $sources
+     * @param  string|null  $userId  the dentist the calls were made for
+     * @param  string|null  $creditTransactionId  the credit history line the calls belong to
      * @return AiRun|null the last call's row (the one whose output was kept), or null when no LLM call was made
      */
-    public function record(array $run, array $sources, string $status, ?Model $subject = null): ?AiRun
+    public function record(array $run, array $sources, string $status, ?Model $subject = null, ?string $userId = null, ?string $creditTransactionId = null): ?AiRun
     {
         $calls = $run['llm'] ?? [];
         if ($calls === []) {
             return null;
         }
 
-        return DB::transaction(function () use ($run, $sources, $status, $subject, $calls): AiRun {
+        return DB::transaction(function () use ($run, $sources, $status, $subject, $calls, $userId, $creditTransactionId): AiRun {
             $last = null;
             foreach ($calls as $i => $call) {
                 $last = AiRun::query()->create([
@@ -50,6 +52,8 @@ final class AiRunRecorder
                     'repaired' => (bool) ($run['repaired'] ?? false),
                     'retrieval_params' => $run['retrieval'] ?? null,
                     'anthropic_request_id' => $call['anthropic_request_id'] ?? null,
+                    'user_id' => $userId,
+                    'credit_transaction_id' => $creditTransactionId,
                 ]);
             }
             foreach ($sources as $source) {

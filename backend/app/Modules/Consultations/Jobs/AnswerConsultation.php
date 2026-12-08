@@ -8,7 +8,9 @@ use App\Modules\Ai\AiService;
 use App\Modules\Ai\AiServiceException;
 use App\Modules\Citations\Support\CitationRecorder;
 use App\Modules\Consultations\Models\ConsultationMessage;
-use App\Modules\Pipeline\Support\AiRunRecorder;
+use App\Modules\Credits\Models\CreditHold;
+use App\Modules\Credits\Support\AiCharges;
+use App\Modules\Credits\Support\CreditLedger;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,8 @@ use Throwable;
  * Answers one question (PROJECT1_PLAN.md §5.7): full masking with the thread's placeholder numbering → ai-svc
  * /v1/consult with the last answered turns → the answer row becomes answered or refused. The app polls the row;
  * answers usually take 10–25 s, so retries are short. Definitive failures end as `failed` with a code.
+ * Credits: the hold made when the question was asked caps ai-svc's spend; the exact cost is charged on an answer,
+ * recorded but not charged on a refusal or failure, and the rest of the hold released.
  */
 final class AnswerConsultation implements ShouldQueue
 {
@@ -35,7 +39,7 @@ final class AnswerConsultation implements ShouldQueue
         $this->onQueue('ai')->onConnection(config('dentlegal.queues.long_connection'));
     }
 
-    public function handle(AiService $ai, AiRunRecorder $recorder): void
+    public function handle(AiService $ai, AiCharges $charges, CreditLedger $ledger): void
     {
         $answer = ConsultationMessage::query()->with(['question', 'consultation.user.dentistProfile'])->findOrFail($this->messageId);
         $question = $answer->question;
@@ -44,6 +48,7 @@ final class AnswerConsultation implements ShouldQueue
         }
         $consultation = $answer->consultation;
         $dentist = ['name' => $consultation->user->name, 'license_no' => $consultation->user->dentistProfile?->scfhs_license_no];
+        $hold = CreditHold::forSubject($answer);
 
         try {
             $masked = $ai->mask([(string) $question->text_masked], [], $consultation->placeholder_state, $dentist);
@@ -52,19 +57,24 @@ final class AnswerConsultation implements ShouldQueue
                 $consultation->update(['placeholder_state' => $masked->placeholderState]);
             });
 
-            $response = $ai->consult($masked->texts[0], $this->history($answer));
+            $response = $ai->consult($masked->texts[0], $this->history($answer), AiCharges::budgetUsd($hold));
         } catch (AiServiceException $e) {
             if ($e->retryable && $this->attempts() < $this->tries) {
+                // Calls made before the error are recorded now (not charged); the retry starts afresh.
+                $charges->record($hold, $consultation->user_id, $e->run, [], 'failed', $answer, 'consult', false);
                 throw $e;
             }
-            $this->markFailed($e->errorCode);
+            $this->markFailed($e->errorCode, $e->run);
 
             return;
         }
 
         $refused = str_starts_with((string) ($response['status'] ?? ''), 'refused');
-        DB::transaction(function () use ($answer, $response, $refused, $recorder): void {
-            $run = $recorder->record($response['run'] ?? [], $response['sources'] ?? [], $refused ? 'refused' : 'succeeded', $answer);
+        DB::transaction(function () use ($answer, $response, $refused, $charges, $ledger, $hold, $consultation): void {
+            $run = $charges->record(
+                $hold, $consultation->user_id, $response['run'] ?? [], $response['sources'] ?? [], $refused ? 'refused' : 'succeeded', $answer, 'consult', ! $refused,
+            );
+            $ledger->release($hold);
             $answer->update([
                 'status' => $refused ? 'refused' : 'answered',
                 'answer_json' => [
@@ -87,10 +97,19 @@ final class AnswerConsultation implements ShouldQueue
         $this->markFailed($e instanceof AiServiceException ? $e->errorCode : 'internal_error');
     }
 
-    private function markFailed(string $code): void
+    /** @param  array<string, mixed>  $run  the calls made before the failure: recorded, not charged */
+    private function markFailed(string $code, array $run = []): void
     {
-        ConsultationMessage::query()->whereKey($this->messageId)->where('status', 'pending')
-            ->update(['status' => 'failed', 'error_code' => $code, 'answered_at' => now()]);
+        DB::transaction(function () use ($code, $run): void {
+            $answer = ConsultationMessage::query()->with('consultation')->whereKey($this->messageId)->where('status', 'pending')->lockForUpdate()->first();
+            if ($answer === null) {
+                return;
+            }
+            $answer->update(['status' => 'failed', 'error_code' => $code, 'answered_at' => now()]);
+            $hold = CreditHold::forSubject($answer);
+            app(AiCharges::class)->record($hold, $answer->consultation->user_id, $run, [], 'failed', $answer, 'consult', false);
+            app(CreditLedger::class)->release($hold);
+        });
     }
 
     /**

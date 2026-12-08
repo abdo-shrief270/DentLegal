@@ -32,9 +32,10 @@ interface AiService
      * Consultant answer for a masked question (+ the last turns), with verified citations and run metadata.
      *
      * @param  list<array{question: string, answer: string}>  $history
+     * @param  float|null  $budgetUsd  hard cap for this request (the dentist's credit hold); ai-svc answers 402 budget_exhausted rather than exceed it
      * @return array<string, mixed> {status, answer, sources, run}
      */
-    public function consult(string $maskedQuestion, array $history = []): array;
+    public function consult(string $maskedQuestion, array $history = [], ?float $budgetUsd = null): array;
 
     /**
      * Case analysis from a masked bundle. Long-running: call from a queued job.
@@ -43,7 +44,7 @@ interface AiService
      * @param  list<array<string, mixed>>  $documents  masked documents with pages
      * @return array<string, mixed> {status, analysis, sources, source_chunk_ids, run}
      */
-    public function analyzeCase(array $case, array $documents): array;
+    public function analyzeCase(array $case, array $documents, ?float $budgetUsd = null): array;
 
     /**
      * Formal draft from the same bundle plus the analysis (its `raw` form) and the analysis's source chunk ids.
@@ -54,7 +55,7 @@ interface AiService
      * @param  list<int>  $sourceChunkIds
      * @return array<string, mixed> {status, draft, sources, run}
      */
-    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds): array;
+    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds, ?float $budgetUsd = null): array;
 
     /**
      * A case document (PDF, JPEG, PNG) → masked text per page (raw text never leaves ai-svc), OCR confidence,

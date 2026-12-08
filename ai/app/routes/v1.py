@@ -16,7 +16,7 @@ from app.extract.documents import MAX_BYTES, extract_document
 from app.extract.ocr import Ocr
 from app.ingest.service import SourceMeta, ingest, png_bytes
 from app.llm.case import CaseFacts, CaseService
-from app.llm.client import LlmRequestError, LlmUnavailable
+from app.llm.client import Budget, LlmRequestError, LlmUnavailable
 from app.llm.consult import ConsultService, HistoryTurn
 from app.llm.context import DocPage, DocumentEntry
 from app.llm.prompts import TRANSCRIBE_SYSTEM
@@ -145,6 +145,8 @@ class TurnIn(BaseModel):
 class ConsultIn(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     history: list[TurnIn] = Field(default_factory=list, max_length=10)
+    # Hard cap in USD for this request (the dentist's credit hold). Omitted: no cap.
+    budget_usd: float | None = Field(default=None, gt=0, le=100)
 
 
 @router.post("/consult", dependencies=[Auth])
@@ -154,7 +156,7 @@ def consult(body: ConsultIn, c: C) -> dict[str, Any]:
         with c.pool.connection() as conn:
             retriever = HybridRetriever(ChunkRepository(conn), c.embedder, c.reranker, c.settings.retrieval)
             service = ConsultService(retriever, c.claude, c.masker, c.settings)
-            return service.answer(body.question, [HistoryTurn(t.question, t.answer) for t in body.history[-3:]])
+            return service.answer(body.question, [HistoryTurn(t.question, t.answer) for t in body.history[-3:]], Budget(body.budget_usd))
     except MaskingError as exc:
         raise ServiceError(503, "masking_failed", str(exc), retryable=True) from exc
     except LlmUnavailable as exc:
@@ -196,6 +198,7 @@ class DocumentIn(BaseModel):
 class AnalyzeIn(BaseModel):
     case: CaseIn
     documents: list[DocumentIn] = Field(max_length=15)
+    budget_usd: float | None = Field(default=None, gt=0, le=100)
 
 
 class DraftIn(AnalyzeIn):
@@ -241,7 +244,7 @@ def case_analyze(body: AnalyzeIn, c: C) -> dict[str, Any]:
     """Masked case bundle → analysis with verified citations; returns the source chunk ids for the draft call."""
     case, docs = _case_inputs(body)
     with c.pool.connection() as conn:
-        return _run_case(lambda: _case_service(c, conn).analyze(case, docs))
+        return _run_case(lambda: _case_service(c, conn).analyze(case, docs, Budget(body.budget_usd)))
 
 
 @router.post("/case/draft", dependencies=[Auth])
@@ -249,7 +252,7 @@ def case_draft(body: DraftIn, c: C) -> dict[str, Any]:
     """Masked case bundle + analysis → formal draft (أولًا/ثانيًا/ثالثًا) with verified citations."""
     case, docs = _case_inputs(body)
     with c.pool.connection() as conn:
-        return _run_case(lambda: _case_service(c, conn).draft(case, docs, body.analysis, body.source_chunk_ids))
+        return _run_case(lambda: _case_service(c, conn).draft(case, docs, body.analysis, body.source_chunk_ids, Budget(body.budget_usd)))
 
 
 # --- documents and knowledge sources ----------------------------------------------------------------------------------

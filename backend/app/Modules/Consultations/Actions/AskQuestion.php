@@ -8,6 +8,8 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Consultations\Jobs\AnswerConsultation;
 use App\Modules\Consultations\Models\Consultation;
 use App\Modules\Consultations\Models\ConsultationMessage;
+use App\Modules\Credits\Support\CreditLedger;
+use App\Modules\Credits\Support\Credits;
 use App\Modules\Identity\Enums\ConsentType;
 use App\Modules\Identity\Models\User;
 use App\Support\Api\ApiException;
@@ -20,10 +22,11 @@ use Illuminate\Support\Facades\RateLimiter;
  * POST /consultations and POST /consultations/{id}/messages (PROJECT1_PLAN.md §4.2, §5.7). The question is
  * pattern-masked before it is stored; ai-svc masks names (NER) in the job before the question reaches Claude.
  * Returns the pending answer, which the app polls. An Idempotency-Key makes double taps return the same answer row.
+ * Credits for the worst case are held before anything is queued; without enough credits nothing is stored.
  */
 final class AskQuestion
 {
-    public function __construct(private readonly PatternMasker $masker, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly PatternMasker $masker, private readonly AuditLogger $audit, private readonly CreditLedger $credits) {}
 
     public function __invoke(User $dentist, ?Consultation $consultation, string $question, ?string $idempotencyKey): ConsultationMessage
     {
@@ -65,6 +68,8 @@ final class AskQuestion
                 $answer = ConsultationMessage::query()->create([
                     'consultation_id' => $consultation->id, 'role' => 'assistant', 'reply_to_id' => $asked->id, 'status' => 'pending',
                 ]);
+                // 402 credits_exhausted rolls the whole question back.
+                $this->credits->hold($dentist, 'consult', $answer, Credits::toMicros((int) config('dentlegal.credits.hold.consult')));
                 $this->audit->record('consultation.asked', $dentist, $consultation, ['message_id' => $asked->id, 'masked_entities' => $masked->entityCounts]);
                 AnswerConsultation::dispatch($answer->id)->afterCommit();
 
