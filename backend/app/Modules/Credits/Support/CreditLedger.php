@@ -67,25 +67,25 @@ final class CreditLedger
             $account = $this->locked($userId);
             $hold = $hold !== null ? CreditHold::query()->lockForUpdate()->findOrFail($hold->id) : null;
             $fromAllowance = $fromAddon = 0;
-            $charge = $charge && $hold !== null && $hold->status === 'active';
-            if ($charge && $hold !== null) {
+            $charged = false;
+            if ($charge && $hold !== null && $hold->status === 'active') {
                 $amount = min(max(0, $costMicros), $hold->remaining());
                 $fromAllowance = min($amount, $account->allowanceRemaining());
                 $fromAddon = min($amount - $fromAllowance, $account->addonRemaining());
-                $charged = $fromAllowance + $fromAddon;
                 $account->forceFill([
                     'allowance_used_micros' => $account->allowance_used_micros + $fromAllowance,
                     'addon_used_micros' => $account->addon_used_micros + $fromAddon,
-                    'held_micros' => max(0, $account->held_micros - $charged),
+                    'held_micros' => max(0, $account->held_micros - ($fromAllowance + $fromAddon)),
                 ])->save();
-                $hold->forceFill(['charged_micros' => $hold->charged_micros + $charged])->save();
+                $hold->forceFill(['charged_micros' => $hold->charged_micros + $fromAllowance + $fromAddon])->save();
+                $charged = true;
             }
 
             return CreditTransaction::query()->create([
                 'user_id' => $userId, 'type' => 'usage',
                 'allowance_delta_micros' => -$fromAllowance, 'addon_delta_micros' => -$fromAddon,
                 'balance_after_micros' => $account->balance(),
-                'operation' => $operation, 'cost_micros' => max(0, $costMicros), 'waived' => ! $charge, 'outcome' => $outcome,
+                'operation' => $operation, 'cost_micros' => max(0, $costMicros), 'waived' => ! $charged, 'outcome' => $outcome,
                 'subject_type' => $subject ? class_basename($subject) : null, 'subject_id' => $subject ? (string) $subject->getKey() : null,
                 'case_id' => $caseId, 'hold_id' => $hold?->id, 'created_at' => now(),
             ]);

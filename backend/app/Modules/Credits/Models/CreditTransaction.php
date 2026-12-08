@@ -106,7 +106,7 @@ class CreditTransaction extends Model
                     'cache_write_tokens' => (int) $r->cache_write_tokens,
                     'cost_usd' => round((float) $r->cost_usd, 6),
                     'cost' => Credits::fromMicros(Credits::usdToMicros((float) $r->cost_usd)),
-                    'created_at' => $r->created_at?->toIso8601ZuluString(),
+                    'created_at' => $r->created_at->toIso8601ZuluString(),
                 ])->values()->all(),
             ];
         }
