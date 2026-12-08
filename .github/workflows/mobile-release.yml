@@ -70,6 +70,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Reuses Gradle's downloads between runs: fewer requests to Maven Central, which rate-limits (429) shared runners.
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.1
