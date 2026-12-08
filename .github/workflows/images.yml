@@ -4,7 +4,25 @@
 name: Images
 
 on:
+  # main only ever receives commits that already passed here (the dev branch is fast-forwarded; Dependabot PRs are
+  # checked as pull requests), so a second run on main or on a Dependabot branch would repeat the same check.
   push:
+    branches-ignore: [main, "dependabot/**"]
+    paths:
+      - "backend/Dockerfile"
+      - "backend/docker/**"
+      - "backend/.dockerignore"
+      - "backend/composer.lock"
+      - "ai/Dockerfile"
+      - "ai/pyproject.toml"
+      - "infra/prod/**"
+      - "infra/dev/**"
+      - "compose.yaml"
+      - "Makefile"
+      - "backend/docker/**"
+      - ".github/workflows/images.yml"
+      - ".github/workflows/deploy*.yml"
+  pull_request:
     paths:
       - "backend/Dockerfile"
       - "backend/docker/**"
@@ -27,6 +45,7 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read # the deploy workflow's layer cache in GHCR
 
 jobs:
   build:
@@ -61,6 +80,15 @@ jobs:
           echo '<!doctype html><title>site</title>' > infra/prod/site/index.html
           echo '<!doctype html><title>404</title>' > infra/prod/site/404.html
       - uses: docker/setup-buildx-action@v4
+      # Reuse the layers the deploy workflow pushes (…:buildcache), so unchanged layers (the ai-svc model weights above
+      # all) are pulled instead of rebuilt. Read-only; without access (forks) the build just runs cold.
+      - uses: docker/login-action@v4
+        if: matrix.name != 'web'
+        continue-on-error: true
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
@@ -69,6 +97,7 @@ jobs:
           push: false
           load: ${{ matrix.name == 'api' }}
           tags: dentlegal-${{ matrix.name }}:check
+          cache-from: ${{ matrix.name != 'web' && format('type=registry,ref=ghcr.io/{0}/dentlegal-{1}:buildcache', github.repository_owner, matrix.name) || '' }}
       # The API image starts, caches its config and answers /up with a minimal environment (no database needed).
       - name: Smoke-run the API image
         if: matrix.name == 'api'

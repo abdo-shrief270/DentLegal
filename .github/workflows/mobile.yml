@@ -1,8 +1,12 @@
-# Dentist app: format, analysis and tests on every change (the preview workflow builds the web preview on main).
+# Dentist app: format, analysis and tests on every change (the preview workflow builds the web preview on main;
+# mobile-android.yml builds the Android release when the build setup changes).
 name: Mobile
 
 on:
+  # main only ever receives commits that already passed here (the dev branch is fast-forwarded; Dependabot PRs are
+  # checked as pull requests), so a second run on main or on a Dependabot branch would repeat the same check.
   push:
+    branches-ignore: [main, "dependabot/**"]
     paths:
       - "mobile/**"
       - ".github/workflows/mobile.yml"
@@ -36,31 +40,3 @@ jobs:
       - run: flutter analyze
       # test/ only: test_live/ needs a running API and is run on purpose.
       - run: flutter test test
-
-  # The release build (flavors, signing fallback, R8/obfuscation) compiles on Android. Signed with the debug key here;
-  # store builds use the upload key (mobile/README.md "Release builds").
-  android-release:
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v7
-      # JDK 21 runs Gradle and Android Lint (lint needs it); the app still targets Java 17.
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          # Reuses Gradle's downloads between runs: fewer requests to Maven Central, which rate-limits (429) shared runners.
-          cache: gradle
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.1
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - name: Build the production app bundle
-        run: API_BASE_URL=https://api.example.invalid tool/build_release.sh prod appbundle
-      - name: Build the staging APK
-        run: API_BASE_URL=https://api-staging.example.invalid tool/build_release.sh staging apk
-      - run: ls -la build/app/outputs/bundle/prodRelease build/app/outputs/flutter-apk

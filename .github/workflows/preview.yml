@@ -37,8 +37,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
+      # Typecheck and tests already passed for this commit in web.yml; this job only builds.
       - run: pnpm build
       - name: Build the marketing site under /site/
         run: pnpm site:build
@@ -69,8 +68,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      # Analysis and tests already passed for this commit in mobile.yml; this job only builds.
       - run: flutter build web --release --no-web-resources-cdn --base-href /app/
       - uses: actions/upload-artifact@v7
         with:

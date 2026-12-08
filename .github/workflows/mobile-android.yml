@@ -1,0 +1,62 @@
+# Android release build of the dentist app (flavors, signing fallback, R8/obfuscation). It takes ~10 minutes, so it runs
+# only when something that can break it changes: the Android project, dependencies (a new plugin can need R8 rules),
+# the entry point or the build script. A weekly run catches drift in the toolchain. Dart-only changes are covered by
+# mobile.yml (analyze + tests); a full build can always be started by hand.
+name: Mobile Android build
+
+on:
+  push:
+    branches-ignore: [main, "dependabot/**"]
+    paths:
+      - "mobile/android/**"
+      - "mobile/pubspec.yaml"
+      - "mobile/pubspec.lock"
+      - "mobile/lib/main.dart"
+      - "mobile/tool/build_release.sh"
+      - ".github/workflows/mobile-android.yml"
+  pull_request:
+    paths:
+      - "mobile/android/**"
+      - "mobile/pubspec.yaml"
+      - "mobile/pubspec.lock"
+      - "mobile/lib/main.dart"
+      - "mobile/tool/build_release.sh"
+      - ".github/workflows/mobile-android.yml"
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 06:17 Riyadh
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Signed with the debug key here; store builds use the upload key (mobile/README.md "Release builds").
+  android-release:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      # JDK 21 runs Gradle and Android Lint (lint needs it); the app still targets Java 17.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          # Reuses Gradle's downloads between runs: fewer requests to Maven Central, which rate-limits (429) shared runners.
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build the production app bundle
+        run: API_BASE_URL=https://api.example.invalid tool/build_release.sh prod appbundle
+      - name: Build the staging APK
+        run: API_BASE_URL=https://api-staging.example.invalid tool/build_release.sh staging apk
+      - run: ls -la build/app/outputs/bundle/prodRelease build/app/outputs/flutter-apk

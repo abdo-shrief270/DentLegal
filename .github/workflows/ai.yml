@@ -2,7 +2,10 @@
 name: AI service
 
 on:
+  # main only ever receives commits that already passed here (the dev branch is fast-forwarded; Dependabot PRs are
+  # checked as pull requests), so a second run on main or on a Dependabot branch would repeat the same check.
   push:
+    branches-ignore: [main, "dependabot/**"]
     paths:
       - "ai/**"
       - "eval/datasets/**"

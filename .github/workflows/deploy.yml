@@ -2,6 +2,7 @@
 #   push to main  -> build the API and ai-svc images -> deploy to staging
 #   tag v*        -> the same images -> deploy to production after approval (GitHub environment `production`)
 # Until the VPS exists, the deploy jobs build the edge image and stop before SSH (no DEPLOY_HOST secret yet).
+# Pushes to main build nothing until the repository variable STAGING_DEPLOY is true.
 name: Deploy
 
 on:
@@ -20,6 +21,9 @@ permissions:
 
 jobs:
   images:
+    # Staging isn't set up yet, so building and pushing images on every push to main would be thrown away. Set the
+    # repository variable STAGING_DEPLOY=true once the staging server exists. Tags (production) always build.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || vars.STAGING_DEPLOY == 'true'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
