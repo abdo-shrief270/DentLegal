@@ -23,6 +23,7 @@ const groups = computed<NavGroup[]>(() =>
           { to: '/admin/ratings', label: 'التقييمات', icon: 'checkCircle' },
           { to: '/admin/feedback', label: 'الملاحظات', icon: 'chats' },
           { to: '/admin/ai-runs', label: 'سجل الذكاء الاصطناعي', icon: 'sparkles' },
+          { to: '/admin/ai-settings', label: 'نماذج الذكاء الاصطناعي', icon: 'settings' },
         ] },
       ]
     : [

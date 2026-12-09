@@ -260,6 +260,36 @@ export interface DentistProfilePatch {
 }
 
 /** An add-on pack admins grant to dentists who paid outside the app (the price is for reference). */
+/** One use of Claude and the model + effort an admin picked for it (applies from the next request). */
+export type AiUse = 'consult' | 'case_analysis' | 'case_draft' | 'kb_transcribe'
+export type AiEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+
+export interface AiUseSetting {
+  use: AiUse
+  model: string
+  effort: AiEffort
+  customised: boolean
+  updatedAt: string | null
+  updatedBy: string | null
+  defaultModel: string
+  defaultEffort: AiEffort
+}
+
+/** USD per million tokens (display only; ai-svc charges at its own copy of the prices). */
+export interface AiModelOption {
+  id: string
+  label: string
+  input: number
+  output: number
+  cacheRead: number
+}
+
+export interface AiSettings {
+  uses: AiUseSetting[]
+  models: AiModelOption[]
+  efforts: AiEffort[]
+}
+
 export interface AddonPack {
   id: string
   name: string

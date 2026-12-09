@@ -1,6 +1,6 @@
 // Synthetic demo data for the fake API. Fictional people and cases only — no real patient data.
 // Cases, lawyers and regulation excerpts are taken from the approved prototype (site/prototype/js/data.js).
-import type { AddonPack, AiRunRow, CaseDocumentRef, CitationSample, CreditCall, CreditLine, CreditOperation, DentistRow, DraftContent, DraftVersion, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, QualityCheck, RatingRow, RetrievedSource, ReviewDetail, SessionUser } from '~/types/api'
+import type { AddonPack, AiRunRow, AiSettings, CaseDocumentRef, CitationSample, CreditCall, CreditLine, CreditOperation, DentistRow, DraftContent, DraftVersion, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, QualityCheck, RatingRow, RetrievedSource, ReviewDetail, SessionUser } from '~/types/api'
 
 export const DEMO_NOW = '2026-12-20T09:30:00+03:00'
 
@@ -359,6 +359,24 @@ export const AI_RUNS: AiRunRow[] = Array.from({ length: 36 }, (_, i): AiRunRow =
     requestId: failed ? null : `req_demo_${String(i).padStart(4, '0')}`,
   }
 })
+
+// --- AI models per use (same catalog and defaults as backend config/dentlegal.php) ----------------------------------------
+
+export const AI_SETTINGS: AiSettings = {
+  uses: [
+    { use: 'consult', model: 'claude-opus-5-5', effort: 'low', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'low' },
+    { use: 'case_analysis', model: 'claude-opus-5-5', effort: 'high', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'high' },
+    { use: 'case_draft', model: 'claude-opus-5-5', effort: 'high', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'high' },
+    { use: 'kb_transcribe', model: 'claude-opus-5-5', effort: 'low', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'low' },
+  ],
+  models: [
+    { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', input: 4, output: 20, cacheRead: 0.2 },
+    { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', input: 8, output: 40, cacheRead: 0.2 },
+    { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', input: 2, output: 10, cacheRead: 0.1 },
+    { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', input: 0.1, output: 0.5, cacheRead: 0.01 },
+  ],
+  efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+}
 
 // --- AI credits (synthetic) ---------------------------------------------------------------------------------------------
 

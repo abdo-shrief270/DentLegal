@@ -1,7 +1,7 @@
 // Laravel API client (PROJECT1_PLAN.md §4.2). Sanctum SPA cookie mode: the session lives in an httpOnly
 // cookie; $fetch sends it with `credentials: 'include'` and Laravel's XSRF token header.
 // Every call matches the Laravel routes (backend/routes/web.php, backend/routes/api.php).
-import type { AddonPack, AiRunRow, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
+import type { AddonPack, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 
@@ -134,6 +134,9 @@ export function createHttpApi(baseURL: string): DashboardApi {
         const res = await request<{ data: unknown[]; meta: { next_cursor: string | null } }>(`/api/v1/admin/dentists/${id}/credits/history`, { query })
         return { rows: camel(res.data) as CreditLine[], nextCursor: res.meta.next_cursor }
       },
+      aiSettings: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/ai-settings'))) as AiSettings,
+      updateAiSetting: async (use, input) =>
+        camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/ai-settings/${use}`, { method: 'PUT', body: snake(input) }))) as AiUseSetting,
       listAddonPacks: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/addon-packs'))) as AddonPack[],
       createAddonPack: async (input) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/addon-packs', { method: 'POST', body: snake(input) }))) as AddonPack,
       updateAddonPack: async (id, patch) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/addon-packs/${id}`, { method: 'PATCH', body: snake(patch) }))) as AddonPack,

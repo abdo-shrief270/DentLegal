@@ -113,6 +113,7 @@ test('admin: every page loads', async ({ page }) => {
     ['التقييمات', '/admin/ratings'],
     ['الملاحظات', '/admin/feedback'],
     ['سجل الذكاء الاصطناعي', '/admin/ai-runs'],
+    ['نماذج الذكاء الاصطناعي', '/admin/ai-settings'],
     ['نظرة عامة', '/admin'],
   ]
   for (const [label, path] of pages) {
@@ -150,6 +151,24 @@ test('admin: a dentist\'s credits — grant a pack and see it in the history', a
   await page.getByRole('button', { name: 'الاستخدام' }).click()
   await page.locator('tbody tr').first().locator('button').first().click()
   await expect(page.getByText('إخراج').last()).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('admin: pick another model and effort for a use of AI', async ({ page }) => {
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'نماذج الذكاء الاصطناعي' }).click()
+  await page.waitForURL('**/admin/ai-settings')
+  const row = page.locator('.use-row').filter({ hasText: 'الاستشارة' })
+  await expect(row.getByRole('button', { name: 'حفظ' })).toBeDisabled()
+  await row.getByLabel('نموذج الاستشارة').click()
+  await page.getByRole('option', { name: /Claude Sonnet 5\.5/ }).click()
+  await row.getByLabel('جهد الاستشارة').click()
+  await page.getByRole('option', { name: /متوسط/ }).click()
+  await expect(row.getByText(/أرخص من الافتراضي/)).toBeVisible()
+  await row.getByRole('button', { name: 'حفظ' }).click()
+  await expect(row.getByText('مخصّص')).toBeVisible()
+  await expect(row.getByText(/الحالي: Claude Sonnet 5\.5 · متوسط/)).toBeVisible()
   expect(errors).toEqual([])
 })
 

@@ -80,6 +80,15 @@ export function formatCredits(n: number): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
+export const AI_USE: Record<string, { label: string; hint: string }> = {
+  consult: { label: 'الاستشارة', hint: 'إجابة أسئلة الطبيب من الأنظمة، مع الاستشهادات.' },
+  case_analysis: { label: 'تحليل القضية', hint: 'تقييم موقف الطبيب ونقاط القوة والضعف والإجراءات الموصى بها.' },
+  case_draft: { label: 'مسودة الرد', hint: 'صياغة الإفادة أو الرد الرسمي على الجهة.' },
+  kb_transcribe: { label: 'نسخ صفحات المصادر', hint: 'قراءة صفحات الأنظمة الممسوحة عند إضافة مصدر لقاعدة المعرفة (عند الطلب فقط).' },
+}
+
+export const AI_EFFORT: Record<string, string> = { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', xhigh: 'مرتفع جدًا', max: 'أقصى' }
+
 export const CREDIT_OPERATION: Record<string, string> = { consult: 'استشارة', analysis: 'تحليل قضية', draft: 'مسودة رد' }
 
 export const CREDIT_LINE_TYPE: Record<'allowance' | 'addon' | 'usage', { label: string; cls: string }> = {

@@ -2,7 +2,7 @@
 // Two implementations: the in-browser fake API (app/mocks/api.ts) and the Laravel client (app/services/http.ts).
 import type {
   AiRunFilters, AiRunRow, AiRunSummary, InviteDelivery,
-  AddonPack, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
+  AddonPack, AiEffort, AiSettings, AiUse, AiUseSetting, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceVersion, StatsOverview,
 } from './api'
 
@@ -48,6 +48,8 @@ export interface DashboardApi {
     /** A pack (its credits and reference price) or a custom amount. */
     grantAddon(id: string, input: { packId?: string; credits?: number; priceSar?: number | null; note: string }): Promise<{ line: CreditLine; credits: CreditSummary }>
     creditHistory(id: string, filter: { type?: CreditLine['type']; cursor?: string | null }): Promise<{ rows: CreditLine[]; nextCursor: string | null }>
+    aiSettings(): Promise<AiSettings>
+    updateAiSetting(use: AiUse, input: { model: string; effort: AiEffort }): Promise<Pick<AiUseSetting, 'use' | 'model' | 'effort' | 'customised' | 'updatedAt' | 'updatedBy'>>
     listAddonPacks(): Promise<AddonPack[]>
     createAddonPack(input: { name: string; credits: number; priceSar: number | null; description: string | null }): Promise<AddonPack>
     updateAddonPack(id: string, patch: Partial<Omit<AddonPack, 'id' | 'timesGranted'>>): Promise<AddonPack>

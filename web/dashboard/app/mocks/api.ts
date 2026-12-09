@@ -2,9 +2,9 @@
 // (runtimeConfig.public.mockApi = true). It keeps state in memory, so changes last until the page reloads.
 import type { DashboardApi } from '~/types/client'
 import { ApiError } from '~/types/client'
-import type { AddonPack, AiRunRow, AiRunSummary, CreditLine, CreditSummary, DentistDetail, DentistRow, InviteDelivery, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
+import type { AddonPack, AiRunRow, AiSettings, AiRunSummary, CreditLine, CreditSummary, DentistDetail, DentistRow, InviteDelivery, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
 import {
-  ADDON_PACKS, AI_RUNS, buildChunks, buildCreditHistory, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
+  ADDON_PACKS, AI_RUNS, AI_SETTINGS, buildChunks, buildCreditHistory, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
   KNOWLEDGE, LAWYERS, RATINGS,
 } from './data'
 
@@ -63,6 +63,7 @@ export function createMockApi(): DashboardApi {
   const ratings = shiftDates(clone(RATINGS), offset)
   const feedback = shiftDates(clone(FEEDBACK), offset)
   const packs: AddonPack[] = clone(ADDON_PACKS)
+  const aiSettings: AiSettings = clone(AI_SETTINGS)
   // Per-dentist profile extras and credit history, built on first view.
   const extras = new Map<string, { email: string | null; facilityName: string | null; scfhsLicenseNo: string | null; lines: CreditLine[] }>()
   const DEFAULT_ALLOWANCE = 1000
@@ -366,6 +367,18 @@ export function createMockApi(): DashboardApi {
         await wait()
         const rows = extra(id).lines.filter((l) => !filter.type || l.type === filter.type)
         return { rows: clone(rows), nextCursor: null }
+      },
+      async aiSettings() {
+        await wait()
+        return clone(aiSettings)
+      },
+      async updateAiSetting(use, input) {
+        await wait()
+        const row = aiSettings.uses.find((u) => u.use === use)
+        if (!row) throw new ApiError('not_found', 'الاستخدام غير معروف.')
+        if (!aiSettings.models.some((m) => m.id === input.model) || !aiSettings.efforts.includes(input.effort)) throw new ApiError('validation_failed', 'النموذج أو مستوى الجهد غير متاح.')
+        Object.assign(row, input, { customised: true, updatedAt: new Date().toISOString(), updatedBy: 'admin' })
+        return { use, model: row.model, effort: row.effort, customised: true, updatedAt: row.updatedAt, updatedBy: row.updatedBy }
       },
       async listAddonPacks() {
         await wait()
