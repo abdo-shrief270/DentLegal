@@ -108,12 +108,13 @@ def version(db_url: str) -> Iterator[dict[str, str]]:
     yield {"version_id": version_id, "source_code": code, "source_title": "مصدر تجريبي", "version_label": "v1"}
 
 
-def ingest(tc: TestClient, opts: dict[str, str], pdf: bytes, mode: str = "auto") -> Any:
+def ingest(tc: TestClient, opts: dict[str, str], pdf: bytes, mode: str = "auto", llm: dict[str, str] | None = None) -> Any:
+    options: dict[str, Any] = {**opts, "mode": mode, **({"llm": llm} if llm else {})}
     return tc.post(
         "/v1/kb/ingest",
         headers=AUTH,
         files={"file": ("s.pdf", pdf, "application/pdf")},
-        data={"options": json.dumps({**opts, "mode": mode})},
+        data={"options": json.dumps(options)},
     )
 
 
@@ -144,7 +145,16 @@ def test_claude_transcription_mode_for_public_sources(client: tuple[TestClient, 
     assert report["extraction_method"] == "llm_transcription"
     assert report["chunks_by_type"] == {"article": 2}
     assert report["transcription"]["pages"] == 1 and report["transcription"]["cost_usd"] > 0
-    assert fake.calls[0]["output_config"] == {"effort": "low"} and fake.calls[0]["inference_geo"] == "us"
+    assert fake.calls[0]["output_config"] == {"effort": "low"} and fake.calls[0]["inference_geo"] == "global"
+
+
+def test_transcription_uses_the_admins_model_and_effort(client: tuple[TestClient, FakeAnthropic], version: dict[str, str]) -> None:
+    tc, fake = client
+    pdf = one_page("اللائحة التنظيمية لخدمات طب الأسنان.pdf", 2)
+    report = ingest(tc, version, pdf, mode="llm_transcription", llm={"model": "claude-haiku-5-5", "effort": "medium"}).json()
+    assert report["transcription"]["pages"] == 1
+    assert fake.calls[0]["model"] == "claude-haiku-5-5" and fake.calls[0]["output_config"] == {"effort": "medium"}
+    assert "fallbacks" not in fake.calls[0]
 
 
 def test_active_versions_cannot_be_reingested(client: tuple[TestClient, FakeAnthropic], version: dict[str, str], db_url: str) -> None:
