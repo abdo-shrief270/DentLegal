@@ -6,13 +6,17 @@ namespace App\Modules\Consultations\Jobs;
 
 use App\Modules\Ai\AiService;
 use App\Modules\Ai\AiServiceException;
+use App\Modules\Cases\Models\DentalCase;
 use App\Modules\Citations\Support\CitationRecorder;
+use App\Modules\Consultations\Models\Consultation;
 use App\Modules\Consultations\Models\ConsultationMessage;
 use App\Modules\Credits\Models\CreditHold;
 use App\Modules\Credits\Support\AiCharges;
 use App\Modules\Credits\Support\CreditLedger;
+use App\Modules\Pipeline\Models\Analysis;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -57,11 +61,15 @@ final class AnswerConsultation implements ShouldQueue
                 $consultation->update(['placeholder_state' => $masked->placeholderState]);
             });
 
-            $response = $ai->consult($masked->texts[0], $this->history($answer), AiCharges::budgetUsd($hold));
+            $response = $ai->consult(
+                $masked->texts[0], $this->history($answer), AiCharges::budgetUsd($hold),
+                fn (string $text) => Cache::put(self::partialKey($answer->id), $text, now()->addMinutes(5)),
+                $consultation->case_id === null ? null : $this->caseContext($consultation),
+            );
         } catch (AiServiceException $e) {
             if ($e->retryable && $this->attempts() < $this->tries) {
                 // Calls made before the error are recorded now (not charged); the retry starts afresh.
-                $charges->record($hold, $consultation->user_id, $e->run, [], 'failed', $answer, 'consult', false);
+                $charges->record($hold, $consultation->user_id, $e->run, [], 'failed', $answer, self::operation($consultation), false, caseId: $consultation->case_id);
                 throw $e;
             }
             $this->markFailed($e->errorCode, $e->run);
@@ -69,10 +77,12 @@ final class AnswerConsultation implements ShouldQueue
             return;
         }
 
+        Cache::forget(self::partialKey($answer->id));
         $refused = str_starts_with((string) ($response['status'] ?? ''), 'refused');
         DB::transaction(function () use ($answer, $response, $refused, $charges, $ledger, $hold, $consultation): void {
             $run = $charges->record(
-                $hold, $consultation->user_id, $response['run'] ?? [], $response['sources'] ?? [], $refused ? 'refused' : 'succeeded', $answer, 'consult', ! $refused,
+                $hold, $consultation->user_id, $response['run'] ?? [], $response['sources'] ?? [], $refused ? 'refused' : 'succeeded', $answer,
+                self::operation($consultation), ! $refused, caseId: $consultation->case_id,
             );
             $ledger->release($hold);
             $answer->update([
@@ -106,10 +116,50 @@ final class AnswerConsultation implements ShouldQueue
                 return;
             }
             $answer->update(['status' => 'failed', 'error_code' => $code, 'answered_at' => now()]);
+            Cache::forget(self::partialKey($answer->id));
             $hold = CreditHold::forSubject($answer);
-            app(AiCharges::class)->record($hold, $answer->consultation->user_id, $run, [], 'failed', $answer, 'consult', false);
+            $c = $answer->consultation;
+            app(AiCharges::class)->record($hold, $c->user_id, $run, [], 'failed', $answer, self::operation($c), false, caseId: $c->case_id);
             app(CreditLedger::class)->release($hold);
         });
+    }
+
+    /** The answer text written so far, while Claude writes it (the app shows it on the pending answer). */
+    public static function partialKey(string $messageId): string
+    {
+        return 'consult:partial:'.$messageId;
+    }
+
+    /** Credit-ledger operation: a case thread's questions show as «سؤال عن قضية» in the usage history. */
+    private static function operation(Consultation $consultation): string
+    {
+        return $consultation->case_id === null ? 'consult' : 'case_ask';
+    }
+
+    /**
+     * The case's facts and its current analysis (both masked), and the analysis's sources.
+     *
+     * @return array{facts: string, analysis_summary: string, source_chunk_ids: list<int>}
+     */
+    private function caseContext(Consultation $consultation): array
+    {
+        $case = DentalCase::query()->findOrFail($consultation->case_id);
+        $analysis = Analysis::query()->where('case_id', $case->id)->where('is_current', true)->first();
+        $result = $analysis?->result_json ?? [];
+        $points = fn (string $key): string => implode("\n", array_map(fn (array $i): string => '- '.($i['text'] ?? ''), array_slice((array) ($result[$key] ?? []), 0, 6)));
+        $summary = implode("\n", array_filter([
+            $analysis === null ? null : "قوة الموقف: {$analysis->position_strength}/100 · المخاطر: {$analysis->risk_level}",
+            (string) ($result['summary'] ?? ''),
+            ($s = $points('strengths')) !== '' ? "نقاط القوة:\n{$s}" : null,
+            ($w = $points('weaknesses')) !== '' ? "نقاط الضعف:\n{$w}" : null,
+            ($a = $points('recommended_actions')) !== '' ? "الإجراءات الموصى بها:\n{$a}" : null,
+        ]));
+
+        return [
+            'facts' => mb_substr("{$case->title}\n{$case->procedure}\n{$case->facts_masked}", 0, 8000),
+            'analysis_summary' => mb_substr($summary, 0, 4000),
+            'source_chunk_ids' => array_values(array_map('intval', $analysis->source_chunk_ids ?? [])),
+        ];
     }
 
     /**

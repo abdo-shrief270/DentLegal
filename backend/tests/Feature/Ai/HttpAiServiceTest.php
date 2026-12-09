@@ -112,4 +112,46 @@ class HttpAiServiceTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/kb/ingest')
             && json_decode((string) collect($r->data())->firstWhere('name', 'options')['contents'], true)['source_code'] === 'HPPL');
     }
+
+    public function test_streamed_consult_reports_partials_then_returns_the_result(): void
+    {
+        $lines = implode("\n", [
+            json_encode(['type' => 'partial', 'text' => 'نعم']),
+            json_encode(['type' => 'partial', 'text' => 'نعم، يجب']),
+            json_encode(['type' => 'result', 'data' => ['status' => 'answered', 'answer' => ['paragraphs' => []]]]),
+        ])."\n";
+        Http::fake(['ai-svc.test/v1/consult' => Http::response($lines, 200, ['Content-Type' => 'application/x-ndjson'])]);
+        $seen = [];
+
+        $result = app(AiService::class)->consult('سؤال', [], 0.5, function (string $t) use (&$seen): void {
+            $seen[] = $t;
+        });
+
+        $this->assertSame(['نعم', 'نعم، يجب'], $seen);
+        $this->assertSame('answered', $result['status']);
+        Http::assertSent(fn (Request $r) => $r['stream'] === true && $r['llm']['effort'] === 'low');
+    }
+
+    public function test_an_error_line_in_the_stream_becomes_an_exception_with_its_run(): void
+    {
+        $lines = json_encode(['type' => 'partial', 'text' => 'نعم'])."\n"
+            .json_encode(['type' => 'error', 'status' => 402, 'error' => ['code' => 'budget_exhausted', 'retryable' => false, 'run' => ['llm' => [['cost_usd' => 0.01]]]]]);
+        Http::fake(['ai-svc.test/v1/consult' => Http::response($lines, 200, ['Content-Type' => 'application/x-ndjson'])]);
+
+        try {
+            app(AiService::class)->consult('سؤال', [], 0.5, fn () => null);
+            $this->fail('Expected AiServiceException');
+        } catch (AiServiceException $e) {
+            $this->assertSame('budget_exhausted', $e->errorCode);
+            $this->assertFalse($e->retryable);
+            $this->assertSame(0.01, $e->run['llm'][0]['cost_usd']);
+        }
+    }
+
+    public function test_a_plain_json_answer_to_a_streamed_request_is_returned_as_is(): void
+    {
+        Http::fake(['ai-svc.test/v1/consult' => Http::response(['status' => 'refused_retrieval', 'run' => ['llm' => []]])]);
+
+        $this->assertSame('refused_retrieval', app(AiService::class)->consult('سؤال', [], null, fn () => null)['status']);
+    }
 }

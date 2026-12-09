@@ -29,10 +29,10 @@ class AdminAiSettingsTest extends TestCase
     {
         $body = $this->getJson('/api/v1/admin/ai-settings')->assertOk()->json('data');
 
-        $this->assertSame(['consult', 'case_analysis', 'case_draft', 'kb_transcribe'], array_column($body['uses'], 'use'));
-        $this->assertSame('claude-opus-5-5', $body['uses'][1]['model']);
-        $this->assertSame('high', $body['uses'][1]['effort']);
-        $this->assertFalse($body['uses'][1]['customised']);
+        $this->assertSame(['consult', 'case_followup', 'case_analysis', 'case_draft', 'kb_transcribe'], array_column($body['uses'], 'use'));
+        $this->assertSame('claude-opus-5-5', $body['uses'][2]['model']);
+        $this->assertSame('high', $body['uses'][2]['effort']);
+        $this->assertFalse($body['uses'][2]['customised']);
         $this->assertContains('claude-fable-5-2', array_column($body['models'], 'id'));
         $this->assertSame(['low', 'medium', 'high', 'xhigh', 'max'], $body['efforts']);
     }

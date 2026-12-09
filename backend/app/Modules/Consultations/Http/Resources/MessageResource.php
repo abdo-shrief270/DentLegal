@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Consultations\Http\Resources;
 
+use App\Modules\Consultations\Jobs\AnswerConsultation;
 use App\Modules\Consultations\Models\ConsultationMessage;
 use App\Modules\Identity\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * A question or an answer. The dentist's own name and licence, masked before the AI saw them, are shown back.
@@ -38,6 +40,8 @@ final class MessageResource extends JsonResource
             'status' => $this->status,
             'error' => $this->error_code,
             'answer' => $this->answer_json === null ? null : $fill($this->answer_json),
+            // While pending: the answer text written so far (no citations yet), refreshed a few times a second.
+            'partial_text' => $this->status === 'pending' ? $fill(Cache::get(AnswerConsultation::partialKey($this->id))) : null,
             'created_at' => $this->created_at->toIso8601ZuluString(),
             'answered_at' => $this->answered_at?->toIso8601ZuluString(),
         ];

@@ -24,12 +24,14 @@ final class AdminAiRunController
     public function index(Request $request): JsonResponse
     {
         $f = $request->validate([
+            'id' => ['nullable', 'integer', 'min:1'], // one run, e.g. from a rating in «التقييمات»
             'run_type' => ['nullable', 'string', 'max:24'],
             'status' => ['nullable', 'string', 'max:24'],
             'problems' => ['nullable', 'in:0,1,true,false'],
             'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],
         ]);
         $filtered = fn (): Builder => AiRun::query()
+            ->when($f['id'] ?? null, fn (Builder $q, int|string $id) => $q->whereKey((int) $id))
             ->when($f['run_type'] ?? null, fn (Builder $q, string $t) => $q->where('run_type', $t))
             ->when($f['status'] ?? null, fn (Builder $q, string $s) => $q->where('status', $s))
             ->when(filter_var($f['problems'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (Builder $q) => $q->where(fn (Builder $w) => $w

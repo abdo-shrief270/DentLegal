@@ -40,9 +40,20 @@ final class HttpAiService implements AiService
         return new MaskedTexts($body['masked'], $body['entity_counts'] ?? [], $body['placeholder_state'] ?? []);
     }
 
-    public function consult(string $maskedQuestion, array $history = [], ?float $budgetUsd = null): array
+    public function consult(string $maskedQuestion, array $history = [], ?float $budgetUsd = null, ?callable $onPartial = null, ?array $case = null): array
     {
-        return $this->post('/v1/consult', ['question' => $maskedQuestion, 'history' => $history, 'budget_usd' => $budgetUsd, 'llm' => AiSettings::for('consult')], (int) config('dentlegal.ai_service.consult_timeout'));
+        $payload = [
+            'question' => $maskedQuestion, 'history' => $history, 'budget_usd' => $budgetUsd,
+            'llm' => AiSettings::for($case === null ? 'consult' : 'case_followup'),
+            'case' => $case,
+            'stream' => $onPartial !== null,
+        ];
+        $timeout = (int) config('dentlegal.ai_service.consult_timeout');
+        if ($onPartial === null) {
+            return $this->post('/v1/consult', $payload, $timeout);
+        }
+
+        return $this->streamed(fn (PendingRequest $r): Response => $r->withOptions(['stream' => true])->post('/v1/consult', $payload), $onPartial, $timeout);
     }
 
     public function analyzeCase(array $case, array $documents, ?float $budgetUsd = null): array
@@ -92,10 +103,64 @@ final class HttpAiService implements AiService
     }
 
     /**
+     * ai-svc answers NDJSON once Claude starts writing (`partial` lines, then `result` or `error`); before that, and
+     * for refusals at the retrieval gate, a plain JSON body as without streaming.
+     *
+     * @param  callable(PendingRequest): Response  $call
+     * @param  callable(string): void  $onPartial
+     * @return array<string, mixed>
+     */
+    private function streamed(callable $call, callable $onPartial, int $timeout): array
+    {
+        $response = $this->response($call, $timeout);
+        if (! str_starts_with((string) $response->header('Content-Type'), 'application/x-ndjson')) {
+            return (array) $response->json();
+        }
+
+        $body = $response->toPsrResponse()->getBody();
+        $buffer = '';
+        while (true) {
+            $eof = $body->eof();
+            $buffer .= $eof ? '' : $body->read(8192);
+            while (($pos = strpos($buffer, "\n")) !== false || ($eof && $buffer !== '')) {
+                $line = $pos === false ? $buffer : substr($buffer, 0, $pos);
+                $buffer = $pos === false ? '' : substr($buffer, $pos + 1);
+                $event = json_decode($line, true);
+                if (! is_array($event)) {
+                    continue;
+                }
+                match ($event['type'] ?? null) {
+                    'partial' => $onPartial((string) ($event['text'] ?? '')),
+                    'result' => null,
+                    'error' => throw new AiServiceException(
+                        'ai-svc stream ended with '.($event['error']['code'] ?? 'an error'),
+                        (string) ($event['error']['code'] ?? 'ai_unavailable'),
+                        (bool) ($event['error']['retryable'] ?? false),
+                        run: is_array($event['error']['run'] ?? null) ? $event['error']['run'] : [],
+                    ),
+                    default => null,
+                };
+                if (($event['type'] ?? null) === 'result') {
+                    return (array) ($event['data'] ?? []);
+                }
+            }
+            if ($eof) {
+                throw new AiServiceException('ai-svc stream ended without a result', 'ai_unavailable', true);
+            }
+        }
+    }
+
+    /**
      * @param  callable(PendingRequest): Response  $call
      * @return array<string, mixed>
      */
     private function send(callable $call, ?int $timeout = null): array
+    {
+        return (array) $this->response($call, $timeout)->json();
+    }
+
+    /** The successful response; failures become AiServiceException. @param  callable(PendingRequest): Response  $call */
+    private function response(callable $call, ?int $timeout = null): Response
     {
         $cfg = config('dentlegal.ai_service');
         $request = Http::baseUrl((string) $cfg['url'])
@@ -123,6 +188,6 @@ final class HttpAiService implements AiService
             throw new AiServiceException("ai-svc answered {$response->status()} ({$code})", $code, $response->serverError(), run: is_array($run) ? $run : []);
         }
 
-        return (array) $response->json();
+        return $response;
     }
 }

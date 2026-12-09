@@ -16,3 +16,6 @@ Schedule::command('retention:purge')->dailyAt('01:10')->timezone('Asia/Riyadh')-
 
 // Daily AI health digest (§8.6): the last 24 hours, emailed before the working day starts.
 Schedule::command('ai:health-digest')->dailyAt('07:40')->timezone('Asia/Riyadh')->onOneServer()->withoutOverlapping();
+
+// AI spend alert: today's Claude spend against the admin's daily limit, at 80% and 100%, once each a day.
+Schedule::command('ai:spend-alert')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();

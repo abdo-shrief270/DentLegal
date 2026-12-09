@@ -7,11 +7,13 @@ use App\Modules\Identity\Http\Controllers\Dashboard\DashboardAuthController;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Sms\SmsGateway;
 use App\Modules\Knowledge\Enums\VersionStatus;
+use App\Modules\Knowledge\Jobs\IngestSourceVersion;
 use App\Modules\Knowledge\Models\KnowledgeSource;
 use App\Modules\Knowledge\Models\KnowledgeSourceVersion;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Mailer\SentMessage;
 use Tests\TestCase;
@@ -160,6 +162,56 @@ class AdminApiTest extends TestCase
         $this->assertSame(0, DB::table('knowledge_chunks')->where('status', 'active')->count());
 
         $this->getJson('/api/v1/admin/knowledge/sources')->assertOk()->assertJsonPath('data.0.versions.0.status', 'archived');
+    }
+
+    public function test_batched_transcription_waits_for_the_batch_then_ingests(): void
+    {
+        Storage::fake('knowledge');
+        $source = KnowledgeSource::query()->create(['code' => 'DENT', 'title_ar' => 'لائحة طب الأسنان', 'type' => 'regulation']);
+        $calls = [];
+        Http::fake(['ai-svc.test/v1/kb/ingest' => function ($r) use (&$calls) {
+            $options = json_decode((string) collect($r->data())->firstWhere('name', 'options')['contents'], true);
+            $calls[] = $options;
+
+            return match (count($calls)) {
+                1 => Http::response(['status' => 'batch_pending', 'batch_id' => 'msgbatch_1', 'pages' => 3]),
+                2 => Http::response(['status' => 'batch_pending', 'batch_id' => 'msgbatch_1']),
+                default => Http::response(['status' => 'ingested', 'chunk_count' => 0, 'extraction_method' => 'llm_transcription', 'warnings' => [],
+                    'transcription' => ['pages' => 3, 'batched_pages' => 3, 'cost_usd' => 0.02]]),
+            };
+        }]);
+
+        $id = $this->postJson("/api/v1/admin/knowledge/sources/{$source->id}/versions", [
+            'file' => UploadedFile::fake()->createWithContent('scan.pdf', "%PDF-1.7\nsynthetic"), 'edition' => '1445', 'extraction_method' => 'llm_transcription',
+        ])->assertStatus(202)->json('data.id');
+
+        // The queue is sync in tests, so each delayed check runs at once.
+        $this->assertCount(3, $calls);
+        $this->assertTrue($calls[0]['batch']);
+        $this->assertNull($calls[0]['batch_id']);
+        $this->assertSame('msgbatch_1', $calls[1]['batch_id']);
+        $this->assertSame('msgbatch_1', $calls[2]['batch_id']);
+        $version = KnowledgeSourceVersion::query()->findOrFail($id);
+        $this->assertSame(VersionStatus::Review, $version->status);
+        $this->assertNull($version->transcription_batch_id);
+        $this->assertSame(3, $version->ingest_report['transcription']['batched_pages']);
+    }
+
+    public function test_a_batch_that_never_finishes_fails_the_version(): void
+    {
+        Storage::fake('knowledge');
+        Queue::fake();
+        $source = KnowledgeSource::query()->create(['code' => 'DENT', 'title_ar' => 'لائحة طب الأسنان', 'type' => 'regulation']);
+        $id = $this->postJson("/api/v1/admin/knowledge/sources/{$source->id}/versions", [
+            'file' => UploadedFile::fake()->createWithContent('scan.pdf', "%PDF-1.7\nsynthetic"), 'edition' => '1445', 'extraction_method' => 'llm_transcription',
+        ])->assertStatus(202)->json('data.id');
+        KnowledgeSourceVersion::query()->whereKey($id)->update(['status' => 'processing', 'transcription_batch_id' => 'msgbatch_9', 'transcription_batch_at' => now()->subHours(26)]);
+        Http::fake();
+
+        app()->call([new IngestSourceVersion($id), 'handle']);
+
+        Http::assertNothingSent();
+        $this->assertSame(VersionStatus::Failed, KnowledgeSourceVersion::query()->findOrFail($id)->status);
     }
 
     public function test_new_source_failed_ingestion_and_reindex(): void

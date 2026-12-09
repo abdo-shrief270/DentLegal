@@ -29,13 +29,14 @@ interface AiService
     public function mask(array $texts, array $allowlist = [], ?array $placeholderState = null, ?array $dentist = null): MaskedTexts;
 
     /**
-     * Consultant answer for a masked question (+ the last turns), with verified citations and run metadata.
+     * Consultant answer for a masked question, with the last answered turns as context.
      *
      * @param  list<array{question: string, answer: string}>  $history
-     * @param  float|null  $budgetUsd  hard cap for this request (the dentist's credit hold); ai-svc answers 402 budget_exhausted rather than exceed it
+     * @param  (callable(string): void)|null  $onPartial  receives the answer text written so far while Claude writes it
+     * @param  array{facts: string, analysis_summary: string, source_chunk_ids: list<int>}|null  $case  a follow-up on an analysed case
      * @return array<string, mixed> {status, answer, sources, run}
      */
-    public function consult(string $maskedQuestion, array $history = [], ?float $budgetUsd = null): array;
+    public function consult(string $maskedQuestion, array $history = [], ?float $budgetUsd = null, ?callable $onPartial = null, ?array $case = null): array;
 
     /**
      * Case analysis from a masked bundle. Long-running: call from a queued job.

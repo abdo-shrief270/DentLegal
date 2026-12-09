@@ -93,6 +93,7 @@ return [
         'efforts' => ['low', 'medium', 'high', 'xhigh', 'max'],
         'uses' => [
             'consult' => ['model' => 'claude-opus-5-5', 'effort' => 'low'],
+            'case_followup' => ['model' => 'claude-opus-5-5', 'effort' => 'low'],
             'case_analysis' => ['model' => 'claude-opus-5-5', 'effort' => 'high'],
             'case_draft' => ['model' => 'claude-opus-5-5', 'effort' => 'high'],
             'kb_transcribe' => ['model' => 'claude-opus-5-5', 'effort' => 'low'],
@@ -145,6 +146,11 @@ return [
     'knowledge' => [
         'disk' => env('KNOWLEDGE_DISK', 'knowledge'),
         'max_mb' => 50,
+        // Pages that need a Claude transcription go through the Message Batches API at half price. Ingestion then
+        // takes minutes to an hour (at most 24 h) instead of a few minutes; false transcribes page by page at once.
+        'batch_transcription' => (bool) env('KB_BATCH_TRANSCRIPTION', true),
+        'batch_poll_seconds' => 120,
+        'batch_give_up_hours' => 25,
     ],
 
     // Error tracking (§8.6, D14): a Sentry or GlitchTip DSN; empty turns it off. RELEASE is set by the deploy.

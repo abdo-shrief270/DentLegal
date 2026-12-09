@@ -32,7 +32,7 @@ final class RatingTargets
      * Label and a short excerpt per rating, loaded in three queries.
      *
      * @param  Collection<int, Rating>  $ratings
-     * @return array<string, array{label: string, excerpt: string}>
+     * @return array<string, array{label: string, excerpt: string, ai_run_id: string|null}>
      */
     public static function describe(Collection $ratings): array
     {
@@ -44,14 +44,23 @@ final class RatingTargets
         $out = [];
         foreach ($ratings as $r) {
             $out[$r->id] = match ($r->target_type) {
-                'consultation_message' => ['label' => 'إجابة المستشار', 'excerpt' => self::cut((string) $answers->get($r->target_id)?->question?->text_masked)],
-                'analysis' => ['label' => 'تحليل '.($analyses->get($r->target_id)?->case->code ?? ''), 'excerpt' => self::cut((string) ($analyses->get($r->target_id)?->result_json['summary'] ?? ''))],
+                'consultation_message' => ['label' => 'إجابة المستشار', 'excerpt' => self::cut((string) $answers->get($r->target_id)?->question?->text_masked),
+                    'ai_run_id' => self::run($answers->get($r->target_id)?->ai_run_id)],
+                'analysis' => ['label' => 'تحليل '.($analyses->get($r->target_id)?->case->code ?? ''), 'excerpt' => self::cut((string) ($analyses->get($r->target_id)?->result_json['summary'] ?? '')),
+                    'ai_run_id' => self::run($analyses->get($r->target_id)?->ai_run_id)],
                 default => ['label' => 'مسودة '.($versions->get($r->target_id)?->draft->case->code ?? '').' · الإصدار '.($versions->get($r->target_id)->version_no ?? ''),
-                    'excerpt' => self::cut((string) ($versions->get($r->target_id)?->content_json['title'] ?? ''))],
+                    'excerpt' => self::cut((string) ($versions->get($r->target_id)?->content_json['title'] ?? '')),
+                    'ai_run_id' => self::run($versions->get($r->target_id)?->ai_run_id)],
             };
         }
 
         return $out;
+    }
+
+    /** The AI run behind a rated item, for «سجل الذكاء الاصطناعي» (a lawyer's own version has none). */
+    private static function run(mixed $id): ?string
+    {
+        return $id === null ? null : (string) $id;
     }
 
     private static function cut(string $text): string

@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Consultations;
 
+use App\Modules\Cases\Models\DentalCase;
 use App\Modules\Consultations\Jobs\AnswerConsultation;
 use App\Modules\Consultations\Models\ConsultationMessage;
 use App\Modules\Identity\Enums\ConsentType;
 use App\Modules\Identity\Models\User;
+use App\Modules\Pipeline\Models\Analysis;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -173,5 +176,50 @@ class ConsultationApiTest extends TestCase
         $this->getJson("/api/v1/consultations/{$first['consultation_id']}")->assertNotFound();
         $this->getJson("/api/v1/consultation-messages/{$first['id']}")->assertNotFound();
         $this->getJson('/api/v1/consultations/not-a-uuid')->assertNotFound();
+    }
+
+    public function test_the_pending_answer_shows_the_text_written_so_far(): void
+    {
+        $pending = $this->postJson('/api/v1/consultations', ['question' => 'هل يحق لي الإفصاح عن الملف؟'])->json('data');
+        $this->assertNull($pending['partial_text']);
+        Cache::put(AnswerConsultation::partialKey($pending['id']), 'نعم يا {{DENTIST_NAME}}، بالقدر', 60);
+
+        $this->getJson("/api/v1/consultation-messages/{$pending['id']}")->assertOk()
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.partial_text', "نعم يا {$this->dentist->name}، بالقدر");
+
+        $this->answer($pending['id']);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/consult') && $r['stream'] === true && $r['case'] === null);
+        $this->assertNull(Cache::get(AnswerConsultation::partialKey($pending['id'])));
+        $this->getJson("/api/v1/consultation-messages/{$pending['id']}")->assertJsonPath('data.partial_text', null);
+    }
+
+    public function test_follow_up_questions_on_an_analysed_case(): void
+    {
+        $case = DentalCase::factory()->for($this->dentist, 'dentist')->create(['title' => 'شكوى خلع', 'facts_masked' => 'راجع [PATIENT] العيادة.']);
+        $this->postJson("/api/v1/cases/{$case->id}/questions", ['question' => 'هل أحتاج إلى تقرير الأشعة؟'])
+            ->assertStatus(409)->assertJsonPath('error.code', 'analysis_required');
+
+        Analysis::query()->create(['case_id' => $case->id, 'position_strength' => 64, 'risk_level' => 'medium', 'source_chunk_ids' => [412, 413],
+            'result_json' => ['summary' => 'موقف قابل للدفاع.', 'weaknesses' => [['text' => 'لا توجد موافقة مكتوبة.']]],
+            'sources_sufficient' => true, 'needs_attention' => false, 'is_current' => true]);
+        $this->getJson("/api/v1/cases/{$case->id}/questions")->assertOk()->assertJsonPath('data.id', null)->assertJsonCount(0, 'data.messages');
+
+        $first = $this->postJson("/api/v1/cases/{$case->id}/questions", ['question' => 'هل أحتاج إلى تقرير الأشعة؟'])->assertStatus(202)->json('data');
+        $this->answer($first['id']);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/consult')
+            && str_contains($r['case']['facts'], 'شكوى خلع') && str_contains($r['case']['facts'], '[PATIENT]')
+            && str_contains($r['case']['analysis_summary'], 'قوة الموقف: 64/100') && str_contains($r['case']['analysis_summary'], 'لا توجد موافقة مكتوبة.')
+            && $r['case']['source_chunk_ids'] === [412, 413] && $r['llm']['model'] === 'claude-opus-5-5');
+
+        // The second question continues the same thread; the thread stays off the general consultant list.
+        $second = $this->postJson("/api/v1/cases/{$case->id}/questions", ['question' => 'وماذا عن الشهود؟'])->assertStatus(202)->json('data');
+        $this->assertSame($first['consultation_id'], $second['consultation_id']);
+        $this->getJson("/api/v1/cases/{$case->id}/questions")->assertOk()->assertJsonCount(4, 'data.messages')->assertJsonPath('data.case_id', $case->id);
+        $this->getJson('/api/v1/consultations')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertDatabaseHas('credit_transactions', ['operation' => 'case_ask', 'case_id' => $case->id]);
+
+        $other = DentalCase::factory()->create();
+        $this->getJson("/api/v1/cases/{$other->id}/questions")->assertNotFound();
     }
 }

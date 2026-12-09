@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Consultations\Actions;
 
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Cases\Models\DentalCase;
 use App\Modules\Consultations\Jobs\AnswerConsultation;
 use App\Modules\Consultations\Models\Consultation;
 use App\Modules\Consultations\Models\ConsultationMessage;
@@ -12,6 +13,8 @@ use App\Modules\Credits\Support\CreditLedger;
 use App\Modules\Credits\Support\Credits;
 use App\Modules\Identity\Enums\ConsentType;
 use App\Modules\Identity\Models\User;
+use App\Modules\Pipeline\Models\Analysis;
+use App\Modules\Pipeline\Models\PipelineJob;
 use App\Support\Api\ApiException;
 use App\Support\Masking\PatternMasker;
 use Illuminate\Database\QueryException;
@@ -28,8 +31,15 @@ final class AskQuestion
 {
     public function __construct(private readonly PatternMasker $masker, private readonly AuditLogger $audit, private readonly CreditLedger $credits) {}
 
-    public function __invoke(User $dentist, ?Consultation $consultation, string $question, ?string $idempotencyKey): ConsultationMessage
+    /** `$case`: a follow-up question on that case's own thread (created with the first question). */
+    public function __invoke(User $dentist, ?Consultation $consultation, string $question, ?string $idempotencyKey, ?DentalCase $case = null): ConsultationMessage
     {
+        if ($case !== null) {
+            if (! Analysis::query()->where('case_id', $case->id)->where('is_current', true)->exists()) {
+                throw new ApiException(409, 'analysis_required', 'يمكن طرح الأسئلة عن القضية بعد اكتمال تحليلها.');
+            }
+            $consultation = Consultation::query()->where('case_id', $case->id)->first();
+        }
         if ($idempotencyKey !== null && ($existing = $this->replay($dentist, $consultation, $idempotencyKey)) !== null) {
             return $existing;
         }
@@ -46,11 +56,15 @@ final class AskQuestion
 
         $masked = $this->masker->mask(trim($question));
         try {
-            $answer = DB::transaction(function () use ($dentist, $consultation, $masked, $idempotencyKey): ConsultationMessage {
+            $answer = DB::transaction(function () use ($dentist, $consultation, $masked, $idempotencyKey, $case): ConsultationMessage {
                 if ($consultation === null) {
                     $consultation = Consultation::query()->create([
                         'user_id' => $dentist->id,
-                        'title' => mb_substr($masked->text, 0, 80),
+                        'case_id' => $case?->id,
+                        'title' => $case === null ? mb_substr($masked->text, 0, 80) : "أسئلة عن القضية {$case->code}",
+                        // A case thread continues the case's placeholder numbering, so [PERSON_1] means the same person.
+                        'placeholder_state' => $case === null ? null : PipelineJob::query()->where('case_id', $case->id)
+                            ->whereNotNull('placeholder_state')->latest()->first()?->placeholder_state,
                         'idempotency_key' => $idempotencyKey,
                         'last_message_at' => now(),
                     ]);
@@ -69,7 +83,7 @@ final class AskQuestion
                     'consultation_id' => $consultation->id, 'role' => 'assistant', 'reply_to_id' => $asked->id, 'status' => 'pending',
                 ]);
                 // 402 credits_exhausted rolls the whole question back.
-                $this->credits->hold($dentist, 'consult', $answer, Credits::toMicros((int) config('dentlegal.credits.hold.consult')));
+                $this->credits->hold($dentist, $case === null ? 'consult' : 'case_ask', $answer, Credits::toMicros((int) config('dentlegal.credits.hold.consult')));
                 $this->audit->record('consultation.asked', $dentist, $consultation, ['message_id' => $asked->id, 'masked_entities' => $masked->entityCounts]);
                 AnswerConsultation::dispatch($answer->id)->afterCommit();
 

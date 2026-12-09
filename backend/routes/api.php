@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Admin\Http\Controllers\AdminAiRunController;
+use App\Modules\Admin\Http\Controllers\AdminEvalCandidateController;
+use App\Modules\Admin\Http\Controllers\AdminInsightsController;
 use App\Modules\Admin\Http\Controllers\AdminKnowledgeController;
 use App\Modules\Admin\Http\Controllers\AdminUserController;
 use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
@@ -64,6 +66,8 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::get('cases/{case}/analysis/status', [AnalysisController::class, 'status'])->name('analysis.status');
         Route::get('cases/{case}/analysis', [AnalysisController::class, 'show'])->name('analysis.show');
         Route::get('cases/{case}/draft', [DraftController::class, 'show'])->name('draft.show');
+        Route::get('cases/{case}/questions', [ConsultationController::class, 'caseThread'])->name('cases.questions');
+        Route::post('cases/{case}/questions', [ConsultationController::class, 'askAboutCase'])->name('cases.questions.ask');
         Route::post('cases/{case}/submit-review', [DraftController::class, 'submitReview'])->name('draft.submit');
 
         Route::post('ratings', [DentistFeedbackController::class, 'rate'])->name('ratings.store');
@@ -117,6 +121,14 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::get('ai-runs', [AdminAiRunController::class, 'index'])->name('admin.ai-runs');
     Route::get('ai-settings', [AdminAiSettingsController::class, 'index'])->name('admin.ai-settings');
     Route::put('ai-settings/{use}', [AdminAiSettingsController::class, 'update'])->where('use', '[a-z_]+')->name('admin.ai-settings.update');
+    Route::get('ai-costs', [AdminInsightsController::class, 'costs'])->name('admin.ai-costs');
+    Route::get('ai-spend-limit', [AdminInsightsController::class, 'spendLimit'])->name('admin.ai-spend-limit');
+    Route::put('ai-spend-limit', [AdminInsightsController::class, 'updateSpendLimit'])->name('admin.ai-spend-limit.update');
+    Route::get('stats/review-times', [AdminInsightsController::class, 'reviewTimes'])->name('admin.stats.review-times');
+    Route::get('eval-candidates', [AdminEvalCandidateController::class, 'index'])->name('admin.eval-candidates');
+    Route::post('eval-candidates', [AdminEvalCandidateController::class, 'store'])->name('admin.eval-candidates.store');
+    Route::get('eval-candidates/export', [AdminEvalCandidateController::class, 'export'])->name('admin.eval-candidates.export');
+    Route::delete('eval-candidates/{id}', [AdminEvalCandidateController::class, 'destroy'])->whereUuid('id')->name('admin.eval-candidates.destroy');
 
     Route::get('knowledge/sources', [AdminKnowledgeController::class, 'sources'])->name('admin.knowledge.sources');
     Route::post('knowledge/sources/{source}/versions', [AdminKnowledgeController::class, 'upload'])->where('source', 'new|[0-9a-fA-F-]{36}')->name('admin.knowledge.upload');

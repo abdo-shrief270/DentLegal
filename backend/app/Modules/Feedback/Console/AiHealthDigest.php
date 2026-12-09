@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Feedback\Console;
 
+use App\Modules\Admin\Support\SpendLimit;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -36,8 +37,8 @@ final class AiHealthDigest extends Command
         if ($m['citation_validity'] !== null && $m['validated_runs'] >= 3 && $m['citation_validity'] < (float) $c['citation_validity_min']) {
             $flags[] = sprintf('صحة الاستشهادات %s%% أقل من الحد %s%%', self::pct($m['citation_validity']), self::pct((float) $c['citation_validity_min']));
         }
-        if ($m['cost_usd'] > (float) $c['daily_cost_max_usd']) {
-            $flags[] = sprintf('التكلفة $%.2f أعلى من الحد $%.2f', $m['cost_usd'], (float) $c['daily_cost_max_usd']);
+        if ($m['cost_usd'] > SpendLimit::limitUsd()) {
+            $flags[] = sprintf('التكلفة $%.2f أعلى من الحد $%.2f', $m['cost_usd'], SpendLimit::limitUsd());
         }
         if ($m['failed_runs'] > 0) {
             $flags[] = "{$m['failed_runs']} طلبات فاشلة إلى الذكاء الاصطناعي";

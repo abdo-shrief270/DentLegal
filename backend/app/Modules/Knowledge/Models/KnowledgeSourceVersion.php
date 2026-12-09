@@ -36,12 +36,13 @@ class KnowledgeSourceVersion extends Model
     protected $fillable = [
         'source_id', 'version_label', 'edition', 'effective_from', 'file_key', 'sha256', 'extraction_method',
         'status', 'chunk_count', 'uploaded_by', 'published_by', 'published_at', 'archived_at', 'error',
-        'file_name', 'requested_method', 'ingest_report',
+        'file_name', 'requested_method', 'ingest_report', 'transcription_batch_id', 'transcription_batch_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'transcription_batch_at' => 'datetime',
             'status' => VersionStatus::class,
             'effective_from' => 'date',
             'ingest_report' => 'array',

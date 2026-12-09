@@ -43,7 +43,7 @@ final class ChangeVersionLifecycle
             if (! in_array($locked->status, [VersionStatus::Uploaded, VersionStatus::Review, VersionStatus::Failed], true)) {
                 throw ApiException::invalidState('لا يمكن إعادة فهرسة إصدار منشور أو مؤرشف أو قيد المعالجة؛ ارفع إصدارًا جديدًا.', ['status' => $locked->status->value]);
             }
-            $locked->update(['status' => VersionStatus::Uploaded, 'error' => null, 'requested_method' => $method ?? $locked->requested_method]);
+            $locked->update(['status' => VersionStatus::Uploaded, 'error' => null, 'requested_method' => $method ?? $locked->requested_method, 'transcription_batch_id' => null, 'transcription_batch_at' => null]);
             $this->audit->record('knowledge.version_reindexed', $admin, $locked);
 
             return $locked;

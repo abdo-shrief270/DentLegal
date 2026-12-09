@@ -36,7 +36,7 @@ final class AdminFeedbackController
         $rows = $ratings->map(fn (Rating $r): array => [
             'id' => $r->id, 'created_at' => $r->created_at->toIso8601ZuluString(), 'dentist_name' => $r->user->name,
             'target_type' => $r->target_type, 'target_label' => $described[$r->id]['label'], 'target_excerpt' => $described[$r->id]['excerpt'],
-            'useful' => $r->useful, 'comment' => $r->comment,
+            'useful' => $r->useful, 'comment' => $r->comment, 'ai_run_id' => $described[$r->id]['ai_run_id'],
         ])->values()->all();
 
         return ($filters['format'] ?? 'json') === 'csv'

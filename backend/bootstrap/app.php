@@ -4,10 +4,12 @@ use App\Http\Middleware\RequireAppVersion;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\WithholdCredentialsFromDentistWeb;
+use App\Modules\Admin\Console\AiSpendAlert;
 use App\Modules\Admin\Console\InviteAdmin;
 use App\Modules\Citations\Console\BackfillCitations;
 use App\Modules\Compliance\Console\PurgeExpiredData;
 use App\Modules\Compliance\Console\SecurityCheck;
+use App\Modules\Credits\Console\LoadTestConsultations;
 use App\Modules\Feedback\Console\AiHealthDigest;
 use App\Modules\Feedback\Console\RollUpUsageStats;
 use App\Support\Api\ErrorRenderer;
@@ -50,6 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
         BackfillCitations::class,
         InviteAdmin::class,
         AiHealthDigest::class,
+        AiSpendAlert::class,
+        LoadTestConsultations::class,
     ])
     ->withExceptions(function (Exceptions $exceptions): void {
         ErrorRenderer::register($exceptions);
