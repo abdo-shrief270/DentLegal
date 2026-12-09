@@ -8,6 +8,7 @@ server-side refusal fallback ("default" routing) with the serving model recorded
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -52,6 +53,9 @@ def input_tokens_of(result: LlmResult) -> int:
     return u["input_tokens"] + u["cache_read_tokens"] + u["cache_write_tokens"]
 
 
+BATCH_DISCOUNT = 0.5  # Message Batches API: half the standard price on every token
+
+
 @dataclass(frozen=True)
 class LlmChoice:
     """The admin's model and effort for one route (Laravel sends it per request). None fields: the service defaults."""
@@ -68,6 +72,8 @@ class LlmCall:
     effort: str
     max_tokens: int
     model: str | None = None  # None: the client's default model
+    # Receives the output text as it streams (the consultant's live preview). Never logged.
+    on_text: Callable[[str], None] | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass
@@ -157,26 +163,9 @@ class ClaudeClient:
         self, png: bytes, system: str, effort: str = "low", max_tokens: int = 8000, model: str | None = None
     ) -> tuple[str, dict[str, Any]]:
         """Plain-text transcription of one page image (public sources only, never case documents: §5.6 kb_transcribe)."""
-        import base64
-
         model = model or self.model
         self.prices_for(model)  # unknown model → LlmRequestError before any call
-        kwargs: dict[str, Any] = {
-            "model": model,
-            "max_tokens": max_tokens,
-            "inference_geo": self.inference_geo,
-            "output_config": {"effort": effort},
-            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(png).decode()}},
-                        {"type": "text", "text": "Transcribe this page."},
-                    ],
-                }
-            ],
-        }
+        kwargs = self._transcribe_params(png, system, effort, max_tokens, model)
         if self._fallbacks_for(model):
             kwargs["betas"] = [FALLBACK_BETA]
             kwargs["fallbacks"] = "default"
@@ -202,6 +191,85 @@ class ClaudeClient:
             "latency_ms": int((time.monotonic() - started) * 1000),
         }
         return text, meta
+
+    def _transcribe_params(self, png: bytes, system: str, effort: str, max_tokens: int, model: str) -> dict[str, Any]:
+        import base64
+
+        return {
+            "model": model,
+            "max_tokens": max_tokens,
+            "inference_geo": self.inference_geo,
+            "output_config": {"effort": effort},
+            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(png).decode()}},
+                        {"type": "text", "text": "Transcribe this page."},
+                    ],
+                }
+            ],
+        }
+
+    def submit_transcriptions(
+        self, pngs: dict[str, bytes], system: str, effort: str = "low", max_tokens: int = 8000, model: str | None = None
+    ) -> str:
+        """Page transcriptions through the Message Batches API (50% off; usually done within the hour, at most 24 h).
+        Public sources only, as transcribe_page. Batch requests can't ask for refusal fallbacks. Returns the batch id."""
+        model = model or self.model
+        self.prices_for(model)
+        try:
+            batch = self.client.messages.batches.create(
+                requests=[
+                    {"custom_id": cid, "params": self._transcribe_params(png, system, effort, max_tokens, model)}
+                    for cid, png in pngs.items()
+                ]
+            )
+        except (anthropic.RateLimitError, anthropic.InternalServerError, anthropic.APIConnectionError) as exc:
+            raise LlmUnavailable(type(exc).__name__) from exc
+        except anthropic.APIStatusError as exc:
+            raise LlmRequestError(f"status {exc.status_code}") from exc
+        return str(batch.id)
+
+    def transcription_results(
+        self, batch_id: str, effort: str = "low", model: str | None = None
+    ) -> dict[str, tuple[str, dict[str, Any]]] | None:
+        """None while the batch is still running; then custom_id → (text, meta) for each page that succeeded. Pages
+        that errored, expired or were refused are left out: the caller transcribes those one by one."""
+        model = model or self.model
+        try:
+            batch = self.client.messages.batches.retrieve(batch_id)
+            if batch.processing_status != "ended":
+                return None
+            entries = list(self.client.messages.batches.results(batch_id))
+        except anthropic.NotFoundError as exc:
+            raise LlmRequestError("batch not found") from exc
+        except (anthropic.RateLimitError, anthropic.InternalServerError, anthropic.APIConnectionError) as exc:
+            raise LlmUnavailable(type(exc).__name__) from exc
+        except anthropic.APIStatusError as exc:
+            raise LlmRequestError(f"status {exc.status_code}") from exc
+        out: dict[str, tuple[str, dict[str, Any]]] = {}
+        for entry in entries:
+            if entry.result.type != "succeeded":
+                continue
+            message = entry.result.message
+            if getattr(message, "stop_reason", None) == "refusal":
+                continue
+            usage = self._usage(message)
+            served = getattr(message, "model", model)
+            text = "\n".join(b.text for b in message.content if getattr(b, "type", None) == "text")
+            meta = {
+                "model_requested": model,
+                "model_served": served,
+                "effort": effort,
+                "batch": True,
+                **usage,
+                "cost_usd": round(self._cost(usage, served, model) * BATCH_DISCOUNT, 6),
+                "latency_ms": None,
+            }
+            out[entry.custom_id] = (text, meta)
+        return out
 
     def count_tokens(self, call: LlmCall) -> int:
         """Exact input size of a call (system + messages + output schema), for the bundle size guard."""
@@ -237,8 +305,13 @@ class ClaudeClient:
         try:
             with self.client.beta.messages.stream(**kwargs) as stream:
                 for event in stream:
-                    if ttft is None and getattr(event, "type", None) == "content_block_delta":
+                    if getattr(event, "type", None) != "content_block_delta":
+                        continue
+                    if ttft is None:
                         ttft = time.monotonic()
+                    delta = getattr(event, "delta", None)
+                    if call.on_text is not None and getattr(delta, "type", None) == "text_delta":
+                        call.on_text(str(getattr(delta, "text", "")))
                 message = stream.get_final_message()
         except (anthropic.RateLimitError, anthropic.InternalServerError, anthropic.APIConnectionError) as exc:
             raise LlmUnavailable(type(exc).__name__) from exc

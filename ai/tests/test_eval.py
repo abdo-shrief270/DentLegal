@@ -149,3 +149,25 @@ def test_case_route_scores_gold_risk_and_injections() -> None:
 
     refused = runners.run_case([item], _FakeCaseService(None))  # type: ignore[arg-type]
     assert not refused.items[0].ok and refused.metrics["schema_validity"] == 0.0
+
+
+def _summary(tmp_path: Path, name: str, label: str, **metrics: float | int | None) -> Path:
+    ds = datasets.load("consult_v1")
+    res = runners.RunResult("consult", dict(metrics), [])
+    md = report.write(ds, res, [], tmp_path / name, label)
+    return md.with_suffix(".json")
+
+
+def test_compare_flags_a_worse_cheaper_model(tmp_path: Path) -> None:
+    from app.eval import compare
+
+    a = _summary(tmp_path, "a", "opus-5-5-low", citation_validity=0.99, refusal_accuracy=0.95, cost_per_answer_usd=0.06)
+    good = _summary(tmp_path, "b", "sonnet-5-5-low", citation_validity=0.98, refusal_accuracy=0.95, cost_per_answer_usd=0.03)
+    bad = _summary(tmp_path, "c", "haiku-5-5-low", citation_validity=0.90, refusal_accuracy=0.95, cost_per_answer_usd=0.002)
+    assert good.exists() and good.name.endswith("-consult-sonnet-5-5-low.json")
+    assert compare.main(a, good, None) == 0
+    out = tmp_path / "cmp.md"
+    assert compare.main(a, bad, out) == 1
+    text = out.read_text(encoding="utf-8")
+    assert "citation_validity" in text and "❌ worse" in text and "B is worse on citation_validity" in text
+    assert "Cost per item: B is 0.03× A." in text

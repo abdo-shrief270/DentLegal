@@ -6,18 +6,40 @@ masked question → residual PII guard → hybrid retrieval → refusal gate (no
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.core.config import Settings
 from app.llm.client import Budget, ClaudeClient, LlmChoice
 from app.llm.context import SourceEntry, build_sources, escape
-from app.llm.prompts import CONSULT_PROMPT_VERSION, CONSULT_SYSTEM, REFUSAL_TEXT
+from app.llm.partial import PartialText
+from app.llm.prompts import (
+    CASE_FOLLOWUP_PROMPT_VERSION,
+    CASE_FOLLOWUP_SYSTEM,
+    CONSULT_PROMPT_VERSION,
+    CONSULT_SYSTEM,
+    REFUSAL_TEXT,
+)
 from app.llm.runner import StructuredRunner
 from app.llm.schemas import CONSULT_SCHEMA, SCHEMA_VERSION, ConsultAnswer
 from app.masking.masker import Masker, PlaceholderState
-from app.retrieval.hybrid import HybridRetriever, RetrievalResult
+from app.retrieval.hybrid import HybridRetriever, RetrievalResult, RetrievedChunk
+from app.retrieval.repository import ChunkRepository
 from app.verify.citations import Claim, Verification, verify
+
+
+@dataclass(frozen=True)
+class CaseContext:
+    """A follow-up question on an analysed case: the case facts and the analysis, both masked, and the
+    analysis's sources, which join what retrieval finds for the question."""
+
+    facts: str
+    analysis_summary: str
+    source_chunk_ids: tuple[int, ...] = ()
+
+
+CASE_SOURCES_KEPT = 5  # analysis sources added to the question's own; the prompt stays near a plain answer's size
 
 
 @dataclass
@@ -55,27 +77,43 @@ def para_json(text: str, legal_claim: bool, check: Any) -> dict[str, Any]:
 
 
 class ConsultService:
-    def __init__(self, retriever: HybridRetriever, claude: ClaudeClient, masker: Masker, settings: Settings) -> None:
+    def __init__(
+        self, retriever: HybridRetriever, claude: ClaudeClient, masker: Masker, settings: Settings, repo: ChunkRepository | None = None
+    ) -> None:
         self._retriever = retriever
+        self._repo = repo  # needed for case follow-ups (the analysis's sources by id)
         self._runner = StructuredRunner(claude)
         self._masker = masker
         self._s = settings
 
     def answer(
-        self, question: str, history: list[HistoryTurn], budget: Budget | None = None, llm: LlmChoice | None = None
+        self,
+        question: str,
+        history: list[HistoryTurn],
+        budget: Budget | None = None,
+        llm: LlmChoice | None = None,
+        on_preview: Callable[[str], None] | None = None,
+        case: CaseContext | None = None,
     ) -> dict[str, Any]:
+        """`on_preview`: receives the answer text written so far, a few times a second, while Claude writes it.
+        `case`: answer a follow-up question about this case (its facts and analysis join the prompt)."""
         llm = llm or LlmChoice()
         # Laravel masks before calling; this is the residual guard (layer 7): nothing a detector knows can leave.
-        texts = [question, *(t.question for t in history), *(t.answer for t in history)]
+        case_texts = [case.facts, case.analysis_summary] if case else []
+        texts = [question, *(t.question for t in history), *(t.answer for t in history), *case_texts]
         guarded = self._masker.mask(texts, state=PlaceholderState.continuing(texts))
         question = guarded.texts[0]
         n = len(history)
         history = [HistoryTurn(guarded.texts[1 + i], guarded.texts[1 + n + i]) for i in range(n)]
+        if case is not None:
+            case = CaseContext(guarded.texts[1 + 2 * n], guarded.texts[2 + 2 * n], case.source_chunk_ids)
 
         retrieval = self._retriever.retrieve(question, self._s.retrieval.top_consult)
+        if case is not None:
+            retrieval = self._with_case_sources(retrieval, case)
         run: dict[str, Any] = {
-            "run_type": "consult",
-            "prompt_version": CONSULT_PROMPT_VERSION,
+            "run_type": "case_followup" if case else "consult",
+            "prompt_version": CASE_FOLLOWUP_PROMPT_VERSION if case else CONSULT_PROMPT_VERSION,
             "schema_version": SCHEMA_VERSION,
             "retrieval": {**retrieval.params, "best_score": round(retrieval.best_score, 4), "explicit_refs": retrieval.explicit_refs},
             "residual_pii": guarded.residual_pii,
@@ -87,8 +125,8 @@ class ConsultService:
 
         source_block, manifest = build_sources(retrieval.chunks)
         outcome = self._runner.run(
-            system=CONSULT_SYSTEM,
-            messages=[{"role": "user", "content": self._user_content(source_block, question, history)}],
+            system=CASE_FOLLOWUP_SYSTEM if case else CONSULT_SYSTEM,
+            messages=[{"role": "user", "content": self._user_content(source_block, question, history, case)}],
             schema=CONSULT_SCHEMA,
             model=ConsultAnswer,
             effort=llm.effort or self._s.consult_effort,
@@ -96,6 +134,7 @@ class ConsultService:
             verify=lambda a: verify([Claim(p.text, p.legal_claim, p.citations) for p in a.answer], dict(manifest)),
             budget=budget,
             llm_model=llm.model,
+            preview=PartialText(on_preview) if on_preview else None,
         )
         run.update(llm=outcome.calls, cost_usd=outcome.cost_usd, repaired=outcome.repaired, repair_skipped=outcome.repair_skipped)
         if outcome.refused or outcome.parsed is None or outcome.verification is None:
@@ -110,9 +149,27 @@ class ConsultService:
             "run": run,
         }
 
+    def _with_case_sources(self, retrieval: RetrievalResult, case: CaseContext) -> RetrievalResult:
+        """The question's own sources first, then up to CASE_SOURCES_KEPT of the analysis's. With case sources the
+        question is answerable even when retrieval alone would refuse: it is about this case, not the law at large."""
+        if self._repo is None or not case.source_chunk_ids:
+            return retrieval
+        seen = {rc.chunk.id for rc in retrieval.chunks}
+        wanted = [cid for cid in case.source_chunk_ids if cid not in seen][:CASE_SOURCES_KEPT]
+        rows = self._repo.fetch(wanted)
+        extra = [RetrievedChunk(rows[cid], 0.0, None, None, False) for cid in wanted if cid in rows]
+        if not extra:
+            return retrieval
+        return replace(retrieval, chunks=[*retrieval.chunks, *extra], answerable=True)
+
     @staticmethod
-    def _user_content(source_block: str, question: str, history: list[HistoryTurn]) -> list[dict[str, str]]:
+    def _user_content(
+        source_block: str, question: str, history: list[HistoryTurn], case: CaseContext | None = None
+    ) -> list[dict[str, str]]:
         parts = [{"type": "text", "text": f"<sources>\n{source_block}\n</sources>"}]
+        if case is not None:
+            case_block = f"<case>{escape(case.facts)}</case>\n<analysis>{escape(case.analysis_summary)}</analysis>"
+            parts.append({"type": "text", "text": case_block})
         if history:
             turns = "\n".join(f"<turn><q>{escape(t.question)}</q><a>{escape(t.answer)}</a></turn>" for t in history[-3:])
             parts.append({"type": "text", "text": f"<history>\n{turns}\n</history>"})

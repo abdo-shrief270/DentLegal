@@ -170,3 +170,40 @@ def test_unknown_version_and_wrong_source(client: tuple[TestClient, FakeAnthropi
     pdf = (ROOT / "Dental-GP-Job.pdf").read_bytes()
     assert ingest(tc, {**version, "version_id": str(uuid.uuid4())}, pdf).status_code == 404
     assert ingest(tc, {**version, "source_code": "OTHER"}, pdf).json()["error"]["code"] == "source_mismatch"
+
+
+def test_batched_transcription_submits_then_ingests_at_half_price(
+    client: tuple[TestClient, FakeAnthropic], version: dict[str, str]
+) -> None:
+    tc, fake = client
+    pdf = one_page("اللائحة التنظيمية لخدمات طب الأسنان.pdf", 2)
+    opts = {**version, "batch": True}
+    first = ingest(tc, opts, pdf, mode="llm_transcription").json()
+    assert first["status"] == "batch_pending" and first["pages"] == 1 and fake.calls == []
+    req = fake.batches[first["batch_id"]][0]
+    assert req["custom_id"] == "p1" and "fallbacks" not in req["params"] and req["params"]["inference_geo"] == "global"
+
+    waiting = ingest(tc, {**opts, "batch_id": first["batch_id"]}, pdf, mode="llm_transcription").json()
+    assert waiting == {"status": "batch_pending", "batch_id": first["batch_id"]}
+
+    fake.batch_ended = True
+    report = ingest(tc, {**opts, "batch_id": first["batch_id"]}, pdf, mode="llm_transcription").json()
+    assert report["status"] == "ingested" and report["chunks_by_type"] == {"article": 2}
+    assert report["transcription"]["batched_pages"] == 1 and fake.calls == []
+    standard = ingest(tc, version, pdf, mode="llm_transcription").json()["transcription"]["cost_usd"]
+    assert report["transcription"]["cost_usd"] == pytest.approx(standard / 2)
+
+
+def test_pages_that_fail_in_the_batch_are_transcribed_directly(client: tuple[TestClient, FakeAnthropic], version: dict[str, str]) -> None:
+    tc, fake = client
+    pdf = one_page("اللائحة التنظيمية لخدمات طب الأسنان.pdf", 2)
+    first = ingest(tc, {**version, "batch": True}, pdf, mode="llm_transcription").json()
+    fake.batch_ended, fake.batch_failures = True, {"p1"}
+    report = ingest(tc, {**version, "batch": True, "batch_id": first["batch_id"]}, pdf, mode="llm_transcription").json()
+    assert report["status"] == "ingested" and report["transcription"]["batched_pages"] == 0 and len(fake.calls) == 1
+
+
+def test_batch_mode_without_pages_to_transcribe_ingests_at_once(client: tuple[TestClient, FakeAnthropic], version: dict[str, str]) -> None:
+    tc, fake = client
+    report = ingest(tc, {**version, "batch": True}, (ROOT / "Dental-GP-Job.pdf").read_bytes()).json()
+    assert report["status"] == "ingested" and fake.batches == {} and fake.calls == []

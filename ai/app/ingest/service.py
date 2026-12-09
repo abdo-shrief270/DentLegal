@@ -40,10 +40,18 @@ class SourceMeta:
 
 
 def ingest(
-    conn: Connection[Any], meta: SourceMeta, pdf: bytes, mode: Mode, ocr: Ocr, embedder: Embedder, transcribe: Transcriber | None
+    conn: Connection[Any],
+    meta: SourceMeta,
+    pdf: bytes,
+    mode: Mode,
+    ocr: Ocr,
+    embedder: Embedder,
+    transcribe: Transcriber | None,
+    pages: list[PageText] | None = None,
 ) -> dict[str, Any]:
+    """`pages`: already extracted (the batch path extracts first to find the pages to transcribe)."""
     _check_version(conn, meta, lock=False)  # fail fast before the slow part
-    pages = extract_pdf(pdf, ocr, mode, transcribe)
+    pages = pages if pages is not None else extract_pdf(pdf, ocr, mode, transcribe)
     units = parse([(p.page_no, p.text) for p in pages], meta.source_title)
     chunks = chunk(units, meta.source_code, meta.version_label)
     if not chunks:

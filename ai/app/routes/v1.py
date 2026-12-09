@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
@@ -15,16 +17,18 @@ from app.core.errors import ServiceError
 from app.core.security import require_service_token
 from app.extract.documents import MAX_BYTES, extract_document
 from app.extract.ocr import Ocr
+from app.extract.pages import extract_pdf
 from app.ingest.service import SourceMeta, ingest, png_bytes
 from app.llm.case import CaseFacts, CaseService
 from app.llm.client import Budget, LlmChoice, LlmRequestError, LlmUnavailable
-from app.llm.consult import ConsultService, HistoryTurn
+from app.llm.consult import CaseContext, ConsultService, HistoryTurn
 from app.llm.context import DocPage, DocumentEntry
 from app.llm.prompts import TRANSCRIBE_SYSTEM
 from app.llm.schemas import CaseAnalysis
 from app.masking.masker import DentistIdentity, MaskingError, PlaceholderState
 from app.retrieval.hybrid import HybridRetriever
 from app.retrieval.repository import ChunkRepository
+from app.routes.streaming import streamed
 
 router = APIRouter(prefix="/v1")
 Auth = Depends(require_service_token)
@@ -175,23 +179,44 @@ class TurnIn(BaseModel):
     answer: str = Field(max_length=4000)
 
 
+class CaseContextIn(BaseModel):
+    facts: str = Field(min_length=1, max_length=8000)  # masked: the case title, procedure and facts
+    analysis_summary: str = Field(max_length=4000)  # masked
+    source_chunk_ids: list[int] = Field(default_factory=list, max_length=30)
+
+
 class ConsultIn(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     history: list[TurnIn] = Field(default_factory=list, max_length=10)
     # Hard cap in USD for this request (the dentist's credit hold). Omitted: no cap.
     budget_usd: float | None = Field(default=None, gt=0, le=100)
     llm: LlmIn | None = None
+    stream: bool = False  # send the answer text while it is written (NDJSON); see consult()
+    case: CaseContextIn | None = None  # a follow-up question about an analysed case
 
 
-@router.post("/consult", dependencies=[Auth])
-def consult(body: ConsultIn, c: C) -> dict[str, Any]:
-    """Masked question (+ last turns) → answer with verified citations, sources and run metadata for ai_runs."""
+@router.post("/consult", dependencies=[Auth], response_model=None)
+async def consult(body: ConsultIn, c: C) -> dict[str, Any] | StreamingResponse:
+    """Masked question (+ last turns) → answer with verified citations, sources and run metadata for ai_runs.
+
+    With `stream: true` the answer text written so far is sent while Claude writes it, as NDJSON lines
+    `{"type": "partial", "text"}`, then one `{"type": "result", "data"}` (the body the plain call returns) or
+    `{"type": "error", "status", "error"}`. Until the first partial line nothing is sent, so a refusal at the
+    retrieval gate or an error before Claude starts writing comes back as a plain JSON response, as without `stream`.
+    """
+    if not body.stream:
+        return await run_in_threadpool(_consult, body, c, None)
+    return await streamed(lambda emit: _consult(body, c, emit))
+
+
+def _consult(body: ConsultIn, c: Container, on_preview: Callable[[str], None] | None) -> dict[str, Any]:
     try:
         with c.pool.connection() as conn:
             retriever = HybridRetriever(ChunkRepository(conn), c.embedder, c.reranker, c.settings.retrieval)
-            service = ConsultService(retriever, c.claude, c.masker, c.settings)
+            service = ConsultService(retriever, c.claude, c.masker, c.settings, ChunkRepository(conn))
             history = [HistoryTurn(t.question, t.answer) for t in body.history[-3:]]
-            return service.answer(body.question, history, Budget(body.budget_usd), _choice(body.llm))
+            case = CaseContext(body.case.facts, body.case.analysis_summary, tuple(body.case.source_chunk_ids)) if body.case else None
+            return service.answer(body.question, history, Budget(body.budget_usd), _choice(body.llm), on_preview, case)
     except MaskingError as exc:
         raise ServiceError(503, "masking_failed", str(exc), retryable=True) from exc
     except LlmUnavailable as exc:
@@ -330,6 +355,11 @@ class IngestOptions(BaseModel):
     version_label: str = Field(max_length=60)
     mode: str = Field(default="auto", pattern=r"^(auto|text_layer|ocr|llm_transcription)$")
     llm: LlmIn | None = None  # for pages that need a Claude transcription
+    # Transcribe through the Message Batches API (50% off, minutes to hours). The first call submits the pages and
+    # returns {"status": "batch_pending", "batch_id"}; Laravel calls again with the same file and that batch_id
+    # until the batch has ended, then the source is ingested with the batch's transcriptions.
+    batch: bool = False
+    batch_id: str | None = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 @router.post("/kb/ingest", dependencies=[Auth])
@@ -341,20 +371,19 @@ async def kb_ingest(c: C, file: Annotated[UploadFile, File()], options: Annotate
         raise ServiceError(415, "unsupported_media_type", "sources must be PDF")
     ocr = _ocr(c)
     transcriptions: list[dict[str, Any]] = []
+    effort = opts.llm.effort if opts.llm else c.settings.transcribe_effort
+    model = opts.llm.model if opts.llm else None
 
     def transcribe(image: Any) -> str:
-        text, meta = c.claude.transcribe_page(
-            png_bytes(image),
-            TRANSCRIBE_SYSTEM,
-            effort=opts.llm.effort if opts.llm else c.settings.transcribe_effort,
-            model=opts.llm.model if opts.llm else None,
-        )
+        text, meta = c.claude.transcribe_page(png_bytes(image), TRANSCRIBE_SYSTEM, effort=effort, model=model)
         transcriptions.append(meta)
         return text
 
     meta = SourceMeta(opts.version_id, opts.source_code, opts.source_title, opts.version_label)
 
     def run() -> dict[str, Any]:
+        if opts.batch and opts.mode != "text_layer":
+            return _ingest_batched(c, opts, meta, data, ocr, transcribe, transcriptions, effort, model)
         with c.pool.connection() as conn:
             return ingest(conn, meta, data, opts.mode, ocr, c.embedder, transcribe)  # type: ignore[arg-type]
 
@@ -364,5 +393,58 @@ async def kb_ingest(c: C, file: Annotated[UploadFile, File()], options: Annotate
         raise ServiceError(503, "ai_unavailable", str(exc), retryable=True) from exc
     except LlmRequestError as exc:
         raise ServiceError(502, "ai_request_rejected", str(exc)) from exc
-    report["transcription"] = {"pages": len(transcriptions), "cost_usd": round(sum(t["cost_usd"] for t in transcriptions), 6)}
+    if report.get("status") == "batch_pending":
+        return report
+    report["status"] = "ingested"
+    report["transcription"] = {
+        "pages": len(transcriptions),
+        "batched_pages": sum(1 for t in transcriptions if t.get("batch")),
+        "cost_usd": round(sum(t["cost_usd"] for t in transcriptions), 6),
+    }
     return report
+
+
+def _ingest_batched(
+    c: Container,
+    opts: IngestOptions,
+    meta: SourceMeta,
+    data: bytes,
+    ocr: Ocr,
+    transcribe: Callable[[Any], str],
+    transcriptions: list[dict[str, Any]],
+    effort: str,
+    model: str | None,
+) -> dict[str, Any]:
+    """Pages are matched to batch results by the order the extractor asks for transcriptions (p1, p2, ...): the
+    same file and mode ask for the same pages in the same order."""
+    mode: Any = opts.mode
+    if opts.batch_id is None:
+        pngs: dict[str, bytes] = {}
+
+        def collect(image: Any) -> str:
+            pngs[f"p{len(pngs) + 1}"] = png_bytes(image)
+            return ""
+
+        pages = extract_pdf(data, ocr, mode, collect)
+        if pngs:
+            batch_id = c.claude.submit_transcriptions(pngs, TRANSCRIBE_SYSTEM, effort=effort, model=model)
+            return {"status": "batch_pending", "batch_id": batch_id, "pages": len(pngs)}
+        with c.pool.connection() as conn:  # nothing needed Claude: ingest the pages already read
+            return ingest(conn, meta, data, mode, ocr, c.embedder, None, pages=pages)
+
+    results = c.claude.transcription_results(opts.batch_id, effort=effort, model=model)
+    if results is None:
+        return {"status": "batch_pending", "batch_id": opts.batch_id}
+    asked = 0
+
+    def from_batch(image: Any) -> str:
+        nonlocal asked
+        asked += 1
+        hit = results.get(f"p{asked}")
+        if hit is None:  # errored, expired or refused in the batch: transcribe this page now, at the standard price
+            return transcribe(image)
+        transcriptions.append(hit[1])
+        return hit[0]
+
+    with c.pool.connection() as conn:
+        return ingest(conn, meta, data, mode, ocr, c.embedder, from_batch)

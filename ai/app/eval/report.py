@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -70,8 +71,19 @@ def render(dataset: Dataset, result: RunResult, notes: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write(dataset: Dataset, result: RunResult, notes: list[str], out_dir: Path) -> Path:
+def write(dataset: Dataset, result: RunResult, notes: list[str], out_dir: Path, label: str = "") -> Path:
+    """`label` (e.g. the model and effort) keeps runs of the same set and route apart, for `compare`."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{datetime.now(UTC):%Y-%m-%d}-{dataset.name}-{result.route}.md"
+    stem = f"{datetime.now(UTC):%Y-%m-%d}-{dataset.name}-{result.route}" + (f"-{label}" if label else "")
+    path = out_dir / f"{stem}.md"
     path.write_text(render(dataset, result, notes), encoding="utf-8")
+    summary = {
+        "set": dataset.name,
+        "route": result.route,
+        "label": label,
+        "items": len(result.items),
+        "passed": sum(i.ok for i in result.items),
+        "metrics": result.metrics,
+    }
+    (out_dir / f"{stem}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return path

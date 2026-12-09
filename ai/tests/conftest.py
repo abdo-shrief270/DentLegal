@@ -139,7 +139,11 @@ class FakeStream:
 
     def __iter__(self) -> Iterator[SimpleNamespace]:
         yield SimpleNamespace(type="message_start")
-        yield SimpleNamespace(type="content_block_delta")
+        text = next((b.text for b in self._msg.content if getattr(b, "type", None) == "text"), "")
+        for i in range(0, len(text), 40):
+            yield SimpleNamespace(type="content_block_delta", delta=SimpleNamespace(type="text_delta", text=text[i : i + 40]))
+        if not text:
+            yield SimpleNamespace(type="content_block_delta", delta=SimpleNamespace(type="thinking_delta", thinking=""))
 
     def get_final_message(self) -> SimpleNamespace:
         return self._msg
@@ -154,6 +158,29 @@ class FakeAnthropic:
         self._responder = responder
         self._token_count = token_count
         self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self._stream, count_tokens=self._count))
+        # Message Batches: requests are answered by the same responder once `batch_ended` is set.
+        self.batches: dict[str, list[dict[str, Any]]] = {}
+        self.batch_ended = False
+        self.batch_failures: set[str] = set()  # custom_ids that come back errored
+        self.messages = SimpleNamespace(
+            batches=SimpleNamespace(create=self._batch_create, retrieve=self._batch_retrieve, results=self._batch_results)
+        )
+
+    def _batch_create(self, requests: list[dict[str, Any]]) -> SimpleNamespace:
+        batch_id = f"msgbatch_{len(self.batches) + 1}"
+        self.batches[batch_id] = requests
+        return SimpleNamespace(id=batch_id, processing_status="in_progress")
+
+    def _batch_retrieve(self, batch_id: str) -> SimpleNamespace:
+        return SimpleNamespace(id=batch_id, processing_status="ended" if self.batch_ended else "in_progress")
+
+    def _batch_results(self, batch_id: str) -> Iterator[SimpleNamespace]:
+        for i, req in enumerate(self.batches[batch_id], start=1):
+            if req["custom_id"] in self.batch_failures:
+                yield SimpleNamespace(custom_id=req["custom_id"], result=SimpleNamespace(type="errored"))
+                continue
+            msg = self._responder(req["params"], i)
+            yield SimpleNamespace(custom_id=req["custom_id"], result=SimpleNamespace(type="succeeded", message=msg))
 
     def _count(self, **kwargs: Any) -> SimpleNamespace:
         self.counted.append(kwargs)

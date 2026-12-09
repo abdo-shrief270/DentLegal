@@ -4,9 +4,13 @@
     python -m app.eval run --set consult_v1 --route consult --effort low      # calls Claude: staging key, synthetic data
     python -m app.eval run --set pii_v1 --route pii
     python -m app.eval run --set cases_v1 --route case                          # calls Claude: staging key, synthetic data
+    python -m app.eval run --set consult_v1 --route consult --model claude-sonnet-5-5 --effort medium
+    python -m app.eval compare eval/reports/A.json eval/reports/B.json           # before/after a model or effort change
 
-Settings come from the environment like the service (`.env`). The report goes to `eval/reports/`; the exit code is 1
-when any item fails, so a CI job can gate on it.
+Settings come from the environment like the service (`.env`). The report goes to `eval/reports/` as markdown plus a
+JSON copy of the metrics for `compare`; the exit code is 1 when any item fails, so a CI job can gate on it. `compare`
+exits 1 when the second run is worse than the first on any metric with a target (beyond a small tolerance), so
+"try the cheaper model" has a yes/no answer.
 """
 
 from __future__ import annotations
@@ -15,9 +19,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from app.core.config import Settings
+from app.core.config import EFFORTS, MODELS, Settings
 from app.core.container import build_container
-from app.eval import datasets, report, runners
+from app.eval import compare, datasets, report, runners
 from app.llm.case import CaseService
 from app.llm.consult import ConsultService
 from app.masking.masker import Masker
@@ -32,10 +36,17 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run", help="run one dataset through one route")
     run.add_argument("--set", required=True, help="dataset name in eval/datasets (e.g. consult_v1)")
     run.add_argument("--route", required=True, choices=["retrieve", "consult", "case", "pii"])
-    run.add_argument("--effort", choices=["low", "medium", "high"], help="override the consultant's effort")
+    run.add_argument("--effort", choices=list(EFFORTS), help="override the effort of the route (consult, analysis and draft)")
+    run.add_argument("--model", choices=sorted(MODELS), help="override the Claude model (default: AI_ANTHROPIC_MODEL)")
+    cmp = sub.add_parser("compare", help="compare two runs' metrics (the .json next to each report)")
+    cmp.add_argument("before", type=Path)
+    cmp.add_argument("after", type=Path)
+    cmp.add_argument("--out", type=Path, help="write the comparison as markdown here as well")
     run.add_argument("--limit", type=int, help="first N items only")
     run.add_argument("--out", type=Path, default=datasets.REPO_ROOT / "eval" / "reports")
     args = parser.parse_args(argv)
+    if args.command == "compare":
+        return compare.main(args.before, args.after, args.out)
 
     dataset = datasets.load(args.set)
     items = dataset.items[: args.limit] if args.limit else dataset.items
@@ -45,7 +56,9 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = Settings()
     if args.effort:
-        settings.consult_effort = args.effort
+        settings.consult_effort = settings.analysis_effort = settings.draft_effort = args.effort
+    if args.model:
+        settings.anthropic_model = args.model
     if args.route == "pii":
         # The masker alone: no database, no models beyond NER (CI runs this route on every change).
         ner: Ner = CamelNer() if settings.ner == "camel" else NoNer()
@@ -74,7 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         container.close()
 
-    return _finish(report.write(dataset, result, notes, args.out), result)
+    label = ""
+    if args.route in ("consult", "case"):
+        effort = settings.consult_effort if args.route == "consult" else settings.analysis_effort
+        label = f"{settings.anthropic_model.removeprefix('claude-')}-{effort}"
+    return _finish(report.write(dataset, result, notes, args.out, label), result)
 
 
 def _finish(path: Path, result: runners.RunResult) -> int:

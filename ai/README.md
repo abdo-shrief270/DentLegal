@@ -9,11 +9,11 @@ The Python service behind DentLegal's AI (PROJECT1_PLAN.md §2.3 D1, §5). Larav
 | `GET /v1/health` | DB check, which models are loaded | Built |
 | `POST /v1/mask` | Full PII masking with per-case placeholder numbering (state holds keyed hashes, never values) | Built (NER pluggable, CAMeL in production) |
 | `POST /v1/retrieve` | Hybrid retrieval: explicit article refs + pgvector + Arabic full text (+ trigram), RRF, parent articles, rerank, refusal gate | Built |
-| `POST /v1/consult` | Consultant answer: retrieval → refusal gate → Claude (ConsultAnswer schema) → validation → citation verification → one repair call | Built |
+| `POST /v1/consult` | Consultant answer: retrieval → refusal gate → Claude (ConsultAnswer schema) → validation → citation verification → one repair call. `stream: true` sends the answer text as it is written (NDJSON `partial` lines, then `result`), with no citations until the verified answer arrives. `case: {facts, analysis_summary, source_chunk_ids}` answers a follow-up question about an analysed case: its facts and analysis join the prompt and up to 5 of the analysis's sources join the question's own | Built |
 | `POST /v1/case/analyze` | Case analysis: multi-query retrieval (facts, complaint letter, per-case-type playbook) → bundle with documents → size guard → Claude (CaseAnalysis) → verification of source and document citations → one repair call | Built |
 | `POST /v1/case/draft` | Formal draft (أولًا الوقائع / ثانيًا الدفوع / ثالثًا الطلبات) from the same bundle, the analysis and the analysis's own sources; legal claims need a source | Built |
 | `POST /v1/extract` | A case document (PDF, JPEG, PNG; ≤ 20 MB, ≤ 50 pages) → **masked** text per page, OCR confidence, «جودة منخفضة» flags. Raw text never leaves ai-svc; never sent to an LLM | Built (S3.3) |
-| `POST /v1/kb/ingest` | A public source PDF → pages (text layer, OCR-repaired layer, OCR, or Claude transcription) → articles / regulation paragraphs / definitions / forms / sections → chunks + embeddings written for review | Built (S1.3, S1.5) |
+| `POST /v1/kb/ingest` | A public source PDF → pages (text layer, OCR-repaired layer, OCR, or Claude transcription) → articles / regulation paragraphs / definitions / forms / sections → chunks + embeddings written for review. With `batch: true` the pages that need Claude go through the Message Batches API at half price: the call returns `batch_pending` with a `batch_id`, and Laravel calls again with it until the batch has ended; pages that fail in the batch are transcribed directly | Built (S1.3, S1.5) |
 
 Request and response shapes match `backend/app/Modules/Ai/` (the Laravel client).
 
@@ -48,6 +48,8 @@ Logs are JSON and never contain questions, sources, prompts or answers (a redact
 ## Evaluation (S8.1)
 
 `python -m app.eval run --set <set> --route retrieve|consult|pii` runs a dataset from `../eval/datasets/` and writes a markdown report to `../eval/reports/` with each metric beside its §5.14 target (recall@8, refusal accuracy, false refusals, citation validity, gold-cited rate, schema validity, latency, cost per answer, PII recall per type, over-masking). See [`../eval/README.md`](../eval/README.md). CI runs the `pii_v1` set on every change.
+
+Before changing a model or effort on the admin page «نماذج الذكاء الاصطناعي», run the set with both and compare: `--model claude-sonnet-5-5 --effort medium` overrides the route's model and effort and names the report after them; `python -m app.eval compare A.json B.json` puts the two runs side by side and exits 1 if B is worse on a metric with a target (2-point tolerance on rates). Cost and latency are shown, not judged.
 
 The first runs (23 Nov, stand-in models, the current law indexed locally): `pii_v1` found a real gap, mobile numbers written in groups (`+966 50 111 2233`, `055-123-4567`) leaked, now fixed in ai-svc and in Laravel's pattern masker; `consult_v1` retrieval recall@8 0.83, refusals 4/4, one false refusal, with the misses listed in the report. Production numbers need the BGE models and the lawyer-verified sets (S8.2). With the sets at full size (25 Nov, same stand-in models): `consult_v1` 50 questions, recall@8 0.71, refusals 10/12, 5 false refusals; `pii_v1` 30 texts, every planted identifier masked after adding building and villa numbers to the address patterns (3 NER-only items skipped without NER).
 

@@ -25,6 +25,16 @@ CONSULT_TASK = """Task: answer the dentist's question in <question>.
 CONSULT_PROMPT_VERSION = "consult-v1"
 CONSULT_SYSTEM = COMMON_RULES + "\n\n" + CONSULT_TASK
 
+CASE_FOLLOWUP_TASK = """Task: answer the dentist's follow-up question in <question> about their own case in <case>, which has already been analysed (summary in <analysis>).
+- Use <case> and <analysis> only for the facts of the case; legal statements still come only from the sources, cited by id.
+- Answer in 1 to 5 short paragraphs (under about 200 words in total). Mark each paragraph that states a legal rule with legal_claim=true and cite it.
+- If the sources and the case file don't answer the question, set answerable=false, write one sentence saying so, and set suggest_lawyer=true.
+- Set suggest_lawyer=true whenever the answer depends on the reviewing lawyer's judgement or on facts missing from the case file.
+- Suggest up to 3 related follow-up questions about this case that the sources can answer."""
+
+CASE_FOLLOWUP_PROMPT_VERSION = "case-followup-v1"
+CASE_FOLLOWUP_SYSTEM = COMMON_RULES + "\n\n" + CASE_FOLLOWUP_TASK
+
 CASE_ANALYSIS_TASK = """Task: assess the dentist's position in the case in <case>, using the case documents (D1, D2, ...) and the sources (S1, S2, ...).
 - position_strength is 0 to 100: 80 or more means the documentation strongly rebuts the claim; 50 to 79 means a defensible position with gaps; below 50 means significant exposure.
 - risk_level reflects the likely legal path, for example whether a private-right claim makes referral to the الهيئة الصحية الشرعية likely.

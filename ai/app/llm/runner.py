@@ -18,6 +18,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.core.errors import ServiceError
 from app.llm.client import Budget, ClaudeClient, LlmCall, LlmResult, input_tokens_of
+from app.llm.partial import PartialText
 from app.llm.prompts import REPAIR_INSTRUCTION
 from app.verify.citations import Verification
 
@@ -58,16 +59,18 @@ class StructuredRunner:
         budget: Budget | None = None,
         input_tokens: int | None = None,
         llm_model: str | None = None,
+        preview: PartialText | None = None,
     ) -> Outcome[T]:
         """`input_tokens`: the counted prompt size when the caller has it; otherwise estimated from the text.
-        `llm_model`: the Claude model for this route (None: the client's default)."""
+        `llm_model`: the Claude model for this route (None: the client's default).
+        `preview`: fed the first call's output as it streams (not the repair, which would rewrite what was shown)."""
         budget = budget if budget is not None else Budget()
         outcome: Outcome[T] = Outcome(None, None)
-        first = LlmCall(system, messages, schema, effort, max_tokens, llm_model)
+        first = LlmCall(system, messages, schema, effort, max_tokens, llm_model, preview.feed if preview else None)
         estimate = input_tokens if input_tokens is not None else estimate_tokens(first)
         if not budget.fits(self._claude.worst_cost(estimate, max_tokens, llm_model)):
             raise self._exhausted(outcome, budget)
-        result, parsed = self._call_and_parse(first, model, outcome, budget)
+        result, parsed = self._call_and_parse(first, model, outcome, budget, preview=preview)
         if parsed is None:
             if result.stop_reason == "refusal":
                 outcome.refusal_category = result.refusal_category or "unknown"
@@ -107,7 +110,7 @@ class StructuredRunner:
         return outcome
 
     def _call_and_parse[T: BaseModel](
-        self, call: LlmCall, model: type[T], outcome: Outcome[T], budget: Budget, repair: bool = False
+        self, call: LlmCall, model: type[T], outcome: Outcome[T], budget: Budget, repair: bool = False, preview: PartialText | None = None
     ) -> tuple[LlmResult, T | None]:
         last: LlmResult | None = None
         for _ in range(2):  # one retry on schema/validation failure
@@ -115,6 +118,8 @@ class StructuredRunner:
                 if repair:  # the unrepaired result stands
                     return last, None
                 raise self._exhausted(outcome, budget)
+            if preview is not None:
+                preview.start()
             last = self._claude.run(call, budget)
             outcome.calls.append(last.meta())
             if last.text is None:

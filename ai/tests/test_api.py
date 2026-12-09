@@ -1,3 +1,4 @@
+import json
 import logging
 from collections.abc import Iterator
 from types import SimpleNamespace
@@ -7,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
+from app.llm.partial import PartialText, paragraphs_so_far
 from app.main import create_app
 from tests.conftest import FakeAnthropic, grounded_answer, message, sources_in
 
@@ -170,3 +172,65 @@ def test_llm_models_lists_the_catalog(make_client: Any) -> None:
     body = tc.get("/v1/llm/models", headers=AUTH).json()
     assert {m["id"] for m in body["models"]} >= {"claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"}
     assert body["efforts"] == ["low", "medium", "high", "xhigh", "max"]
+
+
+# --- live answer preview and case follow-ups ---------------------------------------------------------------------
+
+Q_STREAM = "هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟"
+
+
+def test_paragraphs_so_far_reads_closed_and_open_strings() -> None:
+    raw = '{"answerable": true, "answer": [{"text": "الفقرة \\"الأولى\\"", "legal_claim": true, "citations": [{"ref": "S1", "quote": "لا يظهر"}]}, {"text": "الثانية تُكت'
+    assert paragraphs_so_far(raw) == ['الفقرة "الأولى"', "الثانية تُكت"]
+
+
+def test_paragraphs_so_far_waits_for_a_cut_escape() -> None:
+    assert paragraphs_so_far('{"answer": [{"text": "سطر\\') == ["سطر"]
+    assert paragraphs_so_far('{"answer": [{"text": "a\\u06') == ["a"]
+    assert paragraphs_so_far('{"answer": [{"text": "a\\u0627b') == ["aاb"]
+    assert paragraphs_so_far('{"answerable": true, "answer": [') == []
+
+
+def test_partial_text_emits_changes_only() -> None:
+    seen: list[str] = []
+    p = PartialText(seen.append, interval=0)
+    for d in ['{"answer": [{"text": "أ', "ب", '", "legal', '_claim": true']:
+        p.feed(d)
+    assert seen == ["أ", "أب"]
+
+
+def test_streamed_consult_sends_partials_then_the_result(make_client: Any) -> None:
+    tc, _ = make_client()
+    res = tc.post("/v1/consult", headers=AUTH, json={"question": Q_STREAM, "stream": True})
+    assert res.status_code == 200 and res.headers["content-type"].startswith("application/x-ndjson")
+    lines = [json.loads(line) for line in res.text.splitlines()]
+    assert lines[0]["type"] == "partial" and lines[0]["text"]
+    assert lines[-1]["type"] == "result" and lines[-1]["data"]["status"] == "answered"
+    assert all(line["type"] == "partial" for line in lines[:-1])
+    plain = tc.post("/v1/consult", headers=AUTH, json={"question": Q_STREAM}).json()
+    assert lines[-1]["data"]["answer"] == plain["answer"]
+
+
+def test_streamed_refusal_before_claude_is_plain_json(make_client: Any) -> None:
+    tc, fake = make_client()
+    res = tc.post("/v1/consult", headers=AUTH, json={"question": "ما هو سعر الذهب اليوم في الأسواق؟", "stream": True})
+    assert res.headers["content-type"].startswith("application/json")
+    assert res.json()["status"] == "refused_retrieval" and fake.calls == []
+
+
+def test_case_follow_up_brings_the_case_and_its_analysis_sources(make_client: Any) -> None:
+    tc, fake = make_client()
+    chunk_id = tc.post("/v1/retrieve", headers=AUTH, json={"query": "ماذا تنص المادة 41؟", "top_k": 1}).json()["chunks"][0]["chunk_id"]
+    case = {
+        "facts": "شكوى من [PATIENT] بعد خلع ضرس العقل.",
+        "analysis_summary": "موقف قابل للدفاع مع نقص في الموافقة.",
+        "source_chunk_ids": [chunk_id],
+    }
+    # Off the law at large, so retrieval alone would refuse; the case's own sources make it answerable.
+    body = tc.post("/v1/consult", headers=AUTH, json={"question": "ما هو سعر الذهب اليوم في الأسواق؟", "case": case}).json()
+    assert len(fake.calls) == 1
+    assert "follow-up question" in fake.calls[0]["system"][0]["text"]
+    content = "\n".join(p["text"] for p in fake.calls[0]["messages"][0]["content"])
+    assert "<case>شكوى من [PATIENT]" in content and "<analysis>موقف" in content
+    assert body["run"]["run_type"] == "case_followup" and body["run"]["prompt_version"] == "case-followup-v1"
+    assert chunk_id in {s["chunk_id"] for s in body["sources"]}
