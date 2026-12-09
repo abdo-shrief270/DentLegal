@@ -70,6 +70,14 @@ function exportCsv() {
         <div class="rounded-xl p-3 leading-8" style="background: var(--bg)">{{ opened.targetExcerpt }}</div>
         <div v-if="opened.comment"><b>تعليق الطبيب:</b> {{ opened.comment }}</div>
         <div class="text-xs muted">{{ opened.dentistName }} · <DualDate :value="opened.createdAt" with-time inline /></div>
+        <div class="flex flex-wrap gap-2 border-t border-line pt-3">
+          <NuxtLink v-if="opened.aiRunId" :to="{ path: '/admin/ai-runs', query: { id: opened.aiRunId } }">
+            <Button size="small" severity="secondary" outlined><AppIcon name="sparkles" :size="16" /> عرض تشغيل الذكاء الاصطناعي</Button>
+          </NuxtLink>
+          <NuxtLink v-if="!opened.useful && opened.targetType === 'consultation_message'" :to="{ path: '/admin/eval-questions', query: { rating: opened.id } }">
+            <Button size="small" severity="secondary" outlined><AppIcon name="listChecks" :size="16" /> إضافة سؤال تقييم</Button>
+          </NuxtLink>
+        </div>
       </div>
     </Dialog>
   </div>

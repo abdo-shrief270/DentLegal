@@ -314,7 +314,7 @@ function exportCsv() {
     <Dialog v-model:visible="allowanceOpen" modal header="تعديل الرصيد الأساسي" :style="{ width: '28rem' }" :breakpoints="{ '640px': '95vw' }">
       <form class="grid gap-3" @submit.prevent="saveAllowance">
         <p class="m-0 text-sm muted">الرصيد الأساسي يُمنح مرة واحدة ولا يتجدد. ما استُخدم منه يبقى محسوبًا: المستخدم حتى الآن {{ formatCredits(dentist?.credits.allowanceUsed ?? 0) }} نقطة.</p>
-        <label class="field"><span>إجمالي الرصيد الأساسي (نقطة)</span><InputNumber v-model="allowanceForm.credits" :min="0" :max="10000000" :max-fraction-digits="2" /></label>
+        <label class="field"><span>إجمالي الرصيد الأساسي (نقطة)</span><InputNumber locale="en-US" v-model="allowanceForm.credits" :min="0" :max="10000000" :max-fraction-digits="2" /></label>
         <label class="field"><span>ملاحظة (اختياري)</span><InputText v-model="allowanceForm.note" maxlength="240" /></label>
         <div class="flex justify-end gap-2 pt-2">
           <Button type="button" severity="secondary" outlined label="إلغاء" @click="allowanceOpen = false" />
@@ -334,8 +334,8 @@ function exportCsv() {
           <div v-if="selectedPack" class="alert teal text-sm">{{ formatCredits(selectedPack.credits) }} نقطة<template v-if="selectedPack.priceSar"> · {{ selectedPack.priceSar }} ر.س</template></div>
         </template>
         <template v-else>
-          <label class="field"><span>عدد النقاط</span><InputNumber v-model="addonForm.credits" :min="1" :max="10000000" /></label>
-          <label class="field"><span>المبلغ المدفوع (ر.س، اختياري)</span><InputNumber v-model="addonForm.priceSar" :min="0" :max-fraction-digits="2" /></label>
+          <label class="field"><span>عدد النقاط</span><InputNumber locale="en-US" v-model="addonForm.credits" :min="1" :max="10000000" /></label>
+          <label class="field"><span>المبلغ المدفوع (ر.س، اختياري)</span><InputNumber locale="en-US" v-model="addonForm.priceSar" :min="0" :max-fraction-digits="2" /></label>
         </template>
         <label class="field"><span>ملاحظة (مثل رقم الحوالة)</span><InputText v-model="addonForm.note" maxlength="240" /></label>
         <div class="flex justify-end gap-2 pt-2">

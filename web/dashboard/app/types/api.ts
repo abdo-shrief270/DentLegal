@@ -261,7 +261,7 @@ export interface DentistProfilePatch {
 
 /** An add-on pack admins grant to dentists who paid outside the app (the price is for reference). */
 /** One use of Claude and the model + effort an admin picked for it (applies from the next request). */
-export type AiUse = 'consult' | 'case_analysis' | 'case_draft' | 'kb_transcribe'
+export type AiUse = 'consult' | 'case_followup' | 'case_analysis' | 'case_draft' | 'kb_transcribe'
 export type AiEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
 export interface AiUseSetting {
@@ -370,6 +370,8 @@ export interface RatingRow {
   targetExcerpt: string
   useful: boolean
   comment: string | null
+  /** The AI run behind the rated item («سجل الذكاء الاصطناعي»); null for a lawyer's own version. */
+  aiRunId: string | null
 }
 
 export type FeedbackStatus = 'new' | 'seen' | 'done'
@@ -445,4 +447,59 @@ export interface AiRunSummary {
   runTypes: string[]
 }
 
-export interface AiRunFilters { runType?: string; problems?: boolean; from?: string; to?: string }
+export interface AiRunFilters { id?: string; runType?: string; problems?: boolean; from?: string; to?: string }
+
+// --- AI costs, spend limit, review times, eval questions (admin) ----------------------------------------------------
+
+export type InsightRange = '7d' | '30d' | '90d'
+
+export interface SpendLimit {
+  dailyLimitUsd: number
+  defaultLimitUsd: number
+  todayUsd: number
+  usedShare: number | null
+  /** How many addresses get the alert email (AI_HEALTH_RECIPIENTS). */
+  recipients: number
+  updatedAt: string | null
+  updatedBy: string | null
+}
+
+export interface CostGroup { key: string; runs: number; costUsd: number; avgCostUsd: number; outputTokens: number }
+
+export interface AiCosts {
+  range: InsightRange
+  totalUsd: number
+  runs: number
+  avgPerDayUsd: number
+  tokens: { input: number; output: number; cacheRead: number; cacheWrite: number }
+  cacheHitRate: number | null
+  daily: { day: string; costUsd: number }[]
+  byUse: CostGroup[]
+  byModel: CostGroup[]
+  topDentists: { id: string; name: string; runs: number; costUsd: number }[]
+  spendLimit: SpendLimit
+}
+
+export interface ReviewTimes {
+  range: InsightRange
+  approved: number
+  hoursToClaim: { p50: number | null; p90: number | null }
+  hoursToApprove: { p50: number | null; p90: number | null }
+  queue: { waiting: number; inReview: number; oldestWaitingHours: number | null }
+  lawyers: { id: string; name: string; approved: number; reviewHoursP50: number | null; totalHoursP50: number | null }[]
+}
+
+export interface EvalGold { source: string; article?: number; paragraph?: string }
+
+export interface EvalCandidate {
+  id: string
+  ratingId: string | null
+  topic: string
+  question: string
+  answerable: boolean
+  gold: EvalGold[]
+  notes: string | null
+  createdAt: string
+}
+
+export type EvalCandidateInput = Omit<EvalCandidate, 'id' | 'createdAt'>

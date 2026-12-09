@@ -114,6 +114,9 @@ test('admin: every page loads', async ({ page }) => {
     ['الملاحظات', '/admin/feedback'],
     ['سجل الذكاء الاصطناعي', '/admin/ai-runs'],
     ['نماذج الذكاء الاصطناعي', '/admin/ai-settings'],
+    ['تكاليف الذكاء الاصطناعي', '/admin/ai-costs'],
+    ['زمن المراجعة', '/admin/review-times'],
+    ['أسئلة التقييم', '/admin/eval-questions'],
     ['نظرة عامة', '/admin'],
   ]
   for (const [label, path] of pages) {
@@ -169,6 +172,56 @@ test('admin: pick another model and effort for a use of AI', async ({ page }) =>
   await row.getByRole('button', { name: 'حفظ' }).click()
   await expect(row.getByText('مخصّص')).toBeVisible()
   await expect(row.getByText(/الحالي: Claude Sonnet 5\.5 · متوسط/)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('admin: change the daily AI spend alert limit', async ({ page }) => {
+  test.skip(external, 'changes the real spend limit')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'تكاليف الذكاء الاصطناعي' }).click()
+  await page.waitForURL('**/admin/ai-costs')
+  await expect(page.getByText('إجمالي التكلفة')).toBeVisible()
+  const save = page.getByRole('button', { name: 'حفظ' })
+  await expect(save).toBeDisabled()
+  const limit = page.getByLabel('الحد اليومي (دولار)')
+  await limit.selectText()
+  await limit.pressSequentially('35')
+  await save.click()
+  await expect(page.getByText('حُفظ الحد اليومي للتنبيه.')).toBeVisible()
+  await expect(page.getByText(/من \u2066?\$35\.00/)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('admin: turn a wrong-answer rating into an eval question and see its AI run', async ({ page }) => {
+  test.skip(external, 'adds a real eval question')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'التقييمات' }).click()
+  await page.waitForURL('**/admin/ratings')
+  await page.getByRole('button', { name: 'غير مفيدة' }).click()
+  await page.locator('tbody tr').first().click()
+  await page.getByRole('button', { name: 'إضافة سؤال تقييم' }).click()
+  await page.waitForURL('**/admin/eval-questions?rating=*')
+  const dialog = page.getByRole('dialog', { name: 'سؤال تقييم جديد' })
+  await expect(dialog.getByText(/مرتبط بالتقييم/)).toBeVisible()
+  await dialog.getByLabel('السؤال (صياغة مصطنعة)').fill('هل يجوز لطبيب الأسنان نشر صور قبل وبعد لمريض افتراضي دون موافقة مكتوبة؟')
+  await dialog.getByLabel('رقم المادة').pressSequentially('21')
+  await dialog.getByRole('button', { name: 'إضافة' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('tbody tr').first()).toContainText('صور قبل وبعد')
+  await expect(page.locator('tbody tr').first()).toContainText('HPPL م21')
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'تصدير YAML' }).click()
+  expect((await download).suggestedFilename()).toBe('feedback_v1.yaml')
+
+  await page.getByRole('link', { name: 'التقييمات' }).click()
+  await page.getByRole('button', { name: 'غير مفيدة' }).click()
+  await page.locator('tbody tr').first().click()
+  await page.getByRole('button', { name: 'عرض تشغيل الذكاء الاصطناعي' }).click()
+  await page.waitForURL('**/admin/ai-runs?id=*')
+  await expect(page.getByRole('button', { name: 'عرض الكل' })).toBeVisible()
   expect(errors).toEqual([])
 })
 

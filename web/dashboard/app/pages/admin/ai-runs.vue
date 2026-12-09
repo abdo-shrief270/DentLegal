@@ -14,7 +14,10 @@ const runType = ref<string>('all')
 const problems = ref(false)
 const detail = ref<AiRunRow | null>(null)
 
-const RUN_TYPES: Record<string, string> = { consult: 'استشارة', case_analysis: 'تحليل قضية', case_draft: 'مسودة رد' }
+// ?id=… (from «التقييمات»): just that run, opened.
+const route = useRoute()
+const router = useRouter()
+const onlyId = computed(() => (typeof route.query.id === 'string' && route.query.id ? route.query.id : undefined))
 const STATUS: Record<string, { label: string; cls: string }> = {
   answered: { label: 'أُجيب', cls: 'b-green' },
   ok: { label: 'تم', cls: 'b-green' },
@@ -23,7 +26,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   failed: { label: 'فشل', cls: 'b-red' },
   superseded: { label: 'استُبدل', cls: 'b-gray' },
 }
-const typeLabel = (t: string) => RUN_TYPES[t] ?? t
+const typeLabel = (t: string) => RUN_TYPE[t] ?? t
 const statusOf = (s: string) => STATUS[s] ?? { label: s, cls: 'b-gray' }
 const typeOptions = computed(() => [{ label: 'الكل', value: 'all' }, ...(summary.value?.runTypes ?? []).map((t) => ({ label: typeLabel(t), value: t }))])
 const seconds = (ms: number | null) => (ms === null ? '—' : `${(ms / 1000).toFixed(1)} ث`)
@@ -33,9 +36,12 @@ const pct = (v: number | null, digits = 0) => (v === null ? '—' : `${(v * 100)
 async function load() {
   loading.value = true
   try {
-    const res = await api.admin.listAiRuns({ runType: runType.value === 'all' ? undefined : runType.value, problems: problems.value })
+    const res = await api.admin.listAiRuns(onlyId.value
+      ? { id: onlyId.value }
+      : { runType: runType.value === 'all' ? undefined : runType.value, problems: problems.value })
     rows.value = res.rows
     summary.value = res.summary
+    if (onlyId.value) detail.value = res.rows[0] ?? null
   } catch (e) {
     toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
   } finally {
@@ -43,7 +49,7 @@ async function load() {
   }
 }
 onMounted(load)
-watch([runType, problems], load)
+watch([runType, problems, onlyId], load)
 
 function closeDetail(visible: boolean) {
   if (!visible) detail.value = null
@@ -76,8 +82,14 @@ function exportCsv() {
 
       <div class="card !p-0 overflow-hidden">
         <div class="flex flex-wrap items-center gap-3 border-b border-line p-3">
-          <SelectButton v-model="runType" :options="typeOptions" option-label="label" option-value="value" :allow-empty="false" size="small" aria-label="نوع التشغيل" />
-          <label class="flex items-center gap-2 text-sm"><Checkbox v-model="problems" binary input-id="problems" /> المشكلات فقط</label>
+          <template v-if="onlyId">
+            <span class="badge b-gray">تشغيل واحد <bdi class="mono">#{{ onlyId }}</bdi> من التقييمات</span>
+            <Button size="small" text @click="router.replace({ query: {} })">عرض الكل</Button>
+          </template>
+          <template v-else>
+            <SelectButton v-model="runType" :options="typeOptions" option-label="label" option-value="value" :allow-empty="false" size="small" aria-label="نوع التشغيل" />
+            <label class="flex items-center gap-2 text-sm"><Checkbox v-model="problems" binary input-id="problems" /> المشكلات فقط</label>
+          </template>
           <span v-if="summary && summary.shown < summary.runs" class="text-xs muted">يُعرض أحدث {{ summary.shown }} من {{ summary.runs }}</span>
         </div>
         <DataTable v-model:selection="detail" :value="rows" :loading="loading" data-key="id" paginator :rows="15" selection-mode="single" :meta-key-selection="false">

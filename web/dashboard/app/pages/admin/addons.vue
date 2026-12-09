@@ -101,8 +101,8 @@ async function toggle(pack: AddonPack) {
       <form class="grid gap-3" @submit.prevent="save">
         <label class="field"><span>الاسم</span><InputText v-model="form.name" required minlength="2" maxlength="80" /></label>
         <div class="grid gap-3 sm:grid-cols-2">
-          <label class="field"><span>النقاط</span><InputNumber v-model="form.credits" :min="1" :max="10000000" /></label>
-          <label class="field"><span>السعر المرجعي (ر.س)</span><InputNumber v-model="form.priceSar" :min="0" :max-fraction-digits="2" /></label>
+          <label class="field"><span>النقاط</span><InputNumber locale="en-US" v-model="form.credits" :min="1" :max="10000000" /></label>
+          <label class="field"><span>السعر المرجعي (ر.س)</span><InputNumber locale="en-US" v-model="form.priceSar" :min="0" :max-fraction-digits="2" /></label>
         </div>
         <label class="field"><span>وصف (اختياري)</span><InputText v-model="form.description" maxlength="240" /></label>
         <div class="flex justify-end gap-2 pt-2">

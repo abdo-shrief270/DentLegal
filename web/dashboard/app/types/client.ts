@@ -1,7 +1,7 @@
 // The operations the dashboard needs from the backend (PROJECT1_PLAN.md §4.2).
 // Two implementations: the in-browser fake API (app/mocks/api.ts) and the Laravel client (app/services/http.ts).
 import type {
-  AiRunFilters, AiRunRow, AiRunSummary, InviteDelivery,
+  AiCosts, AiRunFilters, AiRunRow, AiRunSummary, EvalCandidate, EvalCandidateInput, InsightRange, InviteDelivery, ReviewTimes, SpendLimit,
   AddonPack, AiEffort, AiSettings, AiUse, AiUseSetting, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceVersion, StatsOverview,
 } from './api'
@@ -64,6 +64,15 @@ export interface DashboardApi {
     listFeedback(): Promise<FeedbackRow[]>
     setFeedbackStatus(id: string, status: FeedbackStatus): Promise<void>
     listAiRuns(filters: AiRunFilters): Promise<{ rows: AiRunRow[]; summary: AiRunSummary }>
+    aiCosts(range: InsightRange): Promise<AiCosts>
+    spendLimit(): Promise<SpendLimit>
+    setSpendLimit(dailyLimitUsd: number): Promise<SpendLimit>
+    reviewTimes(range: InsightRange): Promise<ReviewTimes>
+    listEvalCandidates(): Promise<EvalCandidate[]>
+    createEvalCandidate(input: EvalCandidateInput): Promise<EvalCandidate>
+    deleteEvalCandidate(id: string): Promise<void>
+    /** The candidates as YAML for eval/datasets (feedback_v1.yaml). */
+    exportEvalCandidates(): Promise<string>
   }
 }
 

@@ -82,6 +82,7 @@ export function formatCredits(n: number): string {
 
 export const AI_USE: Record<string, { label: string; hint: string }> = {
   consult: { label: 'الاستشارة', hint: 'إجابة أسئلة الطبيب من الأنظمة، مع الاستشهادات.' },
+  case_followup: { label: 'أسئلة عن القضية', hint: 'إجابة أسئلة الطبيب عن قضيته بعد تحليلها، من وقائعها وتحليلها والأنظمة.' },
   case_analysis: { label: 'تحليل القضية', hint: 'تقييم موقف الطبيب ونقاط القوة والضعف والإجراءات الموصى بها.' },
   case_draft: { label: 'مسودة الرد', hint: 'صياغة الإفادة أو الرد الرسمي على الجهة.' },
   kb_transcribe: { label: 'نسخ صفحات المصادر', hint: 'قراءة صفحات الأنظمة الممسوحة عند إضافة مصدر لقاعدة المعرفة (عند الطلب فقط).' },
@@ -95,4 +96,9 @@ export const CREDIT_LINE_TYPE: Record<'allowance' | 'addon' | 'usage', { label: 
   allowance: { label: 'الرصيد الأساسي', cls: 'b-blue' },
   addon: { label: 'إضافة', cls: 'b-green' },
   usage: { label: 'استخدام', cls: 'b-gray' },
+}
+
+/** ai_runs.run_type and cost groups by use. */
+export const RUN_TYPE: Record<string, string> = {
+  consult: 'استشارة', case_followup: 'سؤال عن قضية', case_analysis: 'تحليل قضية', case_draft: 'مسودة رد', kb_transcribe: 'نسخ صفحات المصادر',
 }

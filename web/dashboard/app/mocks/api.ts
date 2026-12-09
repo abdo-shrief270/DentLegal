@@ -2,9 +2,9 @@
 // (runtimeConfig.public.mockApi = true). It keeps state in memory, so changes last until the page reloads.
 import type { DashboardApi } from '~/types/client'
 import { ApiError } from '~/types/client'
-import type { AddonPack, AiRunRow, AiSettings, AiRunSummary, CreditLine, CreditSummary, DentistDetail, DentistRow, InviteDelivery, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
+import type { EvalCandidate, SpendLimit, AddonPack, AiRunRow, AiSettings, AiRunSummary, CreditLine, CreditSummary, DentistDetail, DentistRow, InviteDelivery, KnowledgeSource, LawyerRow, ReviewDetail, ReviewListItem, SessionUser, SourceVersion } from '~/types/api'
 import {
-  ADDON_PACKS, AI_RUNS, AI_SETTINGS, buildChunks, buildCreditHistory, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
+  ADDON_PACKS, AI_RUNS, AI_SETTINGS, buildChunks, buildCostDays, COST_SHARES, EVAL_CANDIDATES, REVIEW_TIMES, buildCreditHistory, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
   KNOWLEDGE, LAWYERS, RATINGS,
 } from './data'
 
@@ -64,6 +64,8 @@ export function createMockApi(): DashboardApi {
   const feedback = shiftDates(clone(FEEDBACK), offset)
   const packs: AddonPack[] = clone(ADDON_PACKS)
   const aiSettings: AiSettings = clone(AI_SETTINGS)
+  const evalCandidates: EvalCandidate[] = shiftDates(clone(EVAL_CANDIDATES), offset)
+  const spend: SpendLimit = { dailyLimitUsd: 20, defaultLimitUsd: 20, todayUsd: 3.84, usedShare: 0.192, recipients: 2, updatedAt: null, updatedBy: null }
   // Per-dentist profile extras and credit history, built on first view.
   const extras = new Map<string, { email: string | null; facilityName: string | null; scfhsLicenseNo: string | null; lines: CreditLine[] }>()
   const DEFAULT_ALLOWANCE = 1000
@@ -469,7 +471,7 @@ export function createMockApi(): DashboardApi {
       async listAiRuns(f) {
         await wait()
         const problem = (r: AiRunRow) => !!r.errorCode || !!r.refusalCategory || r.fallbackUsed || ['failed', 'refused', 'needs_attention'].includes(r.status)
-        const rows = clone(AI_RUNS).filter((r) => (!f.runType || r.runType === f.runType) && (!f.problems || problem(r))
+        const rows = clone(AI_RUNS).filter((r) => (!f.id || r.id === f.id) && (!f.runType || r.runType === f.runType) && (!f.problems || problem(r))
           && (!f.from || r.createdAt >= f.from) && (!f.to || r.createdAt.slice(0, 10) <= f.to))
         const lat = rows.map((r) => r.latencyMs).filter((v): v is number => v !== null).sort((a, b) => a - b)
         const pct = (q: number) => lat.length ? Math.round(lat[Math.min(lat.length - 1, Math.ceil(q * lat.length) - 1)]!) : null
@@ -484,6 +486,66 @@ export function createMockApi(): DashboardApi {
           runTypes: [...new Set(AI_RUNS.map((r) => r.runType))].sort(),
         }
         return { rows, summary }
+      },
+      async aiCosts(range) {
+        await wait()
+        const days = range === '7d' ? 7 : range === '90d' ? 90 : 30
+        const daily = buildCostDays(90).slice(-days).map((d) => ({ ...d, day: shiftDates(`${d.day}T12:00:00Z`, offset).slice(0, 10) }))
+        const total = Math.round(daily.reduce((t, d) => t + d.costUsd, 0) * 100) / 100
+        const group = (rows: { key: string; share: number; avg: number; outputPerRun: number }[]) => rows.map((g) => {
+          const cost = Math.round(total * g.share * 100) / 100
+          const runs = Math.max(1, Math.round(cost / g.avg))
+          return { key: g.key, runs, costUsd: cost, avgCostUsd: Math.round((cost / runs) * 1000) / 1000, outputTokens: runs * g.outputPerRun }
+        })
+        const byUse = group(COST_SHARES.byUse)
+        const runs = byUse.reduce((t, g) => t + g.runs, 0)
+        const output = byUse.reduce((t, g) => t + g.outputTokens, 0)
+        return {
+          range, totalUsd: total, runs, avgPerDayUsd: Math.round((total / days) * 100) / 100,
+          tokens: { input: Math.round(output * 0.9), output, cacheRead: Math.round(output * 1.6), cacheWrite: Math.round(output * 0.12) },
+          cacheHitRate: 0.61, daily, byUse, byModel: group(COST_SHARES.byModel),
+          topDentists: COST_SHARES.topDentists.map((d) => ({ id: d.id, name: d.name, runs: Math.round(runs * d.share), costUsd: Math.round(total * d.share * 100) / 100 })),
+          spendLimit: clone(spend),
+        }
+      },
+      async spendLimit() {
+        await wait()
+        return clone(spend)
+      },
+      async setSpendLimit(usd) {
+        await wait()
+        if (!(usd >= 1 && usd <= 10000)) throw new ApiError('validation_failed', 'الحد بين 1 و10000 دولار.')
+        Object.assign(spend, { dailyLimitUsd: usd, usedShare: Math.round((spend.todayUsd / usd) * 1000) / 1000, updatedAt: new Date().toISOString(), updatedBy: 'admin' })
+        return clone(spend)
+      },
+      async reviewTimes(range) {
+        await wait()
+        return { range, ...clone(REVIEW_TIMES) }
+      },
+      async listEvalCandidates() {
+        await wait()
+        return clone(evalCandidates)
+      },
+      async createEvalCandidate(input) {
+        await wait()
+        if (input.question.trim().length < 10) throw new ApiError('validation_failed', 'اكتب سؤالًا كاملًا (10 أحرف على الأقل).')
+        const row = { ...clone(input), id: `e${Date.now()}`, createdAt: new Date().toISOString() }
+        evalCandidates.unshift(row)
+        return clone(row)
+      },
+      async deleteEvalCandidate(id) {
+        await wait()
+        const i = evalCandidates.findIndex((c) => c.id === id)
+        if (i >= 0) evalCandidates.splice(i, 1)
+      },
+      async exportEvalCandidates() {
+        await wait()
+        const q = (v: string) => JSON.stringify(v)
+        const items = [...evalCandidates].reverse().flatMap((c, i) => [
+          `  - id: f${String(i + 1).padStart(2, '0')}`, `    topic: ${q(c.topic || 'feedback')}`, `    question: ${q(c.question)}`, `    answerable: ${c.answerable}`,
+          `    gold: [${c.gold.map((g) => `{${Object.entries(g).map(([k, v]) => `${k}: ${typeof v === 'number' ? v : q(String(v))}`).join(', ')}}`).join(', ')}]`,
+        ])
+        return ['# Consultant eval items written by admins from poorly rated answers. Synthetic questions only.', 'kind: consult', 'verified: false', 'items:', ...items].join('\n') + '\n'
       },
     },
   }

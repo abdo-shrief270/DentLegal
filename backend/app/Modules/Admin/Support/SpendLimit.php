@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The daily Claude spend limit (Riyadh day). Admins change it on «نماذج الذكاء الاصطناعي»; until then it is
+ * The daily Claude spend limit (Riyadh day). Admins change it on «تكاليف الذكاء الاصطناعي»; until then it is
  * AI_DAILY_COST_ALERT_USD. Crossing 80% and 100% each sends one alert a day (ai:spend-alert). It alerts only:
  * dentists' requests are capped by their credits, not stopped by this limit.
  */

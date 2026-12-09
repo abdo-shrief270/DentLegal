@@ -1,6 +1,6 @@
 // Synthetic demo data for the fake API. Fictional people and cases only — no real patient data.
 // Cases, lawyers and regulation excerpts are taken from the approved prototype (site/prototype/js/data.js).
-import type { AddonPack, AiRunRow, AiSettings, CaseDocumentRef, CitationSample, CreditCall, CreditLine, CreditOperation, DentistRow, DraftContent, DraftVersion, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, QualityCheck, RatingRow, RetrievedSource, ReviewDetail, SessionUser } from '~/types/api'
+import type { EvalCandidate, AddonPack, AiRunRow, AiSettings, CaseDocumentRef, CitationSample, CreditCall, CreditLine, CreditOperation, DentistRow, DraftContent, DraftVersion, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, QualityCheck, RatingRow, RetrievedSource, ReviewDetail, SessionUser } from '~/types/api'
 
 export const DEMO_NOW = '2026-12-20T09:30:00+03:00'
 
@@ -294,14 +294,14 @@ export function buildChunks(versionId: string): KnowledgeChunk[] {
 }
 
 export const RATINGS: RatingRow[] = [
-  { id: 'r1', createdAt: '2026-12-20T08:12:00+03:00', dentistName: 'د. أحمد بن سعد الغامدي', targetType: 'analysis', targetLabel: 'تحليل DL-2026-0152', targetExcerpt: 'الموقف الدفاعي جيد بشكل عام: توجد موافقة مستنيرة موقّعة تذكر خطر التنميل…', useful: true, comment: 'واضح ومفيد، خاصة الإجراءات العاجلة.' },
-  { id: 'r2', createdAt: '2026-12-20T07:58:00+03:00', dentistName: 'د. ريم الحربي', targetType: 'consultation_message', targetLabel: 'إجابة: مهلة التظلم', targetExcerpt: 'يجوز التظلم من قرار الهيئة الصحية الشرعية أمام ديوان المظالم خلال ستين يومًا…', useful: true, comment: null },
-  { id: 'r3', createdAt: '2026-12-19T22:40:00+03:00', dentistName: 'د. هند العنزي', targetType: 'consultation_message', targetLabel: 'إجابة: الإعلان عن العيادة', targetExcerpt: 'لا تتوفر لديّ مصادر نظامية كافية للإجابة عن هذا السؤال بدقة…', useful: false, comment: 'كنت أتوقع إجابة عن ضوابط الإعلان.' },
-  { id: 'r4', createdAt: '2026-12-19T16:20:00+03:00', dentistName: 'د. ماجد السبيعي', targetType: 'draft_version', targetLabel: 'مسودة DL-2026-0157', targetExcerpt: 'أتقدم أنا د. ماجد السبيعي بإفادتي بشأن الشكوى…', useful: true, comment: 'الصياغة رسمية ومناسبة.' },
-  { id: 'r5', createdAt: '2026-12-19T09:35:00+03:00', dentistName: 'د. لمى البقمي', targetType: 'consultation_message', targetLabel: 'إجابة: موافقة ولي الأمر', targetExcerpt: 'يجب ألا يجرى أي عمل طبي لمريض إلا برضاه، أو بموافقة من يمثله أو ولي أمره…', useful: true, comment: null },
-  { id: 'r6', createdAt: '2026-12-18T13:30:00+03:00', dentistName: 'د. خالد المطيري', targetType: 'analysis', targetLabel: 'تحليل DL-2026-0139', targetExcerpt: 'مستوى المخاطر مرتفع: لا يوجد توثيق لتأكيد رقم السن قبل الخلع…', useful: true, comment: 'صريح، وهذا ما أحتاجه.' },
-  { id: 'r7', createdAt: '2026-12-17T21:10:00+03:00', dentistName: 'د. هند العنزي', targetType: 'draft_version', targetLabel: 'مسودة DL-2026-0127', targetExcerpt: 'أتقدم أنا د. هند العنزي بإفادتي…', useful: false, comment: 'المسودة طويلة، أفضّل صياغة أقصر.' },
-  { id: 'r8', createdAt: '2026-12-16T10:20:00+03:00', dentistName: 'د. سلطان الشهراني', targetType: 'consultation_message', targetLabel: 'إجابة: التأمين الإلزامي', targetExcerpt: 'نعم. الاشتراك في التأمين التعاوني ضد الأخطاء المهنية الطبية إلزامي…', useful: true, comment: null },
+  { id: 'r1', createdAt: '2026-12-20T08:12:00+03:00', dentistName: 'د. أحمد بن سعد الغامدي', targetType: 'analysis', targetLabel: 'تحليل DL-2026-0152', targetExcerpt: 'الموقف الدفاعي جيد بشكل عام: توجد موافقة مستنيرة موقّعة تذكر خطر التنميل…', useful: true, comment: 'واضح ومفيد، خاصة الإجراءات العاجلة.', aiRunId: '997' },
+  { id: 'r2', createdAt: '2026-12-20T07:58:00+03:00', dentistName: 'د. ريم الحربي', targetType: 'consultation_message', targetLabel: 'إجابة: مهلة التظلم', targetExcerpt: 'يجوز التظلم من قرار الهيئة الصحية الشرعية أمام ديوان المظالم خلال ستين يومًا…', useful: true, comment: null, aiRunId: '999' },
+  { id: 'r3', createdAt: '2026-12-19T22:40:00+03:00', dentistName: 'د. هند العنزي', targetType: 'consultation_message', targetLabel: 'إجابة: الإعلان عن العيادة', targetExcerpt: 'لا تتوفر لديّ مصادر نظامية كافية للإجابة عن هذا السؤال بدقة…', useful: false, comment: 'كنت أتوقع إجابة عن ضوابط الإعلان.', aiRunId: '998' },
+  { id: 'r4', createdAt: '2026-12-19T16:20:00+03:00', dentistName: 'د. ماجد السبيعي', targetType: 'draft_version', targetLabel: 'مسودة DL-2026-0157', targetExcerpt: 'أتقدم أنا د. ماجد السبيعي بإفادتي بشأن الشكوى…', useful: true, comment: 'الصياغة رسمية ومناسبة.', aiRunId: '997' },
+  { id: 'r5', createdAt: '2026-12-19T09:35:00+03:00', dentistName: 'د. لمى البقمي', targetType: 'consultation_message', targetLabel: 'إجابة: موافقة ولي الأمر', targetExcerpt: 'يجب ألا يجرى أي عمل طبي لمريض إلا برضاه، أو بموافقة من يمثله أو ولي أمره…', useful: true, comment: null, aiRunId: '996' },
+  { id: 'r6', createdAt: '2026-12-18T13:30:00+03:00', dentistName: 'د. خالد المطيري', targetType: 'analysis', targetLabel: 'تحليل DL-2026-0139', targetExcerpt: 'مستوى المخاطر مرتفع: لا يوجد توثيق لتأكيد رقم السن قبل الخلع…', useful: true, comment: 'صريح، وهذا ما أحتاجه.', aiRunId: null },
+  { id: 'r7', createdAt: '2026-12-17T21:10:00+03:00', dentistName: 'د. هند العنزي', targetType: 'draft_version', targetLabel: 'مسودة DL-2026-0127', targetExcerpt: 'أتقدم أنا د. هند العنزي بإفادتي…', useful: false, comment: 'المسودة طويلة، أفضّل صياغة أقصر.', aiRunId: '994' },
+  { id: 'r8', createdAt: '2026-12-16T10:20:00+03:00', dentistName: 'د. سلطان الشهراني', targetType: 'consultation_message', targetLabel: 'إجابة: التأمين الإلزامي', targetExcerpt: 'نعم. الاشتراك في التأمين التعاوني ضد الأخطاء المهنية الطبية إلزامي…', useful: true, comment: null, aiRunId: '993' },
 ]
 
 export const FEEDBACK: FeedbackRow[] = [
@@ -365,6 +365,7 @@ export const AI_RUNS: AiRunRow[] = Array.from({ length: 36 }, (_, i): AiRunRow =
 export const AI_SETTINGS: AiSettings = {
   uses: [
     { use: 'consult', model: 'claude-opus-5-5', effort: 'low', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'low' },
+    { use: 'case_followup', model: 'claude-opus-5-5', effort: 'low', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'low' },
     { use: 'case_analysis', model: 'claude-opus-5-5', effort: 'high', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'high' },
     { use: 'case_draft', model: 'claude-opus-5-5', effort: 'high', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'high' },
     { use: 'kb_transcribe', model: 'claude-opus-5-5', effort: 'low', customised: false, updatedAt: null, updatedBy: null, defaultModel: 'claude-opus-5-5', defaultEffort: 'low' },
@@ -418,3 +419,52 @@ export function buildCreditHistory(dentistId: string, allowance: number): Credit
   usage('u5', 'consult', '2026-12-18T08:30:00+03:00', [call('consult', 2900, 150, 5200, 0, '2026-12-18T08:30:00+03:00')], true)
   return lines
 }
+
+// --- AI costs, review times, eval questions (synthetic) --------------------------------------------------------------
+
+/** Daily spend for the last 90 days, ending at DEMO_NOW: weekdays busier than weekends, slowly growing. */
+export function buildCostDays(days: number): { day: string; costUsd: number }[] {
+  return Array.from({ length: days }, (_, i) => {
+    const d = new Date(Date.parse(DEMO_NOW) - (days - 1 - i) * 86_400_000)
+    const weekend = d.getUTCDay() === 5 || d.getUTCDay() === 6
+    const base = (weekend ? 1.1 : 2.6) + i * 0.012
+    return { day: d.toISOString().slice(0, 10), costUsd: Math.round((base + ((i * 37) % 11) / 10) * 100) / 100 }
+  })
+}
+
+export const COST_SHARES = {
+  byUse: [
+    { key: 'case_analysis', share: 0.38, avg: 0.31, outputPerRun: 11800 },
+    { key: 'case_draft', share: 0.34, avg: 0.36, outputPerRun: 12600 },
+    { key: 'consult', share: 0.22, avg: 0.062, outputPerRun: 2100 },
+    { key: 'case_followup', share: 0.05, avg: 0.071, outputPerRun: 2300 },
+    { key: 'kb_transcribe', share: 0.01, avg: 0.009, outputPerRun: 900 },
+  ],
+  byModel: [
+    { key: 'claude-opus-5-5', share: 0.93, avg: 0.17, outputPerRun: 7600 },
+    { key: 'claude-sonnet-5-5', share: 0.07, avg: 0.06, outputPerRun: 5200 },
+  ],
+  topDentists: [
+    { id: 'd1', name: 'د. أحمد بن سعد الغامدي', share: 0.16 },
+    { id: 'd2', name: 'د. ريم الحربي', share: 0.12 },
+    { id: 'd3', name: 'د. ماجد السبيعي', share: 0.1 },
+    { id: 'd4', name: 'د. هند العنزي', share: 0.07 },
+    { id: 'd5', name: 'د. فيصل القحطاني', share: 0.05 },
+  ],
+}
+
+export const REVIEW_TIMES = {
+  approved: 23,
+  hoursToClaim: { p50: 3.4, p90: 11.2 },
+  hoursToApprove: { p50: 19.5, p90: 41 },
+  queue: { waiting: 3, inReview: 2, oldestWaitingHours: 7.5 },
+  lawyers: [
+    { id: 'l1', name: 'أ. خالد العتيبي', approved: 14, reviewHoursP50: 2.1, totalHoursP50: 17.8 },
+    { id: 'l2', name: 'أ. نورة الشهري', approved: 9, reviewHoursP50: 3.6, totalHoursP50: 23.4 },
+  ],
+}
+
+export const EVAL_CANDIDATES: EvalCandidate[] = [
+  { id: 'e1', ratingId: 'r3', topic: 'advertising', question: 'ما الضوابط النظامية لإعلان طبيب الأسنان عن خدمات عيادته؟', answerable: true,
+    gold: [{ source: 'HPPL', article: 14 }], notes: 'الإجابة اعتذرت مع أن المادة تغطي الإعلان.', createdAt: '2026-12-20T09:30:00+03:00' },
+]

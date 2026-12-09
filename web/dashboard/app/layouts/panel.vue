@@ -17,12 +17,15 @@ const groups = computed<NavGroup[]>(() =>
           { to: '/admin/dentists', label: 'الأطباء', icon: 'users' },
           { to: '/admin/lawyers', label: 'المحامون', icon: 'scale' },
           { to: '/admin/addons', label: 'باقات النقاط', icon: 'layers' },
+          { to: '/admin/review-times', label: 'زمن المراجعة', icon: 'hourglass' },
         ] },
         { title: 'المحتوى', items: [{ to: '/admin/knowledge', label: 'قاعدة المعرفة', icon: 'database' }] },
         { title: 'الجودة', items: [
           { to: '/admin/ratings', label: 'التقييمات', icon: 'checkCircle' },
           { to: '/admin/feedback', label: 'الملاحظات', icon: 'chats' },
+          { to: '/admin/eval-questions', label: 'أسئلة التقييم', icon: 'listChecks' },
           { to: '/admin/ai-runs', label: 'سجل الذكاء الاصطناعي', icon: 'sparkles' },
+          { to: '/admin/ai-costs', label: 'تكاليف الذكاء الاصطناعي', icon: 'activity' },
           { to: '/admin/ai-settings', label: 'نماذج الذكاء الاصطناعي', icon: 'settings' },
         ] },
       ]

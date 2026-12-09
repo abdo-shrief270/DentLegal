@@ -1,7 +1,7 @@
 // Laravel API client (PROJECT1_PLAN.md §4.2). Sanctum SPA cookie mode: the session lives in an httpOnly
 // cookie; $fetch sends it with `credentials: 'include'` and Laravel's XSRF token header.
 // Every call matches the Laravel routes (backend/routes/web.php, backend/routes/api.php).
-import type { AddonPack, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
+import type { AddonPack, AiCosts, EvalCandidate, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 
@@ -11,11 +11,12 @@ function xsrfToken(): string | undefined {
 }
 
 export function createHttpApi(baseURL: string): DashboardApi {
-  const request = async <T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string> } = {}): Promise<T> => {
+  const request = async <T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string>; responseType?: 'json' | 'text' } = {}): Promise<T> => {
     try {
       const token = xsrfToken()
       return await $fetch<T>(path, {
         baseURL, credentials: 'include', method: options.method ?? 'GET', body: options.body as Record<string, unknown> | FormData | undefined, query: options.query,
+        ...(options.responseType === 'text' ? { responseType: 'text' as const } : {}),
         headers: { Accept: 'application/json', ...(token ? { 'X-XSRF-TOKEN': token } : {}) },
       })
     } catch (error: unknown) {
@@ -161,6 +162,7 @@ export function createHttpApi(baseURL: string): DashboardApi {
       setFeedbackStatus: async (id, status) => { await request(`/api/v1/admin/feedback/${id}`, { method: 'PATCH', body: { status } }) },
       listAiRuns: async (f) => {
         const query: Record<string, string> = {}
+        if (f.id) query.id = f.id
         if (f.runType) query.run_type = f.runType
         if (f.problems) query.problems = '1'
         if (f.from) query.from = f.from
@@ -168,6 +170,16 @@ export function createHttpApi(baseURL: string): DashboardApi {
         const res = await request<{ data: unknown[]; meta: unknown }>('/api/v1/admin/ai-runs', { query })
         return { rows: camel(res.data) as AiRunRow[], summary: camel(res.meta) as AiRunSummary }
       },
+      aiCosts: async (range) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/ai-costs', { query: { range } }))) as AiCosts,
+      spendLimit: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/ai-spend-limit'))) as SpendLimit,
+      setSpendLimit: async (usd) =>
+        camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/ai-spend-limit', { method: 'PUT', body: { daily_limit_usd: usd } }))) as SpendLimit,
+      reviewTimes: async (range) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/stats/review-times', { query: { range } }))) as ReviewTimes,
+      listEvalCandidates: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/eval-candidates'))) as EvalCandidate[],
+      createEvalCandidate: async (input) =>
+        camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/eval-candidates', { method: 'POST', body: snake(input) }))) as EvalCandidate,
+      deleteEvalCandidate: async (id) => { await request(`/api/v1/admin/eval-candidates/${id}`, { method: 'DELETE' }) },
+      exportEvalCandidates: async () => await request<string>('/api/v1/admin/eval-candidates/export', { responseType: 'text' }),
     },
   }
 }
