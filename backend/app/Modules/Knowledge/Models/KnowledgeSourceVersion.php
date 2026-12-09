@@ -25,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property string $requested_method
  * @property array<string, mixed>|null $ingest_report
  * @property string|null $error
+ * @property string|null $transcription_batch_id
+ * @property Carbon|null $transcription_batch_at
  * @property Carbon|null $published_at
  * @property Carbon $updated_at
  * @property-read KnowledgeSource $source

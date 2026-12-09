@@ -63,7 +63,9 @@ final class AnswerConsultation implements ShouldQueue
 
             $response = $ai->consult(
                 $masked->texts[0], $this->history($answer), AiCharges::budgetUsd($hold),
-                fn (string $text) => Cache::put(self::partialKey($answer->id), $text, now()->addMinutes(5)),
+                function (string $text) use ($answer): void {
+                    Cache::put(self::partialKey($answer->id), $text, now()->addMinutes(5));
+                },
                 $consultation->case_id === null ? null : $this->caseContext($consultation),
             );
         } catch (AiServiceException $e) {
@@ -145,7 +147,7 @@ final class AnswerConsultation implements ShouldQueue
     {
         $case = DentalCase::query()->findOrFail($consultation->case_id);
         $analysis = Analysis::query()->where('case_id', $case->id)->where('is_current', true)->first();
-        $result = $analysis?->result_json ?? [];
+        $result = $analysis->result_json ?? [];
         $points = fn (string $key): string => implode("\n", array_map(fn (array $i): string => '- '.($i['text'] ?? ''), array_slice((array) ($result[$key] ?? []), 0, 6)));
         $summary = implode("\n", array_filter([
             $analysis === null ? null : "قوة الموقف: {$analysis->position_strength}/100 · المخاطر: {$analysis->risk_level}",
@@ -158,7 +160,7 @@ final class AnswerConsultation implements ShouldQueue
         return [
             'facts' => mb_substr("{$case->title}\n{$case->procedure}\n{$case->facts_masked}", 0, 8000),
             'analysis_summary' => mb_substr($summary, 0, 4000),
-            'source_chunk_ids' => array_values(array_map('intval', $analysis->source_chunk_ids ?? [])),
+            'source_chunk_ids' => array_map('intval', $analysis->source_chunk_ids ?? []),
         ];
     }
 
