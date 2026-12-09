@@ -82,7 +82,7 @@ class _ProfileCompletionPageState extends ConsumerState<ProfileCompletionPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
-          const Text('مرحبًا بك في تجربة DentLegal. أكمل بياناتك المهنية مرة واحدة.', style: TextStyle(color: AppColors.muted)),
+          Text('مرحبًا بك في تجربة DentLegal. أكمل بياناتك المهنية مرة واحدة.', style: TextStyle(color: AppColors.muted)),
           _label('الاسم الكامل'),
           TextField(controller: _name, onChanged: (_) => setState(() {})),
           _label('التخصص'),

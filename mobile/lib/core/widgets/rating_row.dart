@@ -51,7 +51,7 @@ class _RatingRowState extends State<RatingRow> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!widget.dense) const Text('هل كان هذا مفيدًا؟', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        if (!widget.dense) Text('هل كان هذا مفيدًا؟', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
         if (!widget.dense) const SizedBox(width: 4),
         button(true),
         button(false),
@@ -84,7 +84,7 @@ class _CommentSheetState extends State<_CommentSheet> {
       children: [
         Text('ما الذي لم يكن مفيدًا؟', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        const Text('تعليقك اختياري ويساعدنا على التحسين. لا تكتب بيانات تعريفية للمريض.', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        Text('تعليقك اختياري ويساعدنا على التحسين. لا تكتب بيانات تعريفية للمريض.', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
         const SizedBox(height: 12),
         TextField(
           controller: _controller,

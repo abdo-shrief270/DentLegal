@@ -45,9 +45,9 @@ class HomePage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('مرحبًا بك،', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        Text('مرحبًا بك،', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                         Text(profile?.shortName ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(profile?.specialty ?? '', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(profile?.specialty ?? '', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],
                     ),
                   ),
@@ -71,7 +71,7 @@ class HomePage extends ConsumerWidget {
                           onTap: () => context.push('/cases/${approved.first.id}/approved'),
                           child: Row(
                             children: [
-                              const Icon(LucideIcons.stamp, color: AppColors.gold500, size: 26),
+                              Icon(LucideIcons.stamp, color: AppColors.gold500, size: 26),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -128,7 +128,7 @@ class HomePage extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: AppColors.teal50, borderRadius: BorderRadius.circular(14)),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(LucideIcons.info, color: AppColors.teal700, size: 20),

@@ -50,12 +50,53 @@ class FakeConsultRepository implements ConsultRepository {
     return _qa.map((e) => e.q).toList();
   }
 
+  /// How long each few words take to "write" (zero in tests).
+  Duration writeStep = const Duration(milliseconds: 70);
+
   @override
-  Future<ConsultMessage> ask(String question, {required List<ConsultMessage> history}) async {
-    await fakeLatency(1400);
+  Future<ConsultMessage> ask(String question, {required List<ConsultMessage> history, OnPartial? onPartial}) async {
+    await fakeLatency(900);
     final match = _qa.where((e) => e.q == question || e.keys.any(question.contains)).firstOrNull;
     if (match == null) return ConsultMessage(id: 'a${_id++}', fromDentist: false, text: refusal, refused: true);
+    await _write(match.a, onPartial);
     return ConsultMessage(id: 'a${_id++}', fromDentist: false, text: match.a, citations: [for (final r in match.refs) cite(r)]);
+  }
+
+  /// Case follow-ups, per case id (synthetic data only).
+  final _threads = <String, List<ConsultMessage>>{};
+
+  static const _caseAnswer =
+      'بناءً على تحليل قضيتك: إقرار الموافقة الموقّع وتوثيق مسافة الأمان في الأشعة المقطعية يدعمان أنك بذلت العناية المهنية المعتادة. '
+      'ركّز في ردك على أن المضاعفة المذكورة واردة في الإقرار، وأن المتابعة بعد الإجراء موثّقة في الملف الطبي. '
+      'ويبقى تقدير الخطأ المهني للهيئة الصحية الشرعية بعد الاطلاع على الملف كاملًا.';
+
+  @override
+  Future<({List<ConsultMessage> messages, String? pendingAnswerId})> caseThread(String caseId) async {
+    await fakeLatency(250);
+    return (messages: List<ConsultMessage>.of(_threads[caseId] ?? const []), pendingAnswerId: null);
+  }
+
+  @override
+  Future<ConsultMessage> askAboutCase(String caseId, String question, {OnPartial? onPartial}) async {
+    await fakeLatency(900);
+    final thread = _threads.putIfAbsent(caseId, () => []);
+    thread.add(ConsultMessage(id: 'q${_id++}', fromDentist: true, text: question));
+    await _write(_caseAnswer, onPartial);
+    final answer = ConsultMessage(id: 'a${_id++}', fromDentist: false, text: _caseAnswer, citations: [cite('S1'), cite('S2')]);
+    thread.add(answer);
+    return answer;
+  }
+
+  @override
+  Future<ConsultMessage> awaitAnswer(String answerId, {OnPartial? onPartial}) => throw UnsupportedError('the fake answers at once');
+
+  Future<void> _write(String text, OnPartial? onPartial) async {
+    if (onPartial == null) return;
+    final words = text.split(' ');
+    for (var i = 4; i < words.length; i += 4) {
+      onPartial(words.take(i).join(' '));
+      await Future<void>.delayed(writeStep);
+    }
   }
 
   @override

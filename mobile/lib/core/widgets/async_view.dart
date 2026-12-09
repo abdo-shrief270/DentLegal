@@ -21,7 +21,7 @@ class AsyncView<T> extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.triangleAlert, color: AppColors.amber600, size: 32),
+            Icon(LucideIcons.triangleAlert, color: AppColors.amber600, size: 32),
             const SizedBox(height: 10),
             const Text('تعذّر تحميل البيانات.', textAlign: TextAlign.center),
             if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),

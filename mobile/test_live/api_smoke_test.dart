@@ -38,13 +38,14 @@ void main() {
         patientCode: 'P-SMOKE',
         claimType: ClaimType.unknown,
         facts: 'وقائع تجريبية لاختبار التكامل بين التطبيق والخادم، جوال المريض 0551112233.',
-        documents: [
-          CaseDocument(id: 'local-1', ref: '', name: 'letter.pdf', kind: DocumentKind.complaintLetter, pages: 1, sizeLabel: '1 ك.ب', localPath: pdf.path),
-        ],
       ),
     );
     expect(created.code, startsWith('DL-'));
-    expect(created.documents.single.kind, DocumentKind.complaintLetter);
+    await cases.uploadDocument(
+      created.id,
+      CaseDocument(id: 'local-1', ref: '', name: 'letter.pdf', kind: DocumentKind.complaintLetter, pages: 1, sizeLabel: '1 ك.ب', localPath: pdf.path),
+    );
+    expect((await cases.getCase(created.id)).documents.single.kind, DocumentKind.complaintLetter);
     expect(created.facts, isNot(contains('0551112233')), reason: 'facts are pattern-masked before storage');
 
     final list = await cases.listCases();

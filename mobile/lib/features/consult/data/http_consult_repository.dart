@@ -9,9 +9,10 @@ import '../domain/consult_models.dart';
 import '../domain/consult_repository.dart';
 
 /// «المستشار القانوني الذكي» against the Laravel API (S2.6). Asking returns at once with a pending answer that is
-/// polled until it is answered, refused or failed (usually 10–25 s). The server keeps the thread and its history.
+/// polled every second until it is answered, refused or failed (usually 10–25 s); while pending, the text written so far
+/// comes back as `partial_text`. The server keeps the thread and its history.
 class HttpConsultRepository implements ConsultRepository {
-  HttpConsultRepository(this._api, {this.pollEvery = const Duration(seconds: 2), this.giveUpAfter = const Duration(seconds: 120)});
+  HttpConsultRepository(this._api, {this.pollEvery = const Duration(seconds: 1), this.giveUpAfter = const Duration(seconds: 120)});
 
   final ApiClient _api;
   final Duration pollEvery;
@@ -24,20 +25,47 @@ class HttpConsultRepository implements ConsultRepository {
   /// A [history] without an earlier answer starts a new thread (the chat passes the question just typed);
   /// otherwise the question follows up in the current one.
   @override
-  Future<ConsultMessage> ask(String question, {required List<ConsultMessage> history}) async {
+  Future<ConsultMessage> ask(String question, {required List<ConsultMessage> history, OnPartial? onPartial}) async {
     if (!history.any((m) => !m.fromDentist)) _consultationId = null;
     final pending = _consultationId == null
         ? await _api.post<Json>('/consultations', body: {'question': question})
         : await _api.post<Json>('/consultations/$_consultationId/messages', body: {'question': question});
     _consultationId = pending['consultation_id'] as String?;
-    return _await(pending['id'] as String);
+    return awaitAnswer(pending['id'] as String, onPartial: onPartial);
+  }
+
+  @override
+  Future<({List<ConsultMessage> messages, String? pendingAnswerId})> caseThread(String caseId) async {
+    final thread = await _api.get<Json>('/cases/$caseId/questions');
+    final rows = (thread['messages'] as List? ?? const []).cast<Json>();
+    final messages = <ConsultMessage>[];
+    String? pending;
+    for (final m in rows) {
+      if (m['role'] == 'user') {
+        messages.add(ConsultMessage(id: m['id'] as String, fromDentist: true, text: m['text'] as String? ?? ''));
+      } else if (m['status'] == 'pending') {
+        pending = m['id'] as String;
+      } else if (m['status'] == 'answered' || m['status'] == 'refused') {
+        messages.add(message(m));
+      }
+      // A failed answer leaves the question without a reply; the dentist can ask again.
+    }
+    return (messages: messages, pendingAnswerId: pending);
+  }
+
+  @override
+  Future<ConsultMessage> askAboutCase(String caseId, String question, {OnPartial? onPartial}) async {
+    final pending = await _api.post<Json>('/cases/$caseId/questions', body: {'question': question});
+    return awaitAnswer(pending['id'] as String, onPartial: onPartial);
   }
 
   @override
   Future<RegulationSource> getSource(Citation citation) => HttpCasesRepository.fetchRegulationSource(_api, citation);
 
-  Future<ConsultMessage> _await(String messageId) async {
+  @override
+  Future<ConsultMessage> awaitAnswer(String messageId, {OnPartial? onPartial}) async {
     final deadline = DateTime.now().add(giveUpAfter);
+    String? shown;
     while (true) {
       final Json m;
       try {
@@ -52,6 +80,9 @@ class HttpConsultRepository implements ConsultRepository {
       switch (m['status']) {
         case 'answered' || 'refused':
           return message(m);
+        case 'pending':
+          final partial = m['partial_text'] as String?;
+          if (onPartial != null && partial != null && partial.isNotEmpty && partial != shown) onPartial(shown = partial);
         case 'failed':
           throw ApiError(m['error'] as String? ?? 'ai_unavailable', 'تعذّر الحصول على إجابة الآن. حاول مرة أخرى بعد قليل.');
       }

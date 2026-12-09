@@ -30,7 +30,7 @@ class DocumentViewerPage extends ConsumerWidget {
           padding: const EdgeInsets.all(20),
           child: Text(utf8.decode(f.bytes), style: const TextStyle(height: 1.6)),
         ),
-        _ => const Center(
+        _ => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

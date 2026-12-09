@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dentlegal/core/api/api_client.dart';
 import 'package:dentlegal/core/api/api_error.dart';
 import 'package:dentlegal/core/api/token_store.dart';
@@ -405,6 +407,129 @@ void main() {
       );
 
       await expectLater(repo.ask('سؤال', history: const []), throwsA(isA<ApiError>().having((e) => e.code, 'code', 'ai_unavailable')));
+    });
+
+    test('shows the answer as it is written, each new text once', () async {
+      final partials = ['نعم،', 'نعم،', 'نعم، بالقدر اللازم.'];
+      var polls = 0;
+      final repo = HttpConsultRepository(
+        client({
+          'POST /consultations': (_) => answer('pending'),
+          'GET /consultation-messages/m2': (_) {
+            if (polls >= partials.length) return answer('answered');
+            final pending = answer('pending');
+            (pending['data']! as Map<String, Object?>)['partial_text'] = partials[polls++];
+            return pending;
+          },
+        }),
+        pollEvery: Duration.zero,
+      );
+      final seen = <String>[];
+
+      final m = await repo.ask('هل يحق لي الإفصاح؟', history: const [], onPartial: seen.add);
+
+      expect(seen, ['نعم،', 'نعم، بالقدر اللازم.']);
+      expect(m.citations, isNotEmpty, reason: 'sources come with the full answer');
+    });
+
+    test('a case thread keeps answered questions and resumes a pending answer', () async {
+      final repo = HttpConsultRepository(
+        client({
+          'GET /cases/c1/questions': (_) => {
+            'data': {
+              'id': 't9',
+              'case_id': 'c1',
+              'messages': [
+                {'id': 'u1', 'role': 'user', 'text': 'ما أقوى نقطة؟'},
+                (answer('answered')['data']! as Map<String, Object?>),
+                {'id': 'u2', 'role': 'user', 'text': 'وما الذي ينقص الملف؟'},
+                {...(answer('pending')['data']! as Map<String, Object?>), 'id': 'm3'},
+              ],
+            },
+          },
+          'GET /consultation-messages/m3': (_) => {
+            'data': {...(answer('answered')['data']! as Map<String, Object?>), 'id': 'm3'},
+          },
+        }),
+        pollEvery: Duration.zero,
+      );
+
+      final thread = await repo.caseThread('c1');
+      final resumed = await repo.awaitAnswer(thread.pendingAnswerId!);
+
+      expect(thread.messages.map((m) => m.fromDentist), [true, false, true]);
+      expect(thread.pendingAnswerId, 'm3');
+      expect(resumed.id, 'm3');
+    });
+
+    test('asking about a case before its analysis is refused with analysis_required', () async {
+      final repo = HttpConsultRepository(
+        client({
+          'POST /cases/c1/questions': (_) => FakeAdapter.status(409, {
+            'error': {'code': 'analysis_required', 'message': 'يمكن طرح الأسئلة عن القضية بعد اكتمال تحليلها.'},
+          }),
+        }),
+        pollEvery: Duration.zero,
+      );
+
+      await expectLater(repo.askAboutCase('c1', 'سؤال عن القضية'), throwsA(isA<ApiError>().having((e) => e.code, 'code', 'analysis_required')));
+    });
+  });
+
+  group('uploads on a weak network', () {
+    late File file;
+    setUp(() => file = File('${Directory.systemTemp.createTempSync('dl').path}/letter.pdf')..writeAsStringSync('%PDF-1.7 synthetic'));
+    const doc = CaseDocument(id: 'local-1', ref: '', name: 'letter.pdf', kind: DocumentKind.complaintLetter, pages: 1, sizeLabel: '1 ك.ب');
+
+    test('a dropped connection is retried, with a fresh file body each time', () async {
+      var tries = 0;
+      final repo = HttpCasesRepository(
+        client({
+          'POST /cases/c1/documents': (r) {
+            if (++tries < 3) throw DioException.connectionError(requestOptions: r, reason: 'reset');
+            return FakeAdapter.status(201, {
+              'data': {'id': 'd9'},
+            });
+          },
+        }),
+        uploadBackoff: Duration.zero,
+      );
+
+      final uploaded = await repo.uploadDocument('c1', doc.copyWith(localPath: file.path));
+
+      expect(tries, 3);
+      expect(uploaded.id, 'd9');
+      expect(uploaded.localPath, isNull);
+    });
+
+    test('gives up after the last attempt, and does not retry a refused file', () async {
+      var tries = 0;
+      final failing = HttpCasesRepository(
+        client({
+          'POST /cases/c1/documents': (r) {
+            tries++;
+            throw DioException.connectionError(requestOptions: r, reason: 'reset');
+          },
+        }),
+        uploadBackoff: Duration.zero,
+      );
+      await expectLater(failing.uploadDocument('c1', doc.copyWith(localPath: file.path)), throwsA(isA<ApiError>()));
+      expect(tries, 3);
+
+      tries = 0;
+      final refusing = HttpCasesRepository(
+        client({
+          'POST /cases/c1/documents': (_) {
+            tries++;
+            return FakeAdapter.status(422, {
+              'error': {'code': 'validation_failed', 'message': 'نوع الملف غير مدعوم.'},
+            });
+          },
+        }),
+        uploadBackoff: Duration.zero,
+      );
+      await expectLater(refusing.uploadDocument('c1', doc.copyWith(localPath: file.path)), throwsA(isA<ApiError>()));
+      expect(tries, 1);
     });
   });
 }

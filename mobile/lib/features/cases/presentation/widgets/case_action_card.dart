@@ -21,15 +21,15 @@ class CaseActionCard extends StatelessWidget {
         color: AppColors.teal50,
         borderColor: AppColors.teal100,
         onTap: () => context.push('$base/processing'),
-        child: const _Row(icon: LucideIcons.refreshCw, color: AppColors.teal600, title: 'التحليل الذكي جارٍ', subtitle: 'اضغط لمتابعة خطوات المعالجة'),
+        child: _Row(icon: LucideIcons.refreshCw, color: AppColors.teal600, title: 'التحليل الذكي جارٍ', subtitle: 'اضغط لمتابعة خطوات المعالجة'),
       ),
       CaseStatus.aiReady => AppCard(
         color: AppColors.violet50,
-        borderColor: const Color(0xFFD9CDF5),
+        borderColor: AppColors.violetLine,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _Row(
+            _Row(
               icon: LucideIcons.sparkles,
               color: AppColors.violet600,
               title: 'مسودة الرد جاهزة',
@@ -52,7 +52,7 @@ class CaseActionCard extends StatelessWidget {
       ),
       CaseStatus.lawyerReview => AppCard(
         color: AppColors.blue50,
-        borderColor: const Color(0xFFD6E2FB),
+        borderColor: AppColors.blueLine,
         onTap: () => context.push('$base/draft'),
         child: _Row(
           icon: LucideIcons.scale,
@@ -74,9 +74,9 @@ class CaseActionCard extends StatelessWidget {
       ),
       CaseStatus.failed => AppCard(
         color: AppColors.red50,
-        borderColor: const Color(0xFFF5C9C9),
+        borderColor: AppColors.redLine,
         onTap: () => context.push('$base/processing'),
-        child: const _Row(icon: LucideIcons.triangleAlert, color: AppColors.red600, title: 'تعذّر إنشاء التحليل', subtitle: 'اضغط لإعادة المحاولة'),
+        child: _Row(icon: LucideIcons.triangleAlert, color: AppColors.red600, title: 'تعذّر إنشاء التحليل', subtitle: 'اضغط لإعادة المحاولة'),
       ),
     };
   }
@@ -99,11 +99,11 @@ class _Row extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            Text(subtitle, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
           ],
         ),
       ),
-      const Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.muted),
+      Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.muted),
     ],
   );
 }

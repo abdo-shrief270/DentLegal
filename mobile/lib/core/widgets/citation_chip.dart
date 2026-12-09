@@ -13,9 +13,9 @@ class CitationChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = !citation.verified
-        ? (AppColors.amber50, AppColors.amber600, const Color(0xFFF3D79B))
+        ? (AppColors.amber50, AppColors.amber600, AppColors.amberLine)
         : citation.isDocument
-        ? (AppColors.blue50, AppColors.blue600, const Color(0xFFD6E2FB))
+        ? (AppColors.blue50, AppColors.blue600, AppColors.blueLine)
         : (AppColors.teal50, AppColors.teal700, AppColors.teal100);
     return Material(
       color: bg,

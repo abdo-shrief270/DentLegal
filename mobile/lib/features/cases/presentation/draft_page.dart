@@ -121,13 +121,13 @@ class _Legend extends StatelessWidget {
           decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
         ),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+        Text(label, style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
       ],
     );
     return Wrap(
       spacing: 14,
       runSpacing: 6,
-      children: [item(AppColors.teal100, 'مادة نظامية'), item(const Color(0xFFD6E2FB), 'مستند من القضية'), item(const Color(0xFFFFF6DC), 'فقرة غير مسندة')],
+      children: [item(AppColors.teal100, 'مادة نظامية'), item(AppColors.blueLine, 'مستند من القضية'), item(AppColors.highlight, 'فقرة غير مسندة')],
     );
   }
 }

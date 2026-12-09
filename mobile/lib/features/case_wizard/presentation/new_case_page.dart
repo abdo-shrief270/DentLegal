@@ -45,7 +45,7 @@ class NewCasePage extends ConsumerWidget {
               const Text('قضية جديدة'),
               Text(
                 'الخطوة ${s.step} من 4 · ${_stepTitles[s.step]}',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500),
+                style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -83,14 +83,19 @@ class NewCasePage extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                if (s.step > 1) ...[OutlinedButton(onPressed: c.back, child: const Text('السابق')), const SizedBox(width: 10)],
+                if (s.step > (s.created ? 3 : 1)) ...[OutlinedButton(onPressed: c.back, child: const Text('السابق')), const SizedBox(width: 10)],
                 Expanded(
                   child: s.step < 4
                       ? FilledButton(onPressed: s.stepValid ? c.next : null, child: const Text('التالي'))
                       : FilledButton.icon(
                           onPressed: s.stepValid && !s.submitting ? submit : null,
-                          icon: const Icon(LucideIcons.sparkles),
-                          label: Text(s.submitting ? 'جارٍ الإنشاء…' : 'إنشاء القضية وبدء التحليل'),
+                          icon: Icon(s.created && !s.submitting ? LucideIcons.refreshCw : LucideIcons.sparkles),
+                          label: Text(switch ((s.submitting, s.created)) {
+                            (true, false) => 'جارٍ الإنشاء…',
+                            (true, true) => 'جارٍ رفع المستندات…',
+                            (false, true) => 'إعادة المحاولة',
+                            (false, false) => 'إنشاء القضية وبدء التحليل',
+                          }),
                         ),
                 ),
               ],
@@ -135,11 +140,11 @@ class _StepType extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(type.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                        Text(type.hint, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(type.hint, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],
                     ),
                   ),
-                  if (s.caseType == type) const Icon(LucideIcons.circleCheck, color: AppColors.teal600),
+                  if (s.caseType == type) Icon(LucideIcons.circleCheck, color: AppColors.teal600),
                 ],
               ),
             ),
@@ -223,7 +228,7 @@ class _StepFacts extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: AppColors.blue50, borderRadius: BorderRadius.circular(14)),
-          child: const Row(
+          child: Row(
             children: [
               Icon(LucideIcons.lock, color: AppColors.blue600, size: 18),
               SizedBox(width: 8),
@@ -288,14 +293,11 @@ class _StepDocuments extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: Text('المستندات', style: Theme.of(context).textTheme.titleMedium)),
-            ToneBadge('${s.documents.length} مرفوعة', tone: Tone.teal),
+            ToneBadge('${s.documents.length} مستندات', tone: Tone.teal),
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
-          'خطاب الشكوى، الملف الطبي، إقرار الموافقة، تقارير الأشعة… بالقدر اللازم للدفاع فقط.',
-          style: TextStyle(fontSize: 12.5, color: AppColors.muted),
-        ),
+        Text('خطاب الشكوى، الملف الطبي، إقرار الموافقة، تقارير الأشعة… بالقدر اللازم للدفاع فقط.', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -312,32 +314,39 @@ class _StepDocuments extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: AppCard(
-              color: AppColors.green50.withValues(alpha: .5),
+              color: d.id == s.failedDocumentId ? AppColors.red50 : AppColors.green50.withValues(alpha: .5),
               child: Row(
                 children: [
-                  Icon(d.isImage ? LucideIcons.image : LucideIcons.fileCheck, color: AppColors.green600),
+                  Icon(
+                    d.id == s.failedDocumentId ? LucideIcons.fileX : (d.isImage ? LucideIcons.image : LucideIcons.fileCheck),
+                    color: d.id == s.failedDocumentId ? AppColors.red600 : AppColors.green600,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                        Text('${d.kind.label} · ${d.pages} ص · ${d.sizeLabel}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text('${d.kind.label} · ${d.pages} ص · ${d.sizeLabel}', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],
                     ),
                   ),
-                  const ToneBadge('مشفّر', tone: Tone.green, icon: LucideIcons.lock),
-                  IconButton(
-                    tooltip: 'حذف',
-                    onPressed: () => c.removeDocument(d.id),
-                    icon: const Icon(LucideIcons.x, size: 18, color: AppColors.muted),
-                  ),
+                  if (s.uploaded.contains(d.id))
+                    const ToneBadge('مرفوع ومشفّر', tone: Tone.green, icon: LucideIcons.lock)
+                  else if (d.id == s.failedDocumentId)
+                    const ToneBadge('لم يكتمل الرفع', tone: Tone.red, icon: LucideIcons.wifiOff),
+                  if (!s.uploaded.contains(d.id))
+                    IconButton(
+                      tooltip: 'حذف',
+                      onPressed: () => c.removeDocument(d.id),
+                      icon: Icon(LucideIcons.x, size: 18, color: AppColors.muted),
+                    ),
                 ],
               ),
             ),
           ),
         if (s.documents.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Text(
               'أضف مستندًا واحدًا على الأقل للمتابعة.',
@@ -363,11 +372,32 @@ class _StepReview extends ConsumerWidget {
       ('العنوان', s.title),
       ('الإجراء', s.procedure),
       ('رمز المريض', s.patientCode),
-      ('المستندات', '${s.documents.length} مستندات مرفوعة ومشفّرة'),
+      ('المستندات', '${s.documents.length} مستندات، تُرفع مشفّرة عند الإنشاء'),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        if (s.created && !s.submitting && s.pendingUploads > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppCard(
+              color: AppColors.amber50,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(LucideIcons.cloudAlert, color: AppColors.amber600, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'أُنشئت القضية، وتعذّر رفع ${s.pendingUploads == 1 ? 'مستند واحد' : '${s.pendingUploads} مستندات'} بسبب الاتصال. '
+                      'اضغط «إعادة المحاولة» عند تحسّن الشبكة؛ لن تُنشأ قضية جديدة ولن يُعاد رفع ما اكتمل.',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.amberInk, height: 1.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         AppCard(
           child: Column(
             children: [
@@ -379,7 +409,7 @@ class _StepReview extends ConsumerWidget {
                     children: [
                       SizedBox(
                         width: 92,
-                        child: Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        child: Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                       ),
                       Expanded(
                         child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
@@ -408,7 +438,7 @@ class _StepReview extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: AppColors.violet50, borderRadius: BorderRadius.circular(14)),
-          child: const Row(
+          child: Row(
             children: [
               Icon(LucideIcons.sparkles, color: AppColors.violet600, size: 18),
               SizedBox(width: 8),

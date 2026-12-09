@@ -5,7 +5,13 @@ import 'case_models.dart';
 abstract interface class CasesRepository {
   Future<List<DentalCase>> listCases();
   Future<DentalCase> getCase(String id);
+
+  /// Creates the case without its files; [uploadDocument] sends them one by one, so a dropped connection only
+  /// repeats the file that failed.
   Future<DentalCase> createCase(NewCaseInput input);
+
+  /// Uploads one picked file to the case. Network errors and timeouts are retried a few times before giving up.
+  Future<CaseDocument> uploadDocument(String caseId, CaseDocument doc);
 
   /// Starts OCR → masking → retrieval → analysis → draft → verification.
   Future<void> startAnalysis(String caseId);

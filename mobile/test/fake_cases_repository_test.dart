@@ -18,7 +18,6 @@ void main() {
         patientCode: 'P-0001',
         claimType: ClaimType.compensation,
         facts: 'وقائع تجريبية بالكامل لأغراض الاختبار فقط.',
-        documents: const [],
       ),
     );
     expect(created.status, CaseStatus.draft);

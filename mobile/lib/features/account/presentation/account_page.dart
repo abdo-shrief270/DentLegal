@@ -11,6 +11,7 @@ import '../../../core/widgets/tone_badge.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../credits/presentation/credits_card.dart';
 import '../../../core/security/app_lock.dart';
+import '../../../core/settings/theme_setting.dart';
 import '../../../core/utils/bidi.dart';
 
 /// «حسابي»: profile, AI credits, security, feedback, legal pages, logout and account deletion (store requirement).
@@ -69,7 +70,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     backgroundColor: AppColors.teal100,
                     child: Text(
                       profile.initials,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.teal700, fontSize: 18),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.teal700, fontSize: 18),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -78,8 +79,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(profile.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                        Text('${profile.specialty} · ${profile.city}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                        Text(profile.facility, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                        Text('${profile.specialty} · ${profile.city}', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                        Text(profile.facility, style: TextStyle(color: AppColors.muted, fontSize: 13)),
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,
@@ -125,6 +126,22 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               ],
             ),
           ),
+          const SectionTitle('المظهر', icon: LucideIcons.sunMoon),
+          AppCard(
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('حسب الجهاز')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('فاتح')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('داكن')),
+                ],
+                selected: {ref.watch(themeSettingProvider)},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => ref.read(themeSettingProvider.notifier).set(v.single),
+              ),
+            ),
+          ),
           const SectionTitle('الدعم والمعلومات', icon: LucideIcons.info),
           AppCard(
             padding: EdgeInsets.zero,
@@ -152,7 +169,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             label: const Text('حذف الحساب'),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'DentLegal · الإصدار 0.1.0',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.faint, fontSize: 12),
@@ -166,7 +183,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     leading: Icon(icon),
     title: Text(title),
     subtitle: subtitle == null ? null : Text(subtitle),
-    trailing: const Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.faint),
+    trailing: Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.faint),
     onTap: onTap,
   );
 }

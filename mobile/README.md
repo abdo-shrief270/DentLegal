@@ -12,19 +12,31 @@ Flutter app for dentists (Android and iOS), Project 1. See `PROJECT1_PLAN.md` §
 | Navigation | go_router (`StatefulShellRoute` for the four tabs) |
 | Dates | Hijri (Umm al-Qura) and Gregorian, Western digits (`lib/core/utils/dates.dart`) |
 | Font / icons | Tajawal (OFL, bundled in `assets/fonts/`), Lucide |
+| Theme | Light, dark or follow the phone (Account → «المظهر»), kept on the device (`shared_preferences`) |
+| PDF | `pdf` + `printing`: the approved reply with the lawyer's stamp, built on the phone and shared from the share sheet |
+| Network | `connectivity_plus`: a notice over every screen while offline |
 
 ## Structure
 
 ```
 lib/
-  core/          theme, router, shared widgets, date and bidi helpers
+  core/          theme (light and dark palette), router, connectivity, settings, shared widgets, date and bidi helpers
   features/
     auth/        onboarding, sign-in (phone or email + password), activation code, profile completion
-    cases/       home, cases list, case details, processing, analysis, draft, approved reply
+    cases/       home, cases list, case details, processing, analysis, draft, approved reply and its PDF
     case_wizard/ four-step new-case wizard and document picker
-    consult/     AI legal assistant chat
+    consult/     AI legal assistant chat, and «اسأل عن قضيتك» (follow-up questions about one case)
     account/     account, feedback
 ```
+
+Notes on behaviour that is easy to miss:
+
+- **Answers as they are written.** A pending answer is polled every second; the text written so far (`partial_text`)
+  shows in the chat until the full answer arrives with its sources.
+- **Weak network in the wizard.** The case is created once, then each file is uploaded on its own (three tries on a
+  dropped connection). If one still fails, «إعادة المحاولة» sends only the files left, to the same case.
+- **Colours.** `AppColors` follows the active brightness; the app root sets it and rebuilds every screen when it
+  changes, so use `AppColors.*` (not fixed `Color(...)` values) for anything that must work in both themes.
 
 Every feature is split into `domain/` (models, repository interfaces), `data/` (fake and HTTP repositories) and `presentation/` (pages, widgets, providers). Screens depend only on the repository interfaces; the providers pick the fake or the HTTP implementation.
 

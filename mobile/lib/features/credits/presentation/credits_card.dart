@@ -21,7 +21,7 @@ class CreditsCard extends ConsumerWidget {
         AsyncData(:final value) => _Balance(value),
         AsyncError() => Row(
           children: [
-            const Icon(LucideIcons.triangleAlert, color: AppColors.amber600, size: 20),
+            Icon(LucideIcons.triangleAlert, color: AppColors.amber600, size: 20),
             const SizedBox(width: 8),
             const Expanded(child: Text('تعذّر تحميل الرصيد.')),
             TextButton(onPressed: () => ref.invalidate(creditBalanceProvider), child: const Text('إعادة المحاولة')),
@@ -46,16 +46,16 @@ class _Balance extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.zap, color: AppColors.teal600, size: 20),
+            Icon(LucideIcons.zap, color: AppColors.teal600, size: 20),
             const SizedBox(width: 8),
             const Expanded(
               child: Text('رصيد الذكاء الاصطناعي', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
-            const Text(
+            Text(
               'السجل',
               style: TextStyle(color: AppColors.teal700, fontSize: 13, fontWeight: FontWeight.w600),
             ),
-            const Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.teal700),
+            Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.teal700),
           ],
         ),
         const SizedBox(height: 10),
@@ -68,7 +68,7 @@ class _Balance extends StatelessWidget {
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: low ? AppColors.red600 : AppColors.ink),
             ),
             const SizedBox(width: 6),
-            Text('نقطة متاحة من ${formatCredits(b.total)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text('نقطة متاحة من ${formatCredits(b.total)}', style: TextStyle(color: AppColors.muted, fontSize: 13)),
           ],
         ),
         const SizedBox(height: 8),
@@ -89,11 +89,11 @@ class _Balance extends StatelessWidget {
             if (b.addons > 0) 'الإضافي ${formatCredits(b.addonsRemaining)}',
             if (b.held > 0) 'محجوز لطلب جارٍ ${formatCredits(b.held)}',
           ].join(' · '),
-          style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+          style: TextStyle(color: AppColors.muted, fontSize: 12.5),
         ),
         if (low) ...[
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'الرصيد لا يكفي لطلب جديد. تواصل مع الإدارة لإضافة رصيد.',
             style: TextStyle(color: AppColors.red600, fontSize: 12.5, fontWeight: FontWeight.w600),
           ),

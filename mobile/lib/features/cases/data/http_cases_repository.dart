@@ -12,10 +12,14 @@ import 'api_mappers.dart';
 
 /// Cases, documents, analysis and drafts against the Laravel API (PROJECT1_PLAN.md §4.2, dentist endpoints).
 class HttpCasesRepository implements CasesRepository {
-  HttpCasesRepository(this._api, {this.pollEvery = const Duration(seconds: 3)});
+  HttpCasesRepository(this._api, {this.pollEvery = const Duration(seconds: 3), this.uploadAttempts = 3, this.uploadBackoff = const Duration(seconds: 2)});
 
   final ApiClient _api;
   final Duration pollEvery;
+
+  /// Tries per file on a weak network, waiting [uploadBackoff] × the attempt number in between.
+  final int uploadAttempts;
+  final Duration uploadBackoff;
 
   @override
   Future<List<DentalCase>> listCases() async {
@@ -46,14 +50,24 @@ class HttpCasesRepository implements CasesRepository {
         'facts': input.facts,
       },
     );
-    final id = created['id'] as String;
-    for (final doc in input.documents.where((d) => d.localPath != null)) {
-      await _api.post<Json>(
-        '/cases/$id/documents',
-        body: FormData.fromMap({'kind': ApiMappers.wire(doc.kind), 'file': await MultipartFile.fromFile(doc.localPath!, filename: doc.name)}),
-      );
+    return getCase(created['id'] as String);
+  }
+
+  @override
+  Future<CaseDocument> uploadDocument(String caseId, CaseDocument doc) async {
+    final path = doc.localPath;
+    if (path == null) return doc;
+    for (var attempt = 1; ; attempt++) {
+      try {
+        // A fresh body per attempt: a multipart stream can be read only once.
+        final body = FormData.fromMap({'kind': ApiMappers.wire(doc.kind), 'file': await MultipartFile.fromFile(path, filename: doc.name)});
+        final uploaded = await _api.post<Json>('/cases/$caseId/documents', body: body);
+        return doc.copyWith(id: uploaded['id'] as String? ?? doc.id, localPath: null);
+      } on ApiError catch (e) {
+        if ((e.code != 'network_error' && e.code != 'timeout') || attempt >= uploadAttempts) rethrow;
+        await Future<void>.delayed(uploadBackoff * attempt);
+      }
     }
-    return getCase(id);
   }
 
   @override

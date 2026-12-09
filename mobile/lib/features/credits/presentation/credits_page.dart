@@ -63,7 +63,7 @@ class _Explainer extends StatelessWidget {
   const _Explainer();
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(4, 12, 4, 12),
     child: Text(
       'تُحسب كل عملية بعدد الرموز (الكلمات) التي عالجها الذكاء الاصطناعي. النقطة الواحدة = 0.01 دولار. '
@@ -83,6 +83,7 @@ class _LineTile extends StatelessWidget {
     CreditLineType.addon => LucideIcons.circlePlus,
     CreditLineType.usage => switch (line.operation) {
       CreditOperation.consult => LucideIcons.messagesSquare,
+      CreditOperation.caseAsk => LucideIcons.messageCircleQuestion,
       CreditOperation.analysis => LucideIcons.scanSearch,
       CreditOperation.draft => LucideIcons.fileText,
       null => LucideIcons.zap,
@@ -110,7 +111,7 @@ class _LineTile extends StatelessWidget {
       child: Icon(_icon, size: 18, color: AppColors.teal700),
     );
     final title = Text(line.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5));
-    final sub = Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 12));
+    final sub = Text(subtitle, style: TextStyle(color: AppColors.muted, fontSize: 12));
     final expandable = usage && line.calls.isNotEmpty;
 
     return Padding(
@@ -133,7 +134,7 @@ class _LineTile extends StatelessWidget {
                       line.waived
                           ? 'التكلفة الفعلية ${formatCredits(line.cost)} نقطة، ولم تُخصم لأن الطلب لم يكتمل.'
                           : 'التكلفة الفعلية ${formatCredits(line.cost)} نقطة · الرصيد بعدها ${formatCredits(line.balanceAfter)}',
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.ink2),
+                      style: TextStyle(fontSize: 12.5, color: AppColors.ink2),
                     ),
                     const SizedBox(height: 6),
                     for (final (i, c) in line.calls.indexed)
@@ -142,7 +143,7 @@ class _LineTile extends StatelessWidget {
                         child: Text(
                           'الاستدعاء ${i + 1}: إدخال ${formatTokens(c.promptTokens)} (منها ${formatTokens(c.cacheReadTokens)} من الذاكرة) · '
                           'إخراج ${formatTokens(c.outputTokens)} · ${formatCredits(c.cost)} نقطة',
-                          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                          style: TextStyle(fontSize: 12, color: AppColors.muted),
                         ),
                       ),
                   ],

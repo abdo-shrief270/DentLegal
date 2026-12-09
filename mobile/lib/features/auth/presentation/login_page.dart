@@ -59,7 +59,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           children: [
             Text('أهلًا بعودتك', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
-            const Text('سجّل الدخول برقم جوالك أو بريدك وكلمة المرور.', style: TextStyle(color: AppColors.muted)),
+            Text('سجّل الدخول برقم جوالك أو بريدك وكلمة المرور.', style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 24),
             const Text('رقم الجوال أو البريد الإلكتروني', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
             const SizedBox(height: 6),
@@ -110,13 +110,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             const SizedBox(height: 8),
             OutlinedButton(onPressed: _loading ? null : () => context.push('/activate'), child: const Text('لديّ رمز تفعيل')),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'أول مرة أو نسيت كلمة المرور؟ اطلب رمز تفعيل من إدارة المنصة، ثم اختر «لديّ رمز تفعيل».',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: AppColors.muted),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'بتسجيل الدخول فإنك توافق على الشروط والأحكام وسياسة الخصوصية.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.muted),
@@ -129,7 +129,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: Text(
                   'للتجربة: ${FakeAuthRepository.demoPhone} أو ${FakeAuthRepository.demoEmail} وكلمة المرور ${FakeAuthRepository.demoPassword}. '
                   'أو «لديّ رمز تفعيل» بأي رقم يبدأ بـ 5 والرمز ${FakeAuthRepository.demoActivationCode} لحساب جديد.',
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF7A4A00)),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.amberInk),
                 ),
               ),
             ],

@@ -103,7 +103,7 @@ class _StepTile extends StatelessWidget {
               SizedBox.square(
                 dimension: 36,
                 child: switch (state) {
-                  PipelineStepState.done => const CircleAvatar(
+                  PipelineStepState.done => CircleAvatar(
                     backgroundColor: AppColors.green50,
                     child: Icon(LucideIcons.check, color: AppColors.green600, size: 18),
                   ),
@@ -120,7 +120,7 @@ class _StepTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                    Text(detail, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    Text(detail, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                   ],
                 ),
               ),

@@ -50,12 +50,22 @@ class CaseDetailsPage extends ConsumerWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(c.title, style: Theme.of(context).textTheme.titleLarge),
-                          Text(c.authority, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                          Text(c.authority, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
                     CaseActionCard(dentalCase: c),
+                    // Follow-up questions need the analysis; they stay open after the lawyer approves.
+                    if (c.status case CaseStatus.aiReady || CaseStatus.lawyerReview || CaseStatus.approved)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/cases/${c.id}/questions'),
+                          icon: const Icon(LucideIcons.messagesSquare, size: 18),
+                          label: const Text('اسأل عن قضيتك'),
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     const TabBar(
                       tabs: [
@@ -111,10 +121,10 @@ class _Overview extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(icon, color: AppColors.muted, size: 20),
-                  title: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  title: Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                   subtitle: Text(
                     value,
-                    style: const TextStyle(fontSize: 14, color: AppColors.ink, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 14, color: AppColors.ink, fontWeight: FontWeight.w600),
                   ),
                 ),
             ],
@@ -152,7 +162,7 @@ class _Documents extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                      Text('${d.pages} ص · ${d.sizeLabel}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      Text('${d.pages} ص · ${d.sizeLabel}', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     ],
                   ),
                 ),
@@ -161,7 +171,7 @@ class _Documents extends StatelessWidget {
             ),
           ),
         ),
-      const Text('المستندات مشفّرة، ولا يطّلع عليها إلا أنت والمحامي المراجِع بعد إرسالها للمراجعة.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+      Text('المستندات مشفّرة، ولا يطّلع عليها إلا أنت والمحامي المراجِع بعد إرسالها للمراجعة.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ],
   );
 }

@@ -15,14 +15,14 @@ class DraftPaper extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: AppColors.line),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${draft.title} · الإصدار ${draft.versionNo}', style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+        Text('${draft.title} · الإصدار ${draft.versionNo}', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
         const Divider(height: 18),
         Text(draft.addressee, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.9)),
         Text(draft.salutation, style: const TextStyle(fontSize: 13.5, height: 1.9)),
@@ -31,14 +31,14 @@ class DraftPaper extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             section.heading,
-            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy900, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.isDark ? AppColors.teal700 : AppColors.navy900, fontSize: 14),
           ),
           for (final (i, p) in section.paragraphs.indexed) _Paragraph(paragraph: p, number: i + 1),
         ],
         const SizedBox(height: 8),
         Text(draft.closing, style: const TextStyle(fontSize: 13.5)),
         const SizedBox(height: 4),
-        Text('المرفقات: ${draft.attachments.join('، ')}', style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        Text('المرفقات: ${draft.attachments.join('، ')}', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
       ],
     ),
   );
@@ -57,9 +57,9 @@ class _Paragraph extends StatelessWidget {
       padding: flagged ? const EdgeInsets.all(6) : EdgeInsets.zero,
       decoration: flagged
           ? BoxDecoration(
-              color: const Color(0xFFFFF6DC),
+              color: AppColors.highlight,
               borderRadius: BorderRadius.circular(8),
-              border: const Border(bottom: BorderSide(color: Color(0xFFD39B14), width: 2)),
+              border: Border(bottom: BorderSide(color: AppColors.highlightLine, width: 2)),
             )
           : null,
       child: Column(

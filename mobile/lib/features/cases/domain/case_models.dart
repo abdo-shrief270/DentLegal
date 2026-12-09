@@ -172,7 +172,6 @@ abstract class NewCaseInput with _$NewCaseInput {
     required String patientCode,
     required ClaimType claimType,
     required String facts,
-    required List<CaseDocument> documents,
   }) = _NewCaseInput;
 }
 

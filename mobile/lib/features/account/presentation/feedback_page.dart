@@ -55,7 +55,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('نقرأ كل ملاحظة. لا تكتب بيانات تعريفية للمريض.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text('نقرأ كل ملاحظة. لا تكتب بيانات تعريفية للمريض.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 16),
           SegmentedButton<FeedbackCategory>(
             segments: const [

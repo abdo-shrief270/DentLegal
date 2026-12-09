@@ -21,6 +21,7 @@ import '../../features/cases/presentation/document_viewer_page.dart';
 import '../../features/cases/presentation/draft_page.dart';
 import '../../features/cases/presentation/home_page.dart';
 import '../../features/cases/presentation/processing_page.dart';
+import '../../features/consult/presentation/case_questions_page.dart';
 import '../../features/consult/presentation/consult_page.dart';
 import '../widgets/app_shell.dart';
 
@@ -95,6 +96,11 @@ GoRouter appRouter(Ref ref) {
                         path: 'draft',
                         parentNavigatorKey: _rootKey,
                         builder: (_, state) => ScreenGuard(child: DraftPage(caseId: state.pathParameters['id']!)),
+                      ),
+                      GoRoute(
+                        path: 'questions',
+                        parentNavigatorKey: _rootKey,
+                        builder: (_, state) => ScreenGuard(child: CaseQuestionsPage(caseId: state.pathParameters['id']!)),
                       ),
                       GoRoute(
                         path: 'approved',

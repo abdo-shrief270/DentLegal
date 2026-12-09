@@ -53,7 +53,7 @@ class _CasesPageState extends ConsumerState<CasesPage> {
             ),
             const SizedBox(height: 12),
             if (shown.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Column(
                   children: [

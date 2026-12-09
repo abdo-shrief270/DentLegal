@@ -4,16 +4,18 @@ import '../theme/app_colors.dart';
 
 /// The DentLegal tooth logo from the approved prototype (icons.js · logoMark), drawn on a 24×24 grid.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 44, this.background = AppColors.teal600});
+  const BrandMark({super.key, this.size = 44, this.background});
   final double size;
-  final Color background;
+
+  /// Defaults to [AppColors.teal600].
+  final Color? background;
 
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
     padding: EdgeInsets.all(size * 0.2),
-    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(size * 0.28)),
+    decoration: BoxDecoration(color: background ?? AppColors.teal600, borderRadius: BorderRadius.circular(size * 0.28)),
     child: const CustomPaint(painter: _ToothPainter()),
   );
 }

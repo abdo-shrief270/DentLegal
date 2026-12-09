@@ -55,11 +55,15 @@ class CreditBalance {
 enum CreditLineType { allowance, addon, usage }
 
 enum CreditOperation {
-  consult('استشارة'),
-  analysis('تحليل قضية'),
-  draft('مسودة رد');
+  consult('consult', 'استشارة'),
+  caseAsk('case_ask', 'سؤال عن قضية'),
+  analysis('analysis', 'تحليل قضية'),
+  draft('draft', 'مسودة رد');
 
-  const CreditOperation(this.label);
+  const CreditOperation(this.wire, this.label);
+
+  /// The `operation` value in the API.
+  final String wire;
   final String label;
 }
 
@@ -110,7 +114,7 @@ class CreditLine {
       createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
       amount: _d(j['amount']),
       balanceAfter: _d(j['balance_after']),
-      operation: CreditOperation.values.where((o) => o.name == j['operation']).firstOrNull,
+      operation: CreditOperation.values.where((o) => o.wire == j['operation']).firstOrNull,
       waived: j['waived'] == true,
       cost: _d(j['cost']),
       inputTokens: _i(tokens['input']) + _i(tokens['cache_read']) + _i(tokens['cache_write']),

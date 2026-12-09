@@ -30,7 +30,7 @@ class _SourceSheet extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.bookOpen, color: AppColors.teal700, size: 20),
+              Icon(LucideIcons.bookOpen, color: AppColors.teal700, size: 20),
               const SizedBox(width: 8),
               Expanded(child: Text('${s.label} — ${s.title}', style: Theme.of(context).textTheme.titleMedium)),
             ],
@@ -54,7 +54,7 @@ class _SourceSheet extends ConsumerWidget {
             child: Text(s.text, style: const TextStyle(fontSize: 14.5, height: 1.9)),
           ),
           const SizedBox(height: 10),
-          const Text('النص من قاعدة المعرفة المفهرسة (الإصدار الساري).', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text('النص من قاعدة المعرفة المفهرسة (الإصدار الساري).', style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ],
       ),
     ),
@@ -74,7 +74,7 @@ class _DocumentNote extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.paperclip, color: AppColors.blue600, size: 20),
+            Icon(LucideIcons.paperclip, color: AppColors.blue600, size: 20),
             const SizedBox(width: 8),
             Text(citation.label, style: Theme.of(context).textTheme.titleMedium),
           ],

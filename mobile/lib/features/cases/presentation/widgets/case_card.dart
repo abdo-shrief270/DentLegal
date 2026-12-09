@@ -24,7 +24,7 @@ class CaseCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(ltr(c.code), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              Text(ltr(c.code), style: TextStyle(fontSize: 12, color: AppColors.muted)),
               const Spacer(),
               ToneBadge(c.status.label, tone: c.status.tone, icon: c.status.icon),
             ],
@@ -34,23 +34,23 @@ class CaseCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(LucideIcons.landmark, size: 14, color: AppColors.muted),
+              Icon(LucideIcons.landmark, size: 14, color: AppColors.muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   c.authority,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                 ),
               ),
             ],
           ),
           Row(
             children: [
-              const Icon(LucideIcons.clock, size: 14, color: AppColors.muted),
+              Icon(LucideIcons.clock, size: 14, color: AppColors.muted),
               const SizedBox(width: 6),
-              Text('آخر تحديث ${AppDates.relative(c.updatedAt)}', style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              Text('آخر تحديث ${AppDates.relative(c.updatedAt)}', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
             ],
           ),
         ],

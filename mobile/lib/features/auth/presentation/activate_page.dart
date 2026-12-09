@@ -65,7 +65,7 @@ class _ActivatePageState extends ConsumerState<ActivatePage> {
           children: [
             Text('تفعيل الحساب', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
-            const Text('أدخل رقم جوالك ورمز التفعيل الذي وصلك من إدارة المنصة، ثم اختر كلمة مرور.', style: TextStyle(color: AppColors.muted)),
+            Text('أدخل رقم جوالك ورمز التفعيل الذي وصلك من إدارة المنصة، ثم اختر كلمة مرور.', style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 22),
             const _Label('رقم الجوال'),
             Directionality(
@@ -77,7 +77,7 @@ class _ActivatePageState extends ConsumerState<ActivatePage> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(9)],
                 textInputAction: TextInputAction.next,
                 onChanged: _changed,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: '5X XXX XXXX',
                   prefixIcon: Padding(
                     padding: EdgeInsets.all(14),
@@ -155,7 +155,7 @@ class _ActivatePageState extends ConsumerState<ActivatePage> {
                   : const Text('تفعيل ودخول'),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'الرمز لمرة واحدة. إن انتهت صلاحيته أو نسيت كلمة المرور لاحقًا، اطلب رمزًا جديدًا من إدارة المنصة.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: AppColors.muted),

@@ -4,8 +4,9 @@ import 'app_colors.dart';
 
 const _font = 'Tajawal';
 
-ThemeData buildAppTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: AppColors.teal600).copyWith(
+/// Built from [AppColors] as they are for [brightness] (the app root calls [AppColors.use] first).
+ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
+  final scheme = ColorScheme.fromSeed(seedColor: AppColors.teal600, brightness: brightness).copyWith(
     primary: AppColors.teal600,
     onPrimary: Colors.white,
     secondary: AppColors.navy900,
@@ -20,11 +21,12 @@ ThemeData buildAppTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    brightness: brightness,
     colorScheme: scheme,
     fontFamily: _font,
     scaffoldBackgroundColor: AppColors.bg,
     splashFactory: InkSparkle.splashFactory,
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.bg,
       foregroundColor: AppColors.ink,
       elevation: 0,
@@ -32,7 +34,7 @@ ThemeData buildAppTheme() {
       centerTitle: true,
       titleTextStyle: TextStyle(fontFamily: _font, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.ink),
     ),
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
       headlineSmall: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.ink),
       titleLarge: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.ink),
       titleMedium: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.ink),
@@ -57,7 +59,7 @@ ThemeData buildAppTheme() {
         shape: shape,
         textStyle: textStyle,
         foregroundColor: AppColors.ink,
-        side: const BorderSide(color: AppColors.line2),
+        side: BorderSide(color: AppColors.line2),
         backgroundColor: AppColors.surface,
       ),
     ),
@@ -68,27 +70,27 @@ ThemeData buildAppTheme() {
       filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      hintStyle: const TextStyle(color: AppColors.faint),
+      hintStyle: TextStyle(color: AppColors.faint),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.line2),
+        borderSide: BorderSide(color: AppColors.line2),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.line2),
+        borderSide: BorderSide(color: AppColors.line2),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.teal500, width: 1.6),
+        borderSide: BorderSide(color: AppColors.teal500, width: 1.6),
       ),
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.line, space: 1),
+    dividerTheme: DividerThemeData(color: AppColors.line, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.navy900,
       contentTextStyle: const TextStyle(fontFamily: _font, color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: AppColors.surface, showDragHandle: true),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColors.surface, showDragHandle: true),
   );
 }

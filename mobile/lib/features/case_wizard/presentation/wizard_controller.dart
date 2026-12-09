@@ -33,6 +33,16 @@ abstract class WizardState with _$WizardState {
     @Default(false) bool confirmAccuracy,
     @Default(false) bool confirmProcessing,
     @Default(false) bool submitting,
+
+    /// Set once the case exists on the server: a retry after a failed upload continues with it instead of
+    /// creating a second case.
+    String? caseId,
+
+    /// Local ids of the files already uploaded to [caseId].
+    @Default(<String>{}) Set<String> uploaded,
+
+    /// The file whose upload failed last.
+    String? failedDocumentId,
   }) = _WizardState;
 
   const WizardState._();
@@ -41,6 +51,11 @@ abstract class WizardState with _$WizardState {
 
   /// Warns when the facts look like they contain a national ID or a phone number (FR-2.2).
   bool get factsContainIdentifier => _idOrPhone.hasMatch(facts);
+
+  /// Created on the server: the details can no longer change, only files can be added.
+  bool get created => caseId != null;
+
+  int get pendingUploads => documents.where((d) => !uploaded.contains(d.id)).length;
 
   bool get stepValid => switch (step) {
     1 => authority.trim().isNotEmpty && complaintNo.trim().isNotEmpty,
@@ -59,7 +74,8 @@ class WizardController extends _$WizardController {
 
   void next() => state = state.copyWith(step: (state.step + 1).clamp(1, 4));
 
-  void back() => state = state.copyWith(step: (state.step - 1).clamp(1, 4));
+  /// After the case is created, the details steps are closed: going back stops at the files.
+  void back() => state = state.copyWith(step: (state.step - 1).clamp(state.created ? 3 : 1, 4));
 
   Future<void> pick(PickSource source) async {
     state = state.copyWith(picking: true);
@@ -81,32 +97,57 @@ class WizardController extends _$WizardController {
     }
   }
 
-  void removeDocument(String id) => state = state.copyWith(documents: state.documents.where((d) => d.id != id).toList());
+  /// Uploaded files stay: they are on the server already.
+  void removeDocument(String id) {
+    if (state.uploaded.contains(id)) return;
+    state = state.copyWith(
+      documents: state.documents.where((d) => d.id != id).toList(),
+      failedDocumentId: state.failedDocumentId == id ? null : state.failedDocumentId,
+    );
+  }
 
-  /// Creates the case and starts the analysis; returns the new case id.
+  /// Creates the case (once), uploads the files not yet sent, then starts the analysis; returns the case id.
+  /// On a weak network it stops at the file that failed; calling it again resumes from there.
   Future<String> submit() async {
-    state = state.copyWith(submitting: true);
+    state = state.copyWith(submitting: true, failedDocumentId: null);
     try {
       final repo = ref.read(casesRepositoryProvider);
-      final now = DateTime.now();
-      final created = await repo.createCase(
-        NewCaseInput(
-          caseType: state.caseType,
-          authority: state.authority.trim(),
-          complaintNo: state.complaintNo.trim(),
-          receivedOn: state.receivedOn ?? now,
-          title: state.title.trim(),
-          procedure: state.procedure.trim(),
-          procedureDate: state.procedureDate ?? now,
-          patientCode: state.patientCode.trim(),
-          claimType: state.claimType,
-          facts: state.facts.trim(),
-          documents: state.documents,
-        ),
-      );
-      await repo.startAnalysis(created.id);
+      var caseId = state.caseId;
+      if (caseId == null) {
+        final now = DateTime.now();
+        final created = await repo.createCase(
+          NewCaseInput(
+            caseType: state.caseType,
+            authority: state.authority.trim(),
+            complaintNo: state.complaintNo.trim(),
+            receivedOn: state.receivedOn ?? now,
+            title: state.title.trim(),
+            procedure: state.procedure.trim(),
+            procedureDate: state.procedureDate ?? now,
+            patientCode: state.patientCode.trim(),
+            claimType: state.claimType,
+            facts: state.facts.trim(),
+          ),
+        );
+        caseId = created.id;
+        ref.invalidate(casesListProvider);
+        if (!ref.mounted) return caseId;
+        state = state.copyWith(caseId: caseId);
+      }
+      for (final doc in state.documents) {
+        if (state.uploaded.contains(doc.id)) continue;
+        try {
+          await repo.uploadDocument(caseId, doc);
+        } on Object {
+          if (ref.mounted) state = state.copyWith(failedDocumentId: doc.id);
+          rethrow;
+        }
+        if (!ref.mounted) return caseId;
+        state = state.copyWith(uploaded: {...state.uploaded, doc.id});
+      }
+      await repo.startAnalysis(caseId);
       ref.invalidate(casesListProvider);
-      return created.id;
+      return caseId;
     } finally {
       if (ref.mounted) state = state.copyWith(submitting: false);
     }

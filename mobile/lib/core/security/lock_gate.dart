@@ -76,11 +76,11 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(LucideIcons.lock, size: 44, color: AppColors.teal700),
+            Icon(LucideIcons.lock, size: 44, color: AppColors.teal700),
             const SizedBox(height: 14),
             Text('DentLegal مقفل', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'استخدم البصمة أو الوجه للمتابعة.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted),

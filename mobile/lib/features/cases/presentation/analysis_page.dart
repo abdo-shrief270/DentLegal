@@ -47,7 +47,7 @@ class AnalysisPage extends ConsumerWidget {
                           const SizedBox(height: 6),
                           Text(
                             'استنادًا إلى مستندات القضية و${a.sources.length} مواد نظامية مسترجعة',
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                           ),
                         ],
                       ),
@@ -90,7 +90,7 @@ class AnalysisPage extends ConsumerWidget {
                             width: 92,
                             child: Text(
                               s.label,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.teal700),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.teal700),
                             ),
                           ),
                           Expanded(
@@ -104,7 +104,7 @@ class AnalysisPage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text('${(s.score * 100).round()}%', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                          Text('${(s.score * 100).round()}%', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                         ],
                       ),
                     ),
@@ -140,7 +140,7 @@ class _Notice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(color: AppColors.violet50, borderRadius: BorderRadius.circular(14)),
-    child: const Row(
+    child: Row(
       children: [
         Icon(LucideIcons.sparkles, color: AppColors.violet600, size: 18),
         SizedBox(width: 8),

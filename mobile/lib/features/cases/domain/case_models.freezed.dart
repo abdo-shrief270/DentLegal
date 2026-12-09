@@ -2943,7 +2943,7 @@ as String?,
 /// @nodoc
 mixin _$NewCaseInput {
 
- CaseType get caseType; String get authority; String get complaintNo; DateTime get receivedOn; String get title; String get procedure; DateTime get procedureDate; String get patientCode; ClaimType get claimType; String get facts; List<CaseDocument> get documents;
+ CaseType get caseType; String get authority; String get complaintNo; DateTime get receivedOn; String get title; String get procedure; DateTime get procedureDate; String get patientCode; ClaimType get claimType; String get facts;
 /// Create a copy of NewCaseInput
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2955,20 +2955,20 @@ $NewCaseInputCopyWith<NewCaseInput> get copyWith => _$NewCaseInputCopyWithImpl<N
 @override
 bool operator ==(Object other) {
   final _this = this as NewCaseInput;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewCaseInput&&(identical(other.caseType, _this.caseType) || other.caseType == _this.caseType)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.facts, _this.facts) || other.facts == _this.facts)&&const DeepCollectionEquality().equals(other.documents, _this.documents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewCaseInput&&(identical(other.caseType, _this.caseType) || other.caseType == _this.caseType)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.facts, _this.facts) || other.facts == _this.facts));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NewCaseInput;
-  return Object.hash(runtimeType,_this.caseType,_this.authority,_this.complaintNo,_this.receivedOn,_this.title,_this.procedure,_this.procedureDate,_this.patientCode,_this.claimType,_this.facts,const DeepCollectionEquality().hash(_this.documents));
+  return Object.hash(runtimeType,_this.caseType,_this.authority,_this.complaintNo,_this.receivedOn,_this.title,_this.procedure,_this.procedureDate,_this.patientCode,_this.claimType,_this.facts);
 }
 
 @override
 String toString() {
   final _this = this as NewCaseInput;
-  return 'NewCaseInput(caseType: ${_this.caseType}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, title: ${_this.title}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, claimType: ${_this.claimType}, facts: ${_this.facts}, documents: ${_this.documents})';
+  return 'NewCaseInput(caseType: ${_this.caseType}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, title: ${_this.title}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, claimType: ${_this.claimType}, facts: ${_this.facts})';
 }
 
 
@@ -2979,7 +2979,7 @@ abstract mixin class $NewCaseInputCopyWith<$Res>  {
   factory $NewCaseInputCopyWith(NewCaseInput value, $Res Function(NewCaseInput) _then) = _$NewCaseInputCopyWithImpl;
 @useResult
 $Res call({
- CaseType caseType, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts, List<CaseDocument> documents
+ CaseType caseType, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts
 });
 
 
@@ -2996,7 +2996,7 @@ class _$NewCaseInputCopyWithImpl<$Res>
 
 /// Create a copy of NewCaseInput
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,Object? documents = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,}) {
   return _then(NewCaseInput(
 caseType: null == caseType ? _self.caseType : caseType // ignore: cast_nullable_to_non_nullable
 as CaseType,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
@@ -3008,8 +3008,7 @@ as String,procedureDate: null == procedureDate ? _self.procedureDate : procedure
 as DateTime,patientCode: null == patientCode ? _self.patientCode : patientCode // ignore: cast_nullable_to_non_nullable
 as String,claimType: null == claimType ? _self.claimType : claimType // ignore: cast_nullable_to_non_nullable
 as ClaimType,facts: null == facts ? _self.facts : facts // ignore: cast_nullable_to_non_nullable
-as String,documents: null == documents ? _self.documents : documents // ignore: cast_nullable_to_non_nullable
-as List<CaseDocument>,
+as String,
   ));
 }
 
@@ -3094,10 +3093,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NewCaseInput() when $default != null:
-return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents);case _:
+return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
   return orElse();
 
 }
@@ -3115,10 +3114,10 @@ return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedO
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)  $default,) {final _that = this;
 switch (_that) {
 case _NewCaseInput():
-return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents);case _:
+return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3135,10 +3134,10 @@ return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedO
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)?  $default,) {final _that = this;
 switch (_that) {
 case _NewCaseInput() when $default != null:
-return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents);case _:
+return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
   return null;
 
 }
@@ -3150,7 +3149,7 @@ return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedO
 
 
 class _NewCaseInput implements NewCaseInput {
-  const _NewCaseInput({required this.caseType, required this.authority, required this.complaintNo, required this.receivedOn, required this.title, required this.procedure, required this.procedureDate, required this.patientCode, required this.claimType, required this.facts, required  List<CaseDocument> documents}): _documents = documents;
+  const _NewCaseInput({required this.caseType, required this.authority, required this.complaintNo, required this.receivedOn, required this.title, required this.procedure, required this.procedureDate, required this.patientCode, required this.claimType, required this.facts});
   
 
 @override final  CaseType caseType;
@@ -3163,13 +3162,6 @@ class _NewCaseInput implements NewCaseInput {
 @override final  String patientCode;
 @override final  ClaimType claimType;
 @override final  String facts;
- final  List<CaseDocument> _documents;
-@override List<CaseDocument> get documents {
-  if (_documents is EqualUnmodifiableListView) return _documents;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_documents);
-}
-
 
 /// Create a copy of NewCaseInput
 /// with the given fields replaced by the non-null parameter values.
@@ -3181,18 +3173,18 @@ _$NewCaseInputCopyWith<_NewCaseInput> get copyWith => __$NewCaseInputCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewCaseInput&&(identical(other.caseType, caseType) || other.caseType == caseType)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.title, title) || other.title == title)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.facts, facts) || other.facts == facts)&&const DeepCollectionEquality().equals(other.documents, _documents));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewCaseInput&&(identical(other.caseType, caseType) || other.caseType == caseType)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.title, title) || other.title == title)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.facts, facts) || other.facts == facts));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,caseType,authority,complaintNo,receivedOn,title,procedure,procedureDate,patientCode,claimType,facts,const DeepCollectionEquality().hash(_documents));
+    return Object.hash(runtimeType,caseType,authority,complaintNo,receivedOn,title,procedure,procedureDate,patientCode,claimType,facts);
 }
 
 @override
 String toString() {
-    return 'NewCaseInput(caseType: $caseType, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, title: $title, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, claimType: $claimType, facts: $facts, documents: $documents)';
+    return 'NewCaseInput(caseType: $caseType, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, title: $title, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, claimType: $claimType, facts: $facts)';
 }
 
 
@@ -3203,7 +3195,7 @@ abstract mixin class _$NewCaseInputCopyWith<$Res> implements $NewCaseInputCopyWi
   factory _$NewCaseInputCopyWith(_NewCaseInput value, $Res Function(_NewCaseInput) _then) = __$NewCaseInputCopyWithImpl;
 @override @useResult
 $Res call({
- CaseType caseType, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts, List<CaseDocument> documents
+ CaseType caseType, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts
 });
 
 
@@ -3220,7 +3212,7 @@ class __$NewCaseInputCopyWithImpl<$Res>
 
 /// Create a copy of NewCaseInput
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,Object? documents = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,}) {
   return _then(_NewCaseInput(
 caseType: null == caseType ? _self.caseType : caseType // ignore: cast_nullable_to_non_nullable
 as CaseType,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
@@ -3232,8 +3224,7 @@ as String,procedureDate: null == procedureDate ? _self.procedureDate : procedure
 as DateTime,patientCode: null == patientCode ? _self.patientCode : patientCode // ignore: cast_nullable_to_non_nullable
 as String,claimType: null == claimType ? _self.claimType : claimType // ignore: cast_nullable_to_non_nullable
 as ClaimType,facts: null == facts ? _self.facts : facts // ignore: cast_nullable_to_non_nullable
-as String,documents: null == documents ? _self._documents : documents // ignore: cast_nullable_to_non_nullable
-as List<CaseDocument>,
+as String,
   ));
 }
 

@@ -90,7 +90,7 @@ final class AppLockProvider extends $NotifierProvider<AppLock, AppLockState> {
   }
 }
 
-String _$appLockHash() => r'896c7a268a53c1aae34d944ee39a8cecfff3091c';
+String _$appLockHash() => r'c00ed9f1b46702df6428e93761ae2155dff98106';
 
 /// Biometric lock (PROJECT1_PLAN.md §6.6, S5.4): on cold start and after 5 minutes in the background, for a signed-in
 /// dentist with the switch on and biometrics enrolled. The OTP sign-in is the fallback.
