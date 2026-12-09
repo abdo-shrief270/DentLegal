@@ -99,6 +99,23 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        // loadtest:consultations --scratch (the dashboard's «اختبار الحمل»): a separate database on the same server,
+        // wiped and migrated before each run, so a load test never writes to the live data. Created by deploy.sh.
+        'loadtest' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_LOADTEST_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_LOADTEST_DATABASE', env('DB_DATABASE', 'laravel').'_loadtest'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

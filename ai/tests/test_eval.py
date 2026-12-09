@@ -114,7 +114,7 @@ class _FakeCaseService:
     def __init__(self, analysis: dict[str, Any] | None) -> None:
         self.analysis = analysis
 
-    def analyze(self, case: Any, docs: Any) -> dict[str, Any]:
+    def analyze(self, case: Any, docs: Any, budget: Any = None, llm: Any = None) -> dict[str, Any]:
         assert docs[0].pages[0].document_page_id.endswith("-d1-p1")
         return {
             "status": "ok" if self.analysis else "refused",

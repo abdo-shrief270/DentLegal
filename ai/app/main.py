@@ -13,6 +13,7 @@ from app.core.container import Container, build_container
 from app.core.error_tracking import init_error_tracking
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.routes.eval import router as eval_router
 from app.routes.v1 import router
 
 
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app = FastAPI(title="DentLegal ai-svc", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     register_error_handlers(app)
     app.include_router(router)
+    app.include_router(eval_router)
     return app
 
 

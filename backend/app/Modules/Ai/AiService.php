@@ -77,4 +77,30 @@ interface AiService
 
     /** @return array{status: string, models: array<string, bool>, db: bool} */
     public function health(): array;
+
+    /**
+     * The eval datasets ai-svc ships (synthetic), the routes each fits and the §5.14 metric targets.
+     *
+     * @return array{sets: list<array{name: string, kind: string, verified: bool, items: int, routes: list<string>}>, targets: array<string, array{target: float, higher_is_better: bool}>, tolerance: float}
+     */
+    public function evalSets(): array;
+
+    /**
+     * One eval run (a set, or inline consultant `items`, through one route). Long-running: call from a queued job.
+     * Runs that call Claude carry `max_cost_usd`, which the run never passes.
+     *
+     * @param  array<string, mixed>  $payload  {set|items, route, llm?, limit?, max_cost_usd?}
+     * @param  callable(int, int, float): void  $onProgress  items done, items in the run, USD spent so far
+     * @return array<string, mixed> {summary, verified, model, effort, items, notes, report}
+     */
+    public function runEval(array $payload, callable $onProgress): array;
+
+    /**
+     * Two runs' summaries → each metric side by side with its target, the regressions of B against A, the cost ratio.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return array<string, mixed> {rows, regressions, b_is_worse, cost_ratio}
+     */
+    public function compareEvals(array $before, array $after): array;
 }

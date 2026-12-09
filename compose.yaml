@@ -83,7 +83,7 @@ services:
 
   ai:
     build: { context: ./ai, target: dev }
-    volumes: ["./ai/app:/srv/ai/app", "./ai/config:/srv/ai/config"]
+    volumes: ["./ai/app:/srv/ai/app", "./ai/config:/srv/ai/config", "./eval/datasets:/srv/ai/eval/datasets:ro"]
     environment:
       AI_ENV: local
       AI_SERVICE_TOKEN: dev-service-token

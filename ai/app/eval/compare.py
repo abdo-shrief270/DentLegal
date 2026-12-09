@@ -73,3 +73,30 @@ def main(a: Path, b: Path, out: Path | None) -> int:
     if out is not None:
         out.write_text(text, encoding="utf-8")
     return 1 if regressions(before, after) else 0
+
+
+def table(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+    """The comparison as data (the dashboard renders it): each metric with both values, its target and whether B is
+    worse, plus the verdict and the cost ratio."""
+    bad = set(regressions(before, after))
+    names = list(dict.fromkeys([*before["metrics"], *after["metrics"]]))
+    rows = []
+    for n in names:
+        a, b = before["metrics"].get(n), after["metrics"].get(n)
+        target = TARGETS.get(n)
+        rows.append(
+            {
+                "metric": n,
+                "a": a,
+                "b": b,
+                "change": round(b - a, 4) if isinstance(a, int | float) and isinstance(b, int | float) else None,
+                "target": target[0] if target else None,
+                "higher_is_better": target[1] if target else None,
+                "judged": target is not None and n not in NOT_JUDGED,
+                "worse": n in bad,
+            }
+        )
+    ca = before["metrics"].get("cost_per_answer_usd") or before["metrics"].get("cost_per_case_usd")
+    cb = after["metrics"].get("cost_per_answer_usd") or after["metrics"].get("cost_per_case_usd")
+    ratio = round(cb / ca, 3) if isinstance(ca, int | float) and isinstance(cb, int | float) and ca > 0 else None
+    return {"rows": rows, "regressions": sorted(bad), "b_is_worse": bool(bad), "cost_ratio": ratio}

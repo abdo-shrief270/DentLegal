@@ -61,6 +61,8 @@ return [
         'extract_timeout' => (int) env('AI_SERVICE_EXTRACT_TIMEOUT', 300),
         // A 40-page source with OCR-guided repair took about 2 minutes in testing; Claude transcription is slower.
         'ingest_timeout' => (int) env('AI_SERVICE_INGEST_TIMEOUT', 1800),
+        // An eval run from the dashboard: 50 consultant questions or 10 case analyses, one after another.
+        'eval_timeout' => (int) env('AI_SERVICE_EVAL_TIMEOUT', 1800),
         'retries' => 2,
     ],
 

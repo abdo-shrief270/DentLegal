@@ -18,6 +18,12 @@ dc() { docker compose "$@"; }
 
 dc pull --quiet
 dc up -d --wait postgres redis
+# The scratch database for the dashboard's load tests («اختبار الحمل»): never the live one, wiped before each run.
+# Created once by the superuser (the app role cannot create databases); the extensions need the superuser too.
+if ! dc exec -T postgres psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'dentlegal_loadtest'" | grep -q 1; then
+  dc exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE dentlegal_loadtest OWNER dentlegal"
+fi
+dc exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -d dentlegal_loadtest -c "CREATE EXTENSION IF NOT EXISTS vector" -c "CREATE EXTENSION IF NOT EXISTS pg_trgm" > /dev/null
 dc run --rm --no-deps app php artisan migrate --force
 # Recreates every container whose image changed and waits for the health checks (the API, ai-svc with its models).
 dc up -d --remove-orphans --wait --wait-timeout 420

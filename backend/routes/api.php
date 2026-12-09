@@ -2,8 +2,10 @@
 
 use App\Modules\Admin\Http\Controllers\AdminAiRunController;
 use App\Modules\Admin\Http\Controllers\AdminEvalCandidateController;
+use App\Modules\Admin\Http\Controllers\AdminEvalRunController;
 use App\Modules\Admin\Http\Controllers\AdminInsightsController;
 use App\Modules\Admin\Http\Controllers\AdminKnowledgeController;
+use App\Modules\Admin\Http\Controllers\AdminLoadTestController;
 use App\Modules\Admin\Http\Controllers\AdminUserController;
 use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
@@ -129,6 +131,14 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::post('eval-candidates', [AdminEvalCandidateController::class, 'store'])->name('admin.eval-candidates.store');
     Route::get('eval-candidates/export', [AdminEvalCandidateController::class, 'export'])->name('admin.eval-candidates.export');
     Route::delete('eval-candidates/{id}', [AdminEvalCandidateController::class, 'destroy'])->whereUuid('id')->name('admin.eval-candidates.destroy');
+    Route::get('evals', [AdminEvalRunController::class, 'index'])->name('admin.evals.index');
+    Route::get('evals/estimate', [AdminEvalRunController::class, 'estimate'])->name('admin.evals.estimate');
+    Route::get('evals/compare', [AdminEvalRunController::class, 'compare'])->name('admin.evals.compare');
+    Route::post('evals', [AdminEvalRunController::class, 'store'])->name('admin.evals.store');
+    Route::get('evals/{id}', [AdminEvalRunController::class, 'show'])->whereUuid('id')->name('admin.evals.show');
+    Route::get('load-tests', [AdminLoadTestController::class, 'index'])->name('admin.load-tests.index');
+    Route::post('load-tests', [AdminLoadTestController::class, 'store'])->name('admin.load-tests.store');
+    Route::get('load-tests/{id}', [AdminLoadTestController::class, 'show'])->whereUuid('id')->name('admin.load-tests.show');
 
     Route::get('knowledge/sources', [AdminKnowledgeController::class, 'sources'])->name('admin.knowledge.sources');
     Route::post('knowledge/sources/{source}/versions', [AdminKnowledgeController::class, 'upload'])->where('source', 'new|[0-9a-fA-F-]{36}')->name('admin.knowledge.upload');

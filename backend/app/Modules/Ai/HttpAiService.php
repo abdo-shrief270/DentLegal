@@ -93,6 +93,33 @@ final class HttpAiService implements AiService
         return $body;
     }
 
+    public function evalSets(): array
+    {
+        /** @var array{sets: list<array{name: string, kind: string, verified: bool, items: int, routes: list<string>}>, targets: array<string, array{target: float, higher_is_better: bool}>, tolerance: float} $body */
+        $body = $this->send(fn (PendingRequest $r): Response => $r->get('/v1/eval/sets'));
+
+        return $body;
+    }
+
+    public function runEval(array $payload, callable $onProgress): array
+    {
+        return $this->streamed(
+            fn (PendingRequest $r): Response => $r->withOptions(['stream' => true])->post('/v1/eval/run', $payload),
+            function (string $text) use ($onProgress): void {
+                $p = json_decode($text, true);
+                if (is_array($p)) {
+                    $onProgress((int) ($p['done'] ?? 0), (int) ($p['total'] ?? 0), (float) ($p['cost_usd'] ?? 0));
+                }
+            },
+            (int) config('dentlegal.ai_service.eval_timeout'),
+        );
+    }
+
+    public function compareEvals(array $before, array $after): array
+    {
+        return $this->post('/v1/eval/compare', ['before' => $before, 'after' => $after]);
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>

@@ -234,3 +234,107 @@ def test_case_follow_up_brings_the_case_and_its_analysis_sources(make_client: An
     assert "<case>شكوى من [PATIENT]" in content and "<analysis>موقف" in content
     assert body["run"]["run_type"] == "case_followup" and body["run"]["prompt_version"] == "case-followup-v1"
     assert chunk_id in {s["chunk_id"] for s in body["sources"]}
+
+
+# --- evals from the dashboard -----------------------------------------------------------------------------------------
+
+
+def _ndjson(res: Any) -> list[dict[str, Any]]:
+    assert res.status_code == 200, res.text
+    return [json.loads(line) for line in res.text.splitlines()]
+
+
+def test_eval_sets_lists_the_shipped_datasets_and_targets(make_client: Any) -> None:
+    tc, _ = make_client()
+    body = tc.get("/v1/eval/sets", headers=AUTH).json()
+    by_name = {s["name"]: s for s in body["sets"]}
+    assert by_name["consult_v1"] == {
+        "name": "consult_v1",
+        "kind": "consult",
+        "verified": False,
+        "items": 50,
+        "routes": ["retrieve", "consult"],
+    }
+    assert by_name["cases_v1"]["routes"] == ["case"] and by_name["pii_v1"]["routes"] == ["pii"]
+    assert body["targets"]["citation_validity"] == {"target": 0.98, "higher_is_better": True}
+    assert tc.get("/v1/eval/sets").status_code == 401
+
+
+def test_eval_run_streams_progress_then_the_result(make_client: Any) -> None:
+    tc, fake = make_client()
+    lines = _ndjson(tc.post("/v1/eval/run", headers=AUTH, json={"set": "pii_v1", "route": "pii", "limit": 3}))
+    progress = [json.loads(line["text"]) for line in lines if line["type"] == "partial"]
+    assert progress[0] == {"done": 0, "total": 3, "cost_usd": 0} and progress[-1] == {"done": 3, "total": 3, "cost_usd": 0}
+    result = lines[-1]["data"]
+    assert result["summary"]["set"] == "pii_v1" and result["summary"]["items"] == 3 and result["summary"]["cost_usd"] == 0
+    assert len(result["items"]) == 3 and {"id", "ok", "detail", "data"} <= set(result["items"][0])
+    assert result["report"].startswith("# Eval report — pii_v1") and fake.calls == []
+
+
+def test_eval_runs_that_call_claude_need_a_cost_cap_and_never_pass_it(make_client: Any) -> None:
+    tc, fake = make_client()
+    items = [
+        {
+            "id": f"f{n}",
+            "question": "هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟",
+            "answerable": True,
+            "gold": [{"source": "HPPL", "article": 19}],
+        }
+        for n in range(3)
+    ]
+    assert tc.post("/v1/eval/run", headers=AUTH, json={"items": items, "route": "consult"}).status_code == 422
+    assert (
+        tc.post("/v1/eval/run", headers=AUTH, json={"items": items, "set": "consult_v1", "route": "consult", "max_cost_usd": 1}).status_code
+        == 422
+    )
+
+    full = _ndjson(tc.post("/v1/eval/run", headers=AUTH, json={"items": items, "route": "consult", "max_cost_usd": 5}))[-1]["data"]
+    assert full["summary"]["set"] == "feedback" and full["summary"]["skipped"] == 0
+    one = full["summary"]["cost_usd"] / 3
+    assert one > 0 and full["model"] and full["summary"]["label"].endswith(full["effort"])
+
+    calls = len(fake.calls)
+    capped = _ndjson(tc.post("/v1/eval/run", headers=AUTH, json={"items": items, "route": "consult", "max_cost_usd": one * 1.5}))[-1][
+        "data"
+    ]
+    assert capped["summary"]["cost_usd"] <= one * 1.5 + 1e-9
+    assert capped["summary"]["skipped"] >= 1 and capped["items"][-1]["detail"] == "skipped: cost cap reached"
+    assert len(fake.calls) - calls < calls
+
+
+def test_eval_run_refuses_a_route_that_does_not_fit_the_set(make_client: Any) -> None:
+    tc, _ = make_client()
+    r = tc.post("/v1/eval/run", headers=AUTH, json={"set": "pii_v1", "route": "retrieve"})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "eval_route_mismatch"
+    r = tc.post("/v1/eval/run", headers=AUTH, json={"set": "nope", "route": "retrieve"})
+    assert r.status_code == 404
+    assert tc.post("/v1/eval/run", headers=AUTH, json={"set": "../etc", "route": "retrieve"}).status_code == 422
+
+
+def test_eval_compare_flags_regressions(make_client: Any) -> None:
+    tc, _ = make_client()
+    a = {
+        "set": "consult_v1",
+        "route": "consult",
+        "metrics": {"citation_validity": 0.99, "refusal_accuracy": 0.95, "cost_per_answer_usd": 0.06},
+    }
+    b = {
+        "set": "consult_v1",
+        "route": "consult",
+        "metrics": {"citation_validity": 0.90, "refusal_accuracy": 0.95, "cost_per_answer_usd": 0.03},
+    }
+    body = tc.post("/v1/eval/compare", headers=AUTH, json={"before": a, "after": b}).json()
+    assert body["regressions"] == ["citation_validity"] and body["b_is_worse"] and body["cost_ratio"] == 0.5
+    row = next(r for r in body["rows"] if r["metric"] == "citation_validity")
+    assert row == {
+        "metric": "citation_validity",
+        "a": 0.99,
+        "b": 0.9,
+        "change": -0.09,
+        "target": 0.98,
+        "higher_is_better": True,
+        "judged": True,
+        "worse": True,
+    }
+    other = {**b, "set": "cases_v1"}
+    assert tc.post("/v1/eval/compare", headers=AUTH, json={"before": a, "after": other}).status_code == 422

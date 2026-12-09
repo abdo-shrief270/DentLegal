@@ -10,7 +10,17 @@ from typing import Any
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DATASETS = REPO_ROOT / "eval" / "datasets"
+
+
+def _datasets_dir() -> Path:
+    """`eval/datasets` at the repo root; in the image, the copy next to the code (/srv/ai/eval/datasets)."""
+    for root in (REPO_ROOT, Path(__file__).resolve().parents[2]):
+        if (root / "eval" / "datasets").is_dir():
+            return root / "eval" / "datasets"
+    return REPO_ROOT / "eval" / "datasets"
+
+
+DATASETS = _datasets_dir()
 
 
 @dataclass(frozen=True)
@@ -82,8 +92,18 @@ class Dataset:
     items: list[Any]
 
 
+def names(root: Path = DATASETS) -> list[str]:
+    return sorted(p.stem for p in root.glob("*.yaml"))
+
+
 def load(name: str, root: Path = DATASETS) -> Dataset:
-    raw = yaml.safe_load((root / f"{name}.yaml").read_text(encoding="utf-8"))
+    if name not in names(root):  # also keeps a name from the API from reaching outside the folder
+        raise FileNotFoundError(name)
+    return parse(name, yaml.safe_load((root / f"{name}.yaml").read_text(encoding="utf-8")))
+
+
+def parse(name: str, raw: dict[str, Any]) -> Dataset:
+    """A dataset from its YAML structure (a file, or items sent inline: the dashboard's eval questions)."""
     kind = raw["kind"]
     if kind == "consult":
         items: list[Any] = [

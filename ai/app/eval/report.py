@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from app.eval.datasets import Dataset
 from app.eval.runners import RunResult
@@ -45,10 +46,11 @@ def _status(name: str, value: float | int | None) -> str:
 
 def render(dataset: Dataset, result: RunResult, notes: list[str]) -> str:
     passed = sum(i.ok for i in result.items)
+    spent = f" · {result.skipped} skipped (cost cap reached)" if result.skipped else ""
     lines = [
         f"# Eval report — {dataset.name} · route `{result.route}`",
         "",
-        f"Run {datetime.now(UTC):%Y-%m-%d %H:%M} UTC · {len(result.items)} items · {passed} passed · "
+        f"Run {datetime.now(UTC):%Y-%m-%d %H:%M} UTC · {len(result.items)} items · {passed} passed{spent} · "
         f"gold labels {'lawyer-verified' if dataset.verified else '**draft, not yet lawyer-verified (S8.2)**'}.",
         *([""] + [f"- {n}" for n in notes] if notes else []),
         "",
@@ -77,13 +79,19 @@ def write(dataset: Dataset, result: RunResult, notes: list[str], out_dir: Path, 
     stem = f"{datetime.now(UTC):%Y-%m-%d}-{dataset.name}-{result.route}" + (f"-{label}" if label else "")
     path = out_dir / f"{stem}.md"
     path.write_text(render(dataset, result, notes), encoding="utf-8")
-    summary = {
+    (out_dir / f"{stem}.json").write_text(json.dumps(summary(dataset, result, label), ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
+def summary(dataset: Dataset, result: RunResult, label: str = "") -> dict[str, Any]:
+    """The metrics `compare` reads (the .json beside each report, and what the dashboard keeps per run)."""
+    return {
         "set": dataset.name,
         "route": result.route,
         "label": label,
         "items": len(result.items),
         "passed": sum(i.ok for i in result.items),
+        "skipped": result.skipped,
+        "cost_usd": result.cost_usd,
         "metrics": result.metrics,
     }
-    (out_dir / f"{stem}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    return path

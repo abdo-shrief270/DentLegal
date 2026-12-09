@@ -8,4 +8,9 @@ CREATE DATABASE dentlegal OWNER dentlegal;
 \connect dentlegal
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
+-- The dashboard's load tests run here, never in the live database (deploy.sh also creates it on older servers).
+CREATE DATABASE dentlegal_loadtest OWNER dentlegal;
+\connect dentlegal_loadtest
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 SQL

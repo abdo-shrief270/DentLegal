@@ -51,6 +51,8 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
+          # ai-svc copies the eval sets (repo-root eval/datasets) for runs started from the dashboard.
+          build-contexts: ${{ matrix.name == 'ai' && 'evaldata=eval/datasets' || '' }}
           target: prod
           push: true
           tags: ${{ steps.name.outputs.image }}:${{ github.sha }}

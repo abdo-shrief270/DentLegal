@@ -13,9 +13,11 @@ use App\Modules\Credits\Support\Credits;
 use App\Modules\Identity\Enums\ConsentType;
 use App\Modules\Identity\Models\User;
 use App\Support\Api\ApiException;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Load test of the consultation path under real concurrency (enhancement 13). Forks worker processes that ask
@@ -26,7 +28,11 @@ use Illuminate\Support\Str;
  * Then it checks what must hold whatever the timing: no credits held once everything has finished, no account over
  * its balance, every charge in the ledger matches the account, one question per idempotency key, every hold closed.
  * Exit code 1 if any check fails. Synthetic users only (…@loadtest.invalid), deleted afterwards unless --keep (their
- * audit entries stay: the log is append-only). Refuses to run in production; best run on a scratch database.
+ * audit entries stay: the log is append-only).
+ *
+ * --scratch runs against the `loadtest` database (config/database.php), wiped and migrated first, with its own cache
+ * keys: how the dashboard's «اختبار الحمل» runs it on the production server without touching live data. Without
+ * --scratch it refuses to run in production. --json writes the results for the dashboard.
  */
 final class LoadTestConsultations extends Command
 {
@@ -35,14 +41,23 @@ final class LoadTestConsultations extends Command
         {--workers=12 : concurrent processes}
         {--requests=40 : questions per worker}
         {--credits=300 : starting credits per dentist (a question holds 75)}
-        {--keep : keep the synthetic data for inspection}';
+        {--keep : keep the synthetic data for inspection}
+        {--scratch : run against the wiped `loadtest` database instead of the live one}
+        {--json= : also write the results to this file as JSON}';
 
     protected $description = 'Concurrent consultation requests against the real database: credit holds, idempotency and ledger invariants';
 
+    /** @var array<string, mixed> */
+    private array $results = [];
+
     public function handle(): int
     {
-        if (app()->isProduction()) {
-            $this->error('Refusing to run in production.');
+        if ($this->option('scratch')) {
+            if (! $this->useScratchDatabase()) {
+                return self::FAILURE;
+            }
+        } elseif (app()->isProduction()) {
+            $this->error('Refusing to run in production (use --scratch).');
 
             return self::FAILURE;
         }
@@ -59,7 +74,9 @@ final class LoadTestConsultations extends Command
 
         $dir = storage_path("app/loadtest-{$run}");
         @mkdir($dir, 0700, true);
+        // Forked workers must not share the parent's sockets: drop them here, each process opens its own.
         DB::disconnect();
+        $this->dropRedisConnections();
         $started = microtime(true);
         $pids = [];
         for ($w = 0; $w < $workers; $w++) {
@@ -84,8 +101,45 @@ final class LoadTestConsultations extends Command
         if (! $this->option('keep')) {
             $this->cleanUp($dentists);
         }
+        $json = $this->option('json');
+        if (is_string($json) && $json !== '') {
+            file_put_contents($json, (string) json_encode([...$this->results, 'passed' => (bool) $ok], JSON_UNESCAPED_UNICODE));
+        }
 
         return $ok ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Points this process (and the workers it forks) at the `loadtest` database, wiped and migrated, with cache and
+     * permission keys of its own. Refuses when that database is the live one.
+     */
+    private function useScratchDatabase(): bool
+    {
+        $live = (string) config('database.connections.'.config('database.default').'.database');
+        $scratch = (string) config('database.connections.loadtest.database');
+        if ($scratch === '' || $scratch === $live) {
+            $this->error("The loadtest database ({$scratch}) must not be the live one ({$live}).");
+
+            return false;
+        }
+        config([
+            'database.default' => 'loadtest',
+            'cache.prefix' => 'loadtest-cache-',
+            'permission.cache.key' => 'spatie.permission.cache.loadtest',
+        ]);
+        DB::setDefaultConnection('loadtest');
+        app('cache')->forgetDriver(config('cache.default'));
+        app(PermissionRegistrar::class)->initializeCache();
+
+        $this->info("Preparing the scratch database {$scratch}…");
+        if ($this->callSilently('migrate:fresh', ['--database' => 'loadtest', '--force' => true]) !== self::SUCCESS
+            || $this->callSilently('db:seed', ['--class' => RoleSeeder::class, '--database' => 'loadtest', '--force' => true]) !== self::SUCCESS) {
+            $this->error('Could not prepare the scratch database.');
+
+            return false;
+        }
+
+        return true;
     }
 
     /** @return list<string> user ids */
@@ -105,11 +159,20 @@ final class LoadTestConsultations extends Command
         return $ids;
     }
 
+    /** Every resolved Redis connection (default, cache, queue…), not just the default one. */
+    private function dropRedisConnections(): void
+    {
+        $redis = app('redis');
+        foreach (array_keys($redis->connections()) as $name) {
+            $redis->purge((string) $name);
+        }
+    }
+
     /** @param list<string> $dentists */
     private function worker(int $w, int $requests, array $dentists, string $run, string $out): void
     {
         DB::reconnect();
-        app('redis')->purge();
+        $this->dropRedisConnections();
         config([
             'dentlegal.consultant.per_hour' => 1_000_000, 'dentlegal.consultant.per_day' => 1_000_000,
             'dentlegal.queues.long_connection' => 'null', // the answer job is simulated below, not queued
@@ -159,7 +222,12 @@ final class LoadTestConsultations extends Command
         $sum = fn (string $k): int => (int) array_sum(array_column($results, $k));
         $lat = array_merge(...array_map(fn (array $r): array => (array) ($r['latency_ms'] ?? []), $results));
         sort($lat);
-        $p = fn (float $q): string => $lat === [] ? '—' : number_format($lat[(int) floor($q * (count($lat) - 1))], 1).' ms';
+        $at = fn (float $q): ?float => $lat === [] ? null : round((float) $lat[(int) floor($q * (count($lat) - 1))], 1);
+        $p = fn (float $q): string => $at($q) === null ? '—' : number_format((float) $at($q), 1).' ms';
+        $this->results['summary'] = [
+            'sent' => $sent, 'answered' => $sum('ok'), 'replayed' => $sum('replayed'), 'exhausted' => $sum('exhausted'), 'errors' => $sum('errors'),
+            'rps' => round($sent / max($elapsed, 0.001), 1), 'p50_ms' => $at(0.5), 'p95_ms' => $at(0.95), 'p99_ms' => $at(0.99), 'seconds' => round($elapsed, 1),
+        ];
         $this->table(['sent', 'answered', 'double taps returned the same answer', 'out of credits (402)', 'errors', 'req/s', 'p50', 'p95', 'p99'], [[
             $sent, $sum('ok'), $sum('replayed'), $sum('exhausted'), $sum('errors'), number_format($sent / max($elapsed, 0.001), 1), $p(0.5), $p(0.95), $p(0.99),
         ]]);
@@ -189,6 +257,7 @@ final class LoadTestConsultations extends Command
             $rows[$name] = ($rows[$name] ?? true) && $pass;
         }
         $this->table(['check', 'result'], array_map(fn (string $n, bool $p): array => [$n, $p ? 'OK' : 'FAIL'], array_keys($rows), $rows));
+        $this->results['checks'] = array_map(fn (string $n, bool $p): array => ['name' => $n, 'pass' => $p], array_keys($rows), $rows);
 
         return ! in_array(false, $rows, true);
     }

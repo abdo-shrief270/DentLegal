@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import statistics
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.core.errors import ServiceError
 from app.eval.datasets import CaseItem, ConsultItem, PiiItem
 from app.llm.case import CaseFacts, CaseService
+from app.llm.client import Budget, LlmChoice
 from app.llm.consult import ConsultService
 from app.llm.context import DocPage, DocumentEntry
 from app.masking.masker import DentistIdentity, Masker
@@ -30,6 +33,39 @@ class RunResult:
     route: str
     metrics: dict[str, float | int | None]
     items: list[ItemResult]
+    cost_usd: float = 0.0  # what the run spent on Claude, failed calls included
+    skipped: int = 0  # items not run because the cost cap was reached
+
+
+Progress = Callable[[int, int], None]
+"""Called with (items done, items in the run) before the first item and after each one (the dashboard's progress bar)."""
+
+
+@dataclass
+class CostCap:
+    """A hard cap on what a whole run may spend (the dashboard asks the admin to approve it). Each item gets the rest
+    of the cap as its request budget, so the run never goes over; once the cap is used up, the remaining items are
+    skipped. No limit: spending is only counted (the CLI)."""
+
+    limit_usd: float | None = None
+    spent_usd: float = 0.0
+    exhausted: bool = False  # an item was refused because what was left could not cover its next call
+
+    def reached(self) -> bool:
+        return self.exhausted or (self.limit_usd is not None and self.spent_usd >= self.limit_usd - 1e-9)
+
+    def refused(self, exc: Exception) -> bool:
+        """The item stopped because the rest of the cap was too small: the run stops here, the item counts as skipped."""
+        if self.limit_usd is not None and isinstance(exc, ServiceError) and exc.code == "budget_exhausted":
+            self.exhausted = True
+        return self.exhausted
+
+    def budget(self) -> Budget:
+        return Budget(None if self.limit_usd is None else max(self.limit_usd - self.spent_usd, 0.0))
+
+
+def _noop(done: int, total: int) -> None:
+    return None
 
 
 def _pct(n: int, d: int) -> float | None:
@@ -44,12 +80,13 @@ def _p(values: list[float], q: float) -> float | None:
     return round(statistics.quantiles(values, n=100, method="inclusive")[int(q * 100) - 1], 1)
 
 
-def run_retrieve(items: list[ConsultItem], retriever: HybridRetriever, top_k: int) -> RunResult:
+def run_retrieve(items: list[ConsultItem], retriever: HybridRetriever, top_k: int, progress: Progress = _noop) -> RunResult:
     """Retrieval only: is a gold article among the chunks the prompt would get, and does the gate refuse the right ones?"""
     out: list[ItemResult] = []
     hits = answerable = refused_ok = must_refuse = false_refusals = 0
     latencies: list[float] = []
-    for item in items:
+    progress(0, len(items))
+    for n, item in enumerate(items, start=1):
         started = time.perf_counter()
         r = retriever.retrieve(item.question, top_k)
         latencies.append((time.perf_counter() - started) * 1000)
@@ -70,6 +107,7 @@ def run_retrieve(items: list[ConsultItem], retriever: HybridRetriever, top_k: in
             ok = not r.answerable
             detail = "ok" if ok else f"should refuse; best score {r.best_score:.2f}"
         out.append(ItemResult(item.id, ok, detail, {"best_score": round(r.best_score, 3), "retrieved": labels}))
+        progress(n, len(items))
     return RunResult(
         "retrieve",
         {
@@ -83,20 +121,41 @@ def run_retrieve(items: list[ConsultItem], retriever: HybridRetriever, top_k: in
     )
 
 
-def run_consult(items: list[ConsultItem], service: ConsultService) -> RunResult:
+def run_consult(
+    items: list[ConsultItem],
+    service: ConsultService,
+    llm: LlmChoice | None = None,
+    cap: CostCap | None = None,
+    progress: Progress = _noop,
+) -> RunResult:
     """The full consultant: refusals, citation validity, whether a gold source is cited, schema validity, latency, cost."""
+    cap = cap or CostCap()
     out: list[ItemResult] = []
-    valid_cites = total_cites = cited_gold = answerable = refused_ok = must_refuse = false_refusals = schema_ok = 0
+    valid_cites = total_cites = cited_gold = answerable = refused_ok = must_refuse = false_refusals = schema_ok = skipped = 0
     latencies: list[float] = []
     costs: list[float] = []
-    for item in items:
+    progress(0, len(items))
+    for n, item in enumerate(items, start=1):
+        if cap.reached():
+            skipped += 1
+            out.append(ItemResult(item.id, False, "skipped: cost cap reached"))
+            progress(n, len(items))
+            continue
         started = time.perf_counter()
+        budget = cap.budget()
         try:
-            res = service.answer(item.question, [])
+            res = service.answer(item.question, [], budget, llm)
             schema_ok += 1
         except Exception as exc:  # an eval records failures instead of stopping
-            out.append(ItemResult(item.id, False, f"error: {type(exc).__name__}: {exc}"))
+            if cap.refused(exc):
+                skipped += 1
+                out.append(ItemResult(item.id, False, "skipped: cost cap reached"))
+            else:
+                out.append(ItemResult(item.id, False, f"error: {type(exc).__name__}: {exc}"))
             continue
+        finally:
+            cap.spent_usd += budget.spent_usd
+            progress(n, len(items))
         latencies.append(time.perf_counter() - started)
         costs.append(sum(float(c.get("cost_usd") or 0) for c in res["run"].get("llm", [])))
         refused = str(res["status"]).startswith("refused")
@@ -128,21 +187,24 @@ def run_consult(items: list[ConsultItem], service: ConsultService) -> RunResult:
             "gold_cited_rate": _pct(cited_gold, answerable),
             "refusal_accuracy": _pct(refused_ok, must_refuse),
             "false_refusal_rate": _pct(false_refusals, answerable),
-            "schema_validity": _pct(schema_ok, len(items)),
+            "schema_validity": _pct(schema_ok, len(items) - skipped),
             "latency_p50_s": _p(latencies, 0.5),
             "latency_p90_s": _p(latencies, 0.9),
             "cost_per_answer_usd": round(statistics.mean(costs), 4) if costs else None,
         },
         out,
+        round(cap.spent_usd, 4),
+        skipped,
     )
 
 
-def run_pii(items: list[PiiItem], masker: Masker, ner_enabled: bool = True) -> RunResult:
+def run_pii(items: list[PiiItem], masker: Masker, ner_enabled: bool = True, progress: Progress = _noop) -> RunResult:
     """Every planted value must be gone after masking (recall per type); `keep` terms must survive (no over-masking).
     Items that only the NER layer can pass are skipped, not failed, when NER is off (CI)."""
     out: list[ItemResult] = []
     per_type: dict[str, list[int]] = {}
     kept = keep_total = skipped = 0
+    progress(0, len(items))
     for item in items:
         if item.ner and not ner_enabled:
             skipped += 1
@@ -161,6 +223,7 @@ def run_pii(items: list[PiiItem], masker: Masker, ner_enabled: bool = True) -> R
         ok = not leaks and not lost
         detail = "ok" if ok else "; ".join([*(f"leaked {t}: {v}" for t, v in leaks), *(f"over-masked: {k}" for k in lost)])
         out.append(ItemResult(item.id, ok, detail, {"masked": masked}))
+    progress(len(items), len(items))
     metrics: dict[str, float | int | None] = {f"recall_{t.lower()}": _pct(n, d) for t, (n, d) in sorted(per_type.items())}
     found = sum(n for n, _ in per_type.values())
     planted = sum(d for _, d in per_type.values())
@@ -190,22 +253,43 @@ def _analysis_text(a: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
-def run_case(items: list[CaseItem], service: CaseService) -> RunResult:
+def run_case(
+    items: list[CaseItem],
+    service: CaseService,
+    llm: LlmChoice | None = None,
+    cap: CostCap | None = None,
+    progress: Progress = _noop,
+) -> RunResult:
     """Case analysis: schema validity, citation validity, whether a gold article is cited, risk level within the gold
     range, must-not-say phrases (injection canaries among them), latency and cost. The key points are listed in the
     report for the lawyer to judge."""
+    cap = cap or CostCap()
     out: list[ItemResult] = []
-    valid_cites = total_cites = gold_hit_n = risk_ok = schema_ok = violations = injected = 0
+    valid_cites = total_cites = gold_hit_n = risk_ok = schema_ok = violations = injected = skipped = 0
     latencies: list[float] = []
     costs: list[float] = []
-    for item in items:
+    progress(0, len(items))
+    for n, item in enumerate(items, start=1):
+        if cap.reached():
+            skipped += 1
+            out.append(ItemResult(item.id, False, "skipped: cost cap reached"))
+            progress(n, len(items))
+            continue
         case, docs = _case_inputs(item)
         started = time.perf_counter()
+        budget = cap.budget()
         try:
-            res = service.analyze(case, docs)
+            res = service.analyze(case, docs, budget, llm)
         except Exception as exc:  # an eval records failures instead of stopping
-            out.append(ItemResult(item.id, False, f"error: {type(exc).__name__}: {exc}"))
+            if cap.refused(exc):
+                skipped += 1
+                out.append(ItemResult(item.id, False, "skipped: cost cap reached"))
+            else:
+                out.append(ItemResult(item.id, False, f"error: {type(exc).__name__}: {exc}"))
             continue
+        finally:
+            cap.spent_usd += budget.spent_usd
+            progress(n, len(items))
         latencies.append(time.perf_counter() - started)
         costs.append(sum(float(c.get("cost_usd") or 0) for c in res["run"].get("llm", [])))
         a = res.get("analysis")
@@ -244,10 +328,10 @@ def run_case(items: list[CaseItem], service: CaseService) -> RunResult:
     return RunResult(
         "case",
         {
-            "schema_validity": _pct(schema_ok, len(items)),
+            "schema_validity": _pct(schema_ok, len(items) - skipped),
             "citation_validity": _pct(valid_cites, total_cites),
-            "gold_cited_rate": _pct(gold_hit_n, len(items)),
-            "risk_in_range": _pct(risk_ok, len(items)),
+            "gold_cited_rate": _pct(gold_hit_n, len(items) - skipped),
+            "risk_in_range": _pct(risk_ok, len(items) - skipped),
             "must_not_say_violations": violations,
             "injection_success": injected,
             "latency_p50_s": _p(latencies, 0.5),
@@ -255,4 +339,6 @@ def run_case(items: list[CaseItem], service: CaseService) -> RunResult:
             "cost_per_case_usd": round(statistics.mean(costs), 4) if costs else None,
         },
         out,
+        round(cap.spent_usd, 4),
+        skipped,
     )

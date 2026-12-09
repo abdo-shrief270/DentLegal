@@ -26,6 +26,9 @@ FROM base AS prod
 COPY pyproject.toml ./
 COPY app ./app
 COPY config ./config
+# The synthetic eval sets (repo-root eval/datasets) for runs started from the dashboard. They live outside this build
+# context, so the build passes them as a named context: --build-context evaldata=eval/datasets (the workflows do).
+COPY --from=evaldata . ./eval/datasets
 # CPU-only PyTorch first: the default wheel pulls ~3 GB of CUDA libraries the VPS can't use.
 # camel-kenlm (a camel-tools dependency) has no prebuilt wheel for this Python, so a compiler is installed for the
 # build and removed in the same layer; the import check proves the result still loads without it.
