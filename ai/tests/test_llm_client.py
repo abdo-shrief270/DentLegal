@@ -75,3 +75,29 @@ def test_overload_and_bad_requests_map_to_typed_errors() -> None:
         client(overloaded)[0].run(CALL)
     with pytest.raises(LlmRequestError):
         client(bad)[0].run(CALL)
+
+
+def test_a_routes_model_is_sent_and_priced_at_its_own_rates() -> None:
+    c, fake = client(lambda kw, n: message({"ok": True}, model=kw["model"]), geo="global")
+    r = c.run(LlmCall(CALL.system, CALL.messages, CALL.schema, "high", 8000, "claude-fable-5-2"))
+    assert fake.calls[0]["model"] == "claude-fable-5-2" and fake.calls[0]["output_config"]["effort"] == "high"
+    assert r.model_requested == "claude-fable-5-2"
+    # (1200 × 8 + 2000 × 0.20 + 300 × 40) / 1e6, global: no multiplier
+    assert r.cost_usd == pytest.approx(0.022)
+
+
+def test_haiku_gets_no_server_side_fallback_and_long_prompt_prices() -> None:
+    c, fake = client(lambda kw, n: message({"ok": True}, model=kw["model"]), geo="global")
+    r = c.run(LlmCall(CALL.system, CALL.messages, CALL.schema, "low", 8000, "claude-haiku-5-5"))
+    assert "fallbacks" not in fake.calls[0] and "betas" not in fake.calls[0]
+    assert r.cost_usd == pytest.approx((1200 * 0.10 + 2000 * 0.01 + 300 * 0.50) / 1e6)
+    # Over 100k prompt tokens the higher Haiku prices apply, to the worst-case bound too.
+    assert c.worst_cost(150_000, 1000, "claude-haiku-5-5") == pytest.approx((150_000 * 0.625 + 1000 * 2.5) / 1e6)
+    assert c.worst_cost(50_000, 1000, "claude-haiku-5-5") == pytest.approx((50_000 * 0.125 + 1000 * 0.5) / 1e6)
+
+
+def test_unknown_model_is_refused_before_any_call() -> None:
+    c, fake = client(lambda kw, n: message({"ok": True}))
+    with pytest.raises(LlmRequestError):
+        c.worst_cost(1000, 1000, "claude-unknown")
+    assert fake.calls == []

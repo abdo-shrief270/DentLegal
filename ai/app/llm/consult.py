@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import Settings
-from app.llm.client import Budget, ClaudeClient
+from app.llm.client import Budget, ClaudeClient, LlmChoice
 from app.llm.context import SourceEntry, build_sources, escape
 from app.llm.prompts import CONSULT_PROMPT_VERSION, CONSULT_SYSTEM, REFUSAL_TEXT
 from app.llm.runner import StructuredRunner
@@ -61,7 +61,10 @@ class ConsultService:
         self._masker = masker
         self._s = settings
 
-    def answer(self, question: str, history: list[HistoryTurn], budget: Budget | None = None) -> dict[str, Any]:
+    def answer(
+        self, question: str, history: list[HistoryTurn], budget: Budget | None = None, llm: LlmChoice | None = None
+    ) -> dict[str, Any]:
+        llm = llm or LlmChoice()
         # Laravel masks before calling; this is the residual guard (layer 7): nothing a detector knows can leave.
         texts = [question, *(t.question for t in history), *(t.answer for t in history)]
         guarded = self._masker.mask(texts, state=PlaceholderState.continuing(texts))
@@ -88,10 +91,11 @@ class ConsultService:
             messages=[{"role": "user", "content": self._user_content(source_block, question, history)}],
             schema=CONSULT_SCHEMA,
             model=ConsultAnswer,
-            effort=self._s.consult_effort,
+            effort=llm.effort or self._s.consult_effort,
             max_tokens=self._s.consult_max_tokens,
             verify=lambda a: verify([Claim(p.text, p.legal_claim, p.citations) for p in a.answer], dict(manifest)),
             budget=budget,
+            llm_model=llm.model,
         )
         run.update(llm=outcome.calls, cost_usd=outcome.cost_usd, repaired=outcome.repaired, repair_skipped=outcome.repair_skipped)
         if outcome.refused or outcome.parsed is None or outcome.verification is None:

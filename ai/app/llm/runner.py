@@ -57,20 +57,24 @@ class StructuredRunner:
         labels: Callable[[T], list[str]] | None = None,
         budget: Budget | None = None,
         input_tokens: int | None = None,
+        llm_model: str | None = None,
     ) -> Outcome[T]:
-        """`input_tokens`: the counted prompt size when the caller has it; otherwise estimated from the text."""
+        """`input_tokens`: the counted prompt size when the caller has it; otherwise estimated from the text.
+        `llm_model`: the Claude model for this route (None: the client's default)."""
         budget = budget if budget is not None else Budget()
         outcome: Outcome[T] = Outcome(None, None)
-        first = LlmCall(system, messages, schema, effort, max_tokens)
+        first = LlmCall(system, messages, schema, effort, max_tokens, llm_model)
         estimate = input_tokens if input_tokens is not None else estimate_tokens(first)
-        if not budget.fits(self._claude.worst_cost(estimate, max_tokens)):
+        if not budget.fits(self._claude.worst_cost(estimate, max_tokens, llm_model)):
             raise self._exhausted(outcome, budget)
         result, parsed = self._call_and_parse(first, model, outcome, budget)
         if parsed is None:
             if result.stop_reason == "refusal":
                 outcome.refusal_category = result.refusal_category or "unknown"
                 return outcome
-            if result.stop_reason == "max_tokens" and not budget.fits(self._claude.worst_cost(input_tokens_of(result), max_tokens)):
+            if result.stop_reason == "max_tokens" and not budget.fits(
+                self._claude.worst_cost(input_tokens_of(result), max_tokens, llm_model)
+            ):
                 raise self._exhausted(outcome, budget)
             raise ServiceError(
                 502, "ai_invalid_output", "the model output did not match the schema after one retry", extra={"run": self._spent(outcome)}
@@ -83,7 +87,7 @@ class StructuredRunner:
 
         # The repair prompt is the first prompt plus the answer being repaired plus the list of problems.
         repair_input = input_tokens_of(result) + result.usage["output_tokens"] + 2_000
-        if not budget.fits(self._claude.worst_cost(repair_input, max_tokens)):
+        if not budget.fits(self._claude.worst_cost(repair_input, max_tokens, llm_model)):
             outcome.repair_skipped = True
             return outcome
 
@@ -93,7 +97,7 @@ class StructuredRunner:
             {"role": "assistant", "content": result.content},  # sent back unchanged (thinking blocks included)
             {"role": "user", "content": REPAIR_INSTRUCTION.format(problems="\n".join(problems))},
         ]
-        repair_call = LlmCall(system, repair_messages, schema, effort, max_tokens)
+        repair_call = LlmCall(system, repair_messages, schema, effort, max_tokens, llm_model)
         _, repaired = self._call_and_parse(repair_call, model, outcome, budget, repair=True)
         outcome.repaired = True
         if repaired is not None:
@@ -107,7 +111,7 @@ class StructuredRunner:
     ) -> tuple[LlmResult, T | None]:
         last: LlmResult | None = None
         for _ in range(2):  # one retry on schema/validation failure
-            if last is not None and not budget.fits(self._claude.worst_cost(input_tokens_of(last), call.max_tokens)):
+            if last is not None and not budget.fits(self._claude.worst_cost(input_tokens_of(last), call.max_tokens, call.model)):
                 if repair:  # the unrepaired result stands
                     return last, None
                 raise self._exhausted(outcome, budget)

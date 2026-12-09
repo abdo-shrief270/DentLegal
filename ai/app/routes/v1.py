@@ -6,9 +6,10 @@ import json
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import EFFORTS, MODELS, Effort
 from app.core.container import Container
 from app.core.errors import ServiceError
 from app.core.security import require_service_token
@@ -16,7 +17,7 @@ from app.extract.documents import MAX_BYTES, extract_document
 from app.extract.ocr import Ocr
 from app.ingest.service import SourceMeta, ingest, png_bytes
 from app.llm.case import CaseFacts, CaseService
-from app.llm.client import Budget, LlmRequestError, LlmUnavailable
+from app.llm.client import Budget, LlmChoice, LlmRequestError, LlmUnavailable
 from app.llm.consult import ConsultService, HistoryTurn
 from app.llm.context import DocPage, DocumentEntry
 from app.llm.prompts import TRANSCRIBE_SYSTEM
@@ -69,6 +70,38 @@ def health(c: C) -> dict[str, Any]:
             "llm": c.settings.anthropic_model,
         },
     }
+
+
+@router.get("/llm/models", dependencies=[Auth])
+def llm_models(c: C) -> dict[str, Any]:
+    """The models and effort levels this service accepts in `llm`, with the prices it charges them at."""
+    return {
+        "default_model": c.settings.anthropic_model,
+        "inference_geo": c.settings.inference_geo,
+        "efforts": list(EFFORTS),
+        "models": [{"id": k, "label": v.label, "prices": v.prices.model_dump(exclude_none=True)} for k, v in MODELS.items()],
+    }
+
+
+class LlmIn(BaseModel):
+    """The admin's choice for this route. Omitted: the service's defaults (AI_ANTHROPIC_MODEL, AI_*_EFFORT)."""
+
+    model: str = Field(max_length=60)
+    effort: Effort
+
+    @field_validator("model")
+    @classmethod
+    def known_model(cls, v: str) -> str:
+        if v not in MODELS:
+            raise ValueError(f"unknown model; one of {', '.join(MODELS)}")
+        return v
+
+    def choice(self) -> LlmChoice:
+        return LlmChoice(self.model, self.effort)
+
+
+def _choice(llm: LlmIn | None) -> LlmChoice | None:
+    return llm.choice() if llm else None
 
 
 class DentistIn(BaseModel):
@@ -147,6 +180,7 @@ class ConsultIn(BaseModel):
     history: list[TurnIn] = Field(default_factory=list, max_length=10)
     # Hard cap in USD for this request (the dentist's credit hold). Omitted: no cap.
     budget_usd: float | None = Field(default=None, gt=0, le=100)
+    llm: LlmIn | None = None
 
 
 @router.post("/consult", dependencies=[Auth])
@@ -156,7 +190,8 @@ def consult(body: ConsultIn, c: C) -> dict[str, Any]:
         with c.pool.connection() as conn:
             retriever = HybridRetriever(ChunkRepository(conn), c.embedder, c.reranker, c.settings.retrieval)
             service = ConsultService(retriever, c.claude, c.masker, c.settings)
-            return service.answer(body.question, [HistoryTurn(t.question, t.answer) for t in body.history[-3:]], Budget(body.budget_usd))
+            history = [HistoryTurn(t.question, t.answer) for t in body.history[-3:]]
+            return service.answer(body.question, history, Budget(body.budget_usd), _choice(body.llm))
     except MaskingError as exc:
         raise ServiceError(503, "masking_failed", str(exc), retryable=True) from exc
     except LlmUnavailable as exc:
@@ -199,6 +234,7 @@ class AnalyzeIn(BaseModel):
     case: CaseIn
     documents: list[DocumentIn] = Field(max_length=15)
     budget_usd: float | None = Field(default=None, gt=0, le=100)
+    llm: LlmIn | None = None
 
 
 class DraftIn(AnalyzeIn):
@@ -244,7 +280,7 @@ def case_analyze(body: AnalyzeIn, c: C) -> dict[str, Any]:
     """Masked case bundle → analysis with verified citations; returns the source chunk ids for the draft call."""
     case, docs = _case_inputs(body)
     with c.pool.connection() as conn:
-        return _run_case(lambda: _case_service(c, conn).analyze(case, docs, Budget(body.budget_usd)))
+        return _run_case(lambda: _case_service(c, conn).analyze(case, docs, Budget(body.budget_usd), _choice(body.llm)))
 
 
 @router.post("/case/draft", dependencies=[Auth])
@@ -252,7 +288,8 @@ def case_draft(body: DraftIn, c: C) -> dict[str, Any]:
     """Masked case bundle + analysis → formal draft (أولًا/ثانيًا/ثالثًا) with verified citations."""
     case, docs = _case_inputs(body)
     with c.pool.connection() as conn:
-        return _run_case(lambda: _case_service(c, conn).draft(case, docs, body.analysis, body.source_chunk_ids, Budget(body.budget_usd)))
+        budget, llm = Budget(body.budget_usd), _choice(body.llm)
+        return _run_case(lambda: _case_service(c, conn).draft(case, docs, body.analysis, body.source_chunk_ids, budget, llm))
 
 
 # --- documents and knowledge sources ----------------------------------------------------------------------------------
@@ -292,6 +329,7 @@ class IngestOptions(BaseModel):
     source_title: str = Field(max_length=200)
     version_label: str = Field(max_length=60)
     mode: str = Field(default="auto", pattern=r"^(auto|text_layer|ocr|llm_transcription)$")
+    llm: LlmIn | None = None  # for pages that need a Claude transcription
 
 
 @router.post("/kb/ingest", dependencies=[Auth])
@@ -305,7 +343,12 @@ async def kb_ingest(c: C, file: Annotated[UploadFile, File()], options: Annotate
     transcriptions: list[dict[str, Any]] = []
 
     def transcribe(image: Any) -> str:
-        text, meta = c.claude.transcribe_page(png_bytes(image), TRANSCRIBE_SYSTEM)
+        text, meta = c.claude.transcribe_page(
+            png_bytes(image),
+            TRANSCRIBE_SYSTEM,
+            effort=opts.llm.effort if opts.llm else c.settings.transcribe_effort,
+            model=opts.llm.model if opts.llm else None,
+        )
         transcriptions.append(meta)
         return text
 

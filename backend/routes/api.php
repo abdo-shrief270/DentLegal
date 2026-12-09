@@ -3,6 +3,7 @@
 use App\Modules\Admin\Http\Controllers\AdminAiRunController;
 use App\Modules\Admin\Http\Controllers\AdminKnowledgeController;
 use App\Modules\Admin\Http\Controllers\AdminUserController;
+use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
@@ -114,6 +115,8 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::patch('feedback/{id}', [AdminFeedbackController::class, 'setStatus'])->whereUuid('id')->name('admin.feedback.status');
     Route::get('stats/overview', [AdminStatsController::class, 'overview'])->name('admin.stats');
     Route::get('ai-runs', [AdminAiRunController::class, 'index'])->name('admin.ai-runs');
+    Route::get('ai-settings', [AdminAiSettingsController::class, 'index'])->name('admin.ai-settings');
+    Route::put('ai-settings/{use}', [AdminAiSettingsController::class, 'update'])->where('use', '[a-z_]+')->name('admin.ai-settings.update');
 
     Route::get('knowledge/sources', [AdminKnowledgeController::class, 'sources'])->name('admin.knowledge.sources');
     Route::post('knowledge/sources/{source}/versions', [AdminKnowledgeController::class, 'upload'])->where('source', 'new|[0-9a-fA-F-]{36}')->name('admin.knowledge.upload');

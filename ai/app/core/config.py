@@ -31,13 +31,51 @@ class RetrievalParams(BaseModel):
 
 
 class Prices(BaseModel):
-    """USD per million tokens at list price (claude-opus-5-5), for ai_runs.cost_usd (§5.13)."""
+    """USD per million tokens at list price, for ai_runs.cost_usd (§5.13). Defaults: claude-opus-5-5."""
 
     input: float = 4.0
     output: float = 20.0
     cache_write_5m: float = 5.0
     cache_read: float = 0.20
     us_geo_multiplier: float = 1.1
+    # Models priced by prompt length (Claude Haiku 5.5): above this many input tokens the `long` prices apply.
+    long_threshold: int | None = None
+    long: Prices | None = None
+
+    def for_prompt(self, input_tokens: int) -> Prices:
+        return self.long if self.long is not None and self.long_threshold is not None and input_tokens > self.long_threshold else self
+
+
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+EFFORTS: tuple[str, ...] = ("low", "medium", "high", "xhigh", "max")
+
+
+class ModelSpec(BaseModel):
+    label: str
+    prices: Prices
+    # Server-side refusal fallback ("default" routing). Claude Haiku 5.5 has none.
+    fallbacks: bool = True
+
+
+# The models an admin can pick per route (Laravel keeps the same ids in config/dentlegal.php). Prices from
+# platform.claude.com/docs/en/about-claude/pricing, checked 9 Dec 2026; update both when Anthropic changes them.
+MODELS: dict[str, ModelSpec] = {
+    "claude-opus-5-5": ModelSpec(label="Claude Opus 5.5", prices=Prices(input=4.0, output=20.0, cache_write_5m=5.0, cache_read=0.20)),
+    "claude-fable-5-2": ModelSpec(label="Claude Fable 5.2", prices=Prices(input=8.0, output=40.0, cache_write_5m=10.0, cache_read=0.20)),
+    "claude-sonnet-5-5": ModelSpec(label="Claude Sonnet 5.5", prices=Prices(input=2.0, output=10.0, cache_write_5m=2.5, cache_read=0.10)),
+    "claude-haiku-5-5": ModelSpec(
+        label="Claude Haiku 5.5",
+        prices=Prices(
+            input=0.10,
+            output=0.50,
+            cache_write_5m=0.125,
+            cache_read=0.01,
+            long_threshold=100_000,
+            long=Prices(input=0.50, output=2.50, cache_write_5m=0.625, cache_read=0.05),
+        ),
+        fallbacks=False,
+    ),
+}
 
 
 class Playbooks(BaseModel):
@@ -71,14 +109,17 @@ class Settings(BaseSettings):
     ocr_languages: str = "ara+eng"
 
     # Claude (§5.6). The API key is read by the SDK from ANTHROPIC_API_KEY.
+    # Defaults per route; the admin's choice in the dashboard comes with each request (`llm`) and wins.
     anthropic_model: str = "claude-opus-5-5"
-    inference_geo: Literal["us", "global"] = "us"
+    # "us" pins inference to the US at 1.1x the price; "global" lets Anthropic route it (standard price).
+    inference_geo: Literal["us", "global"] = "global"
     use_fallbacks: bool = True
     anthropic_max_retries: int = 3
-    consult_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    consult_effort: Effort = "low"
     consult_max_tokens: int = 8000
-    analysis_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
-    draft_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+    analysis_effort: Effort = "high"
+    draft_effort: Effort = "high"
+    transcribe_effort: Effort = "low"
     case_max_tokens: int = 32000
     # Bundles above this are refused (bundle_too_large), never truncated (§5.6 size guard).
     case_bundle_max_tokens: int = 150_000

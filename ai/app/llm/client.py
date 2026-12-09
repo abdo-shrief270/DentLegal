@@ -13,7 +13,7 @@ from typing import Any
 
 import anthropic
 
-from app.core.config import Prices
+from app.core.config import MODELS, Prices
 from app.core.logging import get_logger
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -52,6 +52,14 @@ def input_tokens_of(result: LlmResult) -> int:
     return u["input_tokens"] + u["cache_read_tokens"] + u["cache_write_tokens"]
 
 
+@dataclass(frozen=True)
+class LlmChoice:
+    """The admin's model and effort for one route (Laravel sends it per request). None fields: the service defaults."""
+
+    model: str | None = None
+    effort: str | None = None
+
+
 @dataclass
 class LlmCall:
     system: str
@@ -59,6 +67,7 @@ class LlmCall:
     schema: dict[str, Any]
     effort: str
     max_tokens: int
+    model: str | None = None  # None: the client's default model
 
 
 @dataclass
@@ -105,6 +114,20 @@ class ClaudeClient:
     use_fallbacks: bool
     prices: Prices = field(default_factory=Prices)
 
+    def prices_for(self, model: str | None = None) -> Prices:
+        """The client's own prices for its default model; the catalog's for any other."""
+        model = model or self.model
+        if model == self.model:
+            return self.prices
+        spec = MODELS.get(model)
+        if spec is None:
+            raise LlmRequestError(f"unknown model {model}")
+        return spec.prices
+
+    def _fallbacks_for(self, model: str) -> bool:
+        spec = MODELS.get(model)
+        return self.use_fallbacks and (spec is None or spec.fallbacks)
+
     def run(self, call: LlmCall, budget: Budget | None = None) -> LlmResult:
         budget = budget if budget is not None else Budget()
         result = self._once(call, call.max_tokens)
@@ -113,7 +136,7 @@ class ClaudeClient:
             # One retry with 50% more room (§5.12); thinking counts towards max_tokens. Skipped when it could
             # exceed the budget: the truncated result then fails validation and the runner reports budget_exhausted.
             room = int(call.max_tokens * 1.5)
-            if not budget.fits(self.worst_cost(input_tokens_of(result), room)):
+            if not budget.fits(self.worst_cost(input_tokens_of(result), room, call.model)):
                 return result
             retry = self._once(call, room)
             budget.spent_usd += retry.cost_usd
@@ -124,18 +147,22 @@ class ClaudeClient:
             return retry
         return result
 
-    def worst_cost(self, input_tokens: int, max_tokens: int) -> float:
+    def worst_cost(self, input_tokens: int, max_tokens: int, model: str | None = None) -> float:
         """Upper bound of one call: every input token at the highest input price, the full output allowance."""
-        p = self.prices
+        p = self.prices_for(model).for_prompt(input_tokens)
         usd = (input_tokens * max(p.input, p.cache_write_5m) + max_tokens * p.output) / 1_000_000
         return usd * (p.us_geo_multiplier if self.inference_geo == "us" else 1.0)
 
-    def transcribe_page(self, png: bytes, system: str, effort: str = "low", max_tokens: int = 8000) -> tuple[str, dict[str, Any]]:
+    def transcribe_page(
+        self, png: bytes, system: str, effort: str = "low", max_tokens: int = 8000, model: str | None = None
+    ) -> tuple[str, dict[str, Any]]:
         """Plain-text transcription of one page image (public sources only, never case documents: §5.6 kb_transcribe)."""
         import base64
 
+        model = model or self.model
+        self.prices_for(model)  # unknown model → LlmRequestError before any call
         kwargs: dict[str, Any] = {
-            "model": self.model,
+            "model": model,
             "max_tokens": max_tokens,
             "inference_geo": self.inference_geo,
             "output_config": {"effort": effort},
@@ -150,7 +177,7 @@ class ClaudeClient:
                 }
             ],
         }
-        if self.use_fallbacks:
+        if self._fallbacks_for(model):
             kwargs["betas"] = [FALLBACK_BETA]
             kwargs["fallbacks"] = "default"
         started = time.monotonic()
@@ -165,10 +192,13 @@ class ClaudeClient:
             raise LlmRequestError("transcription refused")
         usage = self._usage(message)
         text = "\n".join(b.text for b in message.content if getattr(b, "type", None) == "text")
+        served = getattr(message, "model", model)
         meta = {
-            "model_served": getattr(message, "model", self.model),
+            "model_requested": model,
+            "model_served": served,
+            "effort": effort,
             **usage,
-            "cost_usd": round(self._cost(usage), 6),
+            "cost_usd": round(self._cost(usage, served, model), 6),
             "latency_ms": int((time.monotonic() - started) * 1000),
         }
         return text, meta
@@ -177,7 +207,7 @@ class ClaudeClient:
         """Exact input size of a call (system + messages + output schema), for the bundle size guard."""
         try:
             counted = self.client.beta.messages.count_tokens(
-                model=self.model,
+                model=call.model or self.model,
                 system=[{"type": "text", "text": call.system}],
                 messages=call.messages,
                 output_config={"format": {"type": "json_schema", "schema": call.schema}},
@@ -189,15 +219,16 @@ class ClaudeClient:
         return int(counted.input_tokens)
 
     def _once(self, call: LlmCall, max_tokens: int) -> LlmResult:
+        model = call.model or self.model
         kwargs: dict[str, Any] = {
-            "model": self.model,
+            "model": model,
             "max_tokens": max_tokens,
             "inference_geo": self.inference_geo,
             "output_config": {"effort": call.effort, "format": {"type": "json_schema", "schema": call.schema}},
             "system": [{"type": "text", "text": call.system, "cache_control": {"type": "ephemeral"}}],
             "messages": call.messages,
         }
-        if self.use_fallbacks:
+        if self._fallbacks_for(model):
             kwargs["betas"] = [FALLBACK_BETA]
             kwargs["fallbacks"] = "default"
 
@@ -229,16 +260,17 @@ class ClaudeClient:
 
         iterations = getattr(getattr(message, "usage", None), "iterations", None) or []
         fallback_used = any(getattr(it, "type", None) == "fallback_message" for it in iterations)
+        served = getattr(message, "model", model)
         result = LlmResult(
             text=text,
             content=list(message.content),
             stop_reason=stop_reason,
             refusal_category=refusal_category,
-            model_requested=self.model,
-            model_served=getattr(message, "model", self.model),
+            model_requested=model,
+            model_served=served,
             fallback_used=fallback_used,
             usage=usage,
-            cost_usd=self._cost(usage),
+            cost_usd=self._cost(usage, served, model),
             latency_ms=latency_ms,
             ttft_ms=int((ttft - started) * 1000) if ttft else None,
             request_id=getattr(message, "_request_id", None),
@@ -267,8 +299,11 @@ class ClaudeClient:
             "cache_write_tokens": int(getattr(u, "cache_creation_input_tokens", 0) or 0),
         }
 
-    def _cost(self, u: dict[str, int]) -> float:
-        p = self.prices
+    def _cost(self, u: dict[str, int], served: str | None = None, requested: str | None = None) -> float:
+        """Priced as the model that answered (a refusal fallback can differ from the one requested)."""
+        model = served if served in MODELS or served == self.model else requested
+        prompt = u["input_tokens"] + u["cache_read_tokens"] + u["cache_write_tokens"]
+        p = self.prices_for(model).for_prompt(prompt)
         usd = (
             u["input_tokens"] * p.input
             + u["cache_write_tokens"] * p.cache_write_5m

@@ -42,18 +42,19 @@ final class HttpAiService implements AiService
 
     public function consult(string $maskedQuestion, array $history = [], ?float $budgetUsd = null): array
     {
-        return $this->post('/v1/consult', ['question' => $maskedQuestion, 'history' => $history, 'budget_usd' => $budgetUsd], (int) config('dentlegal.ai_service.consult_timeout'));
+        return $this->post('/v1/consult', ['question' => $maskedQuestion, 'history' => $history, 'budget_usd' => $budgetUsd, 'llm' => AiSettings::for('consult')], (int) config('dentlegal.ai_service.consult_timeout'));
     }
 
     public function analyzeCase(array $case, array $documents, ?float $budgetUsd = null): array
     {
-        return $this->post('/v1/case/analyze', ['case' => $case, 'documents' => $documents, 'budget_usd' => $budgetUsd], (int) config('dentlegal.ai_service.case_timeout'));
+        return $this->post('/v1/case/analyze', ['case' => $case, 'documents' => $documents, 'budget_usd' => $budgetUsd, 'llm' => AiSettings::for('case_analysis')], (int) config('dentlegal.ai_service.case_timeout'));
     }
 
     public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds, ?float $budgetUsd = null): array
     {
         return $this->post('/v1/case/draft', [
             'case' => $case, 'documents' => $documents, 'analysis' => $analysis, 'source_chunk_ids' => $sourceChunkIds, 'budget_usd' => $budgetUsd,
+            'llm' => AiSettings::for('case_draft'),
         ], (int) config('dentlegal.ai_service.case_timeout'));
     }
 
@@ -68,7 +69,7 @@ final class HttpAiService implements AiService
     public function ingestSource(string $contents, array $options): array
     {
         return $this->send(
-            fn (PendingRequest $r): Response => $r->attach('file', $contents, 'source.pdf')->post('/v1/kb/ingest', ['options' => json_encode($options)]),
+            fn (PendingRequest $r): Response => $r->attach('file', $contents, 'source.pdf')->post('/v1/kb/ingest', ['options' => json_encode([...$options, 'llm' => AiSettings::for('kb_transcribe')])]),
             (int) config('dentlegal.ai_service.ingest_timeout'),
         );
     }

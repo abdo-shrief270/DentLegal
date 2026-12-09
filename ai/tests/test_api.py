@@ -146,3 +146,27 @@ def test_validation_errors_do_not_echo_input(make_client: Any) -> None:
     tc, _ = make_client()
     r = tc.post("/v1/consult", headers=AUTH, json={"question": "x", "history": "not-a-list"})
     assert r.status_code == 422 and "not-a-list" not in r.text
+
+
+def test_consult_uses_the_admins_model_and_effort(make_client: Any) -> None:
+    tc, fake = make_client()
+    body = {"question": "هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟", "llm": {"model": "claude-sonnet-5-5", "effort": "medium"}}
+    run = tc.post("/v1/consult", headers=AUTH, json=body).json()["run"]
+    assert fake.calls[0]["model"] == "claude-sonnet-5-5" and fake.calls[0]["output_config"]["effort"] == "medium"
+    assert run["llm"][0]["model_requested"] == "claude-sonnet-5-5" and run["llm"][0]["effort"] == "medium"
+
+
+def test_unknown_model_or_effort_is_a_422(make_client: Any) -> None:
+    tc, _ = make_client()
+    q = "هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟"
+    assert tc.post("/v1/consult", headers=AUTH, json={"question": q, "llm": {"model": "gpt-5", "effort": "low"}}).status_code == 422
+    assert (
+        tc.post("/v1/consult", headers=AUTH, json={"question": q, "llm": {"model": "claude-opus-5-5", "effort": "huge"}}).status_code == 422
+    )
+
+
+def test_llm_models_lists_the_catalog(make_client: Any) -> None:
+    tc, _ = make_client()
+    body = tc.get("/v1/llm/models", headers=AUTH).json()
+    assert {m["id"] for m in body["models"]} >= {"claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"}
+    assert body["efforts"] == ["low", "medium", "high", "xhigh", "max"]

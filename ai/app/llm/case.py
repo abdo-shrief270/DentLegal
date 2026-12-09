@@ -14,7 +14,7 @@ from typing import Any
 
 from app.core.config import Settings
 from app.core.errors import ServiceError
-from app.llm.client import Budget, ClaudeClient, LlmCall
+from app.llm.client import Budget, ClaudeClient, LlmCall, LlmChoice
 from app.llm.consult import para_json, sources_json
 from app.llm.context import DocPage, DocumentEntry, Manifest, build_documents, build_sources, escape
 from app.llm.prompts import CASE_ANALYSIS_PROMPT_VERSION, CASE_ANALYSIS_SYSTEM, CASE_DRAFT_PROMPT_VERSION, CASE_DRAFT_SYSTEM
@@ -56,7 +56,10 @@ class CaseService:
 
     # --- analyze ------------------------------------------------------------------------------------------------
 
-    def analyze(self, case: CaseFacts, documents: list[DocumentEntry], budget: Budget | None = None) -> dict[str, Any]:
+    def analyze(
+        self, case: CaseFacts, documents: list[DocumentEntry], budget: Budget | None = None, llm: LlmChoice | None = None
+    ) -> dict[str, Any]:
+        llm = llm or LlmChoice()
         case, documents, residual = self._guard(case, documents)
         complaint = next((d.display_text[:COMPLAINT_EXCERPT] for d in documents if d.kind == "complaint_letter"), "")
         retrieval = self._retriever.retrieve_many(
@@ -68,7 +71,8 @@ class CaseService:
         manifest: Manifest = {**sources, **{d.ref: d for d in documents}}
         note = "" if retrieval.answerable else "\nNote: retrieval found little relevant regulatory text for this case."
         messages = self._messages(source_block, case, documents, extra=note)
-        call = LlmCall(CASE_ANALYSIS_SYSTEM, messages, CASE_ANALYSIS_SCHEMA, self._s.analysis_effort, self._s.case_max_tokens)
+        effort = llm.effort or self._s.analysis_effort
+        call = LlmCall(CASE_ANALYSIS_SYSTEM, messages, CASE_ANALYSIS_SCHEMA, effort, self._s.case_max_tokens, llm.model)
         counted = self._size_guard(call)
 
         outcome = self._runner.run(
@@ -82,6 +86,7 @@ class CaseService:
             labels=_analysis_labels,
             budget=budget,
             input_tokens=counted,
+            llm_model=call.model,
         )
         run = self._run_meta("case_analysis", CASE_ANALYSIS_PROMPT_VERSION, retrieval, outcome, residual)
         base = {"sources": sources_json(retrieval, sources), "source_chunk_ids": [e.chunk_id for e in sources.values()], "run": run}
@@ -115,7 +120,9 @@ class CaseService:
         analysis: CaseAnalysis,
         source_chunk_ids: list[int],
         budget: Budget | None = None,
+        llm: LlmChoice | None = None,
     ) -> dict[str, Any]:
+        llm = llm or LlmChoice()
         case, documents, residual = self._guard(case, documents)
         rows = self._repo.fetch(source_chunk_ids)
         if source_chunk_ids and not rows:
@@ -125,7 +132,8 @@ class CaseService:
         source_block, sources = build_sources(chunks)
         manifest: Manifest = {**sources, **{d.ref: d for d in documents}}
         messages = self._messages(source_block, case, documents, extra=f"\n<analysis>\n{_analysis_block(analysis)}\n</analysis>")
-        call = LlmCall(CASE_DRAFT_SYSTEM, messages, DRAFT_SCHEMA, self._s.draft_effort, self._s.case_max_tokens)
+        effort = llm.effort or self._s.draft_effort
+        call = LlmCall(CASE_DRAFT_SYSTEM, messages, DRAFT_SCHEMA, effort, self._s.case_max_tokens, llm.model)
         counted = self._size_guard(call)
 
         outcome = self._runner.run(
@@ -139,6 +147,7 @@ class CaseService:
             labels=_draft_labels,
             budget=budget,
             input_tokens=counted,
+            llm_model=call.model,
         )
         run = self._run_meta("case_draft", CASE_DRAFT_PROMPT_VERSION, retrieval, outcome, residual)
         base = {"sources": sources_json(retrieval, sources), "run": run}

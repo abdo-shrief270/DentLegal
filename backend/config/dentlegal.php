@@ -79,6 +79,26 @@ return [
     // AI credits: 1 credit = $0.01 of Claude usage at list price. Each dentist gets a one-time allowance (admins
     // can change it per dentist) and add-ons on top. Holds reserve the worst case of a request before it runs; the
     // exact cost is charged afterwards and the rest released, so a dentist can never spend more than they have.
+    // The Claude models an admin can pick per use in «إعدادات الذكاء الاصطناعي», and each use's default. ai-svc keeps
+    // the same ids with the prices it charges (ai/app/core/config.py MODELS); the prices here are for display only.
+    // USD per million tokens, platform.claude.com/docs/en/about-claude/pricing (9 Dec 2026).
+    'ai' => [
+        'models' => [
+            'claude-opus-5-5' => ['label' => 'Claude Opus 5.5', 'input' => 4.0, 'output' => 20.0, 'cache_read' => 0.20],
+            'claude-fable-5-2' => ['label' => 'Claude Fable 5.2', 'input' => 8.0, 'output' => 40.0, 'cache_read' => 0.20],
+            'claude-sonnet-5-5' => ['label' => 'Claude Sonnet 5.5', 'input' => 2.0, 'output' => 10.0, 'cache_read' => 0.10],
+            // Up to 100 000 prompt tokens; above that $0.50 / $2.50.
+            'claude-haiku-5-5' => ['label' => 'Claude Haiku 5.5', 'input' => 0.10, 'output' => 0.50, 'cache_read' => 0.01],
+        ],
+        'efforts' => ['low', 'medium', 'high', 'xhigh', 'max'],
+        'uses' => [
+            'consult' => ['model' => 'claude-opus-5-5', 'effort' => 'low'],
+            'case_analysis' => ['model' => 'claude-opus-5-5', 'effort' => 'high'],
+            'case_draft' => ['model' => 'claude-opus-5-5', 'effort' => 'high'],
+            'kb_transcribe' => ['model' => 'claude-opus-5-5', 'effort' => 'low'],
+        ],
+    ],
+
     'credits' => [
         'default_allowance' => (int) env('CREDITS_DEFAULT_ALLOWANCE', 1000),
         'hold' => [
