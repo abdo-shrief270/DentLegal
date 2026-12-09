@@ -70,7 +70,7 @@ class FakeCasesRepository implements CasesRepository {
   @override
   Future<CaseDocument> uploadDocument(String caseId, CaseDocument doc) async {
     await fakeLatency(400);
-    final uploaded = doc.copyWith(localPath: null);
+    final uploaded = doc.copyWith(bytes: null);
     final c = _find(caseId);
     _replace(c.copyWith(documents: [...c.documents, uploaded]));
     return uploaded;

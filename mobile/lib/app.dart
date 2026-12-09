@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/connectivity/offline_banner.dart';
 import 'core/router/app_router.dart';
+import 'core/security/idle_sign_out.dart';
 import 'core/security/lock_gate.dart';
 import 'core/settings/theme_setting.dart';
 import 'core/theme/app_colors.dart';
@@ -54,12 +55,14 @@ class _DentLegalAppState extends ConsumerState<DentLegalApp> with WidgetsBinding
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(appRouterProvider),
-      // Biometric lock over the whole app (S5.4); a notice while offline; in a wide browser window, a centred
-      // phone-width column.
+      // Biometric lock over the whole app (S5.4), and in the browser a sign-out after 30 idle minutes instead; a notice
+      // while offline; in a wide browser window, a centred phone-width column.
       builder: (context, child) => KeyedSubtree(
         key: ValueKey(brightness),
         child: WebFrame(
-          child: LockGate(child: OfflineBanner(child: child ?? const SizedBox.shrink())),
+          child: IdleSignOut(
+            child: LockGate(child: OfflineBanner(child: child ?? const SizedBox.shrink())),
+          ),
         ),
       ),
     );

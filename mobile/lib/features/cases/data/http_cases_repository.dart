@@ -55,14 +55,16 @@ class HttpCasesRepository implements CasesRepository {
 
   @override
   Future<CaseDocument> uploadDocument(String caseId, CaseDocument doc) async {
-    final path = doc.localPath;
-    if (path == null) return doc;
+    final bytes = doc.bytes;
+    if (bytes == null) return doc;
     for (var attempt = 1; ; attempt++) {
       try {
         // A fresh body per attempt: a multipart stream can be read only once.
-        final body = FormData.fromMap({'kind': ApiMappers.wire(doc.kind), 'file': await MultipartFile.fromFile(path, filename: doc.name)});
+        final mime = doc.mime;
+        final file = MultipartFile.fromBytes(bytes, filename: doc.name, contentType: mime == null ? null : DioMediaType.parse(mime));
+        final body = FormData.fromMap({'kind': ApiMappers.wire(doc.kind), 'file': file});
         final uploaded = await _api.post<Json>('/cases/$caseId/documents', body: body);
-        return doc.copyWith(id: uploaded['id'] as String? ?? doc.id, localPath: null);
+        return doc.copyWith(id: uploaded['id'] as String? ?? doc.id, bytes: null);
       } on ApiError catch (e) {
         if ((e.code != 'network_error' && e.code != 'timeout') || attempt >= uploadAttempts) rethrow;
         await Future<void>.delayed(uploadBackoff * attempt);

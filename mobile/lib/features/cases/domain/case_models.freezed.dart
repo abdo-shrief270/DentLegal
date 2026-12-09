@@ -15,8 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CaseDocument {
 
- String get id; String get ref; String get name; DocumentKind get kind; int get pages; String get sizeLabel; bool get isImage; bool get lowQuality;/// The picked file on the device, until it is uploaded (real API mode).
- String? get localPath; String? get mime;
+ String get id; String get ref; String get name; DocumentKind get kind; int get pages; String get sizeLabel; bool get isImage; bool get lowQuality;/// The picked file's bytes, held until it is uploaded (real API mode). Bytes, not a path: a browser gives none.
+ Uint8List? get bytes; String? get mime;
 /// Create a copy of CaseDocument
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +28,20 @@ $CaseDocumentCopyWith<CaseDocument> get copyWith => _$CaseDocumentCopyWithImpl<C
 @override
 bool operator ==(Object other) {
   final _this = this as CaseDocument;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CaseDocument&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.ref, _this.ref) || other.ref == _this.ref)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.pages, _this.pages) || other.pages == _this.pages)&&(identical(other.sizeLabel, _this.sizeLabel) || other.sizeLabel == _this.sizeLabel)&&(identical(other.isImage, _this.isImage) || other.isImage == _this.isImage)&&(identical(other.lowQuality, _this.lowQuality) || other.lowQuality == _this.lowQuality)&&(identical(other.localPath, _this.localPath) || other.localPath == _this.localPath)&&(identical(other.mime, _this.mime) || other.mime == _this.mime));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CaseDocument&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.ref, _this.ref) || other.ref == _this.ref)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.pages, _this.pages) || other.pages == _this.pages)&&(identical(other.sizeLabel, _this.sizeLabel) || other.sizeLabel == _this.sizeLabel)&&(identical(other.isImage, _this.isImage) || other.isImage == _this.isImage)&&(identical(other.lowQuality, _this.lowQuality) || other.lowQuality == _this.lowQuality)&&const DeepCollectionEquality().equals(other.bytes, _this.bytes)&&(identical(other.mime, _this.mime) || other.mime == _this.mime));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CaseDocument;
-  return Object.hash(runtimeType,_this.id,_this.ref,_this.name,_this.kind,_this.pages,_this.sizeLabel,_this.isImage,_this.lowQuality,_this.localPath,_this.mime);
+  return Object.hash(runtimeType,_this.id,_this.ref,_this.name,_this.kind,_this.pages,_this.sizeLabel,_this.isImage,_this.lowQuality,const DeepCollectionEquality().hash(_this.bytes),_this.mime);
 }
 
 @override
 String toString() {
   final _this = this as CaseDocument;
-  return 'CaseDocument(id: ${_this.id}, ref: ${_this.ref}, name: ${_this.name}, kind: ${_this.kind}, pages: ${_this.pages}, sizeLabel: ${_this.sizeLabel}, isImage: ${_this.isImage}, lowQuality: ${_this.lowQuality}, localPath: ${_this.localPath}, mime: ${_this.mime})';
+  return 'CaseDocument(id: ${_this.id}, ref: ${_this.ref}, name: ${_this.name}, kind: ${_this.kind}, pages: ${_this.pages}, sizeLabel: ${_this.sizeLabel}, isImage: ${_this.isImage}, lowQuality: ${_this.lowQuality}, bytes: ${_this.bytes}, mime: ${_this.mime})';
 }
 
 
@@ -52,7 +52,7 @@ abstract mixin class $CaseDocumentCopyWith<$Res>  {
   factory $CaseDocumentCopyWith(CaseDocument value, $Res Function(CaseDocument) _then) = _$CaseDocumentCopyWithImpl;
 @useResult
 $Res call({
- String id, String ref, String name, DocumentKind kind, int pages, String sizeLabel, bool isImage, bool lowQuality, String? localPath, String? mime
+ String id, String ref, String name, DocumentKind kind, int pages, String sizeLabel, bool isImage, bool lowQuality, Uint8List? bytes, String? mime
 });
 
 
@@ -69,7 +69,7 @@ class _$CaseDocumentCopyWithImpl<$Res>
 
 /// Create a copy of CaseDocument
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? ref = null,Object? name = null,Object? kind = null,Object? pages = null,Object? sizeLabel = null,Object? isImage = null,Object? lowQuality = null,Object? localPath = freezed,Object? mime = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? ref = null,Object? name = null,Object? kind = null,Object? pages = null,Object? sizeLabel = null,Object? isImage = null,Object? lowQuality = null,Object? bytes = freezed,Object? mime = freezed,}) {
   return _then(CaseDocument(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,ref: null == ref ? _self.ref : ref // ignore: cast_nullable_to_non_nullable
@@ -79,8 +79,8 @@ as DocumentKind,pages: null == pages ? _self.pages : pages // ignore: cast_nulla
 as int,sizeLabel: null == sizeLabel ? _self.sizeLabel : sizeLabel // ignore: cast_nullable_to_non_nullable
 as String,isImage: null == isImage ? _self.isImage : isImage // ignore: cast_nullable_to_non_nullable
 as bool,lowQuality: null == lowQuality ? _self.lowQuality : lowQuality // ignore: cast_nullable_to_non_nullable
-as bool,localPath: freezed == localPath ? _self.localPath : localPath // ignore: cast_nullable_to_non_nullable
-as String?,mime: freezed == mime ? _self.mime : mime // ignore: cast_nullable_to_non_nullable
+as bool,bytes: freezed == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
+as Uint8List?,mime: freezed == mime ? _self.mime : mime // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -166,10 +166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String ref,  String name,  DocumentKind kind,  int pages,  String sizeLabel,  bool isImage,  bool lowQuality,  String? localPath,  String? mime)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String ref,  String name,  DocumentKind kind,  int pages,  String sizeLabel,  bool isImage,  bool lowQuality,  Uint8List? bytes,  String? mime)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CaseDocument() when $default != null:
-return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeLabel,_that.isImage,_that.lowQuality,_that.localPath,_that.mime);case _:
+return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeLabel,_that.isImage,_that.lowQuality,_that.bytes,_that.mime);case _:
   return orElse();
 
 }
@@ -187,10 +187,10 @@ return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeL
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String ref,  String name,  DocumentKind kind,  int pages,  String sizeLabel,  bool isImage,  bool lowQuality,  String? localPath,  String? mime)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String ref,  String name,  DocumentKind kind,  int pages,  String sizeLabel,  bool isImage,  bool lowQuality,  Uint8List? bytes,  String? mime)  $default,) {final _that = this;
 switch (_that) {
 case _CaseDocument():
-return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeLabel,_that.isImage,_that.lowQuality,_that.localPath,_that.mime);case _:
+return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeLabel,_that.isImage,_that.lowQuality,_that.bytes,_that.mime);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +207,10 @@ return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeL
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String ref,  String name,  DocumentKind kind,  int pages,  String sizeLabel,  bool isImage,  bool lowQuality,  String? localPath,  String? mime)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String ref,  String name,  DocumentKind kind,  int pages,  String sizeLabel,  bool isImage,  bool lowQuality,  Uint8List? bytes,  String? mime)?  $default,) {final _that = this;
 switch (_that) {
 case _CaseDocument() when $default != null:
-return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeLabel,_that.isImage,_that.lowQuality,_that.localPath,_that.mime);case _:
+return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeLabel,_that.isImage,_that.lowQuality,_that.bytes,_that.mime);case _:
   return null;
 
 }
@@ -222,7 +222,7 @@ return $default(_that.id,_that.ref,_that.name,_that.kind,_that.pages,_that.sizeL
 
 
 class _CaseDocument implements CaseDocument {
-  const _CaseDocument({required this.id, required this.ref, required this.name, required this.kind, required this.pages, required this.sizeLabel, this.isImage = false, this.lowQuality = false, this.localPath, this.mime});
+  const _CaseDocument({required this.id, required this.ref, required this.name, required this.kind, required this.pages, required this.sizeLabel, this.isImage = false, this.lowQuality = false, this.bytes, this.mime});
   
 
 @override final  String id;
@@ -233,8 +233,8 @@ class _CaseDocument implements CaseDocument {
 @override final  String sizeLabel;
 @override@JsonKey() final  bool isImage;
 @override@JsonKey() final  bool lowQuality;
-/// The picked file on the device, until it is uploaded (real API mode).
-@override final  String? localPath;
+/// The picked file's bytes, held until it is uploaded (real API mode). Bytes, not a path: a browser gives none.
+@override final  Uint8List? bytes;
 @override final  String? mime;
 
 /// Create a copy of CaseDocument
@@ -247,18 +247,18 @@ _$CaseDocumentCopyWith<_CaseDocument> get copyWith => __$CaseDocumentCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CaseDocument&&(identical(other.id, id) || other.id == id)&&(identical(other.ref, ref) || other.ref == ref)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.pages, pages) || other.pages == pages)&&(identical(other.sizeLabel, sizeLabel) || other.sizeLabel == sizeLabel)&&(identical(other.isImage, isImage) || other.isImage == isImage)&&(identical(other.lowQuality, lowQuality) || other.lowQuality == lowQuality)&&(identical(other.localPath, localPath) || other.localPath == localPath)&&(identical(other.mime, mime) || other.mime == mime));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CaseDocument&&(identical(other.id, id) || other.id == id)&&(identical(other.ref, ref) || other.ref == ref)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.pages, pages) || other.pages == pages)&&(identical(other.sizeLabel, sizeLabel) || other.sizeLabel == sizeLabel)&&(identical(other.isImage, isImage) || other.isImage == isImage)&&(identical(other.lowQuality, lowQuality) || other.lowQuality == lowQuality)&&const DeepCollectionEquality().equals(other.bytes, bytes)&&(identical(other.mime, mime) || other.mime == mime));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,ref,name,kind,pages,sizeLabel,isImage,lowQuality,localPath,mime);
+    return Object.hash(runtimeType,id,ref,name,kind,pages,sizeLabel,isImage,lowQuality,const DeepCollectionEquality().hash(bytes),mime);
 }
 
 @override
 String toString() {
-    return 'CaseDocument(id: $id, ref: $ref, name: $name, kind: $kind, pages: $pages, sizeLabel: $sizeLabel, isImage: $isImage, lowQuality: $lowQuality, localPath: $localPath, mime: $mime)';
+    return 'CaseDocument(id: $id, ref: $ref, name: $name, kind: $kind, pages: $pages, sizeLabel: $sizeLabel, isImage: $isImage, lowQuality: $lowQuality, bytes: $bytes, mime: $mime)';
 }
 
 
@@ -269,7 +269,7 @@ abstract mixin class _$CaseDocumentCopyWith<$Res> implements $CaseDocumentCopyWi
   factory _$CaseDocumentCopyWith(_CaseDocument value, $Res Function(_CaseDocument) _then) = __$CaseDocumentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String ref, String name, DocumentKind kind, int pages, String sizeLabel, bool isImage, bool lowQuality, String? localPath, String? mime
+ String id, String ref, String name, DocumentKind kind, int pages, String sizeLabel, bool isImage, bool lowQuality, Uint8List? bytes, String? mime
 });
 
 
@@ -286,7 +286,7 @@ class __$CaseDocumentCopyWithImpl<$Res>
 
 /// Create a copy of CaseDocument
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? ref = null,Object? name = null,Object? kind = null,Object? pages = null,Object? sizeLabel = null,Object? isImage = null,Object? lowQuality = null,Object? localPath = freezed,Object? mime = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? ref = null,Object? name = null,Object? kind = null,Object? pages = null,Object? sizeLabel = null,Object? isImage = null,Object? lowQuality = null,Object? bytes = freezed,Object? mime = freezed,}) {
   return _then(_CaseDocument(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,ref: null == ref ? _self.ref : ref // ignore: cast_nullable_to_non_nullable
@@ -296,8 +296,8 @@ as DocumentKind,pages: null == pages ? _self.pages : pages // ignore: cast_nulla
 as int,sizeLabel: null == sizeLabel ? _self.sizeLabel : sizeLabel // ignore: cast_nullable_to_non_nullable
 as String,isImage: null == isImage ? _self.isImage : isImage // ignore: cast_nullable_to_non_nullable
 as bool,lowQuality: null == lowQuality ? _self.lowQuality : lowQuality // ignore: cast_nullable_to_non_nullable
-as bool,localPath: freezed == localPath ? _self.localPath : localPath // ignore: cast_nullable_to_non_nullable
-as String?,mime: freezed == mime ? _self.mime : mime // ignore: cast_nullable_to_non_nullable
+as bool,bytes: freezed == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
+as Uint8List?,mime: freezed == mime ? _self.mime : mime // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

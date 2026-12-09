@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dentlegal/core/api/api_client.dart';
 import 'package:dentlegal/core/api/api_error.dart';
@@ -477,8 +478,7 @@ void main() {
   });
 
   group('uploads on a weak network', () {
-    late File file;
-    setUp(() => file = File('${Directory.systemTemp.createTempSync('dl').path}/letter.pdf')..writeAsStringSync('%PDF-1.7 synthetic'));
+    final bytes = Uint8List.fromList(utf8.encode('%PDF-1.7 synthetic'));
     const doc = CaseDocument(id: 'local-1', ref: '', name: 'letter.pdf', kind: DocumentKind.complaintLetter, pages: 1, sizeLabel: '1 ك.ب');
 
     test('a dropped connection is retried, with a fresh file body each time', () async {
@@ -486,6 +486,8 @@ void main() {
       final repo = HttpCasesRepository(
         client({
           'POST /cases/c1/documents': (r) {
+            final file = (r.data as FormData).files.single;
+            expect((file.key, file.value.filename, file.value.contentType.toString()), ('file', 'letter.pdf', 'application/pdf'));
             if (++tries < 3) throw DioException.connectionError(requestOptions: r, reason: 'reset');
             return FakeAdapter.status(201, {
               'data': {'id': 'd9'},
@@ -495,11 +497,11 @@ void main() {
         uploadBackoff: Duration.zero,
       );
 
-      final uploaded = await repo.uploadDocument('c1', doc.copyWith(localPath: file.path));
+      final uploaded = await repo.uploadDocument('c1', doc.copyWith(bytes: bytes, mime: 'application/pdf'));
 
       expect(tries, 3);
       expect(uploaded.id, 'd9');
-      expect(uploaded.localPath, isNull);
+      expect(uploaded.bytes, isNull);
     });
 
     test('gives up after the last attempt, and does not retry a refused file', () async {
@@ -513,7 +515,7 @@ void main() {
         }),
         uploadBackoff: Duration.zero,
       );
-      await expectLater(failing.uploadDocument('c1', doc.copyWith(localPath: file.path)), throwsA(isA<ApiError>()));
+      await expectLater(failing.uploadDocument('c1', doc.copyWith(bytes: bytes, mime: 'application/pdf')), throwsA(isA<ApiError>()));
       expect(tries, 3);
 
       tries = 0;
@@ -528,7 +530,7 @@ void main() {
         }),
         uploadBackoff: Duration.zero,
       );
-      await expectLater(refusing.uploadDocument('c1', doc.copyWith(localPath: file.path)), throwsA(isA<ApiError>()));
+      await expectLater(refusing.uploadDocument('c1', doc.copyWith(bytes: bytes, mime: 'application/pdf')), throwsA(isA<ApiError>()));
       expect(tries, 1);
     });
   });

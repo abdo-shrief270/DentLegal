@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -301,11 +302,11 @@ class _StepDocuments extends ConsumerWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            source(PickSource.scanner, LucideIcons.scanText, 'مسح'),
-            const SizedBox(width: 8),
+            // A browser has no document scanner, and on a computer «صورة» opens the file chooser for an image.
+            if (!kIsWeb) ...[source(PickSource.scanner, LucideIcons.scanText, 'مسح'), const SizedBox(width: 8)],
             source(PickSource.pdf, LucideIcons.fileText, 'PDF'),
             const SizedBox(width: 8),
-            source(PickSource.photo, LucideIcons.camera, 'صورة'),
+            source(PickSource.photo, kIsWeb ? LucideIcons.image : LucideIcons.camera, kIsWeb ? 'صورة (JPG/PNG)' : 'صورة'),
           ],
         ),
         if (s.picking) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),

@@ -43,7 +43,16 @@ void main() {
     expect(created.code, startsWith('DL-'));
     await cases.uploadDocument(
       created.id,
-      CaseDocument(id: 'local-1', ref: '', name: 'letter.pdf', kind: DocumentKind.complaintLetter, pages: 1, sizeLabel: '1 ك.ب', localPath: pdf.path),
+      CaseDocument(
+        id: 'local-1',
+        ref: '',
+        name: 'letter.pdf',
+        kind: DocumentKind.complaintLetter,
+        pages: 1,
+        sizeLabel: '1 ك.ب',
+        bytes: pdf.readAsBytesSync(),
+        mime: 'application/pdf',
+      ),
     );
     expect((await cases.getCase(created.id)).documents.single.kind, DocumentKind.complaintLetter);
     expect(created.facts, isNot(contains('0551112233')), reason: 'facts are pattern-masked before storage');

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,7 +114,7 @@ class _ExportButtonState extends ConsumerState<_ExportButton> {
       icon: _busy
           ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
           : const Icon(LucideIcons.fileDown),
-      label: const Text('تصدير PDF بختم الاعتماد'),
+      label: const Text(kIsWeb ? 'تنزيل PDF بختم الاعتماد' : 'تصدير PDF بختم الاعتماد'),
     );
   }
 }

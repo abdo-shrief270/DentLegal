@@ -27,8 +27,8 @@ abstract class CaseDocument with _$CaseDocument {
     @Default(false) bool isImage,
     @Default(false) bool lowQuality,
 
-    /// The picked file on the device, until it is uploaded (real API mode).
-    String? localPath,
+    /// The picked file's bytes, held until it is uploaded (real API mode). Bytes, not a path: a browser gives none.
+    Uint8List? bytes,
     String? mime,
   }) = _CaseDocument;
 }
