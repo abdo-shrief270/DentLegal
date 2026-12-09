@@ -2,7 +2,7 @@
 import type { EvalCandidate, EvalCandidateInput } from '~/types/api'
 
 definePageMeta({ layout: 'panel' })
-useHead({ title: 'أسئلة التقييم — DentLegal' })
+useHead({ title: 'أسئلة الـ Evals — DentLegal' })
 
 // Questions the admins write from «غير مفيدة» feedback, exported as YAML for ai/evals (feedback_v1.yaml).
 const api = useApi()
@@ -96,7 +96,7 @@ const goldText = (r: EvalCandidate) => r.gold.map((g) => [g.source, g.article &&
 
 <template>
   <div>
-    <PanelTopbar title="أسئلة التقييم" crumb="لوحة الإدارة / الجودة">
+    <PanelTopbar title="أسئلة الـ Evals" crumb="لوحة الإدارة / الجودة">
       <template #actions>
         <MockDataBadge />
         <Button size="small" severity="secondary" outlined :loading="exporting" :disabled="!rows.length" @click="exportYaml"><AppIcon name="download" :size="16" /> تصدير YAML</Button>
@@ -107,12 +107,12 @@ const goldText = (r: EvalCandidate) => r.gold.map((g) => [g.source, g.article &&
     <div class="flex flex-col gap-4 p-6">
       <div class="alert amber text-[13px] leading-7">
         اكتب السؤال بصياغة جديدة ببيانات مصطنعة، ولا تنسخ سؤال الطبيب كما هو: لا أسماء مرضى ولا تواريخ أو تفاصيل حقيقية. يُصدَّر الملف إلى
-        <bdi dir="ltr">ai/evals/feedback_v1.yaml</bdi> ويُشغَّل مع باقي أسئلة التقييم.
+        <bdi dir="ltr">ai/evals/feedback_v1.yaml</bdi> ويُشغَّل مع باقي أسئلة الـ Evals، أو مباشرة من صفحة «Evals».
       </div>
 
       <div class="card !p-0 overflow-hidden">
         <DataTable :value="rows" :loading="loading" data-key="id" paginator :rows="10">
-          <template #empty><div class="py-10 text-center muted">لا توجد أسئلة بعد. افتح تقييمًا «غير مفيد» واختر «إضافة سؤال تقييم».</div></template>
+          <template #empty><div class="py-10 text-center muted">لا توجد أسئلة بعد. افتح تقييمًا «غير مفيد» واختر «إضافة سؤال eval».</div></template>
           <Column header="أُضيف"><template #body="{ data: r }"><DualDate :value="r.createdAt" /></template></Column>
           <Column field="question" header="السؤال" style="min-width: 18rem" />
           <Column header="النوع"><template #body="{ data: r }"><span class="badge" :class="r.answerable ? 'b-teal' : 'b-amber'">{{ r.answerable ? 'يُجاب' : 'يُعتذر عنه' }}</span></template></Column>
@@ -125,7 +125,7 @@ const goldText = (r: EvalCandidate) => r.gold.map((g) => [g.source, g.article &&
       </div>
     </div>
 
-    <Dialog v-model:visible="dialogOpen" modal header="سؤال تقييم جديد" :style="{ width: '36rem' }" :breakpoints="{ '640px': '95vw' }">
+    <Dialog v-model:visible="dialogOpen" modal header="سؤال eval جديد" :style="{ width: '36rem' }" :breakpoints="{ '640px': '95vw' }">
       <form class="grid gap-3" @submit.prevent="save">
         <p v-if="form.ratingId" class="text-[13px] muted">مرتبط بالتقييم <bdi dir="ltr">{{ form.ratingId }}</bdi>.</p>
         <label class="field"><span>السؤال (صياغة مصطنعة)</span><Textarea v-model="form.question" fluid rows="3" auto-resize required minlength="10" maxlength="600" /></label>

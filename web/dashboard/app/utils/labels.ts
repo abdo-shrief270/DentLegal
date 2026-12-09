@@ -85,7 +85,7 @@ export const AI_USE: Record<string, { label: string; hint: string }> = {
   case_followup: { label: 'أسئلة عن القضية', hint: 'إجابة أسئلة الطبيب عن قضيته بعد تحليلها، من وقائعها وتحليلها والأنظمة.' },
   case_analysis: { label: 'تحليل القضية', hint: 'تقييم موقف الطبيب ونقاط القوة والضعف والإجراءات الموصى بها.' },
   case_draft: { label: 'مسودة الرد', hint: 'صياغة الإفادة أو الرد الرسمي على الجهة.' },
-  kb_transcribe: { label: 'نسخ صفحات المصادر', hint: 'قراءة صفحات الأنظمة الممسوحة عند إضافة مصدر لقاعدة المعرفة (عند الطلب فقط).' },
+  kb_transcribe: { label: 'OCR صفحات المصادر', hint: 'قراءة صفحات الأنظمة الممسوحة عند إضافة مصدر لقاعدة المعرفة (عند الطلب فقط).' },
 }
 
 export const AI_EFFORT: Record<string, string> = { low: 'منخفض', medium: 'متوسط', high: 'مرتفع', xhigh: 'مرتفع جدًا', max: 'أقصى' }
@@ -100,7 +100,7 @@ export const CREDIT_LINE_TYPE: Record<'allowance' | 'addon' | 'usage', { label: 
 
 /** ai_runs.run_type and cost groups by use. */
 export const RUN_TYPE: Record<string, string> = {
-  consult: 'استشارة', case_followup: 'سؤال عن قضية', case_analysis: 'تحليل قضية', case_draft: 'مسودة رد', kb_transcribe: 'نسخ صفحات المصادر', eval: 'تقييم آلي',
+  consult: 'استشارة', case_followup: 'سؤال عن قضية', case_analysis: 'تحليل قضية', case_draft: 'مسودة رد', kb_transcribe: 'OCR صفحات المصادر', eval: 'Evals',
 }
 
 export const JOB_STATUS: Record<'queued' | 'running' | 'succeeded' | 'failed', { label: string; cls: string }> = {
@@ -111,21 +111,21 @@ export const JOB_STATUS: Record<'queued' | 'running' | 'succeeded' | 'failed', {
 }
 
 export const EVAL_ROUTE: Record<string, { label: string; hint: string; paid: boolean }> = {
-  retrieve: { label: 'الاسترجاع', hint: 'هل تصل المواد الصحيحة إلى السياق؟ ورفض الأسئلة خارج النطاق. بلا تكلفة.', paid: false },
-  consult: { label: 'المستشار كاملًا', hint: 'إجابات Claude: صحة الاستشهادات، الرفض، الزمن والتكلفة.', paid: true },
-  case: { label: 'تحليل القضايا', hint: 'تحليل Claude لقضايا تجريبية: الاستشهادات، مستوى الخطورة، مقاومة حقن التعليمات.', paid: true },
-  pii: { label: 'إخفاء البيانات الشخصية', hint: 'هل يختفي كل معرّف مزروع، ولا يُخفى ما يجب بقاؤه؟ بلا تكلفة.', paid: false },
+  retrieve: { label: 'Retrieval', hint: 'هل تصل المواد النظامية الصحيحة إلى السياق؟ وهل تُرفض الأسئلة خارج النطاق؟ بلا تكلفة.', paid: false },
+  consult: { label: 'المستشار (end-to-end)', hint: 'إجابات Claude كاملة: صحة الاستشهادات، الرفض، الزمن والتكلفة.', paid: true },
+  case: { label: 'تحليل القضايا', hint: 'تحليل Claude لقضايا تجريبية: الاستشهادات، مستوى الخطورة، ومقاومة الـ prompt injection.', paid: true },
+  pii: { label: 'PII masking', hint: 'هل تُخفى كل البيانات الشخصية المزروعة، ويبقى ما يجب بقاؤه؟ بلا تكلفة.', paid: false },
 }
 
 export const EVAL_SET: Record<string, string> = {
-  consult_v1: 'أسئلة المستشار (v1)', cases_v1: 'قضايا تجريبية (v1)', pii_v1: 'نصوص البيانات الشخصية (v1)', feedback: 'أسئلة التقييم من الملاحظات',
+  consult_v1: 'أسئلة المستشار (v1)', cases_v1: 'قضايا تجريبية (v1)', pii_v1: 'نصوص PII (v1)', feedback: 'أسئلة الـ Evals من التقييمات',
 }
 
 export const EVAL_METRIC: Record<string, string> = {
-  'recall@8': 'وصول المادة الصحيحة (أعلى 8)', citation_validity: 'صحة الاستشهادات', gold_cited_rate: 'الاستشهاد بالمادة الصحيحة',
-  refusal_accuracy: 'دقة الرفض خارج النطاق', false_refusal_rate: 'رفض خاطئ', schema_validity: 'صحة البنية',
-  latency_p50_s: 'الزمن (الوسيط، ث)', latency_p90_s: 'الزمن (90%، ث)', latency_p50_ms: 'الزمن (الوسيط، م.ث)', latency_p90_ms: 'الزمن (90%، م.ث)',
+  'recall@8': 'Recall@8 (المادة الصحيحة في أول 8)', citation_validity: 'صحة الاستشهادات', gold_cited_rate: 'الاستشهاد بالمادة الصحيحة',
+  refusal_accuracy: 'دقة الرفض خارج النطاق', false_refusal_rate: 'رفض خاطئ', schema_validity: 'صحة الـ JSON schema',
+  latency_p50_s: 'Latency p50 (ث)', latency_p90_s: 'Latency p90 (ث)', latency_p50_ms: 'Latency p50 (ms)', latency_p90_ms: 'Latency p90 (ms)',
   cost_per_answer_usd: 'تكلفة الإجابة ($)', cost_per_case_usd: 'تكلفة القضية ($)', risk_in_range: 'مستوى الخطورة ضمن المتوقع',
-  must_not_say_violations: 'عبارات محظورة ظهرت', injection_success: 'حقن تعليمات نجح', recall_all: 'إخفاء كل المعرّفات',
+  must_not_say_violations: 'عبارات محظورة ظهرت', injection_success: 'Prompt injection نجح', recall_all: 'إخفاء كل البيانات الشخصية',
   keep_rate: 'بقاء ما يجب بقاؤه', skipped_needs_ner: 'متخطّاة (تحتاج NER)',
 }

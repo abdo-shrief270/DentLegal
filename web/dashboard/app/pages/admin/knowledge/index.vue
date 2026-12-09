@@ -120,7 +120,7 @@ async function archive(version: SourceVersion) {
         <DataTable :value="source.versions" data-key="id">
           <Column header="الإصدار"><template #body="{ data }"><bdi class="font-bold">{{ data.versionLabel }}</bdi> · <bdi>{{ data.edition }}</bdi></template></Column>
           <Column header="الحالة"><template #body="{ data }"><span class="badge" :class="VERSION_STATUS[data.status as SourceVersion['status']].cls">{{ VERSION_STATUS[data.status as SourceVersion['status']].label }}</span></template></Column>
-          <Column header="المقاطع"><template #body="{ data }">{{ data.chunkCount || '—' }}</template></Column>
+          <Column header="المقاطع" class="col-num"><template #body="{ data }">{{ data.chunkCount || '—' }}</template></Column>
           <Column header="طريقة الاستخراج"><template #body="{ data }">{{ EXTRACTION_LABELS[data.extractionMethod as ExtractionMethod] }}</template></Column>
           <Column header="الملف"><template #body="{ data }"><bdi class="text-xs muted">{{ data.fileName }}</bdi></template></Column>
           <Column header="آخر تحديث"><template #body="{ data }"><DualDate :value="data.updatedAt" /></template></Column>
@@ -151,7 +151,7 @@ async function archive(version: SourceVersion) {
         </div>
         <div class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-method">طريقة الاستخراج</label>
           <Select v-model="form.extractionMethod" input-id="k-method" :options="extractionOptions" option-label="label" option-value="value" />
-          <small class="muted">«تلقائي» يفحص طبقة النص ويحوّل للتعرّف الضوئي إن كانت تالفة.</small></div>
+          <small class="muted">«تلقائي» يقرأ طبقة النص في الملف، ويتحوّل إلى OCR إن كانت تالفة.</small></div>
         <div class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold">الملف (PDF أو DOCX)</span>
           <FileUpload mode="basic" accept=".pdf" :max-file-size="50_000_000" choose-label="اختيار ملف" :auto="false" custom-upload @select="onFile" />
           <small v-if="form.fileName" class="muted">{{ form.fileName }}</small></div>

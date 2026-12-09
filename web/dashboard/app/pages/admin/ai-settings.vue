@@ -2,7 +2,7 @@
 import type { AiEffort, AiModelOption, AiSettings, AiUseSetting } from '~/types/api'
 
 definePageMeta({ layout: 'panel' })
-useHead({ title: 'نماذج الذكاء الاصطناعي — DentLegal' })
+useHead({ title: 'نماذج AI — DentLegal' })
 
 // The Claude model and effort for each use of AI. Saved per row; the next request uses it.
 const api = useApi()
@@ -77,16 +77,16 @@ function resetDraft(u: AiUseSetting) {
 
 <template>
   <div>
-    <PanelTopbar title="نماذج الذكاء الاصطناعي" crumb="لوحة الإدارة">
+    <PanelTopbar title="نماذج AI" crumb="لوحة الإدارة">
       <template #actions><MockDataBadge /></template>
     </PanelTopbar>
 
     <div class="flex flex-col gap-4 p-6">
       <div class="alert teal text-sm leading-7">
-        اختر نموذج Claude ومستوى الجهد لكل استخدام. يُطبَّق التغيير على الطلب التالي مباشرة.
-        تُخصم النقاط بالتكلفة الفعلية، فالنموذج الأغلى أو الجهد الأعلى يستهلك نقاطًا أكثر ويستغرق وقتًا أطول.
-        الجهد يتحكم في مقدار تفكير النموذج قبل الإجابة، وهو الجزء الأكبر من التكلفة في تحليل القضايا والمسودات.
-        راقب الأثر في «سجل الذكاء الاصطناعي» (التكلفة ونسبة الاستشهادات الصحيحة) بعد كل تغيير.
+        اختر نموذج Claude والـ effort لكل استخدام. يُطبَّق التغيير على الطلب التالي مباشرة.
+        تُخصم النقاط بالتكلفة الفعلية، فالنموذج الأغلى أو الـ effort الأعلى يستهلك نقاطًا أكثر ويستغرق وقتًا أطول.
+        الـ effort يتحكم في مقدار تفكير النموذج قبل الإجابة، وهو الجزء الأكبر من التكلفة في تحليل القضايا والمسودات.
+        راقب الأثر في «سجل AI» (التكلفة ونسبة الاستشهادات الصحيحة) بعد كل تغيير.
       </div>
 
       <div v-if="loading" class="card py-10 text-center muted">جارٍ التحميل…</div>
@@ -116,7 +116,7 @@ function resetDraft(u: AiUseSetting) {
               </Select>
             </label>
             <label class="field">
-              <span>مستوى الجهد</span>
+              <span>Effort</span>
               <Select v-model="draft[u.use]!.effort" :options="effortOptions" option-label="label" option-value="value" :aria-label="`جهد ${AI_USE[u.use]?.label ?? u.use}`" />
             </label>
             <div class="actions">
@@ -124,20 +124,20 @@ function resetDraft(u: AiUseSetting) {
               <Button size="small" label="حفظ" :disabled="!dirty(u)" :loading="saving === u.use" @click="save(u)" />
             </div>
             <p v-if="costHint(u)" class="hint text-xs" :class="costHint(u)!.dearer ? 'danger' : 'muted'">
-              {{ costHint(u)!.text }} <bdi class="mono" dir="ltr">{{ costHint(u)!.times }}</bdi> (سعر الإخراج والتفكير)
+              {{ costHint(u)!.text }} <bdi class="mono" dir="ltr">{{ costHint(u)!.times }}</bdi> (سعر الـ output والتفكير)
             </p>
           </div>
         </div>
 
         <div class="card !p-0 overflow-hidden">
-          <div class="px-4 pt-4 text-sm font-bold">أسعار النماذج (دولار لكل مليون رمز)</div>
+          <div class="px-4 pt-4 text-sm font-bold">أسعار النماذج (دولار لكل مليون token)</div>
           <DataTable :value="settings.models" data-key="id" class="mt-2">
             <Column header="النموذج" field="label" />
-            <Column header="الإدخال"><template #body="{ data }"><span class="mono" dir="ltr">${{ data.input }}</span></template></Column>
-            <Column header="الإدخال من الذاكرة المؤقتة"><template #body="{ data }"><span class="mono" dir="ltr">${{ data.cacheRead }}</span></template></Column>
-            <Column header="الإخراج والتفكير"><template #body="{ data }"><span class="mono" dir="ltr">${{ data.output }}</span></template></Column>
+            <Column header="Input" class="col-num"><template #body="{ data }"><span class="num">${{ data.input }}</span></template></Column>
+            <Column header="Cache read" class="col-num"><template #body="{ data }"><span class="num">${{ data.cacheRead }}</span></template></Column>
+            <Column header="Output (والتفكير)" class="col-num"><template #body="{ data }"><span class="num">${{ data.output }}</span></template></Column>
           </DataTable>
-          <p class="px-4 pb-4 pt-2 text-xs faint">Claude Haiku 5.5: الأسعار أعلى للطلبات التي تتجاوز 100 ألف رمز ($0.50 / $2.50).</p>
+          <p class="px-4 pb-4 pt-2 text-xs faint">Claude Haiku 5.5: الأسعار أعلى للطلبات التي تتجاوز 100 ألف token ($0.50 / $2.50).</p>
         </div>
       </div>
     </div>

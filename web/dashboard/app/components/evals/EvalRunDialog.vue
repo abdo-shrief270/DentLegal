@@ -30,14 +30,14 @@ function download() {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal header="نتيجة التقييم" :style="{ width: '46rem' }" :breakpoints="{ '760px': '95vw' }">
+  <Dialog v-model:visible="visible" modal header="نتيجة الـ eval" :style="{ width: '46rem' }" :breakpoints="{ '760px': '95vw' }">
     <div v-if="!run" class="py-10 text-center muted">جارٍ التحميل…</div>
     <div v-else class="grid gap-4">
       <div class="flex flex-wrap items-center gap-2 text-[13px]">
         <span class="badge" :class="JOB_STATUS[run.status].cls">{{ JOB_STATUS[run.status].label }}</span>
         <strong>{{ EVAL_SET[run.dataset] ?? run.dataset }}</strong> · {{ EVAL_ROUTE[run.route]?.label ?? run.route }}
         <span v-if="run.model" class="muted"><bdi dir="ltr">{{ run.model }}</bdi> · {{ AI_EFFORT[run.effort ?? ''] ?? run.effort }}</span>
-        <span class="muted">· نجح {{ run.passed ?? 0 }} من {{ run.itemsTotal }}<template v-if="run.skipped"> · تُخطّي {{ run.skipped }} (بلغ السقف)</template></span>
+        <span class="muted">· نجح {{ run.passed ?? 0 }} من {{ run.itemsTotal }}<template v-if="run.skipped"> · تُخطّي {{ run.skipped }} (بلغ سقف التكلفة)</template></span>
         <span v-if="run.costUsd > 0" class="muted">· التكلفة {{ usd(run.costUsd) }}<template v-if="run.maxCostUsd"> من سقف {{ usd(run.maxCostUsd) }}</template></span>
       </div>
       <div v-if="run.error" class="alert red text-[13px]"><bdi dir="ltr">{{ run.error }}</bdi></div>
@@ -45,8 +45,8 @@ function download() {
       <div v-if="metrics.length" class="card !p-0 overflow-hidden">
         <DataTable :value="metrics" size="small" data-key="name">
           <Column header="المقياس"><template #body="{ data: m }">{{ EVAL_METRIC[m.name] ?? m.name }} <small class="muted" dir="ltr">{{ m.name }}</small></template></Column>
-          <Column header="القيمة"><template #body="{ data: m }"><strong>{{ metricValue(m.name, m.value) }}</strong></template></Column>
-          <Column header="المستهدف">
+          <Column header="القيمة" class="col-num"><template #body="{ data: m }"><strong>{{ metricValue(m.name, m.value) }}</strong></template></Column>
+          <Column header="المستهدف" class="col-num">
             <template #body="{ data: m }">
               <span v-if="m.ok !== null" class="badge" :class="m.ok ? 'b-green' : 'b-red'">{{ targetText(m.name, targets[m.name]) }} {{ m.ok ? '✓' : '✗' }}</span>
             </template>

@@ -2,7 +2,7 @@
 import type { AiCosts, CostGroup, InsightRange } from '~/types/api'
 
 definePageMeta({ layout: 'panel' })
-useHead({ title: 'تكاليف الذكاء الاصطناعي — DentLegal' })
+useHead({ title: 'تكاليف AI — DentLegal' })
 
 // Claude spend by day, use, model and dentist (ai_runs), and the daily limit that triggers the admins' alert.
 const api = useApi()
@@ -56,7 +56,7 @@ const chart = computed(() => {
     datasets: [{ type: 'bar', label: 'التكلفة ($)', data: d.daily.map((x) => x.costUsd), backgroundColor: '#16a08a', borderRadius: 5, maxBarThickness: 16 }],
   }
 })
-const font = { family: 'IBM Plex Sans Arabic', size: 12 }
+const font = { family: 'Tajawal', size: 12 }
 const chartOptions = computed(() => ({
   maintainAspectRatio: false,
   plugins: {
@@ -82,7 +82,7 @@ function exportCsv() {
 
 <template>
   <div>
-    <PanelTopbar title="تكاليف الذكاء الاصطناعي" crumb="لوحة الإدارة / الجودة">
+    <PanelTopbar title="تكاليف AI" crumb="لوحة الإدارة / الجودة">
       <template #actions>
         <MockDataBadge />
         <SelectButton v-model="range" :options="ranges" option-label="label" option-value="value" :allow-empty="false" size="small" aria-label="الفترة" />
@@ -94,8 +94,8 @@ function exportCsv() {
       <div v-if="data" class="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon="zap" :value="usd(data.totalUsd)" label="إجمالي التكلفة" :detail="`${thousands(data.runs)} طلبًا إلى Claude`" />
         <KpiCard icon="calendar" :value="usd(data.avgPerDayUsd)" label="المتوسط اليومي" :detail="`اليوم حتى الآن ${usd(data.spendLimit.todayUsd)}`" />
-        <KpiCard icon="activity" :value="data.runs ? usd(data.totalUsd / data.runs, 3) : '—'" label="متوسط تكلفة الطلب" :detail="`${thousands(data.tokens.output)} رمز إخراج`" />
-        <KpiCard icon="database" :value="data.cacheHitRate === null ? '—' : percent(data.cacheHitRate)" label="من المدخلات من الذاكرة المؤقتة" detail="أرخص بنحو 10 مرات من الإدخال الجديد" />
+        <KpiCard icon="activity" :value="data.runs ? usd(data.totalUsd / data.runs, 3) : '—'" label="متوسط تكلفة الطلب" :detail="`${thousands(data.tokens.output)} output tokens`" />
+        <KpiCard icon="database" :value="data.cacheHitRate === null ? '—' : percent(data.cacheHitRate)" label="Cache hit rate" detail="قراءة الـ cache أرخص بنحو 10 مرات" />
       </div>
 
       <div class="grid gap-4 xl:grid-cols-3">
@@ -136,9 +136,9 @@ function exportCsv() {
           <DataTable :value="block.rows" data-key="key" size="small">
             <template #empty><div class="py-6 text-center muted">لا توجد طلبات.</div></template>
             <Column header="البند"><template #body="{ data: g }"><bdi>{{ block.label(g.key) }}</bdi></template></Column>
-            <Column header="التكلفة"><template #body="{ data: g }"><b>{{ usd(g.costUsd) }}</b> <span class="text-xs muted">{{ percent(share(g)) }}</span></template></Column>
-            <Column header="الطلبات"><template #body="{ data: g }">{{ thousands(g.runs) }}</template></Column>
-            <Column header="للطلب"><template #body="{ data: g }">{{ usd(g.avgCostUsd, 3) }}</template></Column>
+            <Column header="التكلفة" class="col-num"><template #body="{ data: g }"><b>{{ usd(g.costUsd) }}</b> <span class="text-xs muted">{{ percent(share(g)) }}</span></template></Column>
+            <Column header="الطلبات" class="col-num"><template #body="{ data: g }">{{ thousands(g.runs) }}</template></Column>
+            <Column header="للطلب" class="col-num"><template #body="{ data: g }">{{ usd(g.avgCostUsd, 3) }}</template></Column>
           </DataTable>
         </div>
         <div class="card !p-0 overflow-hidden">
@@ -146,14 +146,14 @@ function exportCsv() {
           <DataTable :value="data.topDentists" data-key="id" size="small">
             <template #empty><div class="py-6 text-center muted">لا توجد طلبات.</div></template>
             <Column header="الطبيب"><template #body="{ data: d }"><NuxtLink :to="`/admin/dentists/${d.id}`" class="link">{{ d.name }}</NuxtLink></template></Column>
-            <Column header="التكلفة"><template #body="{ data: d }">{{ usd(d.costUsd) }}</template></Column>
-            <Column header="الطلبات"><template #body="{ data: d }">{{ thousands(d.runs) }}</template></Column>
+            <Column header="التكلفة" class="col-num"><template #body="{ data: d }">{{ usd(d.costUsd) }}</template></Column>
+            <Column header="الطلبات" class="col-num"><template #body="{ data: d }">{{ thousands(d.runs) }}</template></Column>
           </DataTable>
         </div>
       </div>
 
       <p v-if="data" class="text-xs leading-6 muted">
-        رموز الإخراج (ومنها تفكير النموذج) هي معظم تكلفة القضايا؛ خفض مستوى الجهد أو تغيير النموذج من «نماذج الذكاء الاصطناعي» يخفضها. الأسعار حسب النموذج الذي أجاب فعلًا.
+        الـ output tokens (ومنها تفكير النموذج) هي معظم تكلفة القضايا، ويقلّلها خفض الـ effort أو تغيير النموذج من «نماذج AI». الأسعار حسب النموذج الذي أجاب فعلًا.
       </p>
       <div v-if="loading && !data" class="py-10 text-center muted">جارٍ التحميل…</div>
     </div>

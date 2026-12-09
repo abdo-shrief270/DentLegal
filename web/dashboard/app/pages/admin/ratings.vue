@@ -72,10 +72,10 @@ function exportCsv() {
         <div class="text-xs muted">{{ opened.dentistName }} · <DualDate :value="opened.createdAt" with-time inline /></div>
         <div class="flex flex-wrap gap-2 border-t border-line pt-3">
           <NuxtLink v-if="opened.aiRunId" :to="{ path: '/admin/ai-runs', query: { id: opened.aiRunId } }">
-            <Button size="small" severity="secondary" outlined><AppIcon name="sparkles" :size="16" /> عرض تشغيل الذكاء الاصطناعي</Button>
+            <Button size="small" severity="secondary" outlined><AppIcon name="sparkles" :size="16" /> عرض تشغيل AI</Button>
           </NuxtLink>
           <NuxtLink v-if="!opened.useful && opened.targetType === 'consultation_message'" :to="{ path: '/admin/eval-questions', query: { rating: opened.id } }">
-            <Button size="small" severity="secondary" outlined><AppIcon name="listChecks" :size="16" /> إضافة سؤال تقييم</Button>
+            <Button size="small" severity="secondary" outlined><AppIcon name="listChecks" :size="16" /> إضافة سؤال eval</Button>
           </NuxtLink>
         </div>
       </div>

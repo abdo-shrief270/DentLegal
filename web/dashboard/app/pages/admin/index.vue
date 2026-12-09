@@ -40,7 +40,7 @@ const usefulChart = computed(() => {
   }
 })
 
-const font = { family: 'IBM Plex Sans Arabic', size: 12 }
+const font = { family: 'Tajawal', size: 12 }
 const activityOptions = {
   maintainAspectRatio: false,
   locale: 'ar',
@@ -74,7 +74,7 @@ const usefulOptions = {
         <KpiCard icon="clock" :value="`${stats.uploadToDraftMinutes.p90} د`" label="من الرفع حتى أول مسودة (p90)" :detail="`الوسيط ${stats.uploadToDraftMinutes.p50} د · الهدف أقل من 10 د`" />
         <KpiCard icon="badge" :value="percent(stats.citationValidity, 1)" label="صحة الاستشهادات (تحقق آلي)" detail="دقة المحامي تُقاس بالعينة" />
         <KpiCard icon="file" :value="stats.draftsGenerated" label="مسودات أُنشئت" />
-        <KpiCard icon="zap" :value="`$${stats.aiCostUsd.toFixed(1)}`" label="تكلفة الذكاء الاصطناعي" :detail="range === '7d' ? 'آخر 7 أيام' : 'آخر 30 يومًا'" />
+        <KpiCard icon="zap" :value="`$${stats.aiCostUsd.toFixed(1)}`" label="تكلفة AI" :detail="range === '7d' ? 'آخر 7 أيام' : 'آخر 30 يومًا'" />
       </div>
 
       <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

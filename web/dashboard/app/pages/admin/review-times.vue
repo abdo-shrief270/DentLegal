@@ -48,8 +48,8 @@ const pair = (p: { p50: number | null; p90: number | null }) => `${hours(p.p50)}
         <KpiCard icon="hourglass" :value="data.queue.waiting" label="قضايا بانتظار محامٍ"
           :detail="data.queue.oldestWaitingHours === null ? 'لا شيء ينتظر' : `الأقدم منذ ${hours(data.queue.oldestWaitingHours)}`" />
         <KpiCard icon="briefcase" :value="data.queue.inReview" label="قيد المراجعة الآن" detail="استلمها محامٍ ولم تُعتمد" />
-        <KpiCard icon="clock" :value="pair(data.hoursToClaim)" label="حتى الاستلام (الوسيط / 90%)" detail="من إرسال الطبيب إلى استلام محامٍ" />
-        <KpiCard icon="checkCircle" :value="pair(data.hoursToApprove)" label="حتى الاعتماد (الوسيط / 90%)" :detail="`${data.approved} قضية اعتُمدت في الفترة`" />
+        <KpiCard icon="clock" :value="pair(data.hoursToClaim)" label="حتى الاستلام (p50 / p90)" detail="من إرسال الطبيب إلى استلام محامٍ" />
+        <KpiCard icon="checkCircle" :value="pair(data.hoursToApprove)" label="حتى الاعتماد (p50 / p90)" :detail="`${data.approved} قضية اعتُمدت في الفترة`" />
       </div>
 
       <div class="card !p-0 overflow-hidden">
@@ -57,9 +57,9 @@ const pair = (p: { p50: number | null; p90: number | null }) => `${hours(p.p50)}
         <DataTable :value="data?.lawyers ?? []" :loading="loading" data-key="id" size="small" sort-field="approved" :sort-order="-1">
           <template #empty><div class="py-10 text-center muted">لم تُعتمد قضايا في هذه الفترة.</div></template>
           <Column field="name" header="المحامي" />
-          <Column field="approved" header="قضايا معتمدة" sortable />
-          <Column field="reviewHoursP50" header="مدة المراجعة (الوسيط)" sortable><template #body="{ data: l }">{{ hours(l.reviewHoursP50) }}</template></Column>
-          <Column field="totalHoursP50" header="من الإرسال للاعتماد (الوسيط)" sortable><template #body="{ data: l }">{{ hours(l.totalHoursP50) }}</template></Column>
+          <Column field="approved" header="قضايا معتمدة" class="col-num" sortable />
+          <Column field="reviewHoursP50" header="مدة المراجعة (p50)" class="col-num" sortable><template #body="{ data: l }">{{ hours(l.reviewHoursP50) }}</template></Column>
+          <Column field="totalHoursP50" header="من الإرسال للاعتماد (p50)" class="col-num" sortable><template #body="{ data: l }">{{ hours(l.totalHoursP50) }}</template></Column>
         </DataTable>
       </div>
 

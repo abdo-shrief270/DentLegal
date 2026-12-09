@@ -81,9 +81,9 @@ async function toggle(pack: AddonPack) {
           <Column header="الباقة">
             <template #body="{ data }"><div class="font-semibold">{{ data.name }}</div><div v-if="data.description" class="text-xs muted">{{ data.description }}</div></template>
           </Column>
-          <Column header="النقاط"><template #body="{ data }"><span class="mono">{{ formatCredits(data.credits) }}</span></template></Column>
-          <Column header="السعر المرجعي"><template #body="{ data }"><span v-if="data.priceSar !== null">{{ data.priceSar }} ر.س</span><span v-else class="faint">—</span></template></Column>
-          <Column header="مرات المنح"><template #body="{ data }">{{ data.timesGranted ?? 0 }}</template></Column>
+          <Column header="النقاط" class="col-num"><template #body="{ data }"><span class="num">{{ formatCredits(data.credits) }}</span></template></Column>
+          <Column header="السعر المرجعي" class="col-num"><template #body="{ data }"><span v-if="data.priceSar !== null">{{ data.priceSar }} ر.س</span><span v-else class="faint">—</span></template></Column>
+          <Column header="مرات المنح" class="col-num"><template #body="{ data }">{{ data.timesGranted ?? 0 }}</template></Column>
           <Column header="الحالة"><template #body="{ data }"><span class="badge" :class="data.active ? 'b-green' : 'b-gray'">{{ data.active ? 'مفعّلة' : 'موقوفة' }}</span></template></Column>
           <Column header="" class="w-px whitespace-nowrap">
             <template #body="{ data }">

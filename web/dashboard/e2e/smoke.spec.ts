@@ -110,19 +110,19 @@ test('admin: every page loads', async ({ page }) => {
     ['المحامون', '/admin/lawyers'],
     ['باقات النقاط', '/admin/addons'],
     ['قاعدة المعرفة', '/admin/knowledge'],
-    ['التقييمات', '/admin/ratings'],
+    ['تقييمات الأطباء', '/admin/ratings'],
     ['الملاحظات', '/admin/feedback'],
-    ['سجل الذكاء الاصطناعي', '/admin/ai-runs'],
-    ['نماذج الذكاء الاصطناعي', '/admin/ai-settings'],
-    ['تكاليف الذكاء الاصطناعي', '/admin/ai-costs'],
+    ['سجل AI', '/admin/ai-runs'],
+    ['نماذج AI', '/admin/ai-settings'],
+    ['تكاليف AI', '/admin/ai-costs'],
     ['زمن المراجعة', '/admin/review-times'],
-    ['أسئلة التقييم', '/admin/eval-questions'],
-    ['التقييم الآلي', '/admin/evals'],
-    ['اختبار الحمل', '/admin/load-tests'],
+    ['أسئلة الـ Evals', '/admin/eval-questions'],
+    ['Evals', '/admin/evals'],
+    ['Load test', '/admin/load-tests'],
     ['نظرة عامة', '/admin'],
   ]
   for (const [label, path] of pages) {
-    await page.getByRole('link', { name: label }).click()
+    await page.getByRole('link', { name: label, exact: true }).click()
     await page.waitForURL(`**${path}`)
     await expect(page.locator('h1, .topbar h1, header').first()).toBeVisible()
     await expect(page.getByRole('alert').filter({ hasText: /تعذّر|خطأ/ })).toHaveCount(0)
@@ -136,10 +136,10 @@ test('admin: a dentist\'s credits — grant a pack and see it in the history', a
   test.skip(external, 'changes a real dentist\'s credits')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'الأطباء' }).click()
+  await page.getByRole('link', { name: 'الأطباء', exact: true }).click()
   await page.getByRole('link', { name: 'د. أحمد بن سعد الغامدي' }).click()
   await page.waitForURL('**/admin/dentists/D-1042')
-  await expect(page.getByText('نقاط الذكاء الاصطناعي')).toBeVisible()
+  await expect(page.getByText('نقاط AI')).toBeVisible()
   const available = Number((await page.locator('.kpi').first().locator('.v').textContent())?.replace(/,/g, ''))
 
   await page.getByRole('button', { name: 'إضافة رصيد' }).click()
@@ -162,7 +162,7 @@ test('admin: a dentist\'s credits — grant a pack and see it in the history', a
 test('admin: pick another model and effort for a use of AI', async ({ page }) => {
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'نماذج الذكاء الاصطناعي' }).click()
+  await page.getByRole('link', { name: 'نماذج AI' }).click()
   await page.waitForURL('**/admin/ai-settings')
   const row = page.locator('.use-row').filter({ hasText: 'الاستشارة' })
   await expect(row.getByRole('button', { name: 'حفظ' })).toBeDisabled()
@@ -181,7 +181,7 @@ test('admin: change the daily AI spend alert limit', async ({ page }) => {
   test.skip(external, 'changes the real spend limit')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'تكاليف الذكاء الاصطناعي' }).click()
+  await page.getByRole('link', { name: 'تكاليف AI' }).click()
   await page.waitForURL('**/admin/ai-costs')
   await expect(page.getByText('إجمالي التكلفة')).toBeVisible()
   const save = page.getByRole('button', { name: 'حفظ' })
@@ -199,13 +199,13 @@ test('admin: turn a wrong-answer rating into an eval question and see its AI run
   test.skip(external, 'adds a real eval question')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'التقييمات' }).click()
+  await page.getByRole('link', { name: 'تقييمات الأطباء' }).click()
   await page.waitForURL('**/admin/ratings')
   await page.getByRole('button', { name: 'غير مفيدة' }).click()
   await page.locator('tbody tr').first().click()
-  await page.getByRole('button', { name: 'إضافة سؤال تقييم' }).click()
+  await page.getByRole('button', { name: 'إضافة سؤال eval' }).click()
   await page.waitForURL('**/admin/eval-questions?rating=*')
-  const dialog = page.getByRole('dialog', { name: 'سؤال تقييم جديد' })
+  const dialog = page.getByRole('dialog', { name: 'سؤال eval جديد' })
   await expect(dialog.getByText(/مرتبط بالتقييم/)).toBeVisible()
   await dialog.getByLabel('السؤال (صياغة مصطنعة)').fill('هل يجوز لطبيب الأسنان نشر صور قبل وبعد لمريض افتراضي دون موافقة مكتوبة؟')
   await dialog.getByLabel('رقم المادة').pressSequentially('21')
@@ -218,10 +218,10 @@ test('admin: turn a wrong-answer rating into an eval question and see its AI run
   await page.getByRole('button', { name: 'تصدير YAML' }).click()
   expect((await download).suggestedFilename()).toBe('feedback_v1.yaml')
 
-  await page.getByRole('link', { name: 'التقييمات' }).click()
+  await page.getByRole('link', { name: 'تقييمات الأطباء' }).click()
   await page.getByRole('button', { name: 'غير مفيدة' }).click()
   await page.locator('tbody tr').first().click()
-  await page.getByRole('button', { name: 'عرض تشغيل الذكاء الاصطناعي' }).click()
+  await page.getByRole('button', { name: 'عرض تشغيل AI' }).click()
   await page.waitForURL('**/admin/ai-runs?id=*')
   await expect(page.getByRole('button', { name: 'عرض الكل' })).toBeVisible()
   expect(errors).toEqual([])
@@ -231,19 +231,19 @@ test('admin: run a free eval and open its result', async ({ page }) => {
   test.skip(external, 'starts a real eval run')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'التقييم الآلي' }).click()
+  await page.getByRole('link', { name: 'Evals', exact: true }).click()
   await page.waitForURL('**/admin/evals')
   await page.getByTestId('eval-start').click()
-  const dialog = page.getByRole('dialog', { name: 'تشغيل تقييم' })
-  await dialog.getByRole('button', { name: 'الاسترجاع' }).click()
-  await expect(dialog.getByText('هذا التقييم لا يستدعي Claude ولا يكلّف شيئًا.')).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'تشغيل eval' })
+  await dialog.getByRole('button', { name: 'Retrieval' }).click()
+  await expect(dialog.getByText('هذا الـ eval لا يستدعي Claude ولا يكلّف شيئًا.')).toBeVisible()
   await dialog.getByRole('button', { name: 'تشغيل', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByTestId('eval-active')).toBeVisible()
   await expect(page.getByTestId('eval-active')).toBeHidden({ timeout: 15_000 })
   await page.locator('tbody tr').first().locator('td').nth(2).click()
-  const result = page.getByRole('dialog', { name: 'نتيجة التقييم' })
-  await expect(result.getByText('وصول المادة الصحيحة (أعلى 8)')).toBeVisible()
+  const result = page.getByRole('dialog', { name: 'نتيجة الـ eval' })
+  await expect(result.getByText('Recall@8 (المادة الصحيحة في أول 8)')).toBeVisible()
   const download = page.waitForEvent('download')
   await result.getByRole('button', { name: 'تنزيل التقرير' }).click()
   expect((await download).suggestedFilename()).toMatch(/consult_v1-retrieve\.md$/)
@@ -254,12 +254,12 @@ test('admin: a paid eval needs the cost cap approved', async ({ page }) => {
   test.skip(external, 'would spend real money')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'التقييم الآلي' }).click()
+  await page.getByRole('link', { name: 'Evals', exact: true }).click()
   await page.getByTestId('eval-start').click()
-  const dialog = page.getByRole('dialog', { name: 'تشغيل تقييم' })
-  await dialog.getByRole('button', { name: 'المستشار كاملًا' }).click()
-  await dialog.getByLabel('عدد العناصر').pressSequentially('10')
-  await expect(dialog.getByTestId('eval-cost')).toContainText('للعنصر') // the estimate for 10 items has arrived
+  const dialog = page.getByRole('dialog', { name: 'تشغيل eval' })
+  await dialog.getByRole('button', { name: 'المستشار (end-to-end)' }).click()
+  await dialog.getByLabel('عدد الأسئلة').pressSequentially('10')
+  await expect(dialog.getByTestId('eval-cost')).toContainText('للسؤال') // the estimate for 10 items has arrived
   const run = dialog.getByRole('button', { name: 'تشغيل والموافقة على التكلفة' })
   await expect(run).toBeDisabled()
   await dialog.getByText(/أوافق على صرف حتى/).click()
@@ -273,16 +273,16 @@ test('admin: a paid eval needs the cost cap approved', async ({ page }) => {
 test('admin: compare two eval runs of the same set and route', async ({ page }) => {
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'التقييم الآلي' }).click()
+  await page.getByRole('link', { name: 'Evals', exact: true }).click()
   await page.waitForURL('**/admin/evals')
   const compare = page.getByTestId('eval-compare')
   await expect(compare).toBeDisabled()
-  const rows = page.locator('tbody tr').filter({ hasText: 'المستشار كاملًا' })
+  const rows = page.locator('tbody tr').filter({ hasText: 'المستشار (end-to-end)' })
   await rows.nth(0).getByRole('checkbox').check()
   await rows.nth(1).getByRole('checkbox').check()
   await expect(compare).toBeEnabled()
   await compare.click()
-  const dialog = page.getByRole('dialog', { name: 'مقارنة تقييمين' })
+  const dialog = page.getByRole('dialog', { name: 'مقارنة تشغيلين' })
   await expect(dialog.getByTestId('eval-verdict')).toBeVisible()
   await expect(dialog.getByRole('cell', { name: 'صحة الاستشهادات', exact: true })).toBeVisible()
   expect(errors).toEqual([])
@@ -292,7 +292,7 @@ test('admin: run a load test on the scratch database', async ({ page }) => {
   test.skip(external, 'loads the real server')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'اختبار الحمل' }).click()
+  await page.getByRole('link', { name: 'Load test' }).click()
   await page.waitForURL('**/admin/load-tests')
   await expect(page.getByText(/قاعدة بيانات منفصلة/)).toBeVisible()
   await page.getByTestId('lt-start').click()

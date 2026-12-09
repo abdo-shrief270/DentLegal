@@ -1067,7 +1067,7 @@ For each run, ai-svc keeps a **manifest** mapping local refs to real IDs: `S3 �
 | Dates | `intl` (ar), `hijri` (Umm al-Qura) |
 | OTP input | `pinput` |
 | Misc | `package_info_plus`, `url_launcher`, `share_plus`, `sentry_flutter` (**Decision needed: D14**) |
-| Font | IBM Plex Sans Arabic (OFL), bundled, as in the prototype's `tokens.css` |
+| Font | Tajawal (OFL), bundled; the same font in the app, the dashboard and the site |
 
 ### 6.5 Document scanning and upload
 
@@ -1124,11 +1124,11 @@ One Vue dashboard at `portal.<domain>` with two role-based areas, `/lawyer` and 
 | Auth | **`nuxt-auth-sanctum`** (cookie mode) + Laravel **Fortify** (login, TOTP two-factor, recovery codes) | Sanctum's SPA mode keeps the session in an httpOnly cookie with CSRF protection; nothing sensitive in `localStorage` |
 | Forms | VeeValidate + Zod | Runtime validation with inferred types |
 | Dates | `Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura')` + Gregorian in a `useDates` composable | No date library needed |
-| RTL | `<html lang="ar" dir="rtl">`, PrimeVue RTL, Tailwind logical utilities (`ms-*`, `me-*`), IBM Plex Sans Arabic | Matches the prototype |
+| RTL | `<html lang="ar" dir="rtl">`, PrimeVue RTL, Tailwind logical utilities (`ms-*`, `me-*`), Tajawal | Matches the prototype |
 | Tests | Vitest for composables and stores; one Cypress smoke test on staging (login + 2FA → claim → edit → approve) | Critical path only |
 
 **Folder structure:** the web code is one pnpm workspace, `web/`, with three packages:
-- `web/base/`: a shared Nuxt layer (Tailwind config, prototype colour tokens, IBM Plex Sans Arabic, `useDates`), so the dashboard and landing page look the same;
+- `web/base/`: a shared Nuxt layer (Tailwind config, prototype colour tokens, Tajawal, `useDates`), so the dashboard and landing page look the same;
 - `web/dashboard/`: the Vue dashboard below;
 - `web/landing/`: the marketing landing page (§7.3).
 
@@ -1606,9 +1606,9 @@ Priority uses MoSCoW: M = Must, S = Should, C = Could. "Deps" lists stories or c
 | S0.4 | Deploy pipeline + Caddy TLS + domains | Merge to `main` deploys staging; `v*` tag deploys prod after approval; valid TLS on `api.` and `portal.`; migrations automatic | 5 | M | S0.2, S0.3, domain |
 | S0.5 | Backups, restore test, monitoring | Hostinger backups on; nightly age-encrypted dump + documents copy land in the off-site bucket (D29); restore into staging verified; Sentry/GlitchTip, uptime and the host alert script send a test alert | 6 | M | S0.3 |
 | S0.6 | Laravel skeleton | Modules, Sanctum, Horizon, Pulse, spatie/permission, Scramble OpenAPI, error envelope, Pest + Larastan configured | 4 | M | S0.1 |
-| S0.7 | Flutter app shell | ar locale + RTL, prototype theme + IBM Plex Sans Arabic, go_router guards, dio client with interceptors, Riverpod, staging/prod flavors, Hijri/Gregorian formatter with tests, error/empty states | 8 | M | S0.1 |
+| S0.7 | Flutter app shell | ar locale + RTL, prototype theme + Tajawal, go_router guards, dio client with interceptors, Riverpod, staging/prod flavors, Hijri/Gregorian formatter with tests, error/empty states | 8 | M | S0.1 |
 | S0.8 | ai-svc skeleton | FastAPI app, service-token auth, structlog with redaction, BGE-M3 + reranker loaded at start-up, `/v1/health` | 3 | M | S0.1 |
-| S0.9 | Vue dashboard shell | Nuxt 4 app in `dashboard/` with `ssr: false`, TypeScript strict; PrimeVue 4 + Tailwind themed from the prototype tokens, RTL, IBM Plex Sans Arabic; Pinia; `nuxt-auth-sanctum` (cookie mode); `auth`/`role`/`two-factor` middleware and the three layouts; `useApi` with types generated from OpenAPI; loading/empty/error states; `useDates` (Hijri + Gregorian) with tests; Vitest configured | 8 | M | S0.6 |
+| S0.9 | Vue dashboard shell | Nuxt 4 app in `dashboard/` with `ssr: false`, TypeScript strict; PrimeVue 4 + Tailwind themed from the prototype tokens, RTL, Tajawal; Pinia; `nuxt-auth-sanctum` (cookie mode); `auth`/`role`/`two-factor` middleware and the three layouts; `useApi` with types generated from OpenAPI; loading/empty/error states; `useDates` (Hijri + Gregorian) with tests; Vitest configured | 8 | M | S0.6 |
 
 **E1 Knowledge base & ingestion**
 

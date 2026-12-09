@@ -185,7 +185,7 @@ function exportCsv() {
           </div>
           <dl class="profile">
             <dt>الحالة</dt><dd><span class="badge" :class="USER_STATUS[dentist.status as UserStatus].cls">{{ USER_STATUS[dentist.status as UserStatus].label }}</span></dd>
-            <dt>الجوال</dt><dd class="mono">{{ dentist.phone ?? '—' }}</dd>
+            <dt>الجوال</dt><dd class="num">{{ dentist.phone ?? '—' }}</dd>
             <dt>البريد</dt><dd class="mono">{{ dentist.email ?? '—' }}</dd>
             <dt>التخصص</dt><dd>{{ dentist.specialty ?? '—' }}</dd>
             <dt>المدينة</dt><dd>{{ dentist.city ?? '—' }}</dd>
@@ -198,7 +198,7 @@ function exportCsv() {
 
         <section class="card xl:col-span-2">
           <div class="card-head">
-            <h3>نقاط الذكاء الاصطناعي</h3>
+            <h3>نقاط AI</h3>
             <div class="flex gap-2">
               <Button size="small" severity="secondary" outlined @click="openAllowance">تعديل الرصيد الأساسي</Button>
               <Button size="small" @click="openAddon"><AppIcon name="plus" :size="15" /> إضافة رصيد</Button>
@@ -246,38 +246,38 @@ function exportCsv() {
               <div v-if="data.note || data.actor" class="text-xs muted">{{ data.note }}<template v-if="data.actor"> · بواسطة {{ data.actor }}</template></div>
             </template>
           </Column>
-          <Column header="الرموز (إدخال / إخراج)">
+          <Column header="Tokens (input / output)" class="col-num">
             <template #body="{ data }">
-              <span v-if="data.tokens" class="mono">{{ thousands(data.tokens.input + data.tokens.cacheRead + data.tokens.cacheWrite) }} / {{ thousands(data.tokens.output) }}</span>
+              <span v-if="data.tokens" class="num">{{ thousands(data.tokens.input + data.tokens.cacheRead + data.tokens.cacheWrite) }} / {{ thousands(data.tokens.output) }}</span>
               <span v-else class="faint">—</span>
             </template>
           </Column>
-          <Column header="التكلفة الفعلية">
+          <Column header="التكلفة الفعلية" class="col-num">
             <template #body="{ data }">
-              <template v-if="data.cost !== undefined"><div>{{ formatCredits(data.cost) }} نقطة</div><div class="text-xs muted mono">{{ usd(data.costUsd) }}</div></template>
+              <template v-if="data.cost !== undefined"><div>{{ formatCredits(data.cost) }} نقطة</div><div class="text-xs muted num">{{ usd(data.costUsd) }}</div></template>
               <span v-else-if="data.priceSar" class="text-sm">{{ data.priceSar }} ر.س</span>
               <span v-else class="faint">—</span>
             </template>
           </Column>
-          <Column header="التغيير">
+          <Column header="التغيير" class="col-num">
             <template #body="{ data }">
-              <span class="font-semibold mono" :class="{ danger: data.amount < 0 }">{{ data.amount > 0 ? '+' : '' }}{{ formatCredits(data.amount) }}</span>
+              <span class="font-semibold num" :class="{ danger: data.amount < 0 }">{{ data.amount > 0 ? '+' : '' }}{{ formatCredits(data.amount) }}</span>
             </template>
           </Column>
-          <Column header="الرصيد بعدها"><template #body="{ data }"><span class="mono">{{ formatCredits(data.balanceAfter) }}</span></template></Column>
+          <Column header="الرصيد بعدها" class="col-num"><template #body="{ data }"><span class="num">{{ formatCredits(data.balanceAfter) }}</span></template></Column>
           <template #expansion="{ data }">
             <div v-if="data.calls?.length" class="px-4 py-2">
               <div class="mb-2 text-xs muted">
                 الخصم: {{ formatCredits(data.fromAllowance) }} من الأساسي · {{ formatCredits(data.fromAddons) }} من الإضافات.
-                التكلفة = الرموز × سعر النموذج (إدخال 4$، إخراج 20$، قراءة من الذاكرة 0.20$، كتابة 5$ لكل مليون رمز).
+                التكلفة = Tokens × سعر النموذج لكل مليون token (Input $4، Output $20، Cache read $0.20، Cache write $5).
               </div>
               <table class="calls">
-                <thead><tr><th>الاستدعاء</th><th>الحالة</th><th>إدخال</th><th>قراءة من الذاكرة</th><th>كتابة في الذاكرة</th><th>إخراج</th><th>التكلفة</th></tr></thead>
+                <thead><tr><th>الاستدعاء</th><th>الحالة</th><th>Input</th><th>Cache read</th><th>Cache write</th><th>Output</th><th>التكلفة</th></tr></thead>
                 <tbody>
                   <tr v-for="(c, i) in (data as CreditLine).calls" :key="i">
-                    <td>{{ i + 1 }}</td><td>{{ CALL_STATUS[c.status] ?? c.status }}</td><td><span class="mono">{{ thousands(c.inputTokens) }}</span></td>
-                    <td><span class="mono">{{ thousands(c.cacheReadTokens) }}</span></td><td><span class="mono">{{ thousands(c.cacheWriteTokens) }}</span></td>
-                    <td><span class="mono">{{ thousands(c.outputTokens) }}</span></td><td><span class="mono">{{ usd(c.costUsd) }}</span> · {{ formatCredits(c.cost) }} نقطة</td>
+                    <td>{{ i + 1 }}</td><td>{{ CALL_STATUS[c.status] ?? c.status }}</td><td><span class="num">{{ thousands(c.inputTokens) }}</span></td>
+                    <td><span class="num">{{ thousands(c.cacheReadTokens) }}</span></td><td><span class="num">{{ thousands(c.cacheWriteTokens) }}</span></td>
+                    <td><span class="num">{{ thousands(c.outputTokens) }}</span></td><td><span class="num">{{ usd(c.costUsd) }}</span> · {{ formatCredits(c.cost) }} نقطة</td>
                   </tr>
                 </tbody>
               </table>

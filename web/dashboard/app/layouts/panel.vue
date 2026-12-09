@@ -21,14 +21,14 @@ const groups = computed<NavGroup[]>(() =>
         ] },
         { title: 'المحتوى', items: [{ to: '/admin/knowledge', label: 'قاعدة المعرفة', icon: 'database' }] },
         { title: 'الجودة', items: [
-          { to: '/admin/ratings', label: 'التقييمات', icon: 'checkCircle' },
+          { to: '/admin/ratings', label: 'تقييمات الأطباء', icon: 'checkCircle' },
           { to: '/admin/feedback', label: 'الملاحظات', icon: 'chats' },
-          { to: '/admin/eval-questions', label: 'أسئلة التقييم', icon: 'listChecks' },
-          { to: '/admin/evals', label: 'التقييم الآلي', icon: 'chart' },
-          { to: '/admin/load-tests', label: 'اختبار الحمل', icon: 'zap' },
-          { to: '/admin/ai-runs', label: 'سجل الذكاء الاصطناعي', icon: 'sparkles' },
-          { to: '/admin/ai-costs', label: 'تكاليف الذكاء الاصطناعي', icon: 'activity' },
-          { to: '/admin/ai-settings', label: 'نماذج الذكاء الاصطناعي', icon: 'settings' },
+          { to: '/admin/eval-questions', label: 'أسئلة الـ Evals', icon: 'listChecks' },
+          { to: '/admin/evals', label: 'Evals', icon: 'chart' },
+          { to: '/admin/load-tests', label: 'Load test', icon: 'zap' },
+          { to: '/admin/ai-runs', label: 'سجل AI', icon: 'sparkles' },
+          { to: '/admin/ai-costs', label: 'تكاليف AI', icon: 'activity' },
+          { to: '/admin/ai-settings', label: 'نماذج AI', icon: 'settings' },
         ] },
       ]
     : [

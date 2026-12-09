@@ -6,7 +6,7 @@ const hijri = computed(() => formatHijri(props.value))
 
 <template>
   <span v-if="inline">{{ gregorian }} <span class="faint">({{ hijri }})</span></span>
-  <span v-else class="inline-flex flex-col leading-tight">
+  <span v-else class="inline-flex flex-col whitespace-nowrap leading-tight">
     <span>{{ gregorian }}</span>
     <span class="text-[11.5px] faint">{{ hijri }}</span>
   </span>

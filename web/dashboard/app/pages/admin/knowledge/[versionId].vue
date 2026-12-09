@@ -58,7 +58,7 @@ onMounted(async () => {
           <Column header="المرجع"><template #body="{ data }"><span class="mono">{{ data.chunkKey }}</span></template></Column>
           <Column header="النوع"><template #body="{ data }"><span class="badge b-teal">{{ TYPE_LABELS[data.chunkType as KnowledgeChunk['chunkType']] }}</span></template></Column>
           <Column header="المادة / الفقرة"><template #body="{ data }">{{ data.paragraphRef ? `اللائحة ${data.paragraphRef}` : data.articleNo ? `المادة ${data.articleNo}` : '—' }}</template></Column>
-          <Column header="الصفحة" field="pages" />
+          <Column header="الصفحة" class="col-num" field="pages" />
           <Column header="النص"><template #body="{ data }"><span class="text-[12.5px] muted">{{ data.text.slice(0, 80) }}…</span></template></Column>
           <template #expansion="{ data }"><p class="m-0 px-4 py-2 leading-8">{{ data.text }}</p></template>
         </DataTable>

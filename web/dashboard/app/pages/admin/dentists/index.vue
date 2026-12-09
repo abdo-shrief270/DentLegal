@@ -135,13 +135,13 @@ function toggle(row: DentistRow) {
               <div class="text-xs muted">{{ data.specialty }} · {{ data.city }}</div>
             </template>
           </Column>
-          <Column header="الجوال"><template #body="{ data }"><span class="mono">{{ data.phone }}</span></template></Column>
+          <Column header="الجوال"><template #body="{ data }"><span class="num">{{ data.phone }}</span></template></Column>
           <Column header="الحالة"><template #body="{ data }"><span class="badge" :class="USER_STATUS[data.status as UserStatus].cls">{{ USER_STATUS[data.status as UserStatus].label }}</span></template></Column>
           <Column header="تاريخ الدعوة"><template #body="{ data }"><DualDate :value="data.joinedAt" /></template></Column>
           <Column header="آخر نشاط"><template #body="{ data }"><span v-if="data.lastActiveAt">{{ formatRelative(data.lastActiveAt) }}</span><span v-else class="faint">—</span></template></Column>
-          <Column field="cases" header="القضايا" />
-          <Column field="consultations" header="الاستشارات" />
-          <Column header="رصيد النقاط">
+          <Column field="cases" header="القضايا" class="col-num" />
+          <Column field="consultations" header="الاستشارات" class="col-num" />
+          <Column header="رصيد النقاط" class="col-num">
             <template #body="{ data }">
               <template v-if="data.credits">
                 <div class="font-semibold" :class="{ danger: data.credits.available < 75 }">{{ formatCredits(data.credits.available) }}</div>

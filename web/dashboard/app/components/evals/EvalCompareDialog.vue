@@ -20,7 +20,7 @@ const change = (name: string, v: number | null) => (v === null ? '' : `${v > 0 ?
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal header="مقارنة تقييمين" :style="{ width: '48rem' }" :breakpoints="{ '760px': '95vw' }">
+  <Dialog v-model:visible="visible" modal header="مقارنة تشغيلين" :style="{ width: '48rem' }" :breakpoints="{ '760px': '95vw' }">
     <div v-if="!result" class="py-10 text-center muted">جارٍ المقارنة…</div>
     <div v-else class="grid gap-4">
       <div class="grid gap-1 text-[13px]">
@@ -30,18 +30,18 @@ const change = (name: string, v: number | null) => (v === null ? '' : `${v > 0 ?
       <div class="alert text-[13px] leading-7" :class="result.bIsWorse ? 'red' : 'green'" data-testid="eval-verdict">
         <template v-if="result.bIsWorse">B أسوأ من A في: <strong>{{ result.regressions.map((m) => EVAL_METRIC[m] ?? m).join('، ') }}</strong>.</template>
         <template v-else>B جيد مثل A في كل المقاييس المحكومة بهدف.</template>
-        <template v-if="result.costRatio !== null"> تكلفة العنصر في B = <bdi dir="ltr">{{ result.costRatio }}×</bdi> تكلفته في A.</template>
+        <template v-if="result.costRatio !== null"> تكلفة السؤال في B = <bdi dir="ltr">{{ result.costRatio }}×</bdi> تكلفته في A.</template>
       </div>
       <div class="card !p-0 overflow-hidden">
         <DataTable :value="result.rows" size="small" data-key="metric" :row-class="(r) => (r.worse ? 'worse' : '')">
           <Column header="المقياس"><template #body="{ data: r }">{{ EVAL_METRIC[r.metric] ?? r.metric }}</template></Column>
-          <Column header="A"><template #body="{ data: r }">{{ metricValue(r.metric, r.a) }}</template></Column>
-          <Column header="B"><template #body="{ data: r }"><strong>{{ metricValue(r.metric, r.b) }}</strong></template></Column>
-          <Column header="الفرق"><template #body="{ data: r }"><bdi dir="ltr" :class="r.worse ? 'text-red-700 font-bold' : 'muted'">{{ change(r.metric, r.change) }}</bdi></template></Column>
-          <Column header="المستهدف"><template #body="{ data: r }"><span class="muted">{{ r.target === null ? '' : targetText(r.metric, { target: r.target, higherIsBetter: !!r.higherIsBetter }) }}</span></template></Column>
+          <Column header="A" class="col-num"><template #body="{ data: r }">{{ metricValue(r.metric, r.a) }}</template></Column>
+          <Column header="B" class="col-num"><template #body="{ data: r }"><strong>{{ metricValue(r.metric, r.b) }}</strong></template></Column>
+          <Column header="الفرق" class="col-num"><template #body="{ data: r }"><bdi dir="ltr" :class="r.worse ? 'text-red-700 font-bold' : 'muted'">{{ change(r.metric, r.change) }}</bdi></template></Column>
+          <Column header="المستهدف" class="col-num"><template #body="{ data: r }"><span class="muted">{{ r.target === null ? '' : targetText(r.metric, { target: r.target, higherIsBetter: !!r.higherIsBetter }) }}</span></template></Column>
         </DataTable>
       </div>
-      <p class="text-xs muted">يُعدّ المقياس أسوأ إذا تراجع أكثر من نقطتين مئويتين (والعبارات المحظورة وحقن التعليمات لا يُسمح بزيادتها). الزمن والتكلفة يُعرضان ولا يُحكم عليهما.</p>
+      <p class="text-xs muted">يُعدّ المقياس أسوأ إذا تراجع أكثر من نقطتين مئويتين (والعبارات المحظورة وprompt injection لا يُسمح بزيادتها). الزمن والتكلفة يُعرضان ولا يُحكم عليهما.</p>
     </div>
   </Dialog>
 </template>

@@ -4,7 +4,7 @@ pnpm workspace for the web apps of Project 1 (see `PROJECT1_PLAN.md` §7).
 
 | Package | What it is |
 |---|---|
-| `base/` | Shared Nuxt layer: brand tokens from the approved prototype, IBM Plex Sans Arabic, Hijri + Gregorian date helpers |
+| `base/` | Shared Nuxt layer: brand tokens from the approved prototype, the Tajawal font (as in the app), Hijri + Gregorian date helpers |
 | `dashboard/` | Lawyer review + admin dashboard (Nuxt 4 in SPA mode, PrimeVue 4, Tailwind 4, Pinia), served at `portal.<domain>` |
 | `site/` | Marketing site (S9.7): `/`, `/privacy`, `/terms`, `/support`, pre-rendered to static HTML, Arabic RTL, no tracking, served at `<domain>` |
 

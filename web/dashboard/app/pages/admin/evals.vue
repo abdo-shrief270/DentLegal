@@ -2,9 +2,9 @@
 import type { EvalOverview, EvalRunRow, JobStatus } from '~/types/api'
 
 definePageMeta({ layout: 'panel' })
-useHead({ title: 'التقييم الآلي — DentLegal' })
+useHead({ title: 'Evals — DentLegal' })
 
-// Runs the eval sets (eval/datasets and the admins' «أسئلة التقييم») against ai-svc and keeps the results.
+// Runs the eval sets (eval/datasets and the admins' «أسئلة الـ Evals») against ai-svc and keeps the results.
 // Retrieval and PII are free; consult and case call Claude and need an approved cost cap.
 const api = useApi()
 const toast = useToast()
@@ -38,7 +38,7 @@ watch(active, (run) => {
 onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 
 function started(run: EvalRunRow) {
-  toast.add({ severity: 'success', summary: 'بدأ التقييم', life: 3000 })
+  toast.add({ severity: 'success', summary: 'بدأ تشغيل الـ eval', life: 3000 })
   if (data.value) data.value.runs.unshift(run)
 }
 function open(run: EvalRunRow) {
@@ -62,19 +62,19 @@ const headline = (r: EvalRunRow) => {
 
 <template>
   <div>
-    <PanelTopbar title="التقييم الآلي" crumb="لوحة الإدارة / الجودة">
+    <PanelTopbar title="Evals" crumb="لوحة الإدارة / الجودة">
       <template #actions>
         <MockDataBadge />
         <Button size="small" outlined severity="secondary" :disabled="!comparable" data-testid="eval-compare" @click="compareOpen = true">مقارنة</Button>
-        <Button size="small" :disabled="!data || data.aiUnavailable || !!active" data-testid="eval-start" @click="startOpen = true"><AppIcon name="plus" :size="16" /> تشغيل تقييم</Button>
+        <Button size="small" :disabled="!data || data.aiUnavailable || !!active" data-testid="eval-start" @click="startOpen = true"><AppIcon name="plus" :size="16" /> تشغيل eval</Button>
       </template>
     </PanelTopbar>
 
     <div class="flex flex-col gap-4 p-6">
-      <div v-if="data?.aiUnavailable" class="alert amber"><AppIcon name="alert" :size="18" /> خدمة الذكاء الاصطناعي غير متاحة الآن، فلا يمكن بدء تقييم.</div>
+      <div v-if="data?.aiUnavailable" class="alert amber"><AppIcon name="alert" :size="18" /> خدمة AI غير متاحة الآن، فلا يمكن بدء eval.</div>
       <div class="alert blue">
         <AppIcon name="chart" :size="18" />
-        <div>الاسترجاع وحجب البيانات الشخصية مجانيان. الاستشارة وتحليل القضية يستدعيان Claude وتُحسب تكلفتهما في «تكاليف الذكاء الاصطناعي»، ولا يتجاوز التشغيل السقف الذي توافق عليه. اختر تشغيلين من نفس المجموعة والمسار ثم «مقارنة» لترى أثر تغيير النموذج.</div>
+        <div>Retrieval وPII masking مجانيان. المستشار وتحليل القضايا يستدعيان Claude وتظهر تكلفتهما في «تكاليف AI»، ولا يتجاوز التشغيل سقف التكلفة الذي توافق عليه. لمعرفة أثر تغيير النموذج: اختر تشغيلين من المجموعة نفسها ثم «مقارنة».</div>
       </div>
 
       <div v-if="active" class="card grid gap-2" data-testid="eval-active">
@@ -90,11 +90,11 @@ const headline = (r: EvalRunRow) => {
       <div class="card !p-0 overflow-hidden">
         <DataTable v-model:selection="selected" :value="data?.runs ?? []" :loading="loading" data-key="id" size="small" row-hover table-style="min-width: 52rem"
           :row-class="() => 'cursor-pointer'" @row-click="(e) => open(e.data)">
-          <template #empty><div class="py-10 text-center muted">لا توجد تشغيلات بعد. ابدأ بـ«تشغيل تقييم».</div></template>
+          <template #empty><div class="py-10 text-center muted">لا توجد تشغيلات بعد. ابدأ بـ«تشغيل eval».</div></template>
           <Column selection-mode="multiple" header-style="width: 3rem" />
           <Column header="التاريخ"><template #body="{ data: r }"><DualDate :value="r.createdAt" with-time /></template></Column>
           <Column header="المجموعة"><template #body="{ data: r }">{{ EVAL_SET[r.dataset] ?? r.dataset }} <span v-if="!r.verified" class="badge b-amber">مسودة</span></template></Column>
-          <Column header="المسار"><template #body="{ data: r }">{{ EVAL_ROUTE[r.route]?.label ?? r.route }}</template></Column>
+          <Column header="ما يُقاس"><template #body="{ data: r }">{{ EVAL_ROUTE[r.route]?.label ?? r.route }}</template></Column>
           <Column header="النموذج"><template #body="{ data: r }"><bdi v-if="r.model" dir="ltr" class="text-xs">{{ r.model }}</bdi><span v-if="r.effort" class="muted text-xs"> · {{ AI_EFFORT[r.effort] ?? r.effort }}</span></template></Column>
           <Column header="الحالة"><template #body="{ data: r }"><span class="badge" :class="JOB_STATUS[r.status as JobStatus].cls">{{ JOB_STATUS[r.status as JobStatus].label }}</span></template></Column>
           <Column header="النتيجة">
@@ -103,7 +103,7 @@ const headline = (r: EvalRunRow) => {
               <small v-else-if="r.error" class="text-red-700"><bdi dir="ltr">{{ r.error.slice(0, 60) }}</bdi></small>
             </template>
           </Column>
-          <Column header="التكلفة"><template #body="{ data: r }"><span v-if="r.costUsd > 0 || r.maxCostUsd">{{ usd(r.costUsd) }}</span><span v-else class="muted">مجاني</span></template></Column>
+          <Column header="التكلفة" class="col-num"><template #body="{ data: r }"><span v-if="r.costUsd > 0 || r.maxCostUsd">{{ usd(r.costUsd) }}</span><span v-else class="muted">مجاني</span></template></Column>
         </DataTable>
       </div>
     </div>

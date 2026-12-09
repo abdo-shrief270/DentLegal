@@ -112,7 +112,7 @@ watch(tab, refresh, { immediate: true })
           </Column>
           <Column field="dentistName" header="الطبيب" />
           <Column header="المخاطر"><template #body="{ data }"><RiskBadge :risk="data.risk" /></template></Column>
-          <Column header="قوة الموقف"><template #body="{ data }"><b>{{ data.positionStrength }}%</b></template></Column>
+          <Column header="قوة الموقف" class="col-num"><template #body="{ data }"><b>{{ data.positionStrength }}%</b></template></Column>
           <Column :header="rowsTab === 'approved' ? 'تاريخ الاعتماد' : 'أُرسلت للمراجعة'">
             <template #body="{ data }"><DualDate :value="rowsTab === 'approved' ? data.approvedAt : data.submittedAt" with-time /></template>
           </Column>
