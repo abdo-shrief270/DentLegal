@@ -117,6 +117,8 @@ test('admin: every page loads', async ({ page }) => {
     ['تكاليف الذكاء الاصطناعي', '/admin/ai-costs'],
     ['زمن المراجعة', '/admin/review-times'],
     ['أسئلة التقييم', '/admin/eval-questions'],
+    ['التقييم الآلي', '/admin/evals'],
+    ['اختبار الحمل', '/admin/load-tests'],
     ['نظرة عامة', '/admin'],
   ]
   for (const [label, path] of pages) {
@@ -222,6 +224,84 @@ test('admin: turn a wrong-answer rating into an eval question and see its AI run
   await page.getByRole('button', { name: 'عرض تشغيل الذكاء الاصطناعي' }).click()
   await page.waitForURL('**/admin/ai-runs?id=*')
   await expect(page.getByRole('button', { name: 'عرض الكل' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('admin: run a free eval and open its result', async ({ page }) => {
+  test.skip(external, 'starts a real eval run')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'التقييم الآلي' }).click()
+  await page.waitForURL('**/admin/evals')
+  await page.getByTestId('eval-start').click()
+  const dialog = page.getByRole('dialog', { name: 'تشغيل تقييم' })
+  await dialog.getByRole('button', { name: 'الاسترجاع' }).click()
+  await expect(dialog.getByText('هذا التقييم لا يستدعي Claude ولا يكلّف شيئًا.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'تشغيل', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByTestId('eval-active')).toBeVisible()
+  await expect(page.getByTestId('eval-active')).toBeHidden({ timeout: 15_000 })
+  await page.locator('tbody tr').first().locator('td').nth(2).click()
+  const result = page.getByRole('dialog', { name: 'نتيجة التقييم' })
+  await expect(result.getByText('وصول المادة الصحيحة (أعلى 8)')).toBeVisible()
+  const download = page.waitForEvent('download')
+  await result.getByRole('button', { name: 'تنزيل التقرير' }).click()
+  expect((await download).suggestedFilename()).toMatch(/consult_v1-retrieve\.md$/)
+  expect(errors).toEqual([])
+})
+
+test('admin: a paid eval needs the cost cap approved', async ({ page }) => {
+  test.skip(external, 'would spend real money')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'التقييم الآلي' }).click()
+  await page.getByTestId('eval-start').click()
+  const dialog = page.getByRole('dialog', { name: 'تشغيل تقييم' })
+  await dialog.getByRole('button', { name: 'المستشار كاملًا' }).click()
+  await dialog.getByLabel('عدد العناصر').pressSequentially('10')
+  await expect(dialog.getByTestId('eval-cost')).toContainText('للعنصر') // the estimate for 10 items has arrived
+  const run = dialog.getByRole('button', { name: 'تشغيل والموافقة على التكلفة' })
+  await expect(run).toBeDisabled()
+  await dialog.getByText(/أوافق على صرف حتى/).click()
+  await expect(run).toBeEnabled()
+  await run.click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByTestId('eval-active')).toContainText('من سقف')
+  expect(errors).toEqual([])
+})
+
+test('admin: compare two eval runs of the same set and route', async ({ page }) => {
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'التقييم الآلي' }).click()
+  await page.waitForURL('**/admin/evals')
+  const compare = page.getByTestId('eval-compare')
+  await expect(compare).toBeDisabled()
+  const rows = page.locator('tbody tr').filter({ hasText: 'المستشار كاملًا' })
+  await rows.nth(0).getByRole('checkbox').check()
+  await rows.nth(1).getByRole('checkbox').check()
+  await expect(compare).toBeEnabled()
+  await compare.click()
+  const dialog = page.getByRole('dialog', { name: 'مقارنة تقييمين' })
+  await expect(dialog.getByTestId('eval-verdict')).toBeVisible()
+  await expect(dialog.getByRole('cell', { name: 'صحة الاستشهادات', exact: true })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('admin: run a load test on the scratch database', async ({ page }) => {
+  test.skip(external, 'loads the real server')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'اختبار الحمل' }).click()
+  await page.waitForURL('**/admin/load-tests')
+  await expect(page.getByText(/قاعدة بيانات منفصلة/)).toBeVisible()
+  await page.getByTestId('lt-start').click()
+  await expect(page.getByTestId('lt-active')).toBeVisible()
+  await expect(page.getByTestId('lt-active')).toBeHidden({ timeout: 15_000 })
+  const row = page.locator('tbody tr').first()
+  await expect(row).toContainText('نجحت كل الفحوص')
+  await row.getByRole('button', { name: 'التفاصيل' }).click()
+  await expect(page.locator('[data-testid^="lt-detail-"]').first().locator('.badge').first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

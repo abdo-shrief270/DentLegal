@@ -48,6 +48,8 @@
   .alert.teal { background: var(--teal-50); color: var(--teal-700); }
   .alert.blue { background: var(--blue-50); color: #1d47a0; }
   .alert.amber { background: var(--amber-50); color: #7a4a00; }
+  .alert.red { background: var(--red-50); color: var(--red-600); }
+  .alert.green { background: var(--green-50); color: var(--green-600); }
 
   .paper { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 30px 34px; font-size: 14px; line-height: 2.1; color: #1c2b31; box-shadow: var(--shadow-sm); }
   .paper .meta { font-size: 12px; color: var(--muted); border-bottom: 1px dashed var(--line-2); padding-bottom: 8px; margin-bottom: 12px; }

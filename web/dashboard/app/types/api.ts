@@ -503,3 +503,77 @@ export interface EvalCandidate {
 }
 
 export type EvalCandidateInput = Omit<EvalCandidate, 'id' | 'createdAt'>
+
+// --- Evals and load tests from the dashboard (admin) ----------------------------------------------------------------
+
+export type EvalRoute = 'retrieve' | 'consult' | 'case' | 'pii'
+export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
+
+export interface EvalSet { name: string; kind: 'consult' | 'case' | 'pii'; verified: boolean; items: number; routes: EvalRoute[] }
+
+export interface EvalRunRow {
+  id: string
+  dataset: string
+  route: EvalRoute
+  model: string | null
+  effort: string | null
+  status: JobStatus
+  itemsTotal: number
+  itemsDone: number
+  passed: number | null
+  skipped: number | null
+  costUsd: number
+  estimatedCostUsd: number | null
+  maxCostUsd: number | null
+  verified: boolean
+  /** Metric name → value as ai-svc computed it (keys stay as written, e.g. `recall@8`). */
+  metrics: Record<string, number | null> | null
+  error: string | null
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+}
+
+export interface EvalItemResult { id: string; ok: boolean; detail: string; data: Record<string, unknown> }
+
+export interface EvalRunDetail extends EvalRunRow { items: EvalItemResult[]; notes: string[]; report: string | null }
+
+export interface EvalTarget { target: number; higherIsBetter: boolean }
+
+export interface EvalOverview {
+  runs: EvalRunRow[]
+  sets: EvalSet[]
+  targets: Record<string, EvalTarget>
+  tolerance: number
+  aiUnavailable: boolean
+  models: { id: string; label: string }[]
+  efforts: string[]
+  defaults: { consult: { model: string; effort: string }; case: { model: string; effort: string } }
+  spend: SpendLimit
+}
+
+export interface EvalEstimate { perItemUsd: number; basis: 'last_eval' | 'live_use' | 'target'; estimatedCostUsd: number; suggestedCapUsd: number }
+
+export interface EvalRunInput { dataset: string; route: EvalRoute; limit: number | null; model?: string; effort?: string; maxCostUsd?: number }
+
+export interface EvalCompareRow { metric: string; a: number | null; b: number | null; change: number | null; target: number | null; higherIsBetter: boolean | null; judged: boolean; worse: boolean }
+
+export interface EvalComparison { a: EvalRunRow; b: EvalRunRow; rows: EvalCompareRow[]; regressions: string[]; bIsWorse: boolean; costRatio: number | null }
+
+export interface LoadTestParams { dentists: number; workers: number; requests: number; credits: number }
+
+export interface LoadTestRun {
+  id: string
+  status: JobStatus
+  params: LoadTestParams
+  summary: { sent: number; answered: number; replayed: number; exhausted: number; errors: number; rps: number; p50Ms: number | null; p95Ms: number | null; p99Ms: number | null; seconds: number } | null
+  checks: { name: string; pass: boolean }[]
+  passed: boolean | null
+  error: string | null
+  output?: string | null
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+}
+
+export interface LoadTestOverview { runs: LoadTestRun[]; defaults: LoadTestParams; limits: Record<keyof LoadTestParams, [number, number]>; database: string }

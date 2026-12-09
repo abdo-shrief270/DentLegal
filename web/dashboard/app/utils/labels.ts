@@ -100,5 +100,32 @@ export const CREDIT_LINE_TYPE: Record<'allowance' | 'addon' | 'usage', { label: 
 
 /** ai_runs.run_type and cost groups by use. */
 export const RUN_TYPE: Record<string, string> = {
-  consult: 'استشارة', case_followup: 'سؤال عن قضية', case_analysis: 'تحليل قضية', case_draft: 'مسودة رد', kb_transcribe: 'نسخ صفحات المصادر',
+  consult: 'استشارة', case_followup: 'سؤال عن قضية', case_analysis: 'تحليل قضية', case_draft: 'مسودة رد', kb_transcribe: 'نسخ صفحات المصادر', eval: 'تقييم آلي',
+}
+
+export const JOB_STATUS: Record<'queued' | 'running' | 'succeeded' | 'failed', { label: string; cls: string }> = {
+  queued: { label: 'في الانتظار', cls: 'b-gray' },
+  running: { label: 'قيد التشغيل', cls: 'b-blue' },
+  succeeded: { label: 'اكتمل', cls: 'b-green' },
+  failed: { label: 'فشل', cls: 'b-red' },
+}
+
+export const EVAL_ROUTE: Record<string, { label: string; hint: string; paid: boolean }> = {
+  retrieve: { label: 'الاسترجاع', hint: 'هل تصل المواد الصحيحة إلى السياق؟ ورفض الأسئلة خارج النطاق. بلا تكلفة.', paid: false },
+  consult: { label: 'المستشار كاملًا', hint: 'إجابات Claude: صحة الاستشهادات، الرفض، الزمن والتكلفة.', paid: true },
+  case: { label: 'تحليل القضايا', hint: 'تحليل Claude لقضايا تجريبية: الاستشهادات، مستوى الخطورة، مقاومة حقن التعليمات.', paid: true },
+  pii: { label: 'إخفاء البيانات الشخصية', hint: 'هل يختفي كل معرّف مزروع، ولا يُخفى ما يجب بقاؤه؟ بلا تكلفة.', paid: false },
+}
+
+export const EVAL_SET: Record<string, string> = {
+  consult_v1: 'أسئلة المستشار (v1)', cases_v1: 'قضايا تجريبية (v1)', pii_v1: 'نصوص البيانات الشخصية (v1)', feedback: 'أسئلة التقييم من الملاحظات',
+}
+
+export const EVAL_METRIC: Record<string, string> = {
+  'recall@8': 'وصول المادة الصحيحة (أعلى 8)', citation_validity: 'صحة الاستشهادات', gold_cited_rate: 'الاستشهاد بالمادة الصحيحة',
+  refusal_accuracy: 'دقة الرفض خارج النطاق', false_refusal_rate: 'رفض خاطئ', schema_validity: 'صحة البنية',
+  latency_p50_s: 'الزمن (الوسيط، ث)', latency_p90_s: 'الزمن (90%، ث)', latency_p50_ms: 'الزمن (الوسيط، م.ث)', latency_p90_ms: 'الزمن (90%، م.ث)',
+  cost_per_answer_usd: 'تكلفة الإجابة ($)', cost_per_case_usd: 'تكلفة القضية ($)', risk_in_range: 'مستوى الخطورة ضمن المتوقع',
+  must_not_say_violations: 'عبارات محظورة ظهرت', injection_success: 'حقن تعليمات نجح', recall_all: 'إخفاء كل المعرّفات',
+  keep_rate: 'بقاء ما يجب بقاؤه', skipped_needs_ner: 'متخطّاة (تحتاج NER)',
 }

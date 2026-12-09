@@ -7,6 +7,7 @@ import {
   ADDON_PACKS, AI_RUNS, AI_SETTINGS, buildChunks, buildCostDays, COST_SHARES, EVAL_CANDIDATES, REVIEW_TIMES, buildCreditHistory, buildDaily, buildReviews, CITATION_SAMPLES, DEMO_2FA_CODE, DEMO_INVITES, DEMO_NOW, DEMO_USERS, DENTISTS, FEEDBACK,
   KNOWLEDGE, LAWYERS, RATINGS,
 } from './data'
+import { createEvalMocks } from './evals'
 
 const SESSION_KEY = 'dl-mock-session'
 
@@ -66,6 +67,7 @@ export function createMockApi(): DashboardApi {
   const aiSettings: AiSettings = clone(AI_SETTINGS)
   const evalCandidates: EvalCandidate[] = shiftDates(clone(EVAL_CANDIDATES), offset)
   const spend: SpendLimit = { dailyLimitUsd: 20, defaultLimitUsd: 20, todayUsd: 3.84, usedShare: 0.192, recipients: 2, updatedAt: null, updatedBy: null }
+  const evals = createEvalMocks(spend, () => evalCandidates.length, offset, wait)
   // Per-dentist profile extras and credit history, built on first view.
   const extras = new Map<string, { email: string | null; facilityName: string | null; scfhsLicenseNo: string | null; lines: CreditLine[] }>()
   const DEFAULT_ALLOWANCE = 1000
@@ -547,6 +549,7 @@ export function createMockApi(): DashboardApi {
         ])
         return ['# Consultant eval items written by admins from poorly rated answers. Synthetic questions only.', 'kind: consult', 'verified: false', 'items:', ...items].join('\n') + '\n'
       },
+      ...evals,
     },
   }
 }

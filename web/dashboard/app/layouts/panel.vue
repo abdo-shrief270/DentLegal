@@ -24,6 +24,8 @@ const groups = computed<NavGroup[]>(() =>
           { to: '/admin/ratings', label: 'التقييمات', icon: 'checkCircle' },
           { to: '/admin/feedback', label: 'الملاحظات', icon: 'chats' },
           { to: '/admin/eval-questions', label: 'أسئلة التقييم', icon: 'listChecks' },
+          { to: '/admin/evals', label: 'التقييم الآلي', icon: 'chart' },
+          { to: '/admin/load-tests', label: 'اختبار الحمل', icon: 'zap' },
           { to: '/admin/ai-runs', label: 'سجل الذكاء الاصطناعي', icon: 'sparkles' },
           { to: '/admin/ai-costs', label: 'تكاليف الذكاء الاصطناعي', icon: 'activity' },
           { to: '/admin/ai-settings', label: 'نماذج الذكاء الاصطناعي', icon: 'settings' },

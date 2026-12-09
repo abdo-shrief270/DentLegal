@@ -12,7 +12,14 @@ until then, and the report shows it.
 Gold articles were read from the official text of the current law and executive regulation. All three sets stay
 `verified: false` until the lawyer checks them (S8.2): the gold articles, the risk ranges and the must-mention points.
 
-Run from `ai/` with the same environment as the service (`.env`):
+**From the dashboard:** admins run any set at «التقييم الآلي» (`/admin/evals`): pick the set and what to measure,
+watch the progress, open the metrics against the targets and the failed items, download the report, and tick two
+runs of the same set and route to compare them (e.g. before and after a model change). Retrieval and PII runs are
+free. Consult and case runs call Claude: the page shows an estimate and the admin approves a cost cap, ai-svc stops
+before the cap is passed, and the spend shows on «تكاليف الذكاء الاصطناعي» as «تقييم آلي». The admins' own
+«أسئلة التقييم» can be run as the `feedback` set without exporting the YAML. One run at a time.
+
+From the command line, run from `ai/` with the same environment as the service (`.env`):
 
 ```bash
 .venv/bin/python -m app.eval run --set consult_v1 --route retrieve

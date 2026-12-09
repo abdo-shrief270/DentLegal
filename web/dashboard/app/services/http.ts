@@ -1,7 +1,7 @@
 // Laravel API client (PROJECT1_PLAN.md §4.2). Sanctum SPA cookie mode: the session lives in an httpOnly
 // cookie; $fetch sends it with `credentials: 'include'` and Laravel's XSRF token header.
 // Every call matches the Laravel routes (backend/routes/web.php, backend/routes/api.php).
-import type { AddonPack, AiCosts, EvalCandidate, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
+import type { AddonPack, AiCosts, EvalCandidate, EvalCompareRow, EvalComparison, EvalEstimate, EvalItemResult, EvalOverview, EvalRunDetail, EvalRunRow, LoadTestOverview, LoadTestRun, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 
@@ -180,6 +180,34 @@ export function createHttpApi(baseURL: string): DashboardApi {
         camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/eval-candidates', { method: 'POST', body: snake(input) }))) as EvalCandidate,
       deleteEvalCandidate: async (id) => { await request(`/api/v1/admin/eval-candidates/${id}`, { method: 'DELETE' }) },
       exportEvalCandidates: async () => await request<string>('/api/v1/admin/eval-candidates/export', { responseType: 'text' }),
+      evals: async () => {
+        // Metric names are ai-svc's own keys (recall@8, citation_validity): kept as written, not camel-cased.
+        const raw = (await unwrap(request<{ data: { runs: { metrics: unknown }[]; targets: Record<string, { target: number; higher_is_better: boolean }> } & Record<string, unknown> }>('/api/v1/admin/evals')))
+        const overview = camel({ ...raw, runs: raw.runs.map((r) => ({ ...r, metrics: null })), targets: {} }) as EvalOverview
+        overview.runs.forEach((r, i) => { r.metrics = (raw.runs[i]?.metrics ?? null) as EvalRunRow['metrics'] })
+        overview.targets = Object.fromEntries(Object.entries(raw.targets).map(([k, t]) => [k, { target: t.target, higherIsBetter: t.higher_is_better }]))
+        return overview
+      },
+      evalRun: async (id) => {
+        const raw = await unwrap(request<{ data: { metrics: unknown; items: unknown[] } & Record<string, unknown> }>(`/api/v1/admin/evals/${id}`))
+        // Item data holds free-form fields from ai-svc; only the row fields are camel-cased.
+        return { ...(camel({ ...raw, metrics: null, items: [] }) as EvalRunDetail), metrics: raw.metrics as EvalRunDetail['metrics'], items: raw.items as EvalItemResult[] }
+      },
+      estimateEval: async (route, model, items) =>
+        camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/evals/estimate', { query: { route, model, items: String(items) } }))) as EvalEstimate,
+      startEval: async (input) => {
+        const raw = await unwrap(request<{ data: Record<string, unknown> }>('/api/v1/admin/evals', { method: 'POST', body: snake(input) }))
+        return { ...(camel({ ...raw, metrics: null }) as EvalRunRow), metrics: null }
+      },
+      compareEvals: async (a, b) => {
+        const raw = await unwrap(request<{ data: { a: Record<string, unknown>; b: Record<string, unknown>; rows: Record<string, unknown>[] } & Record<string, unknown> }>('/api/v1/admin/evals/compare', { query: { a, b } }))
+        const side = (r: Record<string, unknown>) => ({ ...(camel({ ...r, metrics: null }) as EvalRunRow), metrics: r.metrics as EvalRunRow['metrics'] })
+        const rows = raw.rows.map((r) => ({ ...(camel({ ...r, metric: '' }) as EvalCompareRow), metric: String(r.metric) }))
+        return { ...(camel({ ...raw, a: null, b: null, rows: [] }) as EvalComparison), a: side(raw.a), b: side(raw.b), rows }
+      },
+      loadTests: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/load-tests'))) as LoadTestOverview,
+      loadTest: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/load-tests/${id}`))) as LoadTestRun,
+      startLoadTest: async (params) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/load-tests', { method: 'POST', body: params }))) as LoadTestRun,
     },
   }
 }
