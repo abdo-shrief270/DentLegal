@@ -1,0 +1,10 @@
+# Sources and how to regenerate: assets/branding/README.md
+flutter_native_splash:
+  color: "#0A2E3B"
+  image: assets/branding/splash_logo.png
+  android_12:
+    color: "#0A2E3B"
+    image: assets/branding/icon_foreground.png
+    icon_background_color: "#12806F"
+  # The web app has its own loading screen in web/index.html.
+  web: false

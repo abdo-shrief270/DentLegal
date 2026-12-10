@@ -1,0 +1,15 @@
+# Sources and how to regenerate: assets/branding/README.md
+flutter_launcher_icons:
+  image_path: assets/branding/icon.png
+  ios: true
+  remove_alpha_ios: true
+  android: true
+  min_sdk_android: 24
+  adaptive_icon_background: assets/branding/icon_background.png
+  adaptive_icon_foreground: assets/branding/icon_adaptive.png
+  adaptive_icon_monochrome: assets/branding/icon_adaptive.png
+  web:
+    generate: true
+    image_path: assets/branding/icon.png
+    background_color: "#0A2E3B"
+    theme_color: "#0A2E3B"
