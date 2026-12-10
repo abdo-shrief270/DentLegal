@@ -146,7 +146,8 @@ if the keystore is missing. The signed `.aab` and its debug symbols are attached
 it with a strict CSP. On a wide screen it stays a phone-width column (`WebFrame`); biometrics and screen protection are
 skipped on web. It signs in with a bearer token (device platform `web`); the API allows its origin without credentials.
 
-**iOS (TestFlight):** Actions → **Mobile iOS release** → Run workflow. It builds on a GitHub macOS runner (free for this
+**iOS (TestFlight):** Actions → **Mobile iOS release** → Run workflow, from a `v*` tag for production (the
+production environment only accepts tags). It builds on a GitHub macOS runner (free for this
 public repository), signs with the App Store Connect API key and uploads to App Store Connect; the build shows under
 TestFlight after Apple's processing. Signing files are made through the API (codemagic-cli-tools): the first run creates
 the Apple Distribution certificate and the App Store profile for `sa.dentlegal.dentlegal`, later runs reuse them. Secrets:

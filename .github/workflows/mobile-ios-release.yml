@@ -36,7 +36,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    # macos-26 often has no free machine (jobs were dropped after 15 min in the queue); macos-15 has far more
+    # capacity and ships Xcode 26.x, which App Store uploads require.
+    runs-on: macos-15
     timeout-minutes: 60
     environment: ${{ inputs.environment }}
     defaults:
@@ -44,6 +46,7 @@ jobs:
         working-directory: mobile
     env:
       BUNDLE_ID: sa.dentlegal.dentlegal
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       FLAVOR: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
       API_HOST: ${{ vars.API_HOST }}
       APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
