@@ -19,7 +19,10 @@
 		<true/>
 	</dict>
 	<key>CFBundleDisplayName</key>
-	<string>Dentlegal</string>
+	<string>DentLegal</string>
+	<!-- HTTPS only, no own encryption: no export-compliance question on each TestFlight build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

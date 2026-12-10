@@ -4,8 +4,10 @@
 #
 #   API_BASE_URL=https://api.<domain> tool/build_release.sh <staging|prod> [appbundle|apk|ipa|web]
 #
-# Optional: ERROR_TRACKING_DSN (Sentry/GlitchTip, §8.6). Android signing: android/key.properties or ANDROID_KEYSTORE_*
-# (mobile/README.md). The iOS build needs macOS with Xcode (D15).
+# Optional: ERROR_TRACKING_DSN (Sentry/GlitchTip, §8.6); BUILD_NUMBER overrides the number after "+" in pubspec (stores
+# need it to grow with every upload). Android signing: android/key.properties or ANDROID_KEYSTORE_* (mobile/README.md).
+# The iOS build needs macOS with Xcode; EXPORT_OPTIONS_PLIST signs the IPA for App Store Connect
+# (.github/workflows/mobile-ios-release.yml sets it up).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,7 +19,8 @@ TARGET="${2:-appbundle}"
 
 # pubspec "1.2.0+14" -> "1.2.0 (14)", the X-App-Version the API checks against its minimum.
 pub_version="$(grep -E '^version:' pubspec.yaml | awk '{print $2}')"
-app_version="${pub_version%%+*} (${pub_version##*+})"
+build_number="${BUILD_NUMBER:-${pub_version##*+}}"
+app_version="${pub_version%%+*} (${build_number})"
 env_name="$([[ "$FLAVOR" == prod ]] && echo production || echo staging)"
 
 defines=(
@@ -28,7 +31,11 @@ defines=(
   --dart-define=ERROR_TRACKING_DSN="${ERROR_TRACKING_DSN:-}"
 )
 flavor_args=(--flavor "$FLAVOR")
-[[ "$TARGET" == ipa ]] && flavor_args=() # iOS flavors come with the Xcode schemes on the Mac build (D15)
+[[ "$TARGET" == ipa ]] && flavor_args=() # iOS has no flavors: one app, its API chosen by API_BASE_URL
+extra_args=(--build-number="$build_number")
+if [[ "$TARGET" == ipa && -n "${EXPORT_OPTIONS_PLIST:-}" ]]; then
+  extra_args+=(--export-options-plist="$EXPORT_OPTIONS_PLIST")
+fi
 
 echo "building $TARGET · $FLAVOR · $app_version · $API_BASE_URL"
 if [[ "$TARGET" == web ]]; then
@@ -37,4 +44,4 @@ if [[ "$TARGET" == web ]]; then
   flutter build web --release --no-web-resources-cdn --base-href / "${defines[@]}"
   exit 0
 fi
-flutter build "$TARGET" --release "${flavor_args[@]}" "${defines[@]}" --obfuscate --split-debug-info=build/symbols/"$FLAVOR"
+flutter build "$TARGET" --release "${flavor_args[@]}" "${extra_args[@]}" "${defines[@]}" --obfuscate --split-debug-info=build/symbols/"$FLAVOR"

@@ -146,8 +146,14 @@ if the keystore is missing. The signed `.aab` and its debug symbols are attached
 it with a strict CSP. On a wide screen it stays a phone-width column (`WebFrame`); biometrics and screen protection are
 skipped on web. It signs in with a bearer token (device platform `web`); the API allows its origin without credentials.
 
-**iOS:** the IPA is built on macOS with Xcode (Codemagic or a macOS runner, D15); the staging/prod schemes and the
-signing profiles are set up there.
+**iOS (TestFlight):** Actions → **Mobile iOS release** → Run workflow. It builds on a GitHub macOS runner (free for this
+public repository), signs with the App Store Connect API key and uploads to App Store Connect; the build shows under
+TestFlight after Apple's processing. Signing files are made through the API (codemagic-cli-tools): the first run creates
+the Apple Distribution certificate and the App Store profile for `sa.dentlegal.dentlegal`, later runs reuse them. Secrets:
+`APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8` (the .p8 text) and
+`IOS_CERTIFICATE_PRIVATE_KEY` (made once: `ssh-keygen -t rsa -b 2048 -m PEM -f ios_cert_key -q -N ""`, paste
+`ios_cert_key`; keep it, it is the certificate's private key). The build number is the run number + 2, so every upload
+is higher than the last. iOS has no flavors: the environment input picks the API.
 
 ## Commands
 

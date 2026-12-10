@@ -1843,7 +1843,7 @@ Every row below is a **Decision needed**. Body text marks each one where it aris
 | D12 | Developer account type | Organisation accounts for both stores | Client | W1 day 1 |
 | D13 | SMS provider | Taqnyat or Authentica for low volume; Unifonic if the client prefers enterprise | Client | W1 |
 | D14 | Error tracking | Sentry SaaS with scrubbing (fast); GlitchTip on our VPS if the client prefers no third-party telemetry | Abdelrahman + client | W1 |
-| D15 | iOS build pipeline | Own Mac + fastlane; else Codemagic free tier | Abdelrahman | W1 |
+| D15 | iOS build pipeline | Decided: GitHub macOS runner (free, public repo) + API key signing, `mobile-ios-release.yml` | Abdelrahman | W1 |
 | D16 | Domain | `.com` now (`.sa` if a CR exists and the client prefers it) | Client | W1 |
 | D17 | Email provider | Amazon SES (Bahrain) or ZeptoMail; content-free emails | Client | W2 |
 | D18 | Pilot data retention | End of pilot + 90 days, then delete or migrate with consent | Client | W8 |
