@@ -30,6 +30,13 @@ defines=(
   --dart-define=APP_ENV="$env_name"
   --dart-define=ERROR_TRACKING_DSN="${ERROR_TRACKING_DSN:-}"
 )
+if [[ "$TARGET" == ipa ]] && grep -qE '^  default-flavor:' pubspec.yaml; then
+  # pubspec's default-flavor (for plain `flutter run` on Android) applies on iOS too, and the iOS project has no
+  # flavor schemes, so Flutter would stop with "You cannot use the --flavor option". Drop it for this build only.
+  cp pubspec.yaml pubspec.yaml.orig
+  trap 'mv -f pubspec.yaml.orig pubspec.yaml' EXIT
+  grep -vE '^  default-flavor:' pubspec.yaml.orig > pubspec.yaml
+fi
 # Never left empty: macOS ships bash 3.2, where "${empty[@]}" under set -u is an "unbound variable" error.
 extra_args=(--build-number="$build_number")
 # iOS has no flavors: one app, its API chosen by API_BASE_URL.
