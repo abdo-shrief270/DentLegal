@@ -160,6 +160,12 @@ void main() {
   });
 
   group('cases', () {
+    test('idempotency keys are 128-bit hex and differ per call (also on the web, where 1 << 32 is 0)', () {
+      final a = idempotencyKey();
+      expect(a, matches(RegExp(r'^[0-9a-f]{32}$')));
+      expect(idempotencyKey(), isNot(a));
+    });
+
     final caseJson = {
       'id': 'c1',
       'code': 'DL-2026-0001',

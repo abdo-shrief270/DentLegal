@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error.dart';
@@ -75,7 +76,7 @@ class HttpCasesRepository implements CasesRepository {
   @override
   Future<void> startAnalysis(String caseId) async {
     // One key per tap, so a retry after a dropped connection doesn't start a second run.
-    final key = '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+    final key = idempotencyKey();
     await _api.post<Json>('/cases/$caseId/analysis', headers: {'Idempotency-Key': key});
   }
 
@@ -167,4 +168,12 @@ class HttpCasesRepository implements CasesRepository {
       if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
     },
   );
+}
+
+/// A random request key: 128 bits as hex. Built from bytes, because on the web ints are JavaScript numbers and
+/// `1 << 32` is 0 there, so `nextInt(1 << 32)` threw "max must be in range 0 < max ≤ 2^32, was 0".
+@visibleForTesting
+String idempotencyKey([Random? random]) {
+  final r = random ?? Random.secure();
+  return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
