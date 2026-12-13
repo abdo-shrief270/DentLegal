@@ -11,6 +11,7 @@ import '../domain/case_models.dart';
 import 'case_actions.dart';
 import 'case_labels.dart';
 import 'cases_providers.dart';
+import 'widgets/start_analysis_button.dart';
 
 /// «التحليل الذكي» in progress (m08): real pipeline steps, not a simulation of the UI.
 class ProcessingPage extends ConsumerWidget {
@@ -26,6 +27,7 @@ class ProcessingPage extends ConsumerWidget {
     });
     final progress = ref.watch(casePipelineProvider(caseId));
     final done = progress.value?.finished ?? false;
+    final failed = progress.value?.error != null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('التحليل الذكي')),
@@ -40,14 +42,22 @@ class ProcessingPage extends ConsumerWidget {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Icon(done ? LucideIcons.circleCheck : LucideIcons.refreshCw, color: AppColors.teal300, size: 40),
+                  Icon(
+                    done ? LucideIcons.circleCheck : (p.error != null ? LucideIcons.circlePause : LucideIcons.refreshCw),
+                    color: AppColors.teal300,
+                    size: 40,
+                  ),
                   const SizedBox(height: 10),
                   Text(
-                    done ? 'اكتمل التحليل' : 'نحلّل قضيتك الآن',
+                    done ? 'اكتمل التحليل' : (p.error != null ? 'توقّف التحليل' : 'نحلّل قضيتك الآن'),
                     style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    done ? 'مسودة الرد والتحليل جاهزان للمراجعة' : 'يستغرق عادة بضع دقائق. يمكنك مغادرة الشاشة والعودة لاحقًا.',
+                    done
+                        ? 'مسودة الرد والتحليل جاهزان للمراجعة'
+                        : (p.error != null
+                              ? 'ما اكتمل محفوظ، وإعادة المحاولة تكمل من حيث توقف.'
+                              : 'يستغرق عادة بضع دقائق. يمكنك مغادرة الشاشة والعودة لاحقًا.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Color(0xFFA9C3CA), fontSize: 13),
                   ),
@@ -72,11 +82,13 @@ class ProcessingPage extends ConsumerWidget {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            onPressed: done ? () => context.pushReplacement('/cases/$caseId/analysis') : null,
-            icon: const Icon(LucideIcons.sparkles),
-            label: const Text('عرض نتيجة التحليل'),
-          ),
+          child: failed
+              ? StartAnalysisButton(caseId: caseId, label: 'إعادة التحليل', openProgress: false)
+              : FilledButton.icon(
+                  onPressed: done ? () => context.pushReplacement('/cases/$caseId/analysis') : null,
+                  icon: const Icon(LucideIcons.sparkles),
+                  label: const Text('عرض نتيجة التحليل'),
+                ),
         ),
       ),
     );

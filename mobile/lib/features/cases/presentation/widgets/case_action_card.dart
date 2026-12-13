@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/case_models.dart';
+import 'start_analysis_button.dart';
 
 /// The "what to do now" card that changes with the case status (prototype caseActionCard).
 class CaseActionCard extends StatelessWidget {
@@ -17,7 +18,26 @@ class CaseActionCard extends StatelessWidget {
     final c = dentalCase;
     final base = '/cases/${c.id}';
     return switch (c.status) {
-      CaseStatus.draft || CaseStatus.analyzing => AppCard(
+      // Saved with its files, but the analysis never started (the start request failed, or the app closed).
+      CaseStatus.draft => AppCard(
+        color: AppColors.amber50,
+        borderColor: AppColors.amberLine,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Row(
+              icon: LucideIcons.circlePause,
+              color: AppColors.amber600,
+              title: 'لم يبدأ التحليل بعد',
+              subtitle: 'القضية ومستنداتها محفوظة. ابدأ التحليل لإعداد مسودة الرد.',
+              chevron: false,
+            ),
+            const SizedBox(height: 10),
+            StartAnalysisButton(caseId: c.id, label: 'بدء التحليل'),
+          ],
+        ),
+      ),
+      CaseStatus.analyzing => AppCard(
         color: AppColors.teal50,
         borderColor: AppColors.teal100,
         onTap: () => context.push('$base/processing'),
@@ -75,19 +95,34 @@ class CaseActionCard extends StatelessWidget {
       CaseStatus.failed => AppCard(
         color: AppColors.red50,
         borderColor: AppColors.redLine,
-        onTap: () => context.push('$base/processing'),
-        child: _Row(icon: LucideIcons.triangleAlert, color: AppColors.red600, title: 'تعذّر إنشاء التحليل', subtitle: 'اضغط لإعادة المحاولة'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Row(
+              icon: LucideIcons.triangleAlert,
+              color: AppColors.red600,
+              title: 'تعذّر إنشاء التحليل',
+              subtitle: 'أعد المحاولة؛ المستندات التي عولجت لا تُعالَج مرة أخرى.',
+              chevron: false,
+            ),
+            const SizedBox(height: 10),
+            StartAnalysisButton(caseId: c.id, label: 'إعادة التحليل'),
+          ],
+        ),
       ),
     };
   }
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.color, required this.title, required this.subtitle});
+  const _Row({required this.icon, required this.color, required this.title, required this.subtitle, this.chevron = true});
   final IconData icon;
   final Color color;
   final String title;
   final String subtitle;
+
+  /// Only on cards that open a page when tapped.
+  final bool chevron;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -103,7 +138,7 @@ class _Row extends StatelessWidget {
           ],
         ),
       ),
-      Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.muted),
+      if (chevron) Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.muted),
     ],
   );
 }
