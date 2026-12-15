@@ -212,7 +212,8 @@ final class HttpAiService implements AiService
         if ($response->failed()) {
             $code = (string) ($response->json('error.code') ?? 'ai_unavailable');
             $run = $response->json('error.run');
-            throw new AiServiceException("ai-svc answered {$response->status()} ({$code})", $code, $response->serverError(), run: is_array($run) ? $run : []);
+            throw new AiServiceException("ai-svc answered {$response->status()} ({$code})", $code, $response->serverError(), run: is_array($run) ? $run : [],
+                detail: (string) ($response->json('error.message') ?? ''));
         }
 
         return $response;

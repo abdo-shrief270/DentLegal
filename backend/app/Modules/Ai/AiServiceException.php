@@ -19,6 +19,8 @@ final class AiServiceException extends RuntimeException
         public readonly bool $retryable = true,
         ?\Throwable $previous = null,
         public readonly array $run = [],
+        /** ai-svc's own explanation (`error.message`), e.g. what is wrong in an uploaded source. */
+        public readonly string $detail = '',
     ) {
         parent::__construct($message, 0, $previous);
     }

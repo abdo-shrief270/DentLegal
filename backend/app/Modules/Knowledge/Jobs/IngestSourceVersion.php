@@ -67,7 +67,8 @@ final class IngestSourceVersion implements ShouldQueue
             if ($e->retryable && $this->attempts() < $this->tries) {
                 throw $e;
             }
-            $this->markFailed($e->errorCode.': '.$e->getMessage());
+            // Sources are public text, so ai-svc's explanation (e.g. each problem in a cards file) is kept for the admin.
+            $this->markFailed($e->errorCode.': '.($e->detail !== '' ? $e->detail : $e->getMessage()));
 
             return;
         }
@@ -101,7 +102,7 @@ final class IngestSourceVersion implements ShouldQueue
     private function markFailed(string $reason): void
     {
         KnowledgeSourceVersion::query()->whereKey($this->versionId)->whereIn('status', [VersionStatus::Uploaded->value, VersionStatus::Processing->value])
-            ->update(['status' => VersionStatus::Failed->value, 'error' => mb_substr($reason, 0, 500), 'transcription_batch_id' => null,
+            ->update(['status' => VersionStatus::Failed->value, 'error' => mb_substr($reason, 0, 4000), 'transcription_batch_id' => null,
                 'transcription_batch_at' => null, 'updated_at' => now()]);
     }
 }
