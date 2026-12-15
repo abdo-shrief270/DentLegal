@@ -40,9 +40,11 @@ return [
         ],
 
         // Public regulatory sources as uploaded (not personal data); ai-svc ingests them.
+        // Uploaded public sources. In production this must be a folder every app container shares (the upload is saved
+        // by `app`, read by the ingestion job in `horizon`): infra/prod/compose.yaml sets it under the documents volume.
         'knowledge' => [
             'driver' => 'local',
-            'root' => storage_path('app/knowledge'),
+            'root' => env('KNOWLEDGE_ROOT', storage_path('app/knowledge')),
             'throw' => true,
         ],
 

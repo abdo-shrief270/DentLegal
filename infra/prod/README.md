@@ -28,6 +28,7 @@ As root on a fresh Ubuntu 24.04 VPS:
 4. **Ops tools** (backups, `infra/ops/README.md`): `age`, `rclone`, `postgresql-client-17` (PGDG apt repository).
 5. **Folders:** `mkdir -p /srv/dentlegal/documents && chown -R deploy: /srv/dentlegal`. Documents are owned by the
    app container's user: `chown 33:33 /srv/dentlegal/documents` (`www-data`).
+   Uploaded knowledge sources live in `documents/knowledge` (shared by `app` and `horizon`, and in the backup).
 6. **Settings:** copy the three examples to `/srv/dentlegal/.env`, `app.env` and `ai.env`, fill them in, then
    `chmod 600` and `chown deploy:` them. Generate the secrets on the server:
 
