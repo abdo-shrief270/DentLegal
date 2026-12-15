@@ -91,6 +91,13 @@ final class AdminKnowledgeController
         return response()->json(['data' => self::versionRow($lifecycle->reindex($this->admin($request), $version, $data['extraction_method'] ?? null))], 202);
     }
 
+    public function destroy(Request $request, KnowledgeSourceVersion $version, ChangeVersionLifecycle $lifecycle): JsonResponse
+    {
+        $lifecycle->delete($this->admin($request), $version);
+
+        return response()->json(null, 204);
+    }
+
     /** @return array<string, mixed> */
     private static function source(KnowledgeSource $s): array
     {

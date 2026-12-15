@@ -147,4 +147,5 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::post('knowledge/versions/{version}/publish', [AdminKnowledgeController::class, 'publish'])->whereUuid('version')->name('admin.knowledge.publish');
     Route::post('knowledge/versions/{version}/archive', [AdminKnowledgeController::class, 'archive'])->whereUuid('version')->name('admin.knowledge.archive');
     Route::post('knowledge/versions/{version}/reindex', [AdminKnowledgeController::class, 'reindex'])->whereUuid('version')->name('admin.knowledge.reindex');
+    Route::delete('knowledge/versions/{version}', [AdminKnowledgeController::class, 'destroy'])->whereUuid('version')->name('admin.knowledge.destroy');
 });

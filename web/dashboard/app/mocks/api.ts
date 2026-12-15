@@ -450,6 +450,13 @@ export function createMockApi(): DashboardApi {
         version.status = 'archived'
         version.updatedAt = now()
       },
+      async deleteVersion(versionId) {
+        await wait()
+        const { source, version } = findVersion(versionId)
+        if (version.publishedAt || version.status === 'active' || version.status === 'processing') throw new ApiError('invalid_state', 'يُحذف الإصدار الذي لم يُنشر فقط.')
+        source.versions.splice(source.versions.indexOf(version), 1)
+        if (!source.versions.length) sources.splice(sources.indexOf(source), 1)
+      },
       async reindexVersion(versionId) {
         await wait()
         const { version } = findVersion(versionId)

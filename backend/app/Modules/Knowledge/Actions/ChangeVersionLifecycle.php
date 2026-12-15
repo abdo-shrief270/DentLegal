@@ -11,8 +11,9 @@ use App\Modules\Knowledge\Jobs\IngestSourceVersion;
 use App\Modules\Knowledge\Models\KnowledgeSourceVersion;
 use App\Support\Api\ApiException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
-/** «أرشفة» and «إعادة الفهرسة» (publishing is PublishSourceVersion). */
+/** «أرشفة», «إعادة الفهرسة» and «حذف» (publishing is PublishSourceVersion). */
 final class ChangeVersionLifecycle
 {
     public function __construct(private readonly AuditLogger $audit) {}
@@ -51,5 +52,35 @@ final class ChangeVersionLifecycle
         IngestSourceVersion::dispatch($updated->id);
 
         return $updated;
+    }
+
+    /**
+     * Deletes a version that was never published (failed, waiting for review, or archived from review), with its chunks
+     * and file, and the source too when nothing else is left in it. Published versions stay: answers cite their chunks.
+     */
+    public function delete(User $admin, KnowledgeSourceVersion $version): void
+    {
+        $fileKey = DB::transaction(function () use ($admin, $version): ?string {
+            /** @var KnowledgeSourceVersion $locked */
+            $locked = KnowledgeSourceVersion::query()->with('source')->whereKey($version->id)->lockForUpdate()->firstOrFail();
+            if ($locked->published_at !== null || in_array($locked->status, [VersionStatus::Active, VersionStatus::Processing], true)) {
+                throw ApiException::invalidState('يُحذف الإصدار الذي لم يُنشر فقط. الإصدار المنشور تستند إليه إجابات سابقة، فأرشفه بدلًا من حذفه.', ['status' => $locked->status->value]);
+            }
+            $source = $locked->source;
+            $locked->chunks()->toBase()->delete();
+            $locked->delete();
+            $sourceDeleted = ! $source->versions()->exists();
+            if ($sourceDeleted) {
+                $source->delete();
+            }
+            $this->audit->record('knowledge.version_deleted', $admin, $locked, [
+                'source_id' => $source->id, 'edition' => $locked->edition, 'file_name' => $locked->file_name, 'source_deleted' => $sourceDeleted,
+            ]);
+
+            return $locked->file_key;
+        });
+        if ($fileKey) {
+            Storage::disk((string) config('dentlegal.knowledge.disk'))->delete($fileKey);
+        }
     }
 }

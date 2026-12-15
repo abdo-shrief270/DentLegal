@@ -158,6 +158,7 @@ export function createHttpApi(baseURL: string): DashboardApi {
       publishVersion: async (id) => { await request(`/api/v1/admin/knowledge/versions/${id}/publish`, { method: 'POST' }) },
       archiveVersion: async (id) => { await request(`/api/v1/admin/knowledge/versions/${id}/archive`, { method: 'POST' }) },
       reindexVersion: async (id) => { await request(`/api/v1/admin/knowledge/versions/${id}/reindex`, { method: 'POST' }) },
+      deleteVersion: async (id) => { await request(`/api/v1/admin/knowledge/versions/${id}`, { method: 'DELETE' }) },
       listRatings: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/ratings'))) as RatingRow[],
       listFeedback: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/feedback'))) as FeedbackRow[],
       setFeedbackStatus: async (id, status) => { await request(`/api/v1/admin/feedback/${id}`, { method: 'PATCH', body: { status } }) },

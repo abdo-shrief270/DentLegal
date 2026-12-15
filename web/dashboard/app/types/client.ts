@@ -60,6 +60,8 @@ export interface DashboardApi {
     publishVersion(versionId: string): Promise<void>
     archiveVersion(versionId: string): Promise<void>
     reindexVersion(versionId: string): Promise<void>
+    /** Only versions that were never published; the source goes too when it has no other version. */
+    deleteVersion(versionId: string): Promise<void>
     listRatings(): Promise<RatingRow[]>
     listFeedback(): Promise<FeedbackRow[]>
     setFeedbackStatus(id: string, status: FeedbackStatus): Promise<void>

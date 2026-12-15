@@ -106,6 +106,24 @@ async function reindex(version: SourceVersion) {
   try { await api.admin.reindexVersion(version.id); await load() } catch (e) { toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 }) }
 }
 
+// Never-published versions only (a failed upload, a mistaken file): published ones are cited by earlier answers.
+function canDelete(version: SourceVersion): boolean {
+  return !version.publishedAt && version.status !== 'active' && version.status !== 'processing'
+}
+
+function remove(source: KnowledgeSource, version: SourceVersion) {
+  const last = source.versions.length === 1
+  confirm.require({
+    header: 'حذف الإصدار',
+    message: `سيُحذف «${version.edition}» نهائيًا مع ملفه ومقاطعه${last ? `، ويُحذف المصدر «${source.title}» لأنه لا يحوي إصدارًا آخر` : ''}. لا يمكن التراجع.`,
+    acceptProps: { label: 'حذف', severity: 'danger' },
+    rejectProps: { label: 'إلغاء', severity: 'secondary', outlined: true },
+    accept: async () => {
+      try { await api.admin.deleteVersion(version.id); await load(); toast.add({ severity: 'success', summary: 'حُذف الإصدار', life: 2500 }) } catch (e) { toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 }) }
+    },
+  })
+}
+
 async function archive(version: SourceVersion) {
   try { await api.admin.archiveVersion(version.id); await load() } catch (e) { toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 }) }
 }
@@ -154,6 +172,7 @@ async function archive(version: SourceVersion) {
                 <Button v-if="data.status === 'review'" size="small" label="نشر الإصدار" @click="publish(source, data)" />
                 <Button v-if="data.status === 'review' || data.status === 'failed'" size="small" text severity="secondary" label="إعادة الفهرسة" @click="reindex(data)" />
                 <Button v-if="data.status === 'review'" size="small" text severity="danger" label="أرشفة" @click="archive(data)" />
+                <Button v-if="canDelete(data)" size="small" text severity="danger" label="حذف" @click="remove(source, data)" />
               </div>
             </template>
           </Column>

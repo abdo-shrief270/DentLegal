@@ -246,6 +246,36 @@ class AdminApiTest extends TestCase
         ])->assertStatus(415);
     }
 
+    public function test_unpublished_versions_can_be_deleted_and_published_ones_cannot(): void
+    {
+        Storage::fake('knowledge');
+        Http::fake(['ai-svc.test/v1/kb/ingest' => Http::response(['error' => ['code' => 'no_content', 'message' => 'no text', 'retryable' => false]], 422)]);
+        $upload = fn (string $edition, ?string $source = null) => $this->postJson('/api/v1/admin/knowledge/sources/'.($source ?? 'new').'/versions', [
+            'file' => UploadedFile::fake()->createWithContent('guide.pdf', "%PDF-1.4\nsynthetic"), 'edition' => $edition, 'extraction_method' => 'auto',
+            ...($source ? [] : ['new_source_title' => 'دليل تجريبي']),
+        ])->assertStatus(202)->json('data');
+
+        $first = $upload('2026');
+        $second = $upload('2027', $first['source_id']);
+        $key = (string) KnowledgeSourceVersion::query()->findOrFail($first['id'])->file_key;
+        Storage::disk('knowledge')->assertExists($key);
+
+        // One of two failed versions: the version and its file go, the source stays.
+        $this->deleteJson("/api/v1/admin/knowledge/versions/{$first['id']}")->assertNoContent();
+        $this->assertNull(KnowledgeSourceVersion::query()->find($first['id']));
+        Storage::disk('knowledge')->assertMissing($key);
+        $this->assertTrue(KnowledgeSource::query()->whereKey($first['source_id'])->exists());
+
+        // The last version: the now-empty source goes with it.
+        $this->deleteJson("/api/v1/admin/knowledge/versions/{$second['id']}")->assertNoContent();
+        $this->assertFalse(KnowledgeSource::query()->whereKey($first['source_id'])->exists());
+
+        $published = KnowledgeSourceVersion::query()->findOrFail($upload('2028')['id']);
+        $published->update(['status' => VersionStatus::Archived, 'published_at' => now()]);
+        $this->deleteJson("/api/v1/admin/knowledge/versions/{$published->id}")->assertStatus(409);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'knowledge.version_deleted']);
+    }
+
     public function test_new_source_failed_ingestion_and_reindex(): void
     {
         Storage::fake('knowledge');
