@@ -427,9 +427,15 @@ export function createMockApi(): DashboardApi {
           chunkCount: 0, publishedAt: null, updatedAt: now(),
         }
         source.versions.unshift(version)
-        // Simulate the ingestion job finishing a few seconds later.
+        // Simulate the ingestion job: pages, then embeddings, then saving, finishing a few seconds later.
+        const steps: NonNullable<SourceVersion['progress']>[] = [
+          { stage: 'pages', done: 0, total: 40 }, { stage: 'pages', done: 18, total: 40 }, { stage: 'pages', done: 40, total: 40 },
+          { stage: 'embedding', done: 64, total: 128 }, { stage: 'saving', done: 0, total: 128 },
+        ]
+        steps.forEach((step, i) => setTimeout(() => { version.progress = step }, 900 * (i + 1)))
         setTimeout(() => {
           version.status = 'review'
+          version.progress = null
           version.chunkCount = 128
           version.updatedAt = now()
         }, 6000)

@@ -10,11 +10,15 @@ import psycopg
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from psycopg_pool import ConnectionPool
 
 from app.core.config import Settings
 from app.eval.datasets import Gold, load
 from app.ingest import cards
+from app.ingest.progress import VersionProgress
+from app.ingest.service import SourceMeta, ingest_cards
 from app.main import create_app
+from app.retrieval.models import HashingEmbedder
 from app.retrieval.repository import ChunkRow
 from tests.conftest import FakeAnthropic
 
@@ -165,3 +169,23 @@ def test_invalid_cards_and_other_files_are_rejected(client: TestClient, version:
     assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_cards"
     r = post(client, version, b"# just markdown\n")
     assert r.status_code == 415
+
+
+def test_ingestion_records_its_progress_on_the_version(client: TestClient, version: dict[str, str], db_url: str) -> None:
+    seen: list[tuple[str, int, int]] = []
+    with psycopg.connect(db_url, autocommit=True) as conn:
+        parsed = cards.parse(FRONT + card() + card("TST-0002"))
+
+        with ConnectionPool(db_url, min_size=1, max_size=2, kwargs={"autocommit": True}) as pool:
+            recorder = VersionProgress(pool, version["version_id"], min_interval=0)
+
+            def progress(stage: str, done: int, total: int) -> None:
+                seen.append((stage, done, total))
+                recorder(stage, done, total)
+
+            meta = SourceMeta(version["version_id"], version["source_code"], version["source_title"], "v1")
+            ingest_cards(conn, meta, (FRONT + card() + card("TST-0002")).encode(), HashingEmbedder(), progress)
+        stored = conn.execute("SELECT progress FROM knowledge_source_versions WHERE id = %s", [version["version_id"]]).fetchone()
+    assert len(parsed.cards) == 2
+    assert seen == [("embedding", 0, 2), ("saving", 0, 2)]
+    assert stored is not None and stored[0] == {"stage": "saving", "done": 0, "total": 2}

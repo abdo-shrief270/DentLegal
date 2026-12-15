@@ -341,6 +341,14 @@ export interface SourceVersion {
   updatedAt: string
   /** Why indexing failed (`code: message`), only for failed versions. */
   error?: string | null
+  /** Written by ai-svc while indexing; only for processing versions. */
+  progress?: IndexingProgress | null
+}
+
+export interface IndexingProgress {
+  stage: 'pages' | 'batch' | 'embedding' | 'saving'
+  done: number
+  total: number
 }
 
 export interface KnowledgeSource {

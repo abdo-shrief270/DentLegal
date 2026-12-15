@@ -43,7 +43,8 @@ final class IngestSourceVersion implements ShouldQueue
         if (! in_array($version->status, [VersionStatus::Uploaded, VersionStatus::Processing], true)) {
             return;
         }
-        $version->update(['status' => VersionStatus::Processing, 'error' => null]);
+        // A first run starts from no progress; a batch re-check keeps the last stage until ai-svc writes a new one.
+        $version->update(['status' => VersionStatus::Processing, 'error' => null, ...($version->transcription_batch_id === null ? ['progress' => null] : [])]);
         $pdf = Storage::disk((string) config('dentlegal.knowledge.disk'))->get((string) $version->file_key);
 
         $batch = (bool) config('dentlegal.knowledge.batch_transcription');

@@ -21,6 +21,7 @@ from app.extract.pages import Mode, PageText, Transcriber, extract_pdf
 from app.ingest import cards
 from app.ingest.chunker import Chunk, chunk
 from app.ingest.parser import parse
+from app.ingest.progress import Progress, no_progress
 from app.retrieval.models import Embedder, vector_literal
 
 EDITABLE = ("uploaded", "processing", "review", "failed")
@@ -49,19 +50,22 @@ def ingest(
     embedder: Embedder,
     transcribe: Transcriber | None,
     pages: list[PageText] | None = None,
+    progress: Progress = no_progress,
 ) -> dict[str, Any]:
     """`pages`: already extracted (the batch path extracts first to find the pages to transcribe)."""
     _check_version(conn, meta, lock=False)  # fail fast before the slow part
-    pages = pages if pages is not None else extract_pdf(pdf, ocr, mode, transcribe)
+    pages = pages if pages is not None else extract_pdf(pdf, ocr, mode, transcribe, progress=progress)
     units = parse([(p.page_no, p.text) for p in pages], meta.source_title)
     chunks = chunk(units, meta.source_code, meta.version_label)
     if not chunks:
         raise ServiceError(422, "no_content", "no text could be extracted from the source")
-    _store(conn, meta, chunks, embedder)
+    _store(conn, meta, chunks, embedder, progress)
     return _report(pages, chunks)
 
 
-def ingest_cards(conn: Connection[Any], meta: SourceMeta, data: bytes, embedder: Embedder) -> dict[str, Any]:
+def ingest_cards(
+    conn: Connection[Any], meta: SourceMeta, data: bytes, embedder: Embedder, progress: Progress = no_progress
+) -> dict[str, Any]:
     """A knowledge-cards file (app/ingest/cards.py): already structured, so no extraction or layout parsing."""
     _check_version(conn, meta, lock=False)
     try:
@@ -71,7 +75,7 @@ def ingest_cards(conn: Connection[Any], meta: SourceMeta, data: bytes, embedder:
     except cards.CardsError as exc:
         raise ServiceError(422, "invalid_cards", str(exc)) from exc
     chunks = cards.to_chunks(parsed, meta.source_code, meta.version_label)
-    _store(conn, meta, chunks, embedder)
+    _store(conn, meta, chunks, embedder, progress)
     return {
         "chunk_count": len(chunks),
         "chunks_by_type": dict(Counter(c.chunk_type for c in chunks)),
@@ -84,10 +88,12 @@ def ingest_cards(conn: Connection[Any], meta: SourceMeta, data: bytes, embedder:
     }
 
 
-def _store(conn: Connection[Any], meta: SourceMeta, chunks: list[Chunk], embedder: Embedder) -> None:
+def _store(conn: Connection[Any], meta: SourceMeta, chunks: list[Chunk], embedder: Embedder, progress: Progress = no_progress) -> None:
     vectors: list[list[float]] = []
     for i in range(0, len(chunks), EMBED_BATCH):
+        progress("embedding", i, len(chunks))
         vectors += embedder.embed([c.embedding_text(meta.source_title) for c in chunks[i : i + EMBED_BATCH]])
+    progress("saving", 0, len(chunks))
 
     with conn.transaction():
         source_id = _check_version(conn, meta, lock=True)

@@ -239,6 +239,12 @@ class AdminApiTest extends TestCase
         $this->getJson("/api/v1/admin/knowledge/versions/{$id}")->assertOk()->assertJsonPath('data.source.type', 'judicial_reasoning')
             ->assertJsonPath('data.version.extraction_method', 'cards');
         $this->getJson("/api/v1/admin/knowledge/versions/{$id}/chunks")->assertOk()->assertJsonPath('data.0.label', 'TST-0001');
+
+        // While indexing, the progress ai-svc writes on the row is shown; it is hidden once the version leaves processing.
+        $version->update(['status' => VersionStatus::Processing, 'progress' => ['stage' => 'embedding', 'done' => 32, 'total' => 105]]);
+        $this->getJson("/api/v1/admin/knowledge/versions/{$id}")->assertJsonPath('data.version.progress.done', 32)->assertJsonPath('data.version.progress.stage', 'embedding');
+        $version->update(['status' => VersionStatus::Review]);
+        $this->getJson("/api/v1/admin/knowledge/versions/{$id}")->assertJsonPath('data.version.progress', null);
         $this->postJson("/api/v1/admin/knowledge/versions/{$id}/publish")->assertOk()->assertJsonPath('data.status', 'active');
 
         $this->postJson('/api/v1/admin/knowledge/sources/new/versions', [

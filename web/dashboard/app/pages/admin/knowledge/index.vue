@@ -41,8 +41,8 @@ async function load() {
   }
 }
 
-// Poll while something is being indexed so the status updates without a reload.
-watch(() => sources.value.some((s) => s.versions.some((v) => v.status === 'processing')), (processing) => {
+// Poll while something is queued or being indexed so the status and progress update without a reload.
+watch(() => sources.value.some((s) => s.versions.some((v) => v.status === 'processing' || v.status === 'uploaded')), (processing) => {
   if (processing && !poll) poll = setInterval(load, 2500)
   if (!processing && poll) { clearInterval(poll); poll = null }
 })
@@ -106,6 +106,27 @@ async function reindex(version: SourceVersion) {
   try { await api.admin.reindexVersion(version.id); await load() } catch (e) { toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 }) }
 }
 
+// Indexing progress. Stages run in order, so the bar fills across them: reading pages is most of a PDF's time,
+// embeddings most of a cards file's (which has no pages to read). `null` percent = no measure yet (indeterminate).
+function indexing(version: SourceVersion): { percent: number | null; label: string } {
+  const p = version.progress
+  const cardsFile = version.fileName.toLowerCase().endsWith('.md')
+  if (version.status === 'uploaded') return { percent: null, label: 'في الانتظار…' }
+  if (!p) return { percent: null, label: 'بدء الفهرسة…' }
+  const share = (done: number, total: number) => (total > 0 ? Math.min(1, done / total) : 0)
+  const [readEnd, embedEnd] = cardsFile ? [0, 95] : [75, 97]
+  switch (p.stage) {
+    case 'pages':
+      return { percent: Math.round(readEnd * share(p.done, p.total)), label: `قراءة الصفحات: ${p.done} من ${p.total}` }
+    case 'batch':
+      return { percent: null, label: p.total ? `بانتظار النسخ الآلي لـ ${p.total} صفحة (عادةً خلال ساعة)` : 'بانتظار النسخ الآلي (عادةً خلال ساعة)' }
+    case 'embedding':
+      return { percent: Math.round(readEnd + (embedEnd - readEnd) * share(p.done, p.total)), label: `تجهيز المقاطع للبحث: ${p.done} من ${p.total}` }
+    default:
+      return { percent: embedEnd + 2, label: `حفظ ${p.total} مقطعًا…` }
+  }
+}
+
 // Never-published versions only (a failed upload, a mistaken file): published ones are cited by earlier answers.
 function canDelete(version: SourceVersion): boolean {
   return !version.publishedAt && version.status !== 'active' && version.status !== 'processing'
@@ -156,6 +177,13 @@ async function archive(version: SourceVersion) {
           <Column header="الإصدار"><template #body="{ data }"><bdi class="font-bold">{{ data.versionLabel }}</bdi> · <bdi>{{ data.edition }}</bdi></template></Column>
           <Column header="الحالة"><template #body="{ data }">
             <span class="badge" :class="VERSION_STATUS[data.status as SourceVersion['status']].cls">{{ VERSION_STATUS[data.status as SourceVersion['status']].label }}</span>
+            <div v-if="data.status === 'processing' || data.status === 'uploaded'" class="mt-1.5 w-[260px] max-w-full">
+              <ProgressBar :value="indexing(data).percent ?? undefined" :mode="indexing(data).percent === null ? 'indeterminate' : 'determinate'" :show-value="false" style="height: 6px" />
+              <div class="muted mt-1 flex justify-between gap-2 text-[12px]">
+                <span>{{ indexing(data).label }}</span>
+                <span v-if="indexing(data).percent !== null" class="tabular-nums">{{ indexing(data).percent }}٪</span>
+              </div>
+            </div>
             <div v-if="data.status === 'failed' && data.error" class="mt-1.5 max-w-[420px] text-[12px] leading-5">
               <div class="font-semibold text-red-700">{{ failureReason(data.error) }}</div>
               <div class="muted whitespace-pre-line" dir="auto">{{ data.error }}</div>

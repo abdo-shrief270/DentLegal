@@ -117,6 +117,7 @@ final class AdminKnowledgeController
             'published_at' => $v->published_at?->toIso8601ZuluString(), 'updated_at' => $v->updated_at->toIso8601ZuluString(),
             'warnings' => $v->ingest_report['warnings'] ?? null,
             'error' => $v->status === VersionStatus::Failed ? $v->error : null,
+            'progress' => $v->status === VersionStatus::Processing ? $v->progress : null,
         ];
     }
 

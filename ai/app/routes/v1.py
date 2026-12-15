@@ -19,6 +19,7 @@ from app.extract.documents import MAX_BYTES, extract_document
 from app.extract.ocr import Ocr
 from app.extract.pages import extract_pdf
 from app.ingest.cards import looks_like_cards
+from app.ingest.progress import Progress, VersionProgress
 from app.ingest.service import SourceMeta, ingest, ingest_cards, png_bytes
 from app.llm.case import CaseFacts, CaseService
 from app.llm.client import Budget, LlmChoice, LlmRequestError, LlmUnavailable
@@ -374,7 +375,7 @@ async def kb_ingest(c: C, file: Annotated[UploadFile, File()], options: Annotate
 
         def run_cards() -> dict[str, Any]:
             with c.pool.connection() as conn:
-                return ingest_cards(conn, meta, data, c.embedder)
+                return ingest_cards(conn, meta, data, c.embedder, VersionProgress(c.pool, opts.version_id))
 
         report = await run_in_threadpool(run_cards)
         return {**report, "status": "ingested", "transcription": {"pages": 0, "batched_pages": 0, "cost_usd": 0.0}}
@@ -391,12 +392,13 @@ async def kb_ingest(c: C, file: Annotated[UploadFile, File()], options: Annotate
         return text
 
     meta = SourceMeta(opts.version_id, opts.source_code, opts.source_title, opts.version_label)
+    progress = VersionProgress(c.pool, opts.version_id)
 
     def run() -> dict[str, Any]:
         if opts.batch and opts.mode != "text_layer":
-            return _ingest_batched(c, opts, meta, data, ocr, transcribe, transcriptions, effort, model)
+            return _ingest_batched(c, opts, meta, data, ocr, transcribe, transcriptions, effort, model, progress)
         with c.pool.connection() as conn:
-            return ingest(conn, meta, data, opts.mode, ocr, c.embedder, transcribe)  # type: ignore[arg-type]
+            return ingest(conn, meta, data, opts.mode, ocr, c.embedder, transcribe, progress=progress)  # type: ignore[arg-type]
 
     try:
         report = await run_in_threadpool(run)
@@ -425,6 +427,7 @@ def _ingest_batched(
     transcriptions: list[dict[str, Any]],
     effort: str,
     model: str | None,
+    progress: Progress,
 ) -> dict[str, Any]:
     """Pages are matched to batch results by the order the extractor asks for transcriptions (p1, p2, ...): the
     same file and mode ask for the same pages in the same order."""
@@ -436,15 +439,17 @@ def _ingest_batched(
             pngs[f"p{len(pngs) + 1}"] = png_bytes(image)
             return ""
 
-        pages = extract_pdf(data, ocr, mode, collect)
+        pages = extract_pdf(data, ocr, mode, collect, progress=progress)
         if pngs:
             batch_id = c.claude.submit_transcriptions(pngs, TRANSCRIBE_SYSTEM, effort=effort, model=model)
+            progress("batch", 0, len(pngs))
             return {"status": "batch_pending", "batch_id": batch_id, "pages": len(pngs)}
         with c.pool.connection() as conn:  # nothing needed Claude: ingest the pages already read
-            return ingest(conn, meta, data, mode, ocr, c.embedder, None, pages=pages)
+            return ingest(conn, meta, data, mode, ocr, c.embedder, None, pages=pages, progress=progress)
 
     results = c.claude.transcription_results(opts.batch_id, effort=effort, model=model)
     if results is None:
+        progress("batch", 0, 0)
         return {"status": "batch_pending", "batch_id": opts.batch_id}
     asked = 0
 
@@ -458,4 +463,4 @@ def _ingest_batched(
         return hit[0]
 
     with c.pool.connection() as conn:
-        return ingest(conn, meta, data, mode, ocr, c.embedder, from_batch)
+        return ingest(conn, meta, data, mode, ocr, c.embedder, from_batch, progress=progress)

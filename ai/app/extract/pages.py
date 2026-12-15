@@ -49,7 +49,12 @@ Transcriber = Callable[[Image.Image], str]
 
 
 def extract_pdf(
-    data: bytes, ocr: Ocr, mode: Mode = "auto", transcribe: Transcriber | None = None, max_pages: int = MAX_PAGES
+    data: bytes,
+    ocr: Ocr,
+    mode: Mode = "auto",
+    transcribe: Transcriber | None = None,
+    max_pages: int = MAX_PAGES,
+    progress: Callable[[str, int, int], None] | None = None,
 ) -> list[PageText]:
     try:
         pdf = pdfium.PdfDocument(data)
@@ -59,9 +64,13 @@ def extract_pdf(
         raise ExtractionError("too_many_pages", f"{len(pdf)} pages (limit {max_pages})")
     pages = []
     for index in range(len(pdf)):
+        if progress:
+            progress("pages", index, len(pdf))
         page = pdf[index]
         layer = page.get_textpage().get_text_range().replace("\r", "")
         pages.append(_page(index + 1, layer, _renderer(page), ocr, mode, transcribe))
+    if progress:
+        progress("pages", len(pdf), len(pdf))
     return pages
 
 

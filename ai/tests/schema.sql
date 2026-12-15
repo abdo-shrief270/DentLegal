@@ -13,7 +13,8 @@ CREATE TABLE knowledge_source_versions (
     version_label varchar(60) NOT NULL,
     edition varchar(120),
     status varchar(12) NOT NULL DEFAULT 'uploaded',
-    chunk_count integer NOT NULL DEFAULT 0
+    chunk_count integer NOT NULL DEFAULT 0,
+    progress jsonb
 );
 CREATE UNIQUE INDEX ksv_one_active_per_source ON knowledge_source_versions (source_id) WHERE status = 'active';
 CREATE TABLE knowledge_chunks (

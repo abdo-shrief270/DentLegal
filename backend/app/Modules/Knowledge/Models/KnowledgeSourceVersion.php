@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $transcription_batch_id
  * @property Carbon|null $transcription_batch_at
  * @property Carbon|null $published_at
+ * @property array{stage?: string, done?: int, total?: int}|null $progress
  * @property Carbon $updated_at
  * @property-read KnowledgeSource $source
  */
@@ -38,7 +39,7 @@ class KnowledgeSourceVersion extends Model
     protected $fillable = [
         'source_id', 'version_label', 'edition', 'effective_from', 'file_key', 'sha256', 'extraction_method',
         'status', 'chunk_count', 'uploaded_by', 'published_by', 'published_at', 'archived_at', 'error',
-        'file_name', 'requested_method', 'ingest_report', 'transcription_batch_id', 'transcription_batch_at',
+        'file_name', 'requested_method', 'ingest_report', 'transcription_batch_id', 'transcription_batch_at', 'progress',
     ];
 
     protected function casts(): array
@@ -49,6 +50,7 @@ class KnowledgeSourceVersion extends Model
             'effective_from' => 'date',
             'ingest_report' => 'array',
             'published_at' => 'datetime',
+            'progress' => 'array',
             'archived_at' => 'datetime',
         ];
     }
