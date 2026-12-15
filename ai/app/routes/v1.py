@@ -18,7 +18,8 @@ from app.core.security import require_service_token
 from app.extract.documents import MAX_BYTES, extract_document
 from app.extract.ocr import Ocr
 from app.extract.pages import extract_pdf
-from app.ingest.service import SourceMeta, ingest, png_bytes
+from app.ingest.cards import looks_like_cards
+from app.ingest.service import SourceMeta, ingest, ingest_cards, png_bytes
 from app.llm.case import CaseFacts, CaseService
 from app.llm.client import Budget, LlmChoice, LlmRequestError, LlmUnavailable
 from app.llm.consult import CaseContext, ConsultService, HistoryTurn
@@ -364,11 +365,21 @@ class IngestOptions(BaseModel):
 
 @router.post("/kb/ingest", dependencies=[Auth])
 async def kb_ingest(c: C, file: Annotated[UploadFile, File()], options: Annotated[str, Form()]) -> dict[str, Any]:
-    """A public regulatory source (PDF) → chunks written for review (S1.3, S1.5). Long-running: called from a queued job."""
+    """A public source (PDF, or a knowledge-cards file) → chunks written for review (S1.3, S1.5). Long-running: called
+    from a queued job."""
     opts = _options(options, IngestOptions)
     data = await _read_upload(file)
+    if looks_like_cards(data):
+        meta = SourceMeta(opts.version_id, opts.source_code, opts.source_title, opts.version_label)
+
+        def run_cards() -> dict[str, Any]:
+            with c.pool.connection() as conn:
+                return ingest_cards(conn, meta, data, c.embedder)
+
+        report = await run_in_threadpool(run_cards)
+        return {**report, "status": "ingested", "transcription": {"pages": 0, "batched_pages": 0, "cost_usd": 0.0}}
     if not data.startswith(b"%PDF-"):
-        raise ServiceError(415, "unsupported_media_type", "sources must be PDF")
+        raise ServiceError(415, "unsupported_media_type", "sources must be PDF or a knowledge-cards file")
     ocr = _ocr(c)
     transcriptions: list[dict[str, Any]] = []
     effort = opts.llm.effort if opts.llm else c.settings.transcribe_effort

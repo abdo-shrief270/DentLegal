@@ -145,13 +145,14 @@ export function createHttpApi(baseURL: string): DashboardApi {
       getVersion: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/knowledge/versions/${id}`))) as { source: KnowledgeSource; version: SourceVersion },
       listChunks: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/knowledge/versions/${id}/chunks`, { query: { per_page: '200' } }))) as KnowledgeChunk[],
       async uploadVersion(input) {
-        if (!input.file) throw new ApiError('file_required', 'اختر ملف PDF أولًا.')
+        if (!input.file) throw new ApiError('file_required', 'اختر الملف أولًا.')
         const form = new FormData()
         form.append('file', input.file)
         form.append('edition', input.edition)
         form.append('extraction_method', input.extractionMethod)
         if (input.effectiveFrom) form.append('effective_from', input.effectiveFrom)
         if (!input.sourceId) form.append('new_source_title', input.newSourceTitle)
+        if (!input.sourceId && input.newSourceType) form.append('new_source_type', input.newSourceType)
         return camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/knowledge/sources/${input.sourceId ?? 'new'}/versions`, { method: 'POST', body: form }))) as SourceVersion
       },
       publishVersion: async (id) => { await request(`/api/v1/admin/knowledge/versions/${id}/publish`, { method: 'POST' }) },

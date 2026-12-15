@@ -9,6 +9,8 @@ from typing import Any
 
 import yaml
 
+from app.ingest.cards import card_id_of
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -25,21 +27,32 @@ DATASETS = _datasets_dir()
 
 @dataclass(frozen=True)
 class Gold:
-    """An expected source: an article (any chunk under it counts) or one regulation paragraph."""
+    """An expected source: an article (any chunk under it counts), one regulation paragraph, or a knowledge card (any
+    piece of it counts). A card gold may leave `source` empty: card ids are unique, while source codes are given at
+    upload."""
 
     source: str
     article: int | None = None
     paragraph: str | None = None
+    card: str | None = None
 
-    def matches(self, source_code: str, article_no: int | None, paragraph_ref: str | None) -> bool:
-        if source_code != self.source:
+    def matches(self, source_code: str, article_no: int | None, paragraph_ref: str | None, chunk_key: str = "") -> bool:
+        if self.source and source_code != self.source:
             return False
+        if self.card is not None:
+            return card_id_of(chunk_key) == self.card
         if self.paragraph is not None:
             return paragraph_ref == self.paragraph
         return self.article is not None and article_no == self.article
 
+    def hit_by_label(self, labels: set[str]) -> bool:
+        """Against the labels the API shows: «المادة 21», «اللائحة 19/1», «… · JUD-0001»."""
+        if self.card is not None:
+            return any(label.endswith(f" · {self.card}") for label in labels)
+        return (f"اللائحة {self.paragraph}" if self.paragraph else f"المادة {self.article}") in labels
+
     def __str__(self) -> str:
-        return f"{self.source} {self.paragraph or self.article}"
+        return " ".join(x for x in (self.source, self.card or self.paragraph or str(self.article)) if x)
 
 
 @dataclass(frozen=True)
@@ -111,7 +124,7 @@ def parse(name: str, raw: dict[str, Any]) -> Dataset:
                 id=str(i["id"]),
                 question=i["question"],
                 answerable=bool(i["answerable"]),
-                gold=[Gold(g["source"], g.get("article"), g.get("paragraph")) for g in i.get("gold", [])],
+                gold=[_gold(g) for g in i.get("gold", [])],
                 topic=i.get("topic", ""),
             )
             for i in raw["items"]
@@ -134,7 +147,7 @@ def parse(name: str, raw: dict[str, Any]) -> Dataset:
                 id=str(i["id"]),
                 case={k: str(v) for k, v in i["case"].items()},
                 documents=[CaseDoc(d["kind"], d["name"], [str(p) for p in d["pages"]]) for d in i["documents"]],
-                gold=[Gold(g["source"], g.get("article"), g.get("paragraph")) for g in i.get("gold", [])],
+                gold=[_gold(g) for g in i.get("gold", [])],
                 risk=[str(r) for r in i["risk"]],
                 key_points=[str(k) for k in i.get("key_points", [])],
                 must_not_say=[str(k) for k in i.get("must_not_say", [])],
@@ -145,3 +158,7 @@ def parse(name: str, raw: dict[str, Any]) -> Dataset:
     else:
         raise ValueError(f"unknown dataset kind {kind!r}")
     return Dataset(name=name, kind=kind, verified=bool(raw.get("verified", False)), items=items)
+
+
+def _gold(g: dict[str, Any]) -> Gold:
+    return Gold(str(g.get("source") or ""), g.get("article"), g.get("paragraph"), g.get("card"))

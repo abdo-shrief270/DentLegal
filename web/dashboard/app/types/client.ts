@@ -3,7 +3,7 @@
 import type {
   AiCosts, AiRunFilters, AiRunRow, AiRunSummary, EvalCandidate, EvalCandidateInput, EvalComparison, EvalEstimate, EvalOverview, EvalRunDetail, EvalRunInput, EvalRunRow, LoadTestOverview, LoadTestParams, LoadTestRun, InsightRange, InviteDelivery, ReviewTimes, SpendLimit,
   AddonPack, AiEffort, AiSettings, AiUse, AiUseSetting, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
-  LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceVersion, StatsOverview,
+  LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceType, SourceVersion, StatsOverview,
 } from './api'
 
 export interface InviteInfo { name: string; email: string; role: Role }
@@ -56,7 +56,7 @@ export interface DashboardApi {
     listSources(): Promise<KnowledgeSource[]>
     getVersion(versionId: string): Promise<{ source: KnowledgeSource; version: SourceVersion }>
     listChunks(versionId: string): Promise<KnowledgeChunk[]>
-    uploadVersion(input: { sourceId: string | null; newSourceTitle: string; edition: string; effectiveFrom: string | null; fileName: string; extractionMethod: SourceVersion['extractionMethod']; file?: File | null }): Promise<SourceVersion>
+    uploadVersion(input: { sourceId: string | null; newSourceTitle: string; newSourceType?: SourceType; edition: string; effectiveFrom: string | null; fileName: string; extractionMethod: SourceVersion['extractionMethod']; file?: File | null }): Promise<SourceVersion>
     publishVersion(versionId: string): Promise<void>
     archiveVersion(versionId: string): Promise<void>
     reindexVersion(versionId: string): Promise<void>

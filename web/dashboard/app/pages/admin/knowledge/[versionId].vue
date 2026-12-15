@@ -14,7 +14,7 @@ const search = ref('')
 const type = ref<KnowledgeChunk['chunkType'] | 'all'>('all')
 const expanded = ref<KnowledgeChunk[]>([])
 
-const TYPE_LABELS: Record<KnowledgeChunk['chunkType'], string> = { article: 'مادة', regulation: 'لائحة', definition: 'تعريف', section: 'قسم', form: 'نموذج' }
+const TYPE_LABELS: Record<KnowledgeChunk['chunkType'], string> = { article: 'مادة', regulation: 'لائحة', definition: 'تعريف', section: 'قسم', form: 'نموذج', card: 'بطاقة' }
 const typeOptions = computed(() => [{ label: 'الكل', value: 'all' }, ...[...new Set(chunks.value.map((c) => c.chunkType))].map((t) => ({ label: TYPE_LABELS[t], value: t }))])
 const filtered = computed(() => chunks.value.filter((c) => (type.value === 'all' || c.chunkType === type.value) && (!search.value.trim() || c.text.includes(search.value.trim()) || c.chunkKey.includes(search.value.trim()))))
 

@@ -418,7 +418,7 @@ export function createMockApi(): DashboardApi {
         await wait(400)
         let source = sources.find((s) => s.id === input.sourceId)
         if (!source) {
-          source = { id: `src-${Date.now()}`, code: 'NEW', title: input.newSourceTitle, type: 'regulation', versions: [] }
+          source = { id: `src-${Date.now()}`, code: 'NEW', title: input.newSourceTitle, type: input.newSourceType ?? 'regulation', versions: [] }
           sources.push(source)
         }
         const version: SourceVersion = {

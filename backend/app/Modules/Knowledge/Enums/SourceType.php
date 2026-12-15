@@ -10,4 +10,5 @@ enum SourceType: string
     case Regulation = 'regulation';
     case JobDescription = 'job_description';
     case Guideline = 'guideline';
+    case JudicialReasoning = 'judicial_reasoning';
 }

@@ -18,6 +18,7 @@ from psycopg import Connection
 from app.core.errors import ServiceError
 from app.extract.ocr import Ocr
 from app.extract.pages import Mode, PageText, Transcriber, extract_pdf
+from app.ingest import cards
 from app.ingest.chunker import Chunk, chunk
 from app.ingest.parser import parse
 from app.retrieval.models import Embedder, vector_literal
@@ -56,7 +57,34 @@ def ingest(
     chunks = chunk(units, meta.source_code, meta.version_label)
     if not chunks:
         raise ServiceError(422, "no_content", "no text could be extracted from the source")
+    _store(conn, meta, chunks, embedder)
+    return _report(pages, chunks)
 
+
+def ingest_cards(conn: Connection[Any], meta: SourceMeta, data: bytes, embedder: Embedder) -> dict[str, Any]:
+    """A knowledge-cards file (app/ingest/cards.py): already structured, so no extraction or layout parsing."""
+    _check_version(conn, meta, lock=False)
+    try:
+        parsed = cards.parse(data.decode("utf-8"))
+    except UnicodeDecodeError as exc:
+        raise ServiceError(422, "invalid_cards", "the cards file must be UTF-8 text") from exc
+    except cards.CardsError as exc:
+        raise ServiceError(422, "invalid_cards", str(exc)) from exc
+    chunks = cards.to_chunks(parsed, meta.source_code, meta.version_label)
+    _store(conn, meta, chunks, embedder)
+    return {
+        "chunk_count": len(chunks),
+        "chunks_by_type": dict(Counter(c.chunk_type for c in chunks)),
+        "extraction_method": "cards",
+        "pages": [],
+        "warnings": {"cards": parsed.warnings},
+        "cards": len(parsed.cards),
+        "test_questions": sum(len(c.questions) for c in parsed.cards),
+        "preview": _preview(chunks),
+    }
+
+
+def _store(conn: Connection[Any], meta: SourceMeta, chunks: list[Chunk], embedder: Embedder) -> None:
     vectors: list[list[float]] = []
     for i in range(0, len(chunks), EMBED_BATCH):
         vectors += embedder.embed([c.embedding_text(meta.source_title) for c in chunks[i : i + EMBED_BATCH]])
@@ -71,7 +99,6 @@ def ingest(
                 " VALUES (%s, %s, 'review', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::vector)",
                 [_row(meta.version_id, source_id, c, v) for c, v in zip(chunks, vectors, strict=True)],
             )
-    return _report(pages, chunks)
 
 
 def _check_version(conn: Connection[Any], meta: SourceMeta, lock: bool) -> str:
@@ -121,18 +148,22 @@ def _report(pages: list[PageText], chunks: list[Chunk]) -> dict[str, Any]:
             "missing_articles": gaps,
             "low_confidence_pages": [p.page_no for p in pages if p.confidence < LOW_CONFIDENCE],
         },
-        "preview": [
-            {
-                "chunk_key": c.chunk_key,
-                "chunk_type": c.chunk_type,
-                "article_no": c.article_no,
-                "paragraph_ref": c.paragraph_ref,
-                "pages": [c.page_from, c.page_to],
-                "text": c.display_text[:300],
-            }
-            for c in chunks[:5]
-        ],
+        "preview": _preview(chunks),
     }
+
+
+def _preview(chunks: list[Chunk]) -> list[dict[str, Any]]:
+    return [
+        {
+            "chunk_key": c.chunk_key,
+            "chunk_type": c.chunk_type,
+            "article_no": c.article_no,
+            "paragraph_ref": c.paragraph_ref,
+            "pages": [c.page_from, c.page_to],
+            "text": c.display_text[:300],
+        }
+        for c in chunks[:5]
+    ]
 
 
 def png_bytes(image: Image) -> bytes:

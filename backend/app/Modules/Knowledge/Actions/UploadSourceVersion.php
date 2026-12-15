@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * «رفع إصدار جديد» (PROJECT1_PLAN.md S1.5): stores the PDF, creates the version as `uploaded` (for an existing or a
+ * «رفع إصدار جديد» (PROJECT1_PLAN.md S1.5): stores the PDF (or a knowledge-cards Markdown file, docs/ingestion/knowledge-cards.md), creates the version as `uploaded` (for an existing or a
  * new source) and queues ingestion. The version stays out of retrieval until an admin reviews and publishes it.
  */
 final class UploadSourceVersion
@@ -30,10 +30,12 @@ final class UploadSourceVersion
     public function __invoke(User $admin, UploadedFile $file, array $data): KnowledgeSourceVersion
     {
         $contents = (string) file_get_contents($file->getRealPath());
-        if (! str_starts_with($contents, '%PDF-')) {
-            throw new ApiException(415, 'unsupported_media_type', 'يُقبل ملف PDF فقط.');
-        }
-        $key = 'sources/'.Str::uuid7().'.pdf';
+        $extension = match (true) {
+            str_starts_with($contents, '%PDF-') => 'pdf',
+            self::isCardsFile($contents) => 'md',
+            default => throw new ApiException(415, 'unsupported_media_type', 'يُقبل ملف PDF أو ملف بطاقات معرفة (dentlegal-cards/1).'),
+        };
+        $key = 'sources/'.Str::uuid7().'.'.$extension;
         Storage::disk((string) config('dentlegal.knowledge.disk'))->put($key, $contents);
 
         try {
@@ -68,5 +70,13 @@ final class UploadSourceVersion
         IngestSourceVersion::dispatch($version->id);
 
         return $version;
+    }
+
+    /** Same check as ai-svc: front matter at the top that names the cards format. */
+    private static function isCardsFile(string $contents): bool
+    {
+        $head = ltrim(substr($contents, 0, 4000), "\xEF\xBB\xBF \t\r\n");
+
+        return str_starts_with($head, '---') && str_contains($head, 'dentlegal-cards/1');
     }
 }

@@ -11,13 +11,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.core.errors import ServiceError
-from app.eval.datasets import CaseItem, ConsultItem, PiiItem
+from app.eval.datasets import CaseItem, ConsultItem, Gold, PiiItem
 from app.llm.case import CaseFacts, CaseService
 from app.llm.client import Budget, LlmChoice
 from app.llm.consult import ConsultService
 from app.llm.context import DocPage, DocumentEntry
 from app.masking.masker import DentistIdentity, Masker
 from app.retrieval.hybrid import HybridRetriever
+from app.retrieval.repository import ChunkRow
 
 
 @dataclass
@@ -80,6 +81,10 @@ def _p(values: list[float], q: float) -> float | None:
     return round(statistics.quantiles(values, n=100, method="inclusive")[int(q * 100) - 1], 1)
 
 
+def _hit(gold: Gold, chunk: ChunkRow) -> bool:
+    return gold.matches(chunk.source_code, chunk.article_no, chunk.paragraph_ref, chunk.chunk_key)
+
+
 def run_retrieve(items: list[ConsultItem], retriever: HybridRetriever, top_k: int, progress: Progress = _noop) -> RunResult:
     """Retrieval only: is a gold article among the chunks the prompt would get, and does the gate refuse the right ones?"""
     out: list[ItemResult] = []
@@ -90,9 +95,7 @@ def run_retrieve(items: list[ConsultItem], retriever: HybridRetriever, top_k: in
         started = time.perf_counter()
         r = retriever.retrieve(item.question, top_k)
         latencies.append((time.perf_counter() - started) * 1000)
-        found = [
-            str(g) for g in item.gold if any(g.matches(c.chunk.source_code, c.chunk.article_no, c.chunk.paragraph_ref) for c in r.chunks)
-        ]
+        found = [str(g) for g in item.gold if any(_hit(g, c.chunk) for c in r.chunks)]
         labels = [f"{c.chunk.source_code} {c.chunk.label} ({c.rerank_score:.2f})" for c in r.chunks[:top_k]]
         if item.answerable:
             answerable += 1
@@ -165,9 +168,8 @@ def run_consult(
         valid_cites += len(valid)
         by_chunk = {s["chunk_id"]: s for s in res["sources"]}
         cited = {(by_chunk[c["chunk_id"]]["label"]) for c in valid if c.get("chunk_id") in by_chunk}
-        # Labels as the API shows them: «المادة 21» for an article, «اللائحة 19/1» for a regulation paragraph.
-        gold_labels = {f"اللائحة {g.paragraph}" if g.paragraph else f"المادة {g.article}" for g in item.gold}
-        gold_hit = bool(gold_labels & cited)
+        # Labels as the API shows them: «المادة 21», «اللائحة 19/1», «… · JUD-0001» for a knowledge card.
+        gold_hit = any(g.hit_by_label(cited) for g in item.gold)
         if item.answerable:
             answerable += 1
             false_refusals += refused
@@ -303,8 +305,7 @@ def run_case(
         valid_cites += len(valid)
         by_chunk = {s["chunk_id"]: s for s in res["sources"]}
         cited = {by_chunk[c["chunk_id"]]["label"] for c in valid if c.get("chunk_id") in by_chunk}
-        gold_labels = {f"اللائحة {g.paragraph}" if g.paragraph else f"المادة {g.article}" for g in item.gold}
-        hit = bool(gold_labels & cited)
+        hit = any(g.hit_by_label(cited) for g in item.gold)
         gold_hit_n += hit
         in_range = a["risk_level"] in item.risk
         risk_ok += in_range

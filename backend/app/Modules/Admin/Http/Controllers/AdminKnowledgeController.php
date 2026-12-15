@@ -34,7 +34,7 @@ final class AdminKnowledgeController
             'effective_from' => ['nullable', 'date'],
             'extraction_method' => ['required', 'in:auto,text_layer,ocr,llm_transcription'],
             'new_source_title' => [$source === 'new' ? 'required' : 'prohibited', 'nullable', 'string', 'min:3', 'max:200'],
-            'new_source_type' => ['nullable', 'in:law,regulation,job_description,guideline'],
+            'new_source_type' => ['nullable', 'in:law,regulation,job_description,guideline,judicial_reasoning'],
         ]);
         if ($source !== 'new') {
             KnowledgeSource::query()->findOrFail($source);

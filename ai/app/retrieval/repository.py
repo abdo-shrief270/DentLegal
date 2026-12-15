@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from app.ingest.cards import card_id_of
 from app.retrieval.models import vector_literal
 from app.text.ordinals import ArticleRef
 
@@ -35,6 +36,8 @@ class ChunkRow:
             return f"اللائحة {self.paragraph_ref}"
         if self.article_no is not None:
             return f"المادة {self.article_no}"
+        if self.chunk_type == "card" and self.heading_path:
+            return f"{self.heading_path[-1]} · {card_id_of(self.chunk_key)}"
         return self.chunk_key
 
 

@@ -214,6 +214,38 @@ class AdminApiTest extends TestCase
         $this->assertSame(VersionStatus::Failed, KnowledgeSourceVersion::query()->findOrFail($id)->status);
     }
 
+    public function test_knowledge_cards_file_is_uploaded_as_a_new_judicial_source(): void
+    {
+        Storage::fake('knowledge');
+        Http::fake(['ai-svc.test/v1/kb/ingest' => function () {
+            $version = KnowledgeSourceVersion::query()->latest('created_at')->firstOrFail();
+            $vector = '['.implode(',', array_fill(0, 1024, round(1 / 32, 6))).']';
+            DB::insert("INSERT INTO knowledge_chunks (version_id, source_id, status, chunk_key, ordinal, chunk_type, display_text, search_text, token_count, embedding)
+                VALUES (?, ?, 'review', 'SRC-T:1:TST-0001-p2', 1, 'card', 'نص تجريبي.', 'نص تجريبي', 10, ?::vector)", [$version->id, $version->source_id, $vector]);
+
+            return Http::response(['chunk_count' => 1, 'chunks_by_type' => ['card' => 1], 'extraction_method' => 'cards', 'pages' => [],
+                'warnings' => ['cards' => []], 'preview' => [], 'cards' => 1, 'test_questions' => 2]);
+        }]);
+        $cards = "\u{FEFF}---\nformat: dentlegal-cards/1\nsource_title: مصدر تجريبي\n---\n\n## TST-0001 — عنوان\n";
+
+        $id = $this->postJson('/api/v1/admin/knowledge/sources/new/versions', [
+            'file' => UploadedFile::fake()->createWithContent('cards.md', $cards), 'edition' => '2026', 'extraction_method' => 'auto',
+            'new_source_title' => 'صيغ التسبيب القضائي', 'new_source_type' => 'judicial_reasoning',
+        ])->assertStatus(202)->json('data.id');
+
+        $version = KnowledgeSourceVersion::query()->findOrFail($id);
+        $this->assertStringEndsWith('.md', (string) $version->file_key);
+        $this->assertSame(VersionStatus::Review, $version->status);
+        $this->getJson("/api/v1/admin/knowledge/versions/{$id}")->assertOk()->assertJsonPath('data.source.type', 'judicial_reasoning')
+            ->assertJsonPath('data.version.extraction_method', 'cards');
+        $this->getJson("/api/v1/admin/knowledge/versions/{$id}/chunks")->assertOk()->assertJsonPath('data.0.label', 'TST-0001');
+        $this->postJson("/api/v1/admin/knowledge/versions/{$id}/publish")->assertOk()->assertJsonPath('data.status', 'active');
+
+        $this->postJson('/api/v1/admin/knowledge/sources/new/versions', [
+            'file' => UploadedFile::fake()->createWithContent('notes.md', "# notes\n"), 'edition' => '2027', 'extraction_method' => 'auto', 'new_source_title' => 'ملاحظات',
+        ])->assertStatus(415);
+    }
+
     public function test_new_source_failed_ingestion_and_reindex(): void
     {
         Storage::fake('knowledge');

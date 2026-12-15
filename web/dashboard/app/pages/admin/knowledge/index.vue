@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ExtractionMethod, KnowledgeSource, SourceVersion } from '~/types/api'
+import type { ExtractionMethod, KnowledgeSource, SourceType, SourceVersion } from '~/types/api'
 
 definePageMeta({ layout: 'panel' })
 useHead({ title: 'قاعدة المعرفة — DentLegal' })
@@ -12,12 +12,15 @@ const sources = ref<KnowledgeSource[]>([])
 const loading = ref(true)
 const uploadOpen = ref(false)
 const uploading = ref(false)
-const form = reactive<{ sourceId: string | null; newSourceTitle: string; edition: string; effectiveFrom: Date | null; fileName: string; extractionMethod: ExtractionMethod }>({
-  sourceId: null, newSourceTitle: '', edition: '', effectiveFrom: null, fileName: '', extractionMethod: 'auto',
+const form = reactive<{ sourceId: string | null; newSourceTitle: string; newSourceType: SourceType; edition: string; effectiveFrom: Date | null; fileName: string; extractionMethod: ExtractionMethod }>({
+  sourceId: null, newSourceTitle: '', newSourceType: 'regulation', edition: '', effectiveFrom: null, fileName: '', extractionMethod: 'auto',
 })
 let poll: ReturnType<typeof setInterval> | null = null
 
-const extractionOptions = (Object.keys(EXTRACTION_LABELS) as ExtractionMethod[]).map((value) => ({ value, label: EXTRACTION_LABELS[value] }))
+// «cards» is how a cards file was read, not a choice: such files are recognised from their content.
+const extractionOptions = (Object.keys(EXTRACTION_LABELS) as ExtractionMethod[]).filter((m) => m !== 'cards').map((value) => ({ value, label: EXTRACTION_LABELS[value] }))
+const sourceTypeOptions = (Object.keys(SOURCE_TYPE_LABELS) as SourceType[]).map((value) => ({ value, label: SOURCE_TYPE_LABELS[value] }))
+const isCardsFile = computed(() => form.fileName.toLowerCase().endsWith('.md'))
 const sourceOptions = computed(() => [...sources.value.map((s) => ({ value: s.id, label: s.title })), { value: '__new', label: '+ مصدر جديد' }])
 
 const active = computed(() => sources.value.flatMap((s) => s.versions.filter((v) => v.status === 'active')))
@@ -58,12 +61,12 @@ async function upload() {
   uploading.value = true
   try {
     await api.admin.uploadVersion({
-      sourceId: form.sourceId === '__new' ? null : form.sourceId, newSourceTitle: form.newSourceTitle.trim(), edition: form.edition.trim(),
+      sourceId: form.sourceId === '__new' ? null : form.sourceId, newSourceTitle: form.newSourceTitle.trim(), newSourceType: form.newSourceType, edition: form.edition.trim(),
       effectiveFrom: form.effectiveFrom ? form.effectiveFrom.toISOString().slice(0, 10) : null, fileName: form.fileName, extractionMethod: form.extractionMethod, file: file.value,
     })
     file.value = null
     uploadOpen.value = false
-    Object.assign(form, { sourceId: null, newSourceTitle: '', edition: '', effectiveFrom: null, fileName: '', extractionMethod: 'auto' })
+    Object.assign(form, { sourceId: null, newSourceTitle: '', newSourceType: 'regulation', edition: '', effectiveFrom: null, fileName: '', extractionMethod: 'auto' })
     toast.add({ severity: 'info', summary: 'بدأت الفهرسة', detail: 'سيظهر الإصدار «بانتظار النشر» عند اكتمالها لتراجعه قبل النشر.', life: 4000 })
     await load()
   } catch (e) {
@@ -144,17 +147,22 @@ async function archive(version: SourceVersion) {
       <div class="flex flex-col gap-3">
         <div class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-src">المصدر</label>
           <Select v-model="form.sourceId" input-id="k-src" :options="sourceOptions" option-label="label" option-value="value" placeholder="اختر المصدر" /></div>
-        <div v-if="form.sourceId === '__new'" class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-new">اسم المصدر الجديد</label><InputText id="k-new" v-model="form.newSourceTitle" /></div>
+        <div v-if="form.sourceId === '__new'" class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-new">اسم المصدر الجديد</label><InputText id="k-new" v-model="form.newSourceTitle" /></div>
+          <div class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-type">نوع المصدر</label>
+            <Select v-model="form.newSourceType" input-id="k-type" :options="sourceTypeOptions" option-label="label" option-value="value" /></div>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-ed">الإصدار</label><InputText id="k-ed" v-model="form.edition" placeholder="مثال: الإصدار الرابع 1447هـ" /></div>
           <div class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-date">تاريخ السريان</label><DatePicker v-model="form.effectiveFrom" input-id="k-date" date-format="yy-mm-dd" show-icon /></div>
         </div>
-        <div class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-method">طريقة الاستخراج</label>
+        <div v-if="!isCardsFile" class="flex flex-col gap-1.5"><label class="text-[13px] font-semibold" for="k-method">طريقة الاستخراج</label>
           <Select v-model="form.extractionMethod" input-id="k-method" :options="extractionOptions" option-label="label" option-value="value" />
           <small class="muted">«تلقائي» يقرأ طبقة النص في الملف، ويتحوّل إلى OCR إن كانت تالفة.</small></div>
-        <div class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold">الملف (PDF أو DOCX)</span>
-          <FileUpload mode="basic" accept=".pdf" :max-file-size="50_000_000" choose-label="اختيار ملف" :auto="false" custom-upload @select="onFile" />
-          <small v-if="form.fileName" class="muted">{{ form.fileName }}</small></div>
+        <div class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold">الملف (PDF، أو ملف بطاقات معرفة .md)</span>
+          <FileUpload mode="basic" accept=".pdf,.md" :max-file-size="50_000_000" choose-label="اختيار ملف" :auto="false" custom-upload @select="onFile" />
+          <small v-if="form.fileName" class="muted">{{ form.fileName }}</small>
+          <small v-if="isCardsFile" class="muted">ملف بطاقات: يُقسَّم بطاقةً بطاقة كما أُعدّ، دون استخراج نص. افحصه قبل الرفع (docs/ingestion/knowledge-cards.md).</small></div>
       </div>
       <template #footer>
         <Button severity="secondary" text label="إلغاء" @click="uploadOpen = false" />

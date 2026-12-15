@@ -40,6 +40,7 @@ class KnowledgeChunk extends Model
         return match (true) {
             $this->chunk_type === 'regulation' && $this->paragraph_ref !== null => 'اللائحة '.$this->paragraph_ref,
             $this->article_no !== null => 'المادة '.$this->article_no,
+            $this->chunk_type === 'card' => (string) preg_replace('/-p\d+$/', '', substr((string) strrchr(':'.$this->chunk_key, ':'), 1)),
             default => $this->chunk_key,
         };
     }

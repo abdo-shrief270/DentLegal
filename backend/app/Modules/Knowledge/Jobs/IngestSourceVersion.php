@@ -88,8 +88,8 @@ final class IngestSourceVersion implements ShouldQueue
             'transcription_batch_at' => null,
             'status' => VersionStatus::Review,
             'chunk_count' => (int) ($report['chunk_count'] ?? 0),
-            'extraction_method' => in_array($method, ['text_layer', 'ocr', 'llm_transcription'], true) ? $method : null,
-            'ingest_report' => array_intersect_key($report, array_flip(['chunks_by_type', 'pages', 'warnings', 'preview', 'transcription'])),
+            'extraction_method' => in_array($method, ['text_layer', 'ocr', 'llm_transcription', 'cards'], true) ? $method : null,
+            'ingest_report' => array_intersect_key($report, array_flip(['chunks_by_type', 'pages', 'warnings', 'preview', 'transcription', 'cards', 'test_questions'])),
         ]);
     }
 

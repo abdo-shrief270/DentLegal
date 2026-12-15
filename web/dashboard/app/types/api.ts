@@ -324,7 +324,8 @@ export interface LawyerRow {
 }
 
 export type SourceVersionStatus = 'uploaded' | 'processing' | 'review' | 'active' | 'archived' | 'failed'
-export type ExtractionMethod = 'auto' | 'text_layer' | 'ocr' | 'llm_transcription'
+export type ExtractionMethod = 'auto' | 'text_layer' | 'ocr' | 'llm_transcription' | 'cards'
+export type SourceType = 'law' | 'regulation' | 'job_description' | 'guideline' | 'judicial_reasoning'
 
 export interface SourceVersion {
   id: string
@@ -344,14 +345,14 @@ export interface KnowledgeSource {
   id: string
   code: string
   title: string
-  type: 'law' | 'regulation' | 'job_description' | 'guideline'
+  type: SourceType
   versions: SourceVersion[]
 }
 
 export interface KnowledgeChunk {
   id: number
   chunkKey: string
-  chunkType: 'article' | 'regulation' | 'definition' | 'section' | 'form'
+  chunkType: 'article' | 'regulation' | 'definition' | 'section' | 'form' | 'card'
   articleNo: number | null
   paragraphRef: string | null
   pages: string

@@ -1,5 +1,5 @@
 // Arabic labels for API enums (kept in one place so screens stay consistent).
-import type { CaseType, ExtractionMethod, FeedbackStatus, RatingTarget, RiskLevel, SourceVersionStatus, UserStatus } from '~/types/api'
+import type { CaseType, ExtractionMethod, SourceType, FeedbackStatus, RatingTarget, RiskLevel, SourceVersionStatus, UserStatus } from '~/types/api'
 
 export const RISK_LABELS: Record<RiskLevel, { label: string; cls: string }> = {
   low: { label: 'منخفضة', cls: 'b-green' },
@@ -34,6 +34,15 @@ export const EXTRACTION_LABELS: Record<ExtractionMethod, string> = {
   text_layer: 'طبقة النص',
   ocr: 'تعرّف ضوئي (OCR)',
   llm_transcription: 'نسخ آلي للصفحات',
+  cards: 'بطاقات معرفة',
+}
+
+export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
+  law: 'نظام',
+  regulation: 'لائحة',
+  job_description: 'وصف وظيفي',
+  guideline: 'دليل إرشادي',
+  judicial_reasoning: 'تسبيبات قضائية (ملف بطاقات)',
 }
 
 export const RATING_TARGET_LABELS: Record<RatingTarget, string> = {
@@ -118,7 +127,7 @@ export const EVAL_ROUTE: Record<string, { label: string; hint: string; paid: boo
 }
 
 export const EVAL_SET: Record<string, string> = {
-  consult_v1: 'أسئلة المستشار (v1)', cases_v1: 'قضايا تجريبية (v1)', pii_v1: 'نصوص PII (v1)', feedback: 'أسئلة الـ Evals من التقييمات',
+  consult_v1: 'أسئلة المستشار (v1)', judicial_v1: 'بطاقات التسبيب القضائي (v1)', cases_v1: 'قضايا تجريبية (v1)', pii_v1: 'نصوص PII (v1)', feedback: 'أسئلة الـ Evals من التقييمات',
 }
 
 export const EVAL_METRIC: Record<string, string> = {

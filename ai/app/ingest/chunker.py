@@ -38,7 +38,12 @@ class Chunk:
 
 
 def _split(unit: Unit) -> list[str]:
-    lines = [line for line in unit.lines if line.strip()]
+    return split_lines(unit.lines)
+
+
+def split_lines(raw_lines: list[str]) -> list[str]:
+    """Lines → pieces of at most MAX_WORDS, cut between lines; each continuation starts with the previous piece's tail."""
+    lines = [line for line in raw_lines if line.strip()]
     pieces: list[list[str]] = [[]]
     for line in lines:
         words_now = sum(len(x.split()) for x in pieces[-1])
