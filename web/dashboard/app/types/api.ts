@@ -339,6 +339,8 @@ export interface SourceVersion {
   chunkCount: number
   publishedAt: string | null
   updatedAt: string
+  /** Why indexing failed (`code: message`), only for failed versions. */
+  error?: string | null
 }
 
 export interface KnowledgeSource {

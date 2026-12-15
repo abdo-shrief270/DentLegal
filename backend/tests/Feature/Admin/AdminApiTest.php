@@ -262,7 +262,8 @@ class AdminApiTest extends TestCase
             'new_source_title' => 'دليل ممارسة طب الأسنان', 'new_source_type' => 'guideline',
         ])->assertStatus(202)->json('data.id');
 
-        $this->getJson("/api/v1/admin/knowledge/versions/{$id}")->assertJsonPath('data.version.status', 'failed')->assertJsonPath('data.source.type', 'guideline');
+        $this->getJson("/api/v1/admin/knowledge/versions/{$id}")->assertJsonPath('data.version.status', 'failed')->assertJsonPath('data.source.type', 'guideline')
+            ->assertJsonPath('data.version.error', 'no_content: no text');
         $this->assertStringStartsWith('no_content', (string) KnowledgeSourceVersion::query()->findOrFail($id)->error);
 
         $fail = false;

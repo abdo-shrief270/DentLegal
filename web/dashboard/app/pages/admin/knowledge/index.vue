@@ -76,6 +76,20 @@ async function upload() {
   }
 }
 
+// The stored reason is `code: details`; the code gets a plain explanation, the details stay as they are.
+const FAILURE_REASONS: Record<string, string> = {
+  invalid_cards: 'الملف لا يطابق صيغة البطاقات. صحّح المواضع المذكورة ثم ارفعه إصدارًا جديدًا.',
+  unsupported_media_type: 'نوع الملف غير مدعوم: PDF أو ملف بطاقات dentlegal-cards/1 فقط.',
+  no_content: 'لم يُعثر على نص في الملف.',
+  file_too_large: 'الملف أكبر من الحد المسموح.',
+  ai_unavailable: 'خدمة الذكاء الاصطناعي غير متاحة الآن. أعد الفهرسة بعد قليل.',
+  batch_timeout: 'لم تكتمل دفعة النسخ الآلي في الوقت المحدد. أعد الفهرسة.',
+  internal_error: 'خطأ داخلي في خدمة الفهرسة. أعد المحاولة، وإن تكرر أرسل التفاصيل للدعم الفني.',
+}
+function failureReason(error: string): string {
+  return FAILURE_REASONS[error.split(':', 1)[0]!.trim()] ?? 'فشلت الفهرسة.'
+}
+
 function publish(source: KnowledgeSource, version: SourceVersion) {
   confirm.require({
     header: 'نشر الإصدار',
@@ -122,7 +136,13 @@ async function archive(version: SourceVersion) {
         </div>
         <DataTable :value="source.versions" data-key="id">
           <Column header="الإصدار"><template #body="{ data }"><bdi class="font-bold">{{ data.versionLabel }}</bdi> · <bdi>{{ data.edition }}</bdi></template></Column>
-          <Column header="الحالة"><template #body="{ data }"><span class="badge" :class="VERSION_STATUS[data.status as SourceVersion['status']].cls">{{ VERSION_STATUS[data.status as SourceVersion['status']].label }}</span></template></Column>
+          <Column header="الحالة"><template #body="{ data }">
+            <span class="badge" :class="VERSION_STATUS[data.status as SourceVersion['status']].cls">{{ VERSION_STATUS[data.status as SourceVersion['status']].label }}</span>
+            <div v-if="data.status === 'failed' && data.error" class="mt-1.5 max-w-[420px] text-[12px] leading-5">
+              <div class="font-semibold text-red-700">{{ failureReason(data.error) }}</div>
+              <div class="muted whitespace-pre-line" dir="auto">{{ data.error }}</div>
+            </div>
+          </template></Column>
           <Column header="المقاطع" class="col-num"><template #body="{ data }">{{ data.chunkCount || '—' }}</template></Column>
           <Column header="طريقة الاستخراج"><template #body="{ data }">{{ EXTRACTION_LABELS[data.extractionMethod as ExtractionMethod] }}</template></Column>
           <Column header="الملف"><template #body="{ data }"><bdi class="text-xs muted">{{ data.fileName }}</bdi></template></Column>
@@ -132,7 +152,7 @@ async function archive(version: SourceVersion) {
               <div class="flex gap-1">
                 <Button size="small" text label="معاينة المقاطع" :disabled="data.status === 'processing' || !data.chunkCount" @click="navigateTo(`/admin/knowledge/${data.id}`)" />
                 <Button v-if="data.status === 'review'" size="small" label="نشر الإصدار" @click="publish(source, data)" />
-                <Button v-if="data.status === 'active' || data.status === 'review'" size="small" text severity="secondary" label="إعادة الفهرسة" @click="reindex(data)" />
+                <Button v-if="data.status === 'review' || data.status === 'failed'" size="small" text severity="secondary" label="إعادة الفهرسة" @click="reindex(data)" />
                 <Button v-if="data.status === 'review'" size="small" text severity="danger" label="أرشفة" @click="archive(data)" />
               </div>
             </template>

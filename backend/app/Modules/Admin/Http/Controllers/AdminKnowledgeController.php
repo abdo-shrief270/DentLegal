@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Knowledge\Actions\ChangeVersionLifecycle;
 use App\Modules\Knowledge\Actions\PublishSourceVersion;
 use App\Modules\Knowledge\Actions\UploadSourceVersion;
+use App\Modules\Knowledge\Enums\VersionStatus;
 use App\Modules\Knowledge\Models\KnowledgeChunk;
 use App\Modules\Knowledge\Models\KnowledgeSource;
 use App\Modules\Knowledge\Models\KnowledgeSourceVersion;
@@ -108,6 +109,7 @@ final class AdminKnowledgeController
             'extraction_method' => $v->extraction_method ?? $v->requested_method, 'status' => $v->status->value, 'chunk_count' => $v->chunk_count,
             'published_at' => $v->published_at?->toIso8601ZuluString(), 'updated_at' => $v->updated_at->toIso8601ZuluString(),
             'warnings' => $v->ingest_report['warnings'] ?? null,
+            'error' => $v->status === VersionStatus::Failed ? $v->error : null,
         ];
     }
 
