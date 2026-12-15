@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field, SecretStr
@@ -26,6 +27,9 @@ class RetrievalParams(BaseModel):
     tau_keep: float = 0.20
     tau_answer: float = 0.35
     top_consult: int = 8
+    # Reranker input per passage (title › headings + text), in tokens. The cross-encoder runs on CPU: its time grows with
+    # k_rerank × this, so both are kept small (about 2 s per 500-token passage on the production VPS).
+    rerank_max_tokens: int = 256
     top_case: int = 15
     hnsw_ef_search: int = 100
 
@@ -150,9 +154,13 @@ class Settings(BaseSettings):
 
 def load_retrieval_params(path: Path | None = None) -> RetrievalParams:
     path = path or CONFIG_DIR / "retrieval.yaml"
-    if not path.exists():
-        return RetrievalParams()
-    return RetrievalParams.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    values: dict[str, Any] = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.exists() else {}
+    # AI_RETRIEVAL_<FIELD> overrides the file, so a knob can be tuned on a server without a release.
+    for name in RetrievalParams.model_fields:
+        env = os.environ.get(f"AI_RETRIEVAL_{name.upper()}")
+        if env is not None:
+            values[name] = env
+    return RetrievalParams.model_validate(values)
 
 
 def load_playbooks(path: Path | None = None) -> Playbooks:

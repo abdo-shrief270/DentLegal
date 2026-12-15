@@ -7,6 +7,8 @@ The caller passes masked text; this module never sees identifiers.
 
 from __future__ import annotations
 
+import logging
+import time
 from dataclasses import dataclass, field
 
 from app.core.config import RetrievalParams
@@ -14,6 +16,8 @@ from app.retrieval.models import Embedder, Reranker
 from app.retrieval.repository import ChunkRepository, ChunkRow
 from app.text.normalize import search_text
 from app.text.ordinals import find_article_refs
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -60,8 +64,10 @@ class HybridRetriever:
         refs = [r for q in queries for r in find_article_refs(q)]
         refs = list(dict.fromkeys(refs))
 
+        started = time.perf_counter()
         explicit = self._repo.by_article(refs, source_codes)
         vectors = self._embedder.embed(queries)
+        embedded = time.perf_counter()
         dense_by_query: list[list[int]] = []
         sparse_by_query: list[list[int]] = []
         rankings: list[list[int]] = []
@@ -90,7 +96,15 @@ class HybridRetriever:
         rows = self._repo.fetch(candidates)
         candidates = [cid for cid in candidates if cid in rows]
         passages = [" › ".join([rows[c].source_title, *rows[c].heading_path]) + "\n" + rows[c].display_text for c in candidates]
+        searched = time.perf_counter()
         scores = self._reranker.score(rerank_query, passages)
+        reranked = time.perf_counter()
+        timings = {
+            "embed_ms": round((embedded - started) * 1000),
+            "search_ms": round((searched - embedded) * 1000),
+            "rerank_ms": round((reranked - searched) * 1000),
+        }
+        log.info("retrieval %s candidates=%d", " ".join(f"{k}={v}" for k, v in timings.items()), len(candidates))
 
         dense_rank = dense
         sparse_rank = sparse
@@ -123,6 +137,8 @@ class HybridRetriever:
                 "rrf_k": p.rrf_k,
                 "tau_keep": p.tau_keep,
                 "tau_answer": p.tau_answer,
+                "rerank_max_tokens": p.rerank_max_tokens,
+                **timings,
             },
         )
 

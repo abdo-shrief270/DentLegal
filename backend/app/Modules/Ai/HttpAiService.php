@@ -198,7 +198,9 @@ final class HttpAiService implements AiService
             ->retry(
                 $cfg['retries'] + 1,
                 fn (int $attempt): int => 200 * 2 ** ($attempt - 1),
-                fn (\Throwable $e): bool => $e instanceof ConnectionException
+                // A request that reached ai-svc and timed out waiting for the answer is not sent again: ai-svc keeps working
+                // on it after we hang up, so a retry would run the same slow search twice at once on the same CPU.
+                fn (\Throwable $e): bool => ($e instanceof ConnectionException && ! self::timedOutWaiting($e))
                     || ($e instanceof RequestException && $e->response->serverError()),
                 throw: false,
             );
@@ -206,6 +208,9 @@ final class HttpAiService implements AiService
         try {
             $response = $call($request);
         } catch (ConnectionException $e) {
+            if (self::timedOutWaiting($e)) {
+                throw new AiServiceException('ai-svc did not answer in time', 'ai_timeout', false, $e);
+            }
             throw new AiServiceException('ai-svc unreachable', previous: $e);
         }
 
@@ -217,5 +222,11 @@ final class HttpAiService implements AiService
         }
 
         return $response;
+    }
+
+    /** cURL's read timeout ("Operation timed out after …"), as opposed to failing to connect or resolve. */
+    private static function timedOutWaiting(ConnectionException $e): bool
+    {
+        return str_contains($e->getMessage(), 'Operation timed out');
     }
 }

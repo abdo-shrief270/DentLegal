@@ -49,3 +49,19 @@ def test_out_of_scope_questions_are_not_answerable(conn: psycopg.Connection[Any]
 def test_source_filter(conn: psycopg.Connection[Any]) -> None:
     result = retriever(conn, tau_keep=0.0).retrieve("تعقيم الأدوات في عيادة الأسنان", 8, ["DENTAL_SVC_REG"])
     assert {rc.chunk.source_code for rc in result.chunks} == {"DENTAL_SVC_REG"}
+
+
+def test_each_step_is_timed(conn: psycopg.Connection[Any]) -> None:
+    params = retriever(conn).retrieve("هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟", 8).params
+    assert {"embed_ms", "search_ms", "rerank_ms"} <= params.keys()
+    assert all(isinstance(params[k], int) and params[k] >= 0 for k in ("embed_ms", "search_ms", "rerank_ms"))
+
+
+def test_retrieval_knobs_can_be_tuned_from_the_environment(monkeypatch: Any) -> None:
+    from app.core.config import load_retrieval_params
+
+    assert load_retrieval_params().k_rerank == 12
+    monkeypatch.setenv("AI_RETRIEVAL_K_RERANK", "8")
+    monkeypatch.setenv("AI_RETRIEVAL_RERANK_MAX_TOKENS", "192")
+    params = load_retrieval_params()
+    assert (params.k_rerank, params.rerank_max_tokens, params.top_consult) == (8, 192, 8)

@@ -37,6 +37,33 @@ class HttpAiServiceTest extends TestCase
         Http::assertSentCount(3);
     }
 
+    public function test_a_request_that_timed_out_waiting_is_not_sent_again(): void
+    {
+        Http::fake(['ai-svc.test/*' => Http::failedConnection('cURL error 28: Operation timed out after 90001 milliseconds with 0 bytes received')]);
+
+        try {
+            app(AiService::class)->retrieve('سؤال');
+            $this->fail('Expected AiServiceException');
+        } catch (AiServiceException $e) {
+            $this->assertSame('ai_timeout', $e->errorCode);
+            $this->assertFalse($e->retryable);
+        }
+        Http::assertSentCount(1);
+    }
+
+    public function test_connection_failures_are_retried(): void
+    {
+        Http::fake(['ai-svc.test/*' => Http::failedConnection('cURL error 7: Failed to connect to ai port 8000: Connection refused')]);
+
+        try {
+            app(AiService::class)->retrieve('سؤال');
+            $this->fail('Expected AiServiceException');
+        } catch (AiServiceException $e) {
+            $this->assertTrue($e->retryable);
+        }
+        Http::assertSentCount(3);
+    }
+
     public function test_server_errors_recover_when_a_retry_succeeds(): void
     {
         Http::fakeSequence('ai-svc.test/*')->push([], 502)->push(['chunks' => []], 200);

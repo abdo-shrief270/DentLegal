@@ -51,15 +51,16 @@ class BgeM3Embedder:
 class BgeReranker:
     name = "bge-reranker-v2-m3"
 
-    def __init__(self) -> None:
+    def __init__(self, max_length: int = 512) -> None:
         from FlagEmbedding import FlagReranker
 
         self._model: Any = FlagReranker("BAAI/bge-reranker-v2-m3", use_fp16=False)
+        self._max_length = max_length
 
     def score(self, query: str, passages: list[str]) -> list[float]:
         if not passages:
             return []
-        scores = self._model.compute_score([[query, p] for p in passages], normalize=True)
+        scores = self._model.compute_score([[query, p] for p in passages], normalize=True, max_length=self._max_length)
         return [float(s) for s in (scores if isinstance(scores, list) else [scores])]
 
 

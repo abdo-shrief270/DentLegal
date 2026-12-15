@@ -1,7 +1,8 @@
 # Retrieval parameters (PROJECT1_PLAN.md §5.5). Start values; calibrated on the eval sets in S2.2 and S8.3.
 k_dense: 30
 k_sparse: 30
-k_rerank: 30
+k_rerank: 12                 # reranked candidates; the cross-encoder is the slow step on CPU (see rerank_max_tokens)
+rerank_max_tokens: 256       # tokens per reranked passage (title › headings + start of the text)
 rrf_k: 60
 explicit_ref_boost: 0.05     # added to the RRF score of chunks the question names explicitly («المادة 27»)
 trigram_min_hits: 5          # add pg_trgm similarity when full-text search finds fewer hits than this

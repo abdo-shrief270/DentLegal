@@ -33,7 +33,9 @@ class Container:
 def build_container(settings: Settings, anthropic_client: Any | None = None) -> Container:
     settings.check_production_safety()
     embedder: Embedder = BgeM3Embedder() if settings.embedder == "bge-m3" else HashingEmbedder()
-    reranker: Reranker = BgeReranker() if settings.reranker == "bge-reranker-v2-m3" else LexicalReranker()
+    reranker: Reranker = (
+        BgeReranker(settings.retrieval.rerank_max_tokens) if settings.reranker == "bge-reranker-v2-m3" else LexicalReranker()
+    )
     ner: Ner = CamelNer() if settings.ner == "camel" else NoNer()
     masker = Masker(ner, settings.masking_secret.get_secret_value().encode() or b"local-only-masking-key")
     pool: ConnectionPool[Any] = ConnectionPool(settings.database_url, min_size=1, max_size=8, open=True, kwargs={"autocommit": True})
