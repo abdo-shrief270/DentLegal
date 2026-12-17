@@ -3,6 +3,10 @@ k_dense: 30
 k_sparse: 30
 k_rerank: 12                 # reranked candidates; the cross-encoder is the slow step on CPU (see rerank_max_tokens)
 rerank_max_tokens: 256       # tokens per reranked passage (title › headings + start of the text)
+consult_scorer: dense        # consultant: cosine similarity, milliseconds (cross_encoder: ~20-40 s on the production CPU)
+case_scorer: cross_encoder   # case pipeline (background job): the reranker model
+tau_keep_dense: 0.40         # cosine similarity to keep a chunk, when scoring is dense
+tau_answer_dense: 0.50       # best cosine below this → refuse without calling the LLM, when scoring is dense
 rrf_k: 60
 explicit_ref_boost: 0.05     # added to the RRF score of chunks the question names explicitly («المادة 27»)
 trigram_min_hits: 5          # add pg_trgm similarity when full-text search finds fewer hits than this

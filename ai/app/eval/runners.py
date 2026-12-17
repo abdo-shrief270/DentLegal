@@ -7,7 +7,7 @@ from __future__ import annotations
 import statistics
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.core.errors import ServiceError
@@ -90,12 +90,16 @@ def run_retrieve(items: list[ConsultItem], retriever: HybridRetriever, top_k: in
     out: list[ItemResult] = []
     hits = answerable = refused_ok = must_refuse = false_refusals = 0
     latencies: list[float] = []
+    # Eval sets name sources by their seed codes (HPPL); a source uploaded in the dashboard gets a generated one
+    # (SRC-…). When the named code isn't in the knowledge base, the gold matches by article in any source.
+    known = retriever.active_source_codes()
     progress(0, len(items))
     for n, item in enumerate(items, start=1):
         started = time.perf_counter()
         r = retriever.retrieve(item.question, top_k)
         latencies.append((time.perf_counter() - started) * 1000)
-        found = [str(g) for g in item.gold if any(_hit(g, c.chunk) for c in r.chunks)]
+        golds = [g if not g.source or g.source in known else replace(g, source="") for g in item.gold]
+        found = [str(g) for g in golds if any(_hit(g, c.chunk) for c in r.chunks)]
         labels = [f"{c.chunk.source_code} {c.chunk.label} ({c.rerank_score:.2f})" for c in r.chunks[:top_k]]
         if item.answerable:
             answerable += 1

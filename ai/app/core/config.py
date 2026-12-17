@@ -30,6 +30,14 @@ class RetrievalParams(BaseModel):
     # Reranker input per passage (title › headings + text), in tokens. The cross-encoder runs on CPU: its time grows with
     # k_rerank × this, so both are kept small (about 2 s per 500-token passage on the production VPS).
     rerank_max_tokens: int = 256
+    # How candidates are scored. `cross_encoder`: the reranker model (best, but ~2 s per passage on the production CPU);
+    # `dense`: the query↔passage cosine similarity pgvector already has (milliseconds). The consultant answers while the
+    # dentist waits, so it uses `dense`; the case pipeline runs in a background job and keeps the cross-encoder.
+    consult_scorer: Literal["cross_encoder", "dense"] = "dense"
+    case_scorer: Literal["cross_encoder", "dense"] = "cross_encoder"
+    # Thresholds on the cosine similarity when scoring is `dense` (bge-m3); tau_keep / tau_answer are the cross-encoder's.
+    tau_keep_dense: float = 0.40
+    tau_answer_dense: float = 0.50
     top_case: int = 15
     hnsw_ef_search: int = 100
 

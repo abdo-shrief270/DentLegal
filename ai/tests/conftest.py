@@ -16,6 +16,9 @@ import pytest
 os.environ.setdefault("AI_ENV", "testing")
 os.environ.setdefault("AI_EMBEDDER", "hashing")
 os.environ.setdefault("AI_RERANKER", "lexical")
+# The test embedder hashes words, so its cosine scores are not on bge-m3's scale: the consultant tests score with the
+# (lexical) reranker; dense scoring has its own tests in test_retrieval.py.
+os.environ.setdefault("AI_RETRIEVAL_CONSULT_SCORER", "cross_encoder")
 os.environ.setdefault("AI_NER", "none")
 os.environ.setdefault("AI_SERVICE_TOKEN", "test-token")
 os.environ.setdefault("AI_MASKING_SECRET", "test-masking-secret")

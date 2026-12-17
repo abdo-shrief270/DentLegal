@@ -62,6 +62,26 @@ class ChunkRepository:
             )
             return [r[0] for r in cur.fetchall()]
 
+    def active_source_codes(self) -> set[str]:
+        rows = self._conn.execute(
+            "SELECT DISTINCT s.code FROM knowledge_chunks c JOIN knowledge_sources s ON s.id = c.source_id WHERE c.status = 'active'"
+        ).fetchall()
+        return {str(r[0]) for r in rows}
+
+    def similarity(self, chunk_ids: list[int], embeddings: list[list[float]]) -> dict[int, float]:
+        """Cosine similarity of each chunk to the closest of the query embeddings."""
+        if not chunk_ids or not embeddings:
+            return {}
+        best: dict[int, float] = {}
+        for embedding in embeddings:
+            rows = self._conn.execute(
+                "SELECT id, 1 - (embedding <=> %s::vector) FROM knowledge_chunks WHERE id = ANY(%s) AND embedding IS NOT NULL",
+                [vector_literal(embedding), chunk_ids],
+            ).fetchall()
+            for cid, score in rows:
+                best[cid] = max(best.get(cid, -1.0), float(score))
+        return best
+
     def sparse(self, query_search_text: str, k: int, source_codes: list[str] | None = None) -> list[int]:
         where, params = _source_filter(source_codes)
         with self._conn.cursor() as cur:

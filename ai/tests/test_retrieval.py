@@ -9,7 +9,13 @@ from app.retrieval.repository import ChunkRepository
 
 
 def retriever(conn: psycopg.Connection[Any], **overrides: Any) -> HybridRetriever:
-    return HybridRetriever(ChunkRepository(conn), HashingEmbedder(), LexicalReranker(), RetrievalParams(**overrides))
+    params = RetrievalParams(**{"consult_scorer": "cross_encoder", **overrides})
+    return HybridRetriever(ChunkRepository(conn), HashingEmbedder(), LexicalReranker(), params)
+
+
+class ExplodingReranker(LexicalReranker):
+    def score(self, query: str, passages: list[str]) -> list[float]:
+        raise AssertionError("dense scoring must not run the reranker")
 
 
 def test_rrf_rewards_agreement_between_rankings() -> None:
@@ -60,8 +66,31 @@ def test_each_step_is_timed(conn: psycopg.Connection[Any]) -> None:
 def test_retrieval_knobs_can_be_tuned_from_the_environment(monkeypatch: Any) -> None:
     from app.core.config import load_retrieval_params
 
-    assert load_retrieval_params().k_rerank == 12
+    monkeypatch.delenv("AI_RETRIEVAL_CONSULT_SCORER", raising=False)
+    defaults = load_retrieval_params()
+    assert (defaults.k_rerank, defaults.consult_scorer, defaults.case_scorer) == (12, "dense", "cross_encoder")
     monkeypatch.setenv("AI_RETRIEVAL_K_RERANK", "8")
     monkeypatch.setenv("AI_RETRIEVAL_RERANK_MAX_TOKENS", "192")
     params = load_retrieval_params()
     assert (params.k_rerank, params.rerank_max_tokens, params.top_consult) == (8, 192, 8)
+
+
+def test_dense_scoring_uses_the_similarity_search_and_no_model(conn: psycopg.Connection[Any]) -> None:
+    params = RetrievalParams(consult_scorer="dense", tau_keep_dense=0.0, tau_answer_dense=0.0)
+    dense = HybridRetriever(ChunkRepository(conn), HashingEmbedder(), ExplodingReranker(), params)
+    result = dense.retrieve("هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟", 8)
+    assert result.params["scorer"] == "dense" and result.params["rerank_ms"] >= 0
+    assert result.answerable and "HPPL:1440:A19" in {rc.chunk.chunk_key for rc in result.chunks}
+    assert all(-1.0 <= rc.rerank_score <= 1.0 for rc in result.chunks)
+
+
+def test_dense_scoring_refuses_below_its_own_threshold(conn: psycopg.Connection[Any]) -> None:
+    params = RetrievalParams(consult_scorer="dense", tau_answer_dense=1.01)
+    dense = HybridRetriever(ChunkRepository(conn), HashingEmbedder(), ExplodingReranker(), params)
+    result = dense.retrieve("هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟", 8)
+    assert not result.answerable and result.params["tau_answer"] == 1.01
+
+
+def test_the_case_pipeline_keeps_the_cross_encoder(conn: psycopg.Connection[Any]) -> None:
+    result = retriever(conn, consult_scorer="dense").retrieve_many(["موافقة المريض"], "موافقة المريض", 8)
+    assert result.params["scorer"] == "cross_encoder"

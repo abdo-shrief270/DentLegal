@@ -36,7 +36,10 @@ def test_gold_matches_articles_and_paragraphs() -> None:
 
 def test_retrieve_route_scores_recall_and_the_refusal_gate(conn: psycopg.Connection[Any]) -> None:
     retriever = HybridRetriever(
-        ChunkRepository(conn), HashingEmbedder(), LexicalReranker(), RetrievalParams(tau_keep=0.05, tau_answer=0.10)
+        ChunkRepository(conn),
+        HashingEmbedder(),
+        LexicalReranker(),
+        RetrievalParams(tau_keep=0.05, tau_answer=0.10, consult_scorer="cross_encoder"),
     )
     items = [
         ConsultItem("a", "هل يجب الحصول على موافقة المريض المكتوبة قبل الإجراء؟", True, [Gold("HPPL", article=19)]),
@@ -171,3 +174,17 @@ def test_compare_flags_a_worse_cheaper_model(tmp_path: Path) -> None:
     text = out.read_text(encoding="utf-8")
     assert "citation_validity" in text and "❌ worse" in text and "B is worse on citation_validity" in text
     assert "Cost per item: B is 0.03× A." in text
+
+
+def test_gold_sources_missing_from_the_knowledge_base_match_by_article(conn: psycopg.Connection[Any]) -> None:
+    """An uploaded source has a generated code (SRC-…), not the seed code the eval set names."""
+    retriever = HybridRetriever(
+        ChunkRepository(conn),
+        HashingEmbedder(),
+        LexicalReranker(),
+        RetrievalParams(tau_keep=0.05, tau_answer=0.10, consult_scorer="cross_encoder"),
+    )
+    items = [ConsultItem("a", "ماذا تنص المادة 41؟", True, [Gold("SRC-UNKNOWN", article=41)])]
+    assert runners.run_retrieve(items, retriever, 8).metrics["recall@8"] == 1.0
+    wrong = [ConsultItem("b", "ماذا تنص المادة 41؟", True, [Gold("HPPL", article=99)])]
+    assert runners.run_retrieve(wrong, retriever, 8).metrics["recall@8"] == 0.0

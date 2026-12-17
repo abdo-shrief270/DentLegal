@@ -35,7 +35,7 @@ class RetrievalResult:
     best_score: float
     answerable: bool
     explicit_refs: list[str] = field(default_factory=list)
-    params: dict[str, float | int] = field(default_factory=dict)
+    params: dict[str, float | int | str] = field(default_factory=dict)
 
 
 def rrf(rankings: list[list[int]], k: int) -> dict[int, float]:
@@ -54,12 +54,22 @@ class HybridRetriever:
         self._reranker = reranker
         self._p = params
 
-    def retrieve(self, masked_query: str, top_k: int, source_codes: list[str] | None = None) -> RetrievalResult:
-        return self.retrieve_many([masked_query], masked_query, top_k, source_codes)
+    def active_source_codes(self) -> set[str]:
+        return self._repo.active_source_codes()
 
-    def retrieve_many(self, queries: list[str], rerank_query: str, top_k: int, source_codes: list[str] | None = None) -> RetrievalResult:
-        """Several queries (case facts, complaint letter, playbook) fused into one ranking, reranked against `rerank_query`."""
+    def retrieve(self, masked_query: str, top_k: int, source_codes: list[str] | None = None) -> RetrievalResult:
+        """One question, while someone waits (the consultant): scored with `consult_scorer`."""
+        return self.retrieve_many([masked_query], masked_query, top_k, source_codes, scorer=self._p.consult_scorer)
+
+    def retrieve_many(
+        self, queries: list[str], rerank_query: str, top_k: int, source_codes: list[str] | None = None, scorer: str | None = None
+    ) -> RetrievalResult:
+        """Several queries (case facts, complaint letter, playbook) fused into one ranking, reranked against `rerank_query`.
+        `scorer` defaults to `case_scorer`."""
         p = self._p
+        scorer = scorer or p.case_scorer
+        dense_scoring = scorer == "dense"
+        tau_keep, tau_answer = (p.tau_keep_dense, p.tau_answer_dense) if dense_scoring else (p.tau_keep, p.tau_answer)
         queries = [q for q in queries if q.strip()]
         refs = [r for q in queries for r in find_article_refs(q)]
         refs = list(dict.fromkeys(refs))
@@ -97,7 +107,11 @@ class HybridRetriever:
         candidates = [cid for cid in candidates if cid in rows]
         passages = [" › ".join([rows[c].source_title, *rows[c].heading_path]) + "\n" + rows[c].display_text for c in candidates]
         searched = time.perf_counter()
-        scores = self._reranker.score(rerank_query, passages)
+        if dense_scoring:  # the similarity search already computed: no model to run
+            similarity = self._repo.similarity(candidates, vectors)
+            scores = [similarity.get(cid, 0.0) for cid in candidates]
+        else:
+            scores = self._reranker.score(rerank_query, passages)
         reranked = time.perf_counter()
         timings = {
             "embed_ms": round((embedded - started) * 1000),
@@ -111,7 +125,7 @@ class HybridRetriever:
         explicit_set = set(explicit)
         ranked = sorted(zip(candidates, scores, strict=True), key=lambda cs: (-cs[1], cs[0]))
         score_of = dict(ranked)
-        kept_ids = [cid for cid, score in ranked if score >= p.tau_keep or cid in explicit_set]  # a named article is always shown
+        kept_ids = [cid for cid, score in ranked if score >= tau_keep or cid in explicit_set]  # a named article is always shown
         # A kept regulation paragraph keeps its parent article right after it (the article states the rule it details).
         with_parents: list[int] = []
         for cid in kept_ids:
@@ -128,15 +142,16 @@ class HybridRetriever:
         return RetrievalResult(
             chunks=kept,
             best_score=best,
-            answerable=best >= p.tau_answer or bool(explicit_set & {c.chunk.id for c in kept}),
+            answerable=best >= tau_answer or bool(explicit_set & {c.chunk.id for c in kept}),
             explicit_refs=[r.paragraph_ref or str(r.article_no) for r in refs],
             params={
                 "k_dense": p.k_dense,
                 "k_sparse": p.k_sparse,
                 "k_rerank": p.k_rerank,
                 "rrf_k": p.rrf_k,
-                "tau_keep": p.tau_keep,
-                "tau_answer": p.tau_answer,
+                "scorer": scorer,
+                "tau_keep": tau_keep,
+                "tau_answer": tau_answer,
                 "rerank_max_tokens": p.rerank_max_tokens,
                 **timings,
             },
