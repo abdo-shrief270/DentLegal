@@ -1,7 +1,7 @@
 // Laravel API client (PROJECT1_PLAN.md §4.2). Sanctum SPA cookie mode: the session lives in an httpOnly
 // cookie; $fetch sends it with `credentials: 'include'` and Laravel's XSRF token header.
 // Every call matches the Laravel routes (backend/routes/web.php, backend/routes/api.php).
-import type { AddonPack, AiCosts, EvalCandidate, EvalCompareRow, EvalComparison, EvalEstimate, EvalItemResult, EvalOverview, EvalRunDetail, EvalRunRow, LoadTestOverview, LoadTestRun, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
+import type { AddonPack, AiCosts, EvalCandidate, EvalCompareRow, EvalComparison, EvalEstimate, EvalMultiComparison, EvalMultiMetric, EvalItemResult, EvalOverview, EvalRunDetail, EvalRunRow, LoadTestOverview, LoadTestRun, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 
@@ -206,6 +206,20 @@ export function createHttpApi(baseURL: string): DashboardApi {
         const side = (r: Record<string, unknown>) => ({ ...(camel({ ...r, metrics: null }) as EvalRunRow), metrics: r.metrics as EvalRunRow['metrics'] })
         const rows = raw.rows.map((r) => ({ ...(camel({ ...r, metric: '' }) as EvalCompareRow), metric: String(r.metric) }))
         return { ...(camel({ ...raw, a: null, b: null, rows: [] }) as EvalComparison), a: side(raw.a), b: side(raw.b), rows }
+      },
+      startEvalBatch: async (input) => {
+        const raw = await unwrap(request<{ data: Record<string, unknown>[] }>('/api/v1/admin/evals/batches', { method: 'POST', body: snake(input) }))
+        return raw.map((r) => ({ ...(camel({ ...r, metrics: null }) as EvalRunRow), metrics: null }))
+      },
+      cancelEvalBatch: async (batchId) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/evals/batches/${batchId}/cancel`, { method: 'POST' }))) as { canceled: number },
+      compareManyEvals: async (ids) => {
+        const raw = await unwrap(request<{ data: { runs: Record<string, unknown>[]; metrics: Record<string, unknown>[]; verdicts: Record<string, unknown>[] } }>(
+          `/api/v1/admin/evals/compare-many?${ids.map((id) => `ids[]=${encodeURIComponent(id)}`).join('&')}`))
+        // Metric names stay as written (e.g. `recall@8`): only the surrounding keys are camel-cased.
+        const runs = raw.runs.map((r) => ({ ...(camel({ ...r, metrics: null }) as EvalRunRow), metrics: r.metrics as EvalRunRow['metrics'] }))
+        const metrics = raw.metrics.map((m) => ({ ...(camel({ ...m, metric: '' }) as EvalMultiMetric), metric: String(m.metric) }))
+        const verdicts = raw.verdicts.map((v) => ({ ...(camel({ ...v, regressions: [] }) as EvalMultiComparison['verdicts'][number]), regressions: (v.regressions as string[]) ?? [] }))
+        return { runs, metrics, verdicts }
       },
       loadTests: async () => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/load-tests'))) as LoadTestOverview,
       loadTest: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/load-tests/${id}`))) as LoadTestRun,

@@ -119,6 +119,12 @@ export const JOB_STATUS: Record<'queued' | 'running' | 'succeeded' | 'failed', {
   failed: { label: 'فشل', cls: 'b-red' },
 }
 
+export const EVAL_STATUS: Record<'waiting' | 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled', { label: string; cls: string }> = {
+  ...JOB_STATUS,
+  waiting: { label: 'ينتظر دوره', cls: 'b-gray' },
+  canceled: { label: 'أُلغي', cls: 'b-gray' },
+}
+
 export const EVAL_ROUTE: Record<string, { label: string; hint: string; paid: boolean }> = {
   retrieve: { label: 'Retrieval', hint: 'هل تصل المواد النظامية الصحيحة إلى السياق؟ وهل تُرفض الأسئلة خارج النطاق؟ بلا تكلفة.', paid: false },
   consult: { label: 'المستشار (end-to-end)', hint: 'إجابات Claude كاملة: صحة الاستشهادات، الرفض، الزمن والتكلفة.', paid: true },

@@ -522,13 +522,19 @@ export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
 
 export interface EvalSet { name: string; kind: 'consult' | 'case' | 'pii'; verified: boolean; items: number; routes: EvalRoute[] }
 
+/** `waiting`: a batch run whose turn hasn't come; `canceled`: a waiting run the admin canceled. */
+export type EvalRunStatus = JobStatus | 'waiting' | 'canceled'
+
 export interface EvalRunRow {
   id: string
+  /** Runs started together (several model/effort settings) share a batch and run one after another. */
+  batchId: string | null
+  batchPosition: number | null
   dataset: string
   route: EvalRoute
   model: string | null
   effort: string | null
-  status: JobStatus
+  status: EvalRunStatus
   itemsTotal: number
   itemsDone: number
   passed: number | null
@@ -566,6 +572,20 @@ export interface EvalOverview {
 export interface EvalEstimate { perItemUsd: number; basis: 'last_eval' | 'live_use' | 'target'; estimatedCostUsd: number; suggestedCapUsd: number }
 
 export interface EvalRunInput { dataset: string; route: EvalRoute; limit: number | null; model?: string; effort?: string; maxCostUsd?: number }
+
+export interface EvalBatchConfig { model: string; effort: string; maxCostUsd: number }
+
+export interface EvalBatchInput { dataset: string; route: 'consult' | 'case'; limit: number | null; configs: EvalBatchConfig[] }
+
+/** One metric across several runs; index 0 is the baseline. `worse`: worse than the baseline beyond the tolerance. */
+export interface EvalMultiMetric { metric: string; target: number | null; higherIsBetter: boolean | null; judged: boolean; values: (number | null)[]; worse: boolean[] }
+
+export interface EvalMultiComparison {
+  runs: EvalRunRow[]
+  metrics: EvalMultiMetric[]
+  /** One per run after the baseline, in the same order. */
+  verdicts: { id: string; regressions: string[]; isWorse: boolean; costRatio: number | null }[]
+}
 
 export interface EvalCompareRow { metric: string; a: number | null; b: number | null; change: number | null; target: number | null; higherIsBetter: boolean | null; judged: boolean; worse: boolean }
 

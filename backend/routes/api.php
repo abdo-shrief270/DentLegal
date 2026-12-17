@@ -137,6 +137,9 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::get('evals/estimate', [AdminEvalRunController::class, 'estimate'])->name('admin.evals.estimate');
     Route::get('evals/compare', [AdminEvalRunController::class, 'compare'])->name('admin.evals.compare');
     Route::post('evals', [AdminEvalRunController::class, 'store'])->name('admin.evals.store');
+    Route::get('evals/compare-many', [AdminEvalRunController::class, 'compareMany'])->name('admin.evals.compare-many');
+    Route::post('evals/batches', [AdminEvalRunController::class, 'storeBatch'])->name('admin.evals.batches.store');
+    Route::post('evals/batches/{batch}/cancel', [AdminEvalRunController::class, 'cancelBatch'])->whereUuid('batch')->name('admin.evals.batches.cancel');
     Route::get('evals/{id}', [AdminEvalRunController::class, 'show'])->whereUuid('id')->name('admin.evals.show');
     Route::get('load-tests', [AdminLoadTestController::class, 'index'])->name('admin.load-tests.index');
     Route::post('load-tests', [AdminLoadTestController::class, 'store'])->name('admin.load-tests.store');

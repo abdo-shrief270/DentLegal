@@ -259,7 +259,7 @@ test('admin: a paid eval needs the cost cap approved', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'تشغيل eval' })
   await dialog.getByRole('button', { name: 'المستشار (end-to-end)' }).click()
   await dialog.getByLabel('عدد الأسئلة').pressSequentially('10')
-  await expect(dialog.getByTestId('eval-cost')).toContainText('للسؤال') // the estimate for 10 items has arrived
+  await expect(dialog.getByTestId('eval-configs')).toContainText('للسؤال') // the estimate for 10 items has arrived
   const run = dialog.getByRole('button', { name: 'تشغيل والموافقة على التكلفة' })
   await expect(run).toBeDisabled()
   await dialog.getByText(/أوافق على صرف حتى/).click()
@@ -270,7 +270,32 @@ test('admin: a paid eval needs the cost cap approved', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('admin: compare two eval runs of the same set and route', async ({ page }) => {
+test('admin: run several model/effort settings one after another and cancel the rest', async ({ page }) => {
+  test.skip(external, 'would spend real money')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'Evals', exact: true }).click()
+  await page.getByTestId('eval-start').click()
+  const dialog = page.getByRole('dialog', { name: 'تشغيل eval' })
+  await dialog.getByRole('button', { name: 'المستشار (end-to-end)' }).click()
+  await dialog.getByLabel('عدد الأسئلة').pressSequentially('10')
+  await dialog.getByTestId('eval-add-config').click()
+  await dialog.getByTestId('eval-add-config').click()
+  await expect(dialog.getByLabel('سقف التكلفة 3')).toBeVisible()
+  await expect(dialog.getByTestId('eval-cost')).toContainText('إجمالي التقدير')
+  await expect(dialog.getByRole('checkbox')).toBeEnabled() // all three estimates are in
+  await dialog.getByText(/أوافق على صرف حتى/).click()
+  await dialog.getByRole('button', { name: 'تشغيل 3 إعدادات والموافقة على التكلفة' }).click()
+  await expect(dialog).toBeHidden()
+  const active = page.getByTestId('eval-active')
+  await expect(active).toContainText('إعدادات تنتظر')
+  await expect(page.getByTestId('eval-start')).toBeDisabled()
+  await active.getByTestId('eval-cancel-rest').click()
+  await expect(page.getByText('أُلغي', { exact: true })).toHaveCount(2)
+  expect(errors).toEqual([])
+})
+
+test('admin: compare eval runs of the same set and route', async ({ page }) => {
   const errors = watchErrors(page)
   await signIn(page, 'admin')
   await page.getByRole('link', { name: 'Evals', exact: true }).click()
@@ -282,8 +307,8 @@ test('admin: compare two eval runs of the same set and route', async ({ page }) 
   await rows.nth(1).getByRole('checkbox').check()
   await expect(compare).toBeEnabled()
   await compare.click()
-  const dialog = page.getByRole('dialog', { name: 'مقارنة تشغيلين' })
-  await expect(dialog.getByTestId('eval-verdict')).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'مقارنة التشغيلات' })
+  await expect(dialog.getByTestId('eval-verdicts')).toBeVisible()
   await expect(dialog.getByRole('cell', { name: 'صحة الاستشهادات', exact: true })).toBeVisible()
   expect(errors).toEqual([])
 })

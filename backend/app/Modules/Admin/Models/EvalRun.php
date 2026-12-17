@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
  * An eval run started from the dashboard (ai-svc /v1/eval/run). Synthetic datasets only.
  *
  * @property string $id
+ * @property string|null $batch_id runs started together, one after another
+ * @property int|null $batch_position
  * @property string $dataset
  * @property string $route
  * @property string|null $model
@@ -19,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $item_limit
  * @property string|null $estimated_cost_usd
  * @property string|null $max_cost_usd
- * @property string $status queued | running | succeeded | failed
+ * @property string $status waiting (its batch's turn hasn't come) | queued | running | succeeded | failed | canceled
  * @property int $items_total
  * @property int $items_done
  * @property int|null $passed
@@ -52,6 +54,9 @@ class EvalRun extends Model
             'started_at' => 'datetime', 'finished_at' => 'datetime',
         ];
     }
+
+    /** Statuses that keep a new run from starting: a batch's waiting runs hold their place. */
+    public const BUSY = ['waiting', 'queued', 'running'];
 
     public function active(): bool
     {

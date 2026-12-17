@@ -1,7 +1,7 @@
 // The operations the dashboard needs from the backend (PROJECT1_PLAN.md §4.2).
 // Two implementations: the in-browser fake API (app/mocks/api.ts) and the Laravel client (app/services/http.ts).
 import type {
-  AiCosts, AiRunFilters, AiRunRow, AiRunSummary, EvalCandidate, EvalCandidateInput, EvalComparison, EvalEstimate, EvalOverview, EvalRunDetail, EvalRunInput, EvalRunRow, LoadTestOverview, LoadTestParams, LoadTestRun, InsightRange, InviteDelivery, ReviewTimes, SpendLimit,
+  AiCosts, AiRunFilters, AiRunRow, AiRunSummary, EvalCandidate, EvalBatchInput, EvalCandidateInput, EvalComparison, EvalEstimate, EvalMultiComparison, EvalOverview, EvalRunDetail, EvalRunInput, EvalRunRow, LoadTestOverview, LoadTestParams, LoadTestRun, InsightRange, InviteDelivery, ReviewTimes, SpendLimit,
   AddonPack, AiEffort, AiSettings, AiUse, AiUseSetting, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceType, SourceVersion, StatsOverview,
 } from './api'
@@ -80,6 +80,12 @@ export interface DashboardApi {
     estimateEval(route: 'consult' | 'case', model: string, items: number): Promise<EvalEstimate>
     startEval(input: EvalRunInput): Promise<EvalRunRow>
     compareEvals(a: string, b: string): Promise<EvalComparison>
+    /** Several model/effort settings over the same questions, run one after another. */
+    startEvalBatch(input: EvalBatchInput): Promise<EvalRunRow[]>
+    /** Cancels the batch's runs that haven't started. */
+    cancelEvalBatch(batchId: string): Promise<{ canceled: number }>
+    /** 2–6 finished runs of one set and route; the first is the baseline. */
+    compareManyEvals(ids: string[]): Promise<EvalMultiComparison>
     loadTests(): Promise<LoadTestOverview>
     loadTest(id: string): Promise<LoadTestRun>
     startLoadTest(params: Partial<LoadTestParams>): Promise<LoadTestRun>

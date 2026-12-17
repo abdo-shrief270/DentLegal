@@ -34,7 +34,7 @@ function download() {
     <div v-if="!run" class="py-10 text-center muted">جارٍ التحميل…</div>
     <div v-else class="grid gap-4">
       <div class="flex flex-wrap items-center gap-2 text-[13px]">
-        <span class="badge" :class="JOB_STATUS[run.status].cls">{{ JOB_STATUS[run.status].label }}</span>
+        <span class="badge" :class="EVAL_STATUS[run.status].cls">{{ EVAL_STATUS[run.status].label }}</span>
         <strong>{{ EVAL_SET[run.dataset] ?? run.dataset }}</strong> · {{ EVAL_ROUTE[run.route]?.label ?? run.route }}
         <span v-if="run.model" class="muted"><bdi dir="ltr">{{ run.model }}</bdi> · {{ AI_EFFORT[run.effort ?? ''] ?? run.effort }}</span>
         <span class="muted">· نجح {{ run.passed ?? 0 }} من {{ run.itemsTotal }}<template v-if="run.skipped"> · تُخطّي {{ run.skipped }} (بلغ سقف التكلفة)</template></span>

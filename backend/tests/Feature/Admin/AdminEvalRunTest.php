@@ -145,6 +145,98 @@ class AdminEvalRunTest extends TestCase
         $this->getJson("/api/v1/admin/evals/compare?a={$a->id}&b={$other->id}")->assertStatus(422)->assertJsonPath('error.code', 'eval_not_comparable');
     }
 
+    public function test_a_batch_runs_each_setting_in_turn_and_a_failed_one_does_not_stop_the_rest(): void
+    {
+        $summary = ['set' => 'consult_v1', 'route' => 'consult', 'label' => '', 'items' => 5, 'passed' => 4, 'skipped' => 0, 'metrics' => ['citation_validity' => 1.0]];
+        $error = implode("\n", [
+            json_encode(['type' => 'partial', 'text' => json_encode(['done' => 1, 'total' => 5, 'cost_usd' => 0.02])]),
+            json_encode(['type' => 'error', 'status' => 503, 'error' => ['code' => 'ai_unavailable', 'retryable' => true]]),
+        ])."\n";
+        Http::fake([
+            'ai-svc.test/v1/eval/sets' => Http::response(self::SETS),
+            'ai-svc.test/v1/eval/run' => Http::sequence()
+                ->push($this->stream($summary, 0.2), 200, ['Content-Type' => 'application/x-ndjson'])
+                ->push($error, 200, ['Content-Type' => 'application/x-ndjson'])
+                ->push($this->stream($summary, 0.1), 200, ['Content-Type' => 'application/x-ndjson']),
+        ]);
+        $configs = [
+            ['model' => 'claude-opus-5-5', 'effort' => 'low', 'max_cost_usd' => 1],
+            ['model' => 'claude-opus-5-5', 'effort' => 'medium', 'max_cost_usd' => 1],
+            ['model' => 'claude-sonnet-5-5', 'effort' => 'low', 'max_cost_usd' => 0.5],
+        ];
+
+        $this->postJson('/api/v1/admin/evals/batches', ['dataset' => 'consult_v1', 'route' => 'consult', 'limit' => 5, 'configs' => [$configs[0], $configs[0]]])
+            ->assertStatus(422)->assertJsonPath('error.code', 'eval_duplicate_config');
+        $this->postJson('/api/v1/admin/evals/batches', ['dataset' => 'consult_v1', 'route' => 'consult', 'configs' => [$configs[0]]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['configs']);
+        $this->postJson('/api/v1/admin/evals/batches', ['dataset' => 'consult_v1', 'route' => 'retrieve', 'configs' => $configs])
+            ->assertUnprocessable()->assertJsonValidationErrors(['route']);
+
+        $rows = $this->postJson('/api/v1/admin/evals/batches', ['dataset' => 'consult_v1', 'route' => 'consult', 'limit' => 5, 'configs' => $configs])
+            ->assertStatus(202)->json('data');
+
+        $this->assertCount(3, $rows);
+        $this->assertSame([1, 2, 3], array_column($rows, 'batch_position'));
+        $this->assertCount(1, array_unique(array_column($rows, 'batch_id')));
+        $runs = EvalRun::query()->orderBy('batch_position')->get();
+        $this->assertSame(['succeeded', 'failed', 'succeeded'], $runs->pluck('status')->all());
+        $sent = collect(Http::recorded())->map(fn (array $pair) => $pair[0])->filter(fn (Request $r) => str_ends_with($r->url(), '/v1/eval/run'))->values();
+        $this->assertSame(
+            [['claude-opus-5-5', 'low', 1.0], ['claude-opus-5-5', 'medium', 1.0], ['claude-sonnet-5-5', 'low', 0.5]],
+            $sent->map(fn (Request $r) => [$r['llm']['model'], $r['llm']['effort'], (float) $r['max_cost_usd']])->all(),
+        );
+        $this->assertSame(0.32, round((float) DB::table('ai_runs')->where('run_type', 'eval')->sum('cost_usd'), 2));
+    }
+
+    public function test_waiting_runs_block_new_runs_and_can_be_canceled(): void
+    {
+        Http::fake(['ai-svc.test/v1/eval/sets' => Http::response(self::SETS)]);
+        $batch = (string) \Illuminate\Support\Str::uuid();
+        $first = EvalRun::query()->create(['batch_id' => $batch, 'batch_position' => 1, 'dataset' => 'consult_v1', 'route' => 'consult', 'status' => 'succeeded']);
+        EvalRun::query()->create(['batch_id' => $batch, 'batch_position' => 2, 'dataset' => 'consult_v1', 'route' => 'consult', 'status' => 'waiting']);
+        EvalRun::query()->create(['batch_id' => $batch, 'batch_position' => 3, 'dataset' => 'consult_v1', 'route' => 'consult', 'status' => 'waiting']);
+
+        $this->postJson('/api/v1/admin/evals', ['dataset' => 'pii_v1', 'route' => 'pii'])->assertStatus(409)->assertJsonPath('error.code', 'eval_running');
+
+        $this->postJson("/api/v1/admin/evals/batches/{$batch}/cancel")->assertOk()->assertJsonPath('data.canceled', 2);
+        $this->assertSame(['succeeded', 'canceled', 'canceled'], EvalRun::query()->orderBy('batch_position')->pluck('status')->all());
+        \App\Modules\Admin\Jobs\RunEval::startNext($first); // nothing left to start
+        $this->assertSame(0, EvalRun::query()->where('status', 'queued')->count());
+        $this->postJson('/api/v1/admin/evals/batches/'.\Illuminate\Support\Str::uuid().'/cancel')->assertNotFound();
+    }
+
+    public function test_several_runs_compare_against_the_first(): void
+    {
+        $make = fn (float $v, string $status = 'succeeded', string $set = 'consult_v1') => EvalRun::query()->create([
+            'dataset' => $set, 'route' => 'consult', 'status' => $status, 'model' => 'claude-opus-5-5', 'effort' => 'low',
+            'summary' => ['set' => $set, 'route' => 'consult', 'metrics' => ['citation_validity' => $v]],
+        ]);
+        [$a, $b, $c] = [$make(0.99), $make(0.9), $make(1.0)];
+        Http::fake(['ai-svc.test/v1/eval/compare' => function (Request $r) {
+            $before = $r['before']['metrics']['citation_validity'];
+            $after = $r['after']['metrics']['citation_validity'];
+            $worse = $after < $before - 0.02;
+
+            return Http::response(['rows' => [['metric' => 'citation_validity', 'a' => $before, 'b' => $after, 'change' => $after - $before,
+                'target' => 0.98, 'higher_is_better' => true, 'judged' => true, 'worse' => $worse]],
+                'regressions' => $worse ? ['citation_validity'] : [], 'b_is_worse' => $worse, 'cost_ratio' => 0.5]);
+        }]);
+
+        $d = $this->getJson("/api/v1/admin/evals/compare-many?ids[]={$a->id}&ids[]={$b->id}&ids[]={$c->id}")->assertOk()->json('data');
+
+        $this->assertSame([$a->id, $b->id, $c->id], array_column($d['runs'], 'id'));
+        $this->assertSame('citation_validity', $d['metrics'][0]['metric']);
+        $this->assertEquals([0.99, 0.9, 1.0], $d['metrics'][0]['values']);
+        $this->assertSame([false, true, false], $d['metrics'][0]['worse']);
+        $this->assertSame([[$b->id, true], [$c->id, false]], array_map(fn ($v) => [$v['id'], $v['is_worse']], $d['verdicts']));
+
+        $other = $make(0.99, 'succeeded', 'pii_v1');
+        $this->getJson("/api/v1/admin/evals/compare-many?ids[]={$a->id}&ids[]={$other->id}")->assertStatus(422)->assertJsonPath('error.code', 'eval_not_comparable');
+        $running = $make(0.99, 'running');
+        $this->getJson("/api/v1/admin/evals/compare-many?ids[]={$a->id}&ids[]={$running->id}")->assertNotFound();
+        $this->getJson("/api/v1/admin/evals/compare-many?ids[]={$a->id}")->assertUnprocessable();
+    }
+
     public function test_evals_are_for_admins_only(): void
     {
         $lawyer = User::factory()->lawyer()->create();

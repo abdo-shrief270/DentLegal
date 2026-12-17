@@ -1,7 +1,7 @@
 // Synthetic eval runs and load tests for the mock API («التقييم الآلي» and «اختبار الحمل»). A started run moves from
 // queued to running to finished over a few seconds, as the real queue job would.
 import { ApiError } from '~/types/client'
-import type { EvalComparison, EvalEstimate, EvalOverview, EvalRunDetail, EvalRunInput, EvalRunRow, EvalSet, EvalTarget, LoadTestOverview, LoadTestParams, LoadTestRun, SpendLimit } from '~/types/api'
+import type { EvalBatchInput, EvalComparison, EvalEstimate, EvalMultiComparison, EvalMultiMetric, EvalOverview, EvalRunDetail, EvalRunInput, EvalRunRow, EvalSet, EvalTarget, LoadTestOverview, LoadTestParams, LoadTestRun, SpendLimit } from '~/types/api'
 
 const TARGETS: Record<string, EvalTarget> = {
   'recall@8': { target: 0.9, higherIsBetter: true }, citation_validity: { target: 0.98, higherIsBetter: true },
@@ -14,6 +14,15 @@ const TARGETS: Record<string, EvalTarget> = {
 }
 const NOT_JUDGED = new Set(['latency_p90_s', 'cost_per_answer_usd', 'cost_per_case_usd'])
 const TOLERANCE = 0.02
+const BUSY = new Set(['waiting', 'queued', 'running'])
+
+/** Is `b` worse than `a` on this metric, beyond the tolerance? Same rule as ai-svc's compare. */
+function judge(metric: string, a: number | null, b: number | null) {
+  const t = TARGETS[metric]
+  const tol = metric.endsWith('violations') || metric.endsWith('success') ? 0 : TOLERANCE
+  const judged = !!t && !NOT_JUDGED.has(metric)
+  return { target: t, judged, worse: judged && a !== null && b !== null && (t!.higherIsBetter ? b < a - tol : b > a + tol) }
+}
 
 const BASE_SETS: EvalSet[] = [
   { name: 'cases_v1', kind: 'case', verified: false, items: 10, routes: ['case'] },
@@ -28,10 +37,26 @@ const METRICS: Record<string, Record<string, number | null>> = {
   pii: { recall_id: 1, recall_phone: 1, recall_email: 1, recall_iban: 1, recall_mrn: 1, recall_person: 0.9, recall_all: 0.98, keep_rate: 1, skipped_needs_ner: 3 },
 }
 
+/** Synthetic metrics that differ a little by model and effort, so a multi-run comparison shows something. */
+function metricsFor(route: string, model: string | null, effort: string | null): Record<string, number | null> {
+  const m = { ...METRICS[route] }
+  if (!model) return m
+  const quality: Record<string, number> = { 'claude-opus-5-5': 0, 'claude-fable-5-2': 0.01, 'claude-sonnet-5-5': -0.03, 'claude-haiku-5-5': -0.09 }
+  const price: Record<string, number> = { 'claude-opus-5-5': 1, 'claude-fable-5-2': 1.5, 'claude-sonnet-5-5': 0.5, 'claude-haiku-5-5': 0.03 }
+  const depth: Record<string, number> = { low: 0, medium: 0.01, high: 0.015, xhigh: 0.02, max: 0.02 }
+  const slow: Record<string, number> = { low: 1, medium: 1.3, high: 1.8, xhigh: 2.4, max: 3 }
+  const q = (quality[model] ?? 0) + (depth[effort ?? 'low'] ?? 0)
+  const r4 = (v: number) => Math.round(v * 10000) / 10000
+  for (const k of ['citation_validity', 'gold_cited_rate', 'refusal_accuracy', 'risk_in_range']) if (typeof m[k] === 'number') m[k] = r4(Math.min(1, m[k]! + q))
+  for (const k of ['latency_p50_s', 'latency_p90_s']) if (typeof m[k] === 'number') m[k] = r4(m[k]! * (slow[effort ?? 'low'] ?? 1) * (model.includes('haiku') ? 0.4 : model.includes('sonnet') ? 0.7 : 1))
+  for (const k of ['cost_per_answer_usd', 'cost_per_case_usd']) if (typeof m[k] === 'number') m[k] = r4(m[k]! * (price[model] ?? 1) * (slow[effort ?? 'low'] ?? 1))
+  return m
+}
+
 function run(id: string, at: string, over: Partial<EvalRunRow>): EvalRunRow {
   const route = over.route ?? 'consult'
   return {
-    id, dataset: 'consult_v1', route, model: null, effort: null, status: 'succeeded', itemsTotal: 50, itemsDone: 50, passed: 44, skipped: 0,
+    id, batchId: null, batchPosition: null, dataset: 'consult_v1', route, model: null, effort: null, status: 'succeeded', itemsTotal: 50, itemsDone: 50, passed: 44, skipped: 0,
     costUsd: 0, estimatedCostUsd: null, maxCostUsd: null, verified: false, metrics: { ...METRICS[route] }, error: null,
     createdAt: at, startedAt: at, finishedAt: new Date(new Date(at).getTime() + 9 * 60_000).toISOString(), ...over,
   }
@@ -88,10 +113,12 @@ export function createEvalMocks(spend: SpendLimit, evalQuestions: () => number, 
     return { perItemUsd: Math.round(perItem * 10000) / 10000, basis: last ? 'last_eval' : 'target', estimatedCostUsd: est, suggestedCapUsd: Math.min(200, Math.max(0.5, Math.ceil(est * 150) / 100)) }
   }
 
-  /** Moves a started run along, as the queue job reports progress. */
+  // When each run was queued (a batch's later runs are queued only when the one before finishes).
+  const queuedAt = new Map<string, number>()
+  /** Moves a started run along, as the queue job reports progress; a finished batch run queues the next one. */
   function advance(r: EvalRunRow) {
-    const started = new Date(r.createdAt).getTime()
-    const elapsed = Date.now() - started
+    if (r.status === 'waiting') return
+    const elapsed = Date.now() - (queuedAt.get(r.id) ?? new Date(r.createdAt).getTime())
     if (r.status === 'queued' && elapsed > 600) Object.assign(r, { status: 'running', startedAt: new Date().toISOString() })
     if (r.status === 'running') {
       r.itemsDone = Math.min(r.itemsTotal, Math.floor((elapsed / 4000) * r.itemsTotal))
@@ -99,7 +126,11 @@ export function createEvalMocks(spend: SpendLimit, evalQuestions: () => number, 
       const perItem = paid ? (r.estimatedCostUsd ?? 0) / r.itemsTotal * 0.9 : 0
       r.costUsd = Math.round(perItem * r.itemsDone * 10000) / 10000
       if (r.itemsDone >= r.itemsTotal) {
-        Object.assign(r, { status: 'succeeded', finishedAt: new Date().toISOString(), passed: Math.round(r.itemsTotal * 0.88), skipped: 0, metrics: { ...METRICS[r.route] } })
+        const metrics = metricsFor(r.route, r.model, r.effort)
+        const q = (metrics.citation_validity ?? 0.99) - 0.11
+        Object.assign(r, { status: 'succeeded', finishedAt: new Date().toISOString(), passed: Math.round(r.itemsTotal * q), skipped: 0, metrics })
+        const next = r.batchId ? runs.filter((x) => x.batchId === r.batchId && x.status === 'waiting').sort((x, y) => (x.batchPosition ?? 0) - (y.batchPosition ?? 0))[0] : undefined
+        if (next) { next.status = 'queued'; queuedAt.set(next.id, Date.now()) }
       }
     }
   }
@@ -120,7 +151,8 @@ export function createEvalMocks(spend: SpendLimit, evalQuestions: () => number, 
   return {
     async evals(): Promise<EvalOverview> {
       await wait()
-      runs.forEach(advance)
+      // Oldest first, so a batch run that finishes queues the next one in the same pass.
+      ;[...runs].reverse().forEach(advance)
       return {
         runs: copy(runs), sets: sets(), targets: copy(TARGETS), tolerance: TOLERANCE, aiUnavailable: false,
         models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }, { id: 'claude-fable-5-2', label: 'Claude Fable 5.2' }, { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' }, { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' }],
@@ -143,7 +175,7 @@ export function createEvalMocks(spend: SpendLimit, evalQuestions: () => number, 
     async startEval(input: EvalRunInput): Promise<EvalRunRow> {
       await wait()
       runs.forEach(advance)
-      if (runs.some((r) => r.status === 'queued' || r.status === 'running')) throw new ApiError('eval_running', 'يوجد تقييم قيد التشغيل. انتظر حتى ينتهي.')
+      if (runs.some((r) => BUSY.has(r.status))) throw new ApiError('eval_running', 'يوجد تقييم قيد التشغيل. انتظر حتى ينتهي.')
       const set = sets().find((s) => s.name === input.dataset)
       if (!set) throw new ApiError('eval_set_not_found', 'مجموعة الأسئلة غير موجودة.')
       if (!set.routes.includes(input.route)) throw new ApiError('eval_route_mismatch', 'هذا المسار لا يناسب مجموعة الأسئلة المختارة.')
@@ -152,13 +184,71 @@ export function createEvalMocks(spend: SpendLimit, evalQuestions: () => number, 
       const items = Math.min(set.items, input.limit ?? set.items)
       const now = new Date().toISOString()
       const r: EvalRunRow = {
-        id: `ev-${Date.now()}`, dataset: input.dataset, route: input.route, model: paid ? input.model ?? null : null, effort: paid ? input.effort ?? null : null,
+        id: `ev-${Date.now()}`, batchId: null, batchPosition: null, dataset: input.dataset, route: input.route, model: paid ? input.model ?? null : null, effort: paid ? input.effort ?? null : null,
         status: 'queued', itemsTotal: items, itemsDone: 0, passed: null, skipped: null, costUsd: 0,
         estimatedCostUsd: paid ? estimate(input.route as 'consult' | 'case', input.model ?? '', items).estimatedCostUsd : null,
         maxCostUsd: paid ? input.maxCostUsd ?? null : null, verified: false, metrics: null, error: null, createdAt: now, startedAt: null, finishedAt: null,
       }
       runs.unshift(r)
+      queuedAt.set(r.id, Date.now())
       return copy(r)
+    },
+    async startEvalBatch(input: EvalBatchInput): Promise<EvalRunRow[]> {
+      await wait()
+      runs.forEach(advance)
+      if (runs.some((r) => BUSY.has(r.status))) throw new ApiError('eval_running', 'يوجد تقييم قيد التشغيل. انتظر حتى ينتهي.')
+      const set = sets().find((s) => s.name === input.dataset)
+      if (!set) throw new ApiError('eval_set_not_found', 'مجموعة الأسئلة غير موجودة.')
+      if (!set.routes.includes(input.route)) throw new ApiError('eval_route_mismatch', 'هذا المسار لا يناسب مجموعة الأسئلة المختارة.')
+      if (input.configs.length < 2 || input.configs.length > 6) throw new ApiError('validation_failed', 'اختر من إعدادين إلى ستة.')
+      if (new Set(input.configs.map((c) => `${c.model}|${c.effort}`)).size !== input.configs.length) throw new ApiError('eval_duplicate_config', 'كل إعداد يجب أن يختلف عن غيره في النموذج أو الـ effort.')
+      if (input.configs.some((c) => !(c.maxCostUsd > 0))) throw new ApiError('validation_failed', 'حدّد سقف التكلفة لكل إعداد.')
+      const items = Math.min(set.items, input.limit ?? set.items)
+      const batchId = `batch-${Date.now()}`
+      const now = new Date().toISOString()
+      const made = input.configs.map((c, i): EvalRunRow => ({
+        id: `ev-${Date.now()}-${i + 1}`, batchId, batchPosition: i + 1, dataset: input.dataset, route: input.route, model: c.model, effort: c.effort,
+        status: i === 0 ? 'queued' : 'waiting', itemsTotal: items, itemsDone: 0, passed: null, skipped: null, costUsd: 0,
+        estimatedCostUsd: estimate(input.route, c.model, items).estimatedCostUsd, maxCostUsd: c.maxCostUsd, verified: false, metrics: null, error: null,
+        createdAt: now, startedAt: null, finishedAt: null,
+      }))
+      runs.unshift(...[...made].reverse())
+      queuedAt.set(made[0]!.id, Date.now())
+      return copy(made)
+    },
+    async cancelEvalBatch(batchId: string): Promise<{ canceled: number }> {
+      await wait()
+      const waiting = runs.filter((r) => r.batchId === batchId && r.status === 'waiting')
+      if (!runs.some((r) => r.batchId === batchId)) throw new ApiError('not_found', 'لم يُعثر على المجموعة.')
+      const now = new Date().toISOString()
+      waiting.forEach((r) => Object.assign(r, { status: 'canceled', error: 'canceled', finishedAt: now }))
+      return { canceled: waiting.length }
+    },
+    async compareManyEvals(ids: string[]): Promise<EvalMultiComparison> {
+      await wait()
+      const picked = ids.map((id) => runs.find((r) => r.id === id))
+      if (ids.length < 2 || ids.length > 6 || new Set(ids).size !== ids.length) throw new ApiError('validation_failed', 'اختر من تشغيلين إلى ستة.')
+      if (picked.some((r) => !r || r.status !== 'succeeded')) throw new ApiError('not_found', 'اختر تشغيلات مكتملة.')
+      const all = picked as EvalRunRow[]
+      const base = all[0]!
+      if (all.some((r) => r.dataset !== base.dataset || r.route !== base.route)) throw new ApiError('eval_not_comparable', 'لا تُقارن إلا نتائج المجموعة نفسها والمسار نفسه.')
+      const names = [...new Set(all.flatMap((r) => Object.keys(r.metrics ?? {})))]
+      const metrics: EvalMultiMetric[] = names.map((metric) => {
+        const values = all.map((r) => r.metrics?.[metric] ?? null)
+        const first = judge(metric, values[0]!, values[0]!)
+        return {
+          metric, target: first.target?.target ?? null, higherIsBetter: first.target?.higherIsBetter ?? null, judged: first.judged, values,
+          worse: values.map((v, i) => i > 0 && judge(metric, values[0]!, v).worse),
+        }
+      })
+      const cost = (r: EvalRunRow) => r.metrics?.cost_per_answer_usd ?? r.metrics?.cost_per_case_usd ?? null
+      const verdicts = all.slice(1).map((r, i) => {
+        const regressions = metrics.filter((m) => m.worse[i + 1]).map((m) => m.metric).sort()
+        const ca = cost(base)
+        const cb = cost(r)
+        return { id: r.id, regressions, isWorse: regressions.length > 0, costRatio: ca && cb ? Math.round((cb / ca) * 1000) / 1000 : null }
+      })
+      return { runs: copy(all), metrics, verdicts }
     },
     async compareEvals(a: string, b: string): Promise<EvalComparison> {
       await wait()

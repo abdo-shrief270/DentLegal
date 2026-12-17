@@ -15,6 +15,7 @@ use Throwable;
 
 /**
  * Runs one eval in ai-svc (/v1/eval/run) and keeps the result on the eval_runs row, with progress while it runs.
+ * A run that belongs to a batch starts the batch's next waiting run when it ends.
  * Never retried: a second attempt would spend the money again. What a run spent on Claude goes into ai_runs
  * (run_type `eval`), so it shows on «تكاليف الذكاء الاصطناعي» and counts toward the daily spend alert.
  */
@@ -106,6 +107,25 @@ final class RunEval implements ShouldQueue
 
     /** @param  array<string, mixed>  $attributes */
     private function finish(EvalRun $run, array $attributes): void
+    {
+        $this->record($run, $attributes);
+        self::startNext($run);
+    }
+
+    /** The next waiting run of the same batch, whatever this one's outcome: one failed setting doesn't stop the others. */
+    public static function startNext(EvalRun $run): void
+    {
+        if ($run->batch_id === null) {
+            return;
+        }
+        $next = EvalRun::query()->where('batch_id', $run->batch_id)->where('status', 'waiting')->orderBy('batch_position')->first();
+        if ($next !== null && EvalRun::query()->whereKey($next->id)->where('status', 'waiting')->update(['status' => 'queued']) === 1) {
+            self::dispatch($next->id);
+        }
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function record(EvalRun $run, array $attributes): void
     {
         DB::transaction(function () use ($run, $attributes): void {
             $run->update([...$attributes, 'finished_at' => now()]);
