@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Modules\Admin\Jobs\RunEval;
 use App\Modules\Admin\Models\EvalCandidate;
 use App\Modules\Admin\Models\EvalRun;
 use App\Modules\Identity\Http\Controllers\Dashboard\DashboardAuthController;
@@ -9,6 +10,7 @@ use App\Modules\Identity\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** «التقييم الآلي»: eval runs from the dashboard, their cost cap, progress, results and comparison. Synthetic data. */
@@ -191,7 +193,7 @@ class AdminEvalRunTest extends TestCase
     public function test_waiting_runs_block_new_runs_and_can_be_canceled(): void
     {
         Http::fake(['ai-svc.test/v1/eval/sets' => Http::response(self::SETS)]);
-        $batch = (string) \Illuminate\Support\Str::uuid();
+        $batch = (string) Str::uuid();
         $first = EvalRun::query()->create(['batch_id' => $batch, 'batch_position' => 1, 'dataset' => 'consult_v1', 'route' => 'consult', 'status' => 'succeeded']);
         EvalRun::query()->create(['batch_id' => $batch, 'batch_position' => 2, 'dataset' => 'consult_v1', 'route' => 'consult', 'status' => 'waiting']);
         EvalRun::query()->create(['batch_id' => $batch, 'batch_position' => 3, 'dataset' => 'consult_v1', 'route' => 'consult', 'status' => 'waiting']);
@@ -200,9 +202,9 @@ class AdminEvalRunTest extends TestCase
 
         $this->postJson("/api/v1/admin/evals/batches/{$batch}/cancel")->assertOk()->assertJsonPath('data.canceled', 2);
         $this->assertSame(['succeeded', 'canceled', 'canceled'], EvalRun::query()->orderBy('batch_position')->pluck('status')->all());
-        \App\Modules\Admin\Jobs\RunEval::startNext($first); // nothing left to start
+        RunEval::startNext($first); // nothing left to start
         $this->assertSame(0, EvalRun::query()->where('status', 'queued')->count());
-        $this->postJson('/api/v1/admin/evals/batches/'.\Illuminate\Support\Str::uuid().'/cancel')->assertNotFound();
+        $this->postJson('/api/v1/admin/evals/batches/'.Str::uuid().'/cancel')->assertNotFound();
     }
 
     public function test_several_runs_compare_against_the_first(): void
