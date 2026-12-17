@@ -139,7 +139,9 @@ rejects those, so an unsigned store build can't go out by mistake. Enrol in Play
 **Build on GitHub instead of a laptop:** Actions → **Mobile release** → Run workflow (environment `production` or
 `staging`, `appbundle` or `apk`). It needs the variable `API_HOST` and the secrets `ANDROID_KEYSTORE_BASE64`
 (`base64 -w0 dentlegal-upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and stops
-if the keystore is missing. The signed `.aab` and its debug symbols are attached to the run as one artifact.
+if the keystore is missing. The signed `.aab` and its debug symbols are attached to the run as one artifact. The version code is the
+run number + 2, so every upload is higher than the last (Play rejects a reused one). The Play listing, Data safety
+answers and store images: [`store/google-play`](store/google-play/README.md).
 
 **Web (app.<domain>):** the same app for the browser, so dentists can use it before the store apps are approved.
 `tool/build_release.sh prod web` builds it; the deploy workflow does that on every production deploy and Caddy serves

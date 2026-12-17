@@ -85,12 +85,16 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ERROR_TRACKING_DSN: ${{ secrets.ERROR_TRACKING_DSN }}
-        run: API_BASE_URL="https://$API_HOST" tool/build_release.sh "$FLAVOR" "$TARGET"
+        run: |
+          # Google Play needs a larger version code on every upload; pubspec holds 1.x.y+2 (the first upload).
+          export BUILD_NUMBER=$(( GITHUB_RUN_NUMBER + 2 ))
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
+          API_BASE_URL="https://$API_HOST" tool/build_release.sh "$FLAVOR" "$TARGET"
 
       - name: Collect the build
         id: out
         run: |
-          version="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr '+' '-')"
+          version="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)-$BUILD_NUMBER"
           mkdir -p "$RUNNER_TEMP/out"
           if [ "$TARGET" = appbundle ]; then
             src="build/app/outputs/bundle/${FLAVOR}Release/app-${FLAVOR}-release.aab"; ext=aab
