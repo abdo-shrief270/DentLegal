@@ -12,7 +12,12 @@ import '../domain/consult_repository.dart';
 /// polled every 0.4 s until it is answered, refused or failed (usually 5–10 s); while pending, the text written so far
 /// comes back as `partial_text`. The server keeps the thread and its history.
 class HttpConsultRepository implements ConsultRepository {
-  HttpConsultRepository(this._api, {this.pollEvery = const Duration(milliseconds: 400), this.retryAfter = const Duration(seconds: 1), this.giveUpAfter = const Duration(seconds: 120)});
+  HttpConsultRepository(
+    this._api, {
+    this.pollEvery = const Duration(milliseconds: 400),
+    this.retryAfter = const Duration(seconds: 1),
+    this.giveUpAfter = const Duration(seconds: 120),
+  });
 
   final ApiClient _api;
   final Duration pollEvery;
