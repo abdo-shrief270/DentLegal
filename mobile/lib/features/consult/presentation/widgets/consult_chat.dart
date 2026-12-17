@@ -183,7 +183,7 @@ class _MessageView extends StatelessWidget {
           ],
           if (!m.refused) ...[
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'معلومات نظامية عامة من المصادر المذكورة، وليست رأيًا قانونيًا نهائيًا. لتقدير وقائع حالتك راجع المحامي.',
               style: TextStyle(fontSize: 12, height: 1.6, color: AppColors.muted),
             ),
