@@ -181,6 +181,13 @@ class _MessageView extends StatelessWidget {
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final c in m.citations) CitationChip(c, onTap: () => showCitationSheet(context, c))]),
           ],
+          if (!m.refused) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'معلومات نظامية عامة من المصادر المذكورة، وليست رأيًا قانونيًا نهائيًا. لتقدير وقائع حالتك راجع المحامي.',
+              style: TextStyle(fontSize: 12, height: 1.6, color: AppColors.muted),
+            ),
+          ],
           if (m.refused && offerCase) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(

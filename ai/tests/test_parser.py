@@ -62,3 +62,21 @@ def test_long_units_are_split_with_overlap() -> None:
     assert len(chunks) > 1
     assert all(len(c.display_text.split()) <= MAX_WORDS + OVERLAP_WORDS + 40 for c in chunks)
     assert chunks[1].display_text.startswith("…") and chunks[1].chunk_key.endswith("-p2")
+
+
+def test_page_furniture_is_dropped_but_text_and_numbers_in_sentences_stay() -> None:
+    footer = "SaudiMOH\n937\nwww.moh.gov.sa"
+    pages = [
+        (1, f"المادة الأولى:\nيلتزم الممارس الصحي بالتأمين ضد الأخطاء المهنية.\n{footer}"),
+        (2, "المادة الثانية:\nتكون الغرامة 500 ريال في هذه الحالة.\n937\nSaudiMOH\n12 / 39"),
+        (3, "المادة الثالثة:\nلا يجوز مزاولة المهنة دون ترخيص غيرهمSaudiMOH.\n937\nwww.moh.gov.saحتى ولو لم يترتب ضرر\nSaudiMOH\n- 3 -"),
+        (4, "المادة الرابعة:\nيعاقب المخالف وفق النظام بالجهات 937\nContact: info@moh.gov.sa\nIntroduction"),
+    ]
+    text = "\n".join(u.text for u in parse(pages, "نظام تجريبي"))
+    for junk in ("SaudiMOH", "www.moh.gov.sa", "12 / 39", "- 3 -"):
+        assert junk not in text
+    assert "937" not in text  # the hotline footer, also where it is glued onto text
+    assert "وفق النظام بالجهات" in text
+    assert "500 ريال" in text  # a number inside a sentence stays
+    assert "ترخيص غيرهم." in text and "حتى ولو لم يترتب ضرر" in text  # glued footer words cut, text kept
+    assert "Introduction" in text  # a single non-Arabic line that doesn't repeat stays

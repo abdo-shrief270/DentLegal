@@ -53,12 +53,55 @@ def _is_marker(line: str) -> bool:
     return bool(CHAPTER.match(s) or ARTICLE.match(s) or REGULATION.match(s) or FORM.match(s))
 
 
+# Page furniture that carries no regulatory text: web addresses, e-mail, page numbers, social-media handles.
+_WEB = re.compile(r"^(?:https?://\S+|www\.\S+|\S+@\S+\.\S+|[\w.-]+\.(?:com|sa|org|net|gov)(?:/\S*)?)$", re.IGNORECASE)
+_PAGE_NO = re.compile(
+    r"^(?:[-–(]?\s*\d{1,4}\s*[-–)]?|\d{1,4}\s*/\s*\d{1,4}|(?:صفحة|الصفحة|page)\s*\d{1,4}(?:\s*(?:من|of)\s*\d{1,4})?)$", re.IGNORECASE
+)
+_ARABIC = re.compile(r"[\u0600-\u06FF]")
+_BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+_URL_IN_TEXT = re.compile(r"(?:https?://|www\.)[A-Za-z0-9./_%-]+")
+
+
+def _is_furniture(line: str) -> bool:
+    s = line.strip()
+    return bool(_WEB.match(s) or _PAGE_NO.match(s))
+
+
 def _clean_pages(pages: list[tuple[int, str]]) -> list[tuple[int, str]]:
-    """Normalise and drop running headers/footers: lines repeated on more than half the pages (never structure markers)."""
+    """Normalise and drop running headers/footers (never structure markers):
+    - lines repeated on more than half the pages;
+    - short lines without Arabic (handles, logos' alt text, «SaudiMOH») repeated on 3 pages or more;
+    - web addresses, e-mail addresses and bare page numbers anywhere;
+    - those repeated words and web addresses where the text layer glued them onto a line of text."""
     normalised = [(no, display_text(text)) for no, text in pages]
-    counts = Counter(line for _, text in normalised for line in set(text.split("\n")) if line.strip())
-    boilerplate = {line for line, n in counts.items() if len(normalised) >= 4 and n > len(normalised) / 2 and not _is_marker(line)}
-    return [(no, "\n".join(line for line in text.split("\n") if line not in boilerplate)) for no, text in normalised]
+    counts = Counter(line.strip() for _, text in normalised for line in {ln.strip() for ln in text.split("\n")} if line)
+    many = len(normalised) >= 4
+
+    def boilerplate(line: str, n: int) -> bool:
+        if _is_marker(line):
+            return False
+        if many and n > len(normalised) / 2:
+            return True
+        return n >= 3 and not _ARABIC.search(line) and len(line.split()) <= 3
+
+    repeated = {line for line, n in counts.items() if boilerplate(line, n)}
+    # The text layer often glues footer words onto a line of real text («غيرهمSaudiMOH.»): cut those words out too.
+    # Bare numbers (a hotline such as «937») never reach `counts`: display_text drops number-only lines, so count them raw.
+    raw = Counter(n for _, text in pages for n in {_BIDI.sub("", ln).strip() for ln in text.split("\n")} if n.isdigit() and len(n) >= 3)
+    hotlines = {n for n, c in raw.items() if c >= 3}
+    words = sorted({w for w in repeated if not _ARABIC.search(w) and len(w.split()) == 1 and len(w) >= 4} | hotlines, key=len, reverse=True)
+    glued = re.compile(
+        "|".join([_URL_IN_TEXT.pattern] + [rf"(?<![A-Za-z0-9_]){re.escape(w)}(?![A-Za-z0-9_])" for w in words]), re.IGNORECASE
+    )
+
+    def keep(line: str) -> str | None:
+        if line.strip() in repeated or _is_furniture(line):
+            return None
+        cut = glued.sub("", line).strip()
+        return cut or None
+
+    return [(no, "\n".join(k for k in (keep(ln) for ln in text.split("\n")) if k is not None)) for no, text in normalised]
 
 
 def parse(pages: list[tuple[int, str]], source_title: str) -> list[Unit]:

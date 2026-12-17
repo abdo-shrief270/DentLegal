@@ -9,13 +9,16 @@ import '../domain/consult_models.dart';
 import '../domain/consult_repository.dart';
 
 /// «المستشار القانوني الذكي» against the Laravel API (S2.6). Asking returns at once with a pending answer that is
-/// polled every second until it is answered, refused or failed (usually 10–25 s); while pending, the text written so far
+/// polled every 0.4 s until it is answered, refused or failed (usually 5–10 s); while pending, the text written so far
 /// comes back as `partial_text`. The server keeps the thread and its history.
 class HttpConsultRepository implements ConsultRepository {
-  HttpConsultRepository(this._api, {this.pollEvery = const Duration(seconds: 1), this.giveUpAfter = const Duration(seconds: 120)});
+  HttpConsultRepository(this._api, {this.pollEvery = const Duration(milliseconds: 400), this.retryAfter = const Duration(seconds: 1), this.giveUpAfter = const Duration(seconds: 120)});
 
   final ApiClient _api;
   final Duration pollEvery;
+
+  /// Wait after a network error before polling again.
+  final Duration retryAfter;
   final Duration giveUpAfter;
   String? _consultationId;
 
@@ -72,7 +75,7 @@ class HttpConsultRepository implements ConsultRepository {
         m = await _api.get<Json>('/consultation-messages/$messageId');
       } on ApiError catch (e) {
         if ((e.code == 'network_error' || e.code == 'timeout') && DateTime.now().isBefore(deadline)) {
-          await Future<void>.delayed(pollEvery);
+          await Future<void>.delayed(retryAfter);
           continue;
         }
         rethrow;

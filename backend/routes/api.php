@@ -56,7 +56,9 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('consultations', [ConsultationController::class, 'store'])->name('consultations.store');
         Route::get('consultations/{consultation}', [ConsultationController::class, 'show'])->name('consultations.show');
         Route::post('consultations/{consultation}/messages', [ConsultationController::class, 'ask'])->name('consultations.ask');
-        Route::get('consultation-messages/{message}', [ConsultationController::class, 'message'])->name('consultations.message');
+        // The app polls this every 0.4 s while an answer is being written, so it has its own, higher limit.
+        Route::get('consultation-messages/{message}', [ConsultationController::class, 'message'])
+            ->withoutMiddleware('throttle:api')->middleware('throttle:answer-poll')->name('consultations.message');
 
         Route::get('cases', [CaseController::class, 'index'])->name('cases.index');
         Route::post('cases', [CaseController::class, 'store'])->name('cases.store');

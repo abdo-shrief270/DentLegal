@@ -194,6 +194,14 @@ class ConsultationApiTest extends TestCase
         $this->getJson("/api/v1/consultation-messages/{$pending['id']}")->assertJsonPath('data.partial_text', null);
     }
 
+    public function test_polling_an_answer_has_its_own_limit_above_the_general_one(): void
+    {
+        $pending = $this->postJson('/api/v1/consultations', ['question' => 'هل يحق لي الإفصاح عن الملف؟'])->json('data');
+        for ($i = 0; $i < 150; $i++) { // 0.4 s polling for a minute; the general API limit is 120 a minute
+            $this->getJson("/api/v1/consultation-messages/{$pending['id']}")->assertOk();
+        }
+    }
+
     public function test_follow_up_questions_on_an_analysed_case(): void
     {
         $case = DentalCase::factory()->for($this->dentist, 'dentist')->create(['title' => 'شكوى خلع', 'facts_masked' => 'راجع [PATIENT] العيادة.']);

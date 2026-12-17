@@ -17,12 +17,12 @@ Rules:
 - Keep explanations brief; do not write out your reasoning process."""
 
 CONSULT_TASK = """Task: answer the dentist's question in <question>.
-- Answer in 1 to 5 short paragraphs (under about 200 words in total). Mark each paragraph that states a legal rule with legal_claim=true and cite it.
+- Answer in 1 to 3 short paragraphs (under about 120 words in total). Lead with the direct answer, then only the conditions or exceptions that change it. Mark each paragraph that states a legal rule with legal_claim=true and cite it.
+- Do not end with a paragraph recommending a lawyer or calling the answer general information; the app shows that note under every answer. Set suggest_lawyer=true instead whenever the situation needs a lawyer's judgement on facts the sources can't settle.
 - If the sources don't answer the question, set answerable=false, write one sentence saying the available sources don't cover it, and set suggest_lawyer=true.
-- Set suggest_lawyer=true whenever the situation needs a lawyer's judgement on facts the sources can't settle.
 - Suggest up to 3 related follow-up questions that the sources can answer."""
 
-CONSULT_PROMPT_VERSION = "consult-v1"
+CONSULT_PROMPT_VERSION = "consult-v2"
 CONSULT_SYSTEM = COMMON_RULES + "\n\n" + CONSULT_TASK
 
 CASE_FOLLOWUP_TASK = """Task: answer the dentist's follow-up question in <question> about their own case in <case>, which has already been analysed (summary in <analysis>).
