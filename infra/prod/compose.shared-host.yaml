@@ -28,6 +28,10 @@ services:
     environment:
       WEB_CONCURRENCY: "1"
     mem_limit: 7g
+    # No swap for ai-svc (swap limit = memory limit): on a busy shared host the kernel otherwise moves the idle models
+    # (~4.5 GB) to disk, and the next question reads them back first; production saw 11 s to embed one short question
+    # and 34 s to rerank 12 passages. The models fit well inside 7 GB.
+    memswap_limit: 7g
 
   postgres:
     mem_limit: 1536m
