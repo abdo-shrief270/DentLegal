@@ -37,7 +37,7 @@ class RetrievalParams(BaseModel):
     case_scorer: Literal["cross_encoder", "dense"] = "cross_encoder"
     # Thresholds on the cosine similarity when scoring is `dense` (bge-m3); tau_keep / tau_answer are the cross-encoder's.
     tau_keep_dense: float = 0.40
-    tau_answer_dense: float = 0.50
+    tau_answer_dense: float = 0.55
     top_case: int = 15
     hnsw_ef_search: int = 100
 

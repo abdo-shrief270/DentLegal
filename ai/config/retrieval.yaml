@@ -6,7 +6,7 @@ rerank_max_tokens: 256       # tokens per reranked passage (title › headings +
 consult_scorer: dense        # consultant: cosine similarity, milliseconds (cross_encoder: ~20-40 s on the production CPU)
 case_scorer: cross_encoder   # case pipeline (background job): the reranker model
 tau_keep_dense: 0.40         # cosine similarity to keep a chunk, when scoring is dense
-tau_answer_dense: 0.50       # best cosine below this → refuse without calling the LLM, when scoring is dense
+tau_answer_dense: 0.55       # best cosine below this → refuse without calling the LLM, when scoring is dense. Prod 2026-12: right article scored 0.58-0.74, off-topic best 0.51
 rrf_k: 60
 explicit_ref_boost: 0.05     # added to the RRF score of chunks the question names explicitly («المادة 27»)
 trigram_min_hits: 5          # add pg_trgm similarity when full-text search finds fewer hits than this
