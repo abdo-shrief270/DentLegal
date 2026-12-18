@@ -38,6 +38,9 @@ final class SecurityCheck extends Command
 
         $master = base64_decode((string) config('dentlegal.documents.master_key'), true);
         $fail($master === false || strlen($master) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES, 'DOCUMENT_MASTER_KEY is not 32 random bytes in base64');
+        $blind = (string) config('dentlegal.dc_blind_index_key');
+        $blindBytes = str_starts_with($blind, 'base64:') ? base64_decode(substr($blind, 7), true) : $blind;
+        $fail($blindBytes === false || strlen($blindBytes) < 32, 'DC_BLIND_INDEX_KEY is missing or shorter than 32 bytes');
         $token = (string) config('dentlegal.ai_service.token');
         $fail(strlen($token) < 32, 'AI_SERVICE_TOKEN is missing or shorter than 32 characters');
         $fail(! str_starts_with((string) config('dentlegal.ai_service.url'), 'http'), 'AI_SERVICE_URL is not set');

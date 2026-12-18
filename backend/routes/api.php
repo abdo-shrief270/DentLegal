@@ -11,6 +11,7 @@ use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
+use App\Modules\Consent\Http\Controllers\PatientController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
 use App\Modules\Credits\Http\Controllers\AdminAddonPackController;
 use App\Modules\Credits\Http\Controllers\AdminDentistController;
@@ -85,6 +86,14 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
     // and clinic; routes that create, customise, sign or finalise add `dc.entitled`, read routes never do.
     Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope'])->group(function (): void {
         Route::get('entitlement', [EntitlementController::class, 'show'])->name('dc.entitlement');
+    });
+
+    // Dental Consent patients (docs/dental-consent-api.md §4): always one doctor in one clinic (`dc.scope:clinic`).
+    Route::prefix('dc/patients')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
+        Route::post('match', [PatientController::class, 'match'])->name('dc.patients.match');
+        Route::get('search', [PatientController::class, 'search'])->name('dc.patients.search');
+        Route::post('/', [PatientController::class, 'store'])->middleware('dc.entitled')->name('dc.patients.store');
+        Route::get('{patient}', [PatientController::class, 'show'])->whereUuid('patient')->name('dc.patients.show');
     });
 });
 

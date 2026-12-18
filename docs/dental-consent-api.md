@@ -20,6 +20,7 @@ The contract the back end (`backend/`), the consent app (`consent/`) and the por
 | 403 | `entitlement_required` | Create routes when the doctor isn't entitled |
 | 404 | `not_found` | Missing, or outside the caller's scope (never reveal existence) |
 | 409 | `patient_duplicate` | Creating a patient whose national ID already exists for this doctor and clinic; `details.patient_id` |
+| 409 | `patient_file_no_exists` | Creating a patient whose file number already exists for this doctor and clinic, without `confirm_file_no_duplicate=true`; `details.patient_id` |
 | 409 | `last_owner` | Removing or demoting the clinic's last active owner |
 | 422 | `logo_invalid` | Unsupported type, too large, or dimensions out of range; `details.reason` |
 | 422 | `access_code_invalid` | Wrong, used or expired staff access code |
