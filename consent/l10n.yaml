@@ -1,0 +1,7 @@
+# gen_l10n (pubspec `generate: true`): Arabic is the template and the default locale, English the second language.
+arb-dir: lib/l10n
+template-arb-file: app_ar.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+format: true

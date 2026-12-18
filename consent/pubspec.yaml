@@ -1,0 +1,44 @@
+name: dental_consent
+description: "Dental Consent: informed-consent documents for dental clinics, on the DentLegal platform"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
+  material_ui: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
+
+flutter:
+  # `flutter run` without --flavor builds staging (android/app/build.gradle.kts); releases use tool/build_release.sh.
+  default-flavor: staging
+  uses-material-design: true
+  # gen_l10n from lib/l10n (l10n.yaml).
+  generate: true
+
+  assets:
+    - assets/branding/splash_logo.png
+    - assets/fonts/OFL.txt
+  fonts:
+    # Tajawal (OFL). It has no 600 weight, so Flutter draws w600 with Bold.
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Tajawal-ExtraBold.ttf
+          weight: 800

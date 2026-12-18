@@ -1,0 +1,19 @@
+{
+  "@@locale": "en",
+  "appName": "Dental Consent",
+  "appTagline": "Informed-consent documents for dental clinics",
+  "signInTitle": "Sign in",
+  "signInSubtitle": "Use your DentLegal account: the same mobile number or email and password.",
+  "signInIdentifierLabel": "Mobile number or email",
+  "signInPasswordLabel": "Password",
+  "signInShowPassword": "Show password",
+  "signInHidePassword": "Hide password",
+  "signInButton": "Sign in",
+  "signInFieldRequired": "This field is required.",
+  "signInInvalidCredentials": "The sign-in details are incorrect.",
+  "signInNetworkError": "Couldn't reach the server. Check your connection and try again.",
+  "signInNoAccountHint": "No account, or forgot your password? Accounts are activated in the DentLegal app with a code from the platform's administrators.",
+  "homeWelcome": "Welcome",
+  "homeComingSoon": "Consents and patient records are coming soon.",
+  "languageSwitch": "العربية"
+}
