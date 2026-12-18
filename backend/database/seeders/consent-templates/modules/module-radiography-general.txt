@@ -1,0 +1,44 @@
+# SYNTHETIC PLACEHOLDER - DRAFT, NOT APPROVED.
+# The general radiography module. It is added once to a treatment consent when imaging is planned and is never a
+# consent of its own. Replace this wording with the reviewed text before publishing.
+
+@template
+code: MOD-RAD-GENERAL
+kind: module
+specialty: radiology
+title_ar: وحدة الأشعة السنية (معلومات عامة)
+title_en: Dental radiography module (general information)
+layout: side_by_side
+selectable: no
+
+@section
+type: radiography
+condition: radiography
+dedupe_key: module.radiography.general
+edit_policy: locked
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.** نص مؤقت للعرض فقط، يُستبدل بالنص المعتمد بعد المراجعة.
+
+قد يطلب الطبيب صورًا بالأشعة لتشخيص الحالة ومتابعة العلاج، ويُكتفى بما تحتاجه الحالة منها.
+
+[en]
+**Synthetic draft, not approved.** Placeholder text for demonstration only, to be replaced by the reviewed text.
+
+The dentist may request radiographs to diagnose the condition and follow the treatment, limited to what the case needs.
+
+@section
+type: radiography
+condition: radiography
+dedupe_key: module.radiography.pregnancy
+edit_policy: locked
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.** يُرجى إبلاغ الطبيب قبل التصوير إذا كانت المريضة حاملًا أو يُحتمل أن تكون حاملًا.
+
+[en]
+**Synthetic draft, not approved.** Please tell the dentist before imaging if the patient is, or may be, pregnant.

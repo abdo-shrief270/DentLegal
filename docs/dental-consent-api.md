@@ -20,6 +20,7 @@ The contract the back end (`backend/`), the consent app (`consent/`) and the por
 | 403 | `entitlement_required` | Create routes when the doctor isn't entitled |
 | 404 | `not_found` | Missing, or outside the caller's scope (never reveal existence) |
 | 409 | `patient_duplicate` | Creating a patient whose national ID already exists for this doctor and clinic; `details.patient_id` |
+| 409 | `patient_file_no_exists` | Creating a patient whose file number already exists for this doctor and clinic, without `confirm_file_no_duplicate=true`; `details.patient_id` |
 | 409 | `last_owner` | Removing or demoting the clinic's last active owner |
 | 422 | `logo_invalid` | Unsupported type, too large, or dimensions out of range; `details.reason` |
 | 422 | `access_code_invalid` | Wrong, used or expired staff access code |
@@ -163,5 +164,7 @@ Under `/api/v1/admin/dc`, same middleware as the other admin routes.
 | PUT | `/versions/{id}/sections` | replace the whole ordered section list of a **draft** version `{layout?, sections: [Section without id]}`; 409 `version_not_draft` otherwise |
 | POST | `/versions/{id}/publish` | `{clinical_reviewer, legal_reviewer, approved_on}` → published, becomes `current_version_id`, previous published → archived. 422 if a reviewer or the date is missing. |
 | POST | `/import` | multipart `file` (one template, format in `docs/dental-consent-template-format.md`) or JSON `{text}`; `?dry_run=1` validates only → `{data: {template_id, version_id, warnings: []}}` or 422 `template_import_invalid` with `details.errors: [{line, message}]` |
+
+Library errors (in addition to the table above): 409 `version_not_draft` (changing or publishing a version that is not a draft), 409 `version_draft_exists` (a new version while a draft exists; `details.version_id`), 409 `template_retired` (new version or publish on a retired template), 422 `publish_requires_reviewers` (`details.missing`), 422 `version_empty` (publishing a version without sections), 422 `template_import_invalid`. On the app side, `GET /dc/templates/{template}` and `…/versions` answer 404 for a module, retired or unselectable template and 409 `template_not_published` for one with no published version (outside demo clinics). `PUT /versions/{id}/sections` also returns non-blocking content warnings as `meta.warnings: [{field, message}]`.
 
 Seeders: the 14 specialties of plan Appendix B and the procedure catalogue, the general LA and radiography **modules** (kind `module`, not selectable), and a small set of clearly marked synthetic draft templates for demos and tests. Radiology holds modules only (Q-C4 default).

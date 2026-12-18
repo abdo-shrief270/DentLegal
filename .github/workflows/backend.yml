@@ -51,8 +51,10 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: pdo_pgsql, redis, intl, sodium, zip, pcntl
+          extensions: pdo_pgsql, redis, intl, sodium, zip, pcntl, gd
           coverage: none
+      # Dental Consent rasterises SVG clinic logos with librsvg (backend/Dockerfile installs the same package).
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
       - uses: actions/cache@v6
         with:
           path: ~/.cache/composer/files

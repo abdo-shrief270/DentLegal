@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $full_name
  * @property string $created_by
  * @property Carbon $created_at
+ * @property int|null $consents_count
  */
 class Patient extends Model
 {

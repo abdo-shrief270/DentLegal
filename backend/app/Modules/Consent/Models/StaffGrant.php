@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property list<string> $permissions
  * @property string $granted_by
  * @property Carbon|null $revoked_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read User $doctor
  */
 class StaffGrant extends Model
 {

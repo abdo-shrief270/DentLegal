@@ -1,0 +1,61 @@
+# SYNTHETIC DEMO TEMPLATE - DRAFT, NOT APPROVED. Placeholder wording for demos and tests only.
+
+@template
+code: DEMO-PERIO-DEEP-CLEANING
+kind: procedure
+specialty: periodontics
+procedure: PERIO-DEEP-CLEANING
+title_ar: إقرار التنظيف العميق للجذور (نموذج تجريبي)
+title_en: Deep cleaning consent (demo template)
+
+@section
+type: description
+edit_policy: addition_only
+mandatory: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.**
+
+يشمل الإجراء إزالة الجير والترسبات من أسطح الجذور تحت اللثة في منطقة {{area}}.
+
+[en]
+**Synthetic draft, not approved.**
+
+The procedure removes tartar and deposits from the root surfaces below the gum in the {{area}} area.
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+
+[ar]
+- حساسية مؤقتة للبارد والحار.
+- انحسار بسيط في اللثة بعد زوال الالتهاب.
+
+[en]
+- Temporary sensitivity to cold and heat.
+- Slight gum recession once the inflammation settles.
+
+@section
+type: post_care
+edit_policy: editable
+
+[ar]
+- استمر في تنظيف الأسنان بلطف واستخدام الخيط.
+- احضر مواعيد المتابعة التي يحددها الطبيب.
+
+[en]
+- Keep brushing gently and using floss.
+- Attend the follow-up visits the dentist sets.
+
+@section
+type: patient_ack
+dedupe_key: general.patient_ack
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بأن الطبيب شرح لي الإجراء وبدائله ومخاطره، وأُتيحت لي فرصة طرح الأسئلة.
+
+[en]
+I confirm that the dentist explained the procedure, its alternatives and its risks, and that I had the chance to ask questions.

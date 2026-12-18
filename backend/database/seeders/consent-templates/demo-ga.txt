@@ -1,0 +1,80 @@
+# SYNTHETIC DEMO TEMPLATE - DRAFT, NOT APPROVED. Placeholder wording for demos and tests only.
+# General anaesthesia is a consent of its own (kind ga), linked to the treatment consent and never merged into it.
+
+@template
+code: DEMO-GA
+kind: ga
+title_ar: إقرار التخدير العام (نموذج تجريبي)
+title_en: General anaesthesia consent (demo template)
+layout: side_by_side
+
+@section
+type: description
+edit_policy: addition_only
+mandatory: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.**
+
+يُجرى علاج الأسنان المخطط له تحت التخدير العام في منشأة مجهزة، بإشراف فريق مختص بالتخدير.
+
+[en]
+**Synthetic draft, not approved.**
+
+The planned dental treatment is done under general anaesthesia in an equipped facility, supervised by an anaesthesia team.
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+قد يحدث ما يلي، ويختلف من حالة لأخرى، ويشرحه فريق التخدير:
+
+- غثيان أو قيء بعد الإفاقة.
+- التهاب مؤقت في الحلق.
+- مضاعفات نادرة يشرحها فريق التخدير قبل الإجراء.
+
+[en]
+The following may happen, varies from case to case, and is explained by the anaesthesia team:
+
+- Nausea or vomiting after waking up.
+- A temporarily sore throat.
+- Rare complications that the anaesthesia team explains before the procedure.
+
+@section
+type: post_care
+edit_policy: editable
+
+[ar]
+- اتبع تعليمات الصيام قبل الإجراء بدقة.
+- يلزم وجود مرافق بالغ عند المغادرة.
+
+[en]
+- Follow the fasting instructions before the procedure exactly.
+- An adult companion is needed when leaving.
+
+@section
+type: guardian
+condition: minor
+edit_policy: locked
+mandatory: yes
+
+[ar]
+بصفتي ولي أمر المريض أو ممثله النظامي، أوافق على إجراء العلاج تحت التخدير العام.
+
+[en]
+As the patient's parent or legal representative, I agree to the treatment under general anaesthesia.
+
+@section
+type: patient_ack
+dedupe_key: general.patient_ack
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بأن الطبيب شرح لي الإجراء وبدائله ومخاطره، وأُتيحت لي فرصة طرح الأسئلة.
+
+[en]
+I confirm that the dentist explained the procedure, its alternatives and its risks, and that I had the chance to ask questions.

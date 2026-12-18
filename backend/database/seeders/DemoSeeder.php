@@ -22,6 +22,7 @@ class DemoSeeder extends Seeder
         }
 
         $this->call(RoleSeeder::class);
+        $this->call(ConsentDemoTemplateSeeder::class);
 
         $dentist = User::query()->where('phone_e164', '+966551234417')->first()
             ?? User::factory()->dentist()->create(['name' => 'د. أحمد بن سعد الغامدي (اسم تجريبي)', 'phone_e164' => '+966551234417']);
