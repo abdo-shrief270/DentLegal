@@ -80,6 +80,11 @@ return [
         'master_key' => env('DOCUMENT_MASTER_KEY'),
     ],
 
+    // Dental Consent: the librsvg binary that rasterises SVG clinic logos (Debian package librsvg2-bin).
+    'consent' => [
+        'rsvg_convert' => env('DC_RSVG_CONVERT', 'rsvg-convert'),
+    ],
+
     // AI credits: 1 credit = $0.01 of Claude usage at list price. Each dentist gets a one-time allowance (admins
     // can change it per dentist) and add-ons on top. Holds reserve the worst case of a request before it runs; the
     // exact cost is charged afterwards and the rest released, so a dentist can never spend more than they have.

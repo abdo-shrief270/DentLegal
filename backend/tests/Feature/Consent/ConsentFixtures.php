@@ -18,6 +18,7 @@ use App\Modules\Identity\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 
 /** Synthetic clinics, patients and consents for the Dental Consent tests. Nothing here is a real person. */
 trait ConsentFixtures
@@ -37,6 +38,36 @@ trait ConsentFixtures
     protected function member(Clinic $clinic, User $user, MembershipRole $role, MembershipStatus $status = MembershipStatus::Active): ClinicMembership
     {
         return ClinicMembership::query()->create(['clinic_id' => $clinic->id, 'user_id' => $user->id, 'role' => $role, 'status' => $status]);
+    }
+
+    /** Signs in with the token a real sign-in would give: `clinic_staff` for an employee, `dentist` for a doctor. */
+    protected function actAs(User $user): User
+    {
+        $this->app['auth']->forgetGuards();
+        $ability = match (true) {
+            $user->hasRole('dentist') => 'dentist',
+            $user->hasRole('clinic_staff') => 'clinic_staff',
+            default => '*',
+        };
+        Sanctum::actingAs($user, [$ability]);
+
+        return $user;
+    }
+
+    /** A synthetic image of the given size, encoded by GD as png, jpeg, webp or gif. */
+    protected function image(int $width, int $height, string $format = 'png'): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        imagefilledrectangle($image, 0, 0, $width - 1, $height - 1, (int) imagecolorallocate($image, 20, 90, 160));
+        ob_start();
+        match ($format) {
+            'jpeg' => imagejpeg($image),
+            'webp' => imagewebp($image),
+            'gif' => imagegif($image),
+            default => imagepng($image),
+        };
+
+        return (string) ob_get_clean();
     }
 
     /** @param list<StaffPermission> $permissions */
