@@ -50,10 +50,13 @@ abstract interface class LockSettings {
 }
 
 class SecureLockSettings implements LockSettings {
-  const SecureLockSettings([this._storage = const FlutterSecureStorage()]);
+  /// The key is `<keyPrefix>.biometric_lock`.
+  const SecureLockSettings({this._storage = const FlutterSecureStorage(), this._keyPrefix = 'dentlegal'});
 
-  static const _key = 'dentlegal.biometric_lock';
   final FlutterSecureStorage _storage;
+  final String _keyPrefix;
+
+  String get _key => '$_keyPrefix.biometric_lock';
 
   @override
   Future<bool> enabled() async => (await _storage.read(key: _key)) != 'off';

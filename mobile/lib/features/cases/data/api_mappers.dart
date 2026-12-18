@@ -1,4 +1,5 @@
-import '../../../core/api/api_client.dart';
+import 'package:dl_core/api/api_client.dart';
+
 import '../domain/case_models.dart';
 
 /// JSON from the Laravel API → the app's domain models (shapes in backend/app/Modules/*/Http).

@@ -1,4 +1,5 @@
-import '../../../core/fake/fake_latency.dart';
+import 'package:dl_core/fake/fake_latency.dart';
+
 import '../../cases/data/fake_data.dart';
 import '../../cases/domain/case_models.dart';
 import '../domain/consult_models.dart';

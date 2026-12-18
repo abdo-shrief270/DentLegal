@@ -5,11 +5,11 @@
 // The demo seeder gives the demo dentist (0551234417) the password Demo-pass-2026.
 import 'dart:io';
 
-import 'package:dentlegal/core/api/api_client.dart';
-import 'package:dentlegal/core/api/token_store.dart';
 import 'package:dentlegal/features/auth/data/http_auth_repository.dart';
 import 'package:dentlegal/features/cases/data/http_cases_repository.dart';
 import 'package:dentlegal/features/cases/domain/case_models.dart';
+import 'package:dl_core/api/api_client.dart';
+import 'package:dl_core/api/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const baseUrl = String.fromEnvironment('API_BASE_URL');

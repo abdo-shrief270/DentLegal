@@ -1,7 +1,7 @@
+import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/tone_badge.dart';
 import '../domain/case_models.dart';
 
 /// Arabic labels for case enums (same wording as the prototype and the dashboard).

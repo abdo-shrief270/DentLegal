@@ -1,4 +1,5 @@
-import '../../../core/fake/fake_latency.dart';
+import 'package:dl_core/fake/fake_latency.dart';
+
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
 

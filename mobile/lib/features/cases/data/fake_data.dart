@@ -1,7 +1,8 @@
 // Synthetic demo data for the fake repositories. Fictional people and cases only — no real patient data.
 // Cases and regulation excerpts are adapted from the approved prototype (site/prototype/js/data.js).
+import 'package:dl_core/utils/bidi.dart';
+
 import '../domain/case_models.dart';
-import '../../../core/utils/bidi.dart';
 
 const _hppl = 'نظام مزاولة المهن الصحية';
 const _hpplReg = 'اللائحة التنفيذية لنظام مزاولة المهن الصحية';

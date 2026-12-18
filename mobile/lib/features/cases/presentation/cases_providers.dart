@@ -1,8 +1,8 @@
+import 'package:dl_core/api/api_config.dart';
+import 'package:dl_core/api/api_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../auth/presentation/auth_controller.dart';
-import '../../../core/api/api_config.dart';
-import '../../../core/api/api_providers.dart';
 import '../data/fake_cases_repository.dart';
 import '../data/http_cases_repository.dart';
 import '../domain/case_models.dart';

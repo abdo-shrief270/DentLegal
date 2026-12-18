@@ -2,7 +2,8 @@ import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:async';
 
-import '../../../core/fake/fake_latency.dart';
+import 'package:dl_core/fake/fake_latency.dart';
+
 import '../../auth/domain/auth_models.dart';
 import '../domain/case_models.dart';
 import '../domain/cases_repository.dart';

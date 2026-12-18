@@ -1,4 +1,3 @@
-import 'package:dentlegal/core/api/api_error.dart';
 import 'package:dentlegal/features/case_wizard/presentation/wizard_controller.dart';
 import 'package:dentlegal/features/cases/data/approved_pdf.dart';
 import 'package:dentlegal/features/cases/data/fake_cases_repository.dart';
@@ -7,6 +6,7 @@ import 'package:dentlegal/features/cases/presentation/cases_providers.dart';
 import 'package:dentlegal/features/consult/data/fake_consult_repository.dart';
 import 'package:dentlegal/features/consult/presentation/consult_controller.dart';
 import 'package:dentlegal/features/credits/domain/credit_models.dart';
+import 'package:dl_core/api/api_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

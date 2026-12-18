@@ -1,8 +1,8 @@
+import 'package:dl_core/security/screen_guard.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../security/screen_guard.dart';
 import '../../features/account/presentation/account_page.dart';
 import '../../features/account/presentation/feedback_page.dart';
 import '../../features/credits/presentation/credits_page.dart';

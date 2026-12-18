@@ -1,8 +1,8 @@
+import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/citation_chip.dart';
-import '../../../../core/widgets/tone_badge.dart';
 import '../../domain/case_models.dart';
 import 'source_sheet.dart';
 

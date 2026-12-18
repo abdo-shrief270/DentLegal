@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config/core_config.dart';
 import '../theme/app_colors.dart';
 import 'app_lock.dart';
 
@@ -68,30 +69,34 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.bg,
-    child: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(LucideIcons.lock, size: 44, color: AppColors.teal700),
-            const SizedBox(height: 14),
-            Text('DentLegal مقفل', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(
-              'استخدم البصمة أو الوجه للمتابعة.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(onPressed: _busy ? null : _unlock, icon: const Icon(LucideIcons.fingerprint), label: const Text('فتح')),
-            const SizedBox(height: 8),
-            TextButton(onPressed: () => ref.read(appLockProvider.notifier).signInInstead(), child: const Text('تسجيل الدخول بكلمة المرور')),
-          ],
+  Widget build(BuildContext context) {
+    final config = ref.watch(coreConfigProvider);
+    final strings = config.strings;
+    return Material(
+      color: AppColors.bg,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(LucideIcons.lock, size: 44, color: AppColors.teal700),
+              const SizedBox(height: 14),
+              Text(strings.lockTitle(config.appName), style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                strings.lockBody,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(onPressed: _busy ? null : _unlock, icon: const Icon(LucideIcons.fingerprint), label: Text(strings.unlockButton)),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => ref.read(appLockProvider.notifier).signInInstead(), child: Text(strings.signInInstead)),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

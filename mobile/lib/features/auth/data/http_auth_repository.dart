@@ -1,11 +1,11 @@
 import 'dart:io' show Platform;
 
+import 'package:dl_core/api/api_client.dart';
+import 'package:dl_core/api/api_config.dart';
+import 'package:dl_core/api/api_error.dart';
+import 'package:dl_core/api/token_store.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-import '../../../core/api/api_client.dart';
-import '../../../core/api/api_config.dart';
-import '../../../core/api/api_error.dart';
-import '../../../core/api/token_store.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
 

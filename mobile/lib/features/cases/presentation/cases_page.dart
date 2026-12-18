@@ -1,10 +1,10 @@
+import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/widgets/async_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/async_view.dart';
 import '../domain/case_models.dart';
 import 'case_labels.dart';
 import 'cases_providers.dart';

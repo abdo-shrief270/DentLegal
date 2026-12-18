@@ -10,7 +10,7 @@ Flutter app for dentists (Android and iOS), Project 1. See `PROJECT1_PLAN.md` §
 | State | Riverpod 3 with code generation (`@riverpod`) |
 | Models | freezed 4 |
 | Navigation | go_router (`StatefulShellRoute` for the four tabs) |
-| Dates | Hijri (Umm al-Qura) and Gregorian, Western digits (`lib/core/utils/dates.dart`) |
+| Dates | Hijri (Umm al-Qura) and Gregorian, Western digits (`packages/dl_core/lib/utils/dates.dart`) |
 | Font / icons | Tajawal (OFL, bundled in `assets/fonts/`), Lucide |
 | Theme | Light, dark or follow the phone (Account → «المظهر»), kept on the device (`shared_preferences`) |
 | PDF | `pdf` + `printing`: the approved reply with the lawyer's stamp, built on the phone and shared from the share sheet |
@@ -20,7 +20,8 @@ Flutter app for dentists (Android and iOS), Project 1. See `PROJECT1_PLAN.md` §
 
 ```
 lib/
-  core/          theme (light and dark palette), router, connectivity, settings, shared widgets, date and bidi helpers
+  app_overrides.dart  what DentLegal plugs into dl_core (its auth session, device key prefix and name)
+  core/          router, bottom bar, DentLegal-only widgets (logo, citation chip, rating row, strength gauge)
   features/
     auth/        onboarding, sign-in (phone or email + password), activation code, profile completion
     cases/       home, cases list, case details, processing, analysis, draft, approved reply and its PDF
@@ -28,6 +29,10 @@ lib/
     consult/     AI legal assistant chat, and «اسأل عن قضيتك» (follow-up questions about one case)
     account/     account, feedback
 ```
+
+The app-agnostic core (API client, token store, biometric lock, idle sign-out, screenshot guard, theme and palette,
+connectivity, error tracking, dates, shared widgets) lives in [`../packages/dl_core`](../packages/dl_core/README.md),
+shared with the Dental Consent app.
 
 Notes on behaviour that is easy to miss:
 
@@ -50,8 +55,8 @@ flutter run --dart-define=MOCK_DATA=false --dart-define=API_BASE_URL=http://10.0
 
 | Piece | Where |
 |---|---|
-| HTTP client: JSON, `X-App-Version`, bearer token, error envelope → `ApiError` (Arabic message), 401 → back to sign-in | `lib/core/api/api_client.dart` |
-| Token: Keychain / Keystore via `flutter_secure_storage`; restored before the first frame | `lib/core/api/token_store.dart`, `lib/main.dart` |
+| HTTP client: JSON, `X-App-Version`, bearer token, error envelope → `ApiError` (Arabic message), 401 → back to sign-in | `packages/dl_core/lib/api/api_client.dart` |
+| Token: Keychain / Keystore via `flutter_secure_storage`; restored before the first frame | `packages/dl_core/lib/api/token_store.dart`, `lib/main.dart` |
 | Auth: sign-in with phone or email + password, activation code (first sign-in and forgotten password), device registration, profile, versioned consents, logout, account deletion | `features/auth/data/http_auth_repository.dart` |
 | Cases: list, detail, create + encrypted uploads, analysis start (idempotency key), status polling every 3 s, analysis, draft, send for review (records the lawyer-access consent), ratings, «نص المادة» | `features/cases/data/http_cases_repository.dart`, `api_mappers.dart` |
 | Consultant: suggested questions, threads, polling the answer every 2 s | `features/consult/data/http_consult_repository.dart` |
@@ -64,7 +69,7 @@ Protections (real API mode on a device):
 
 | | |
 |---|---|
-| Biometric lock (S5.4) | `local_auth`: locked on a signed-in cold start and after 5 minutes in the background; the switch in «حسابي» (on by default, turning it on asks for the biometric); «تسجيل الدخول بكلمة المرور» signs out to the password sign-in. `lib/core/security/` |
+| Biometric lock (S5.4) | `local_auth`: locked on a signed-in cold start and after 5 minutes in the background; the switch in «حسابي» (on by default, turning it on asks for the biometric); «تسجيل الدخول بكلمة المرور» signs out to the password sign-in. `packages/dl_core/lib/security/` |
 | Document viewer (S3.12) | Tap a document on the case screen: the original comes through the 5-minute signed link into memory (PDF with `pdfrx`, images with zoom), never to disk, with screenshots blocked |
 | Screenshot protection (S9.1) | `screen_protector` on the document viewer, analysis, draft and approved screens (Android FLAG_SECURE, iOS screenshot protection); iOS app-switcher snapshot blurred |
 

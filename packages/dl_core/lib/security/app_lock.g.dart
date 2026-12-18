@@ -61,7 +61,7 @@ final class LockSettingsProvider extends $FunctionalProvider<LockSettings, LockS
   }
 }
 
-String _$lockSettingsHash() => r'931ce6b9e7919261096eb11023f4576e10f2e003';
+String _$lockSettingsHash() => r'86453701ef605f6c9651a539c29905743a0e4f7c';
 
 /// Biometric lock (PROJECT1_PLAN.md §6.6, S5.4): on cold start and after 5 minutes in the background, for a signed-in
 /// dentist with the switch on and biometrics enrolled. The OTP sign-in is the fallback.
@@ -90,7 +90,7 @@ final class AppLockProvider extends $NotifierProvider<AppLock, AppLockState> {
   }
 }
 
-String _$appLockHash() => r'c00ed9f1b46702df6428e93761ae2155dff98106';
+String _$appLockHash() => r'dec828a4c6262078e41c66245bf19c12bb33e37b';
 
 /// Biometric lock (PROJECT1_PLAN.md §6.6, S5.4): on cold start and after 5 minutes in the background, for a signed-in
 /// dentist with the switch on and biometrics enrolled. The OTP sign-in is the fallback.

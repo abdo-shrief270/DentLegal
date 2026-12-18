@@ -1,8 +1,8 @@
 import 'dart:io' show Platform;
 
+import 'package:dl_core/api/api_client.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-import '../../../core/api/api_client.dart';
 import '../domain/feedback_repository.dart';
 
 /// «ملاحظاتك» → `POST /feedback` (S6.2). The API adds the app version from the `X-App-Version` header.

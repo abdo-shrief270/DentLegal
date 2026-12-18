@@ -1,9 +1,9 @@
+import 'package:dl_core/api/api_config.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../cases/domain/case_models.dart';
 import '../../cases/presentation/cases_providers.dart';
-import '../../../core/api/api_config.dart';
 import '../data/device_document_picker.dart';
 import '../data/fake_document_picker.dart';
 import '../domain/document_picker.dart';

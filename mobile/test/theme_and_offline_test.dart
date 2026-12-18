@@ -1,8 +1,9 @@
-import 'package:dentlegal/core/connectivity/connectivity.dart';
-import 'package:dentlegal/core/security/app_lock.dart';
-import 'package:dentlegal/core/security/biometrics.dart';
-import 'package:dentlegal/core/settings/theme_setting.dart';
-import 'package:dentlegal/core/theme/app_colors.dart';
+import 'package:dentlegal/app_overrides.dart';
+import 'package:dl_core/connectivity/connectivity.dart';
+import 'package:dl_core/security/app_lock.dart';
+import 'package:dl_core/security/biometrics.dart';
+import 'package:dl_core/settings/theme_setting.dart';
+import 'package:dl_core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +23,7 @@ class _NoBiometrics implements Biometrics {
 void main() {
   ProviderContainer make({bool online = true}) => ProviderContainer(
     overrides: [
+      ...dentLegalOverrides,
       biometricsProvider.overrideWithValue(_NoBiometrics()),
       lockSettingsProvider.overrideWithValue(MemoryLockSettings(false)),
       onlineProvider.overrideWith((ref) => Stream.value(online)),

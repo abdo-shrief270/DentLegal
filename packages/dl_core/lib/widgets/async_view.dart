@@ -6,11 +6,20 @@ import '../theme/app_colors.dart';
 
 /// Standard loading / error / data rendering for an [AsyncValue].
 class AsyncView<T> extends StatelessWidget {
-  const AsyncView({super.key, required this.value, required this.builder, this.onRetry});
+  const AsyncView({
+    super.key,
+    required this.value,
+    required this.builder,
+    this.onRetry,
+    this.errorText = 'تعذّر تحميل البيانات.',
+    this.retryText = 'إعادة المحاولة',
+  });
 
   final AsyncValue<T> value;
   final Widget Function(T data) builder;
   final VoidCallback? onRetry;
+  final String errorText;
+  final String retryText;
 
   @override
   Widget build(BuildContext context) => switch (value) {
@@ -23,8 +32,8 @@ class AsyncView<T> extends StatelessWidget {
           children: [
             Icon(LucideIcons.triangleAlert, color: AppColors.amber600, size: 32),
             const SizedBox(height: 10),
-            const Text('تعذّر تحميل البيانات.', textAlign: TextAlign.center),
-            if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+            Text(errorText, textAlign: TextAlign.center),
+            if (onRetry != null) TextButton(onPressed: onRetry, child: Text(retryText)),
           ],
         ),
       ),

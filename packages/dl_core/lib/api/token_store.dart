@@ -8,10 +8,12 @@ abstract interface class TokenStore {
 }
 
 class SecureTokenStore implements TokenStore {
-  SecureTokenStore([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device));
+  /// The key is `<keyPrefix>.api_token`.
+  SecureTokenStore({FlutterSecureStorage? storage, String keyPrefix = 'dentlegal'})
+    : _storage = storage ?? const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device)),
+      _key = '$keyPrefix.api_token';
 
-  static const _key = 'dentlegal.api_token';
+  final String _key;
   final FlutterSecureStorage _storage;
 
   @override

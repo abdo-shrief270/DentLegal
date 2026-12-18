@@ -1,4 +1,4 @@
-import 'package:dentlegal/core/utils/dates.dart';
+import 'package:dl_core/utils/dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

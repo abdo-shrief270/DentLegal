@@ -1,9 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:dentlegal/core/api/api_client.dart';
-import 'package:dentlegal/core/api/api_error.dart';
-import 'package:dentlegal/core/api/token_store.dart';
 import 'package:dentlegal/features/auth/data/http_auth_repository.dart';
 import 'package:dentlegal/features/auth/domain/auth_models.dart';
 import 'package:dentlegal/features/auth/domain/auth_repository.dart';
@@ -14,6 +11,9 @@ import 'package:dentlegal/features/consult/domain/consult_models.dart';
 import 'package:dentlegal/features/credits/data/http_credits_repository.dart';
 import 'package:dentlegal/features/credits/domain/credit_models.dart';
 import 'package:dio/dio.dart';
+import 'package:dl_core/api/api_client.dart';
+import 'package:dl_core/api/api_error.dart';
+import 'package:dl_core/api/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_adapter.dart';

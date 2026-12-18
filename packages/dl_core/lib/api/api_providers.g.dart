@@ -34,17 +34,17 @@ final class TokenStoreProvider extends $FunctionalProvider<TokenStore, TokenStor
   }
 }
 
-String _$tokenStoreHash() => r'e1af499041ec8e3fd653ab4576cba8185f657d98';
+String _$tokenStoreHash() => r'cbf90c6887cd42e5cd9a77688f8f581c7c51f485';
 
-/// The shared API client. A 401 (token expired or revoked by an admin) signs the app out: see AuthController.
+/// The shared API client. A 401 (token expired or revoked by an admin) signs the app out: the app sets [ApiClient.onUnauthorized].
 
 @ProviderFor(apiClient)
 final apiClientProvider = ApiClientProvider._();
 
-/// The shared API client. A 401 (token expired or revoked by an admin) signs the app out: see AuthController.
+/// The shared API client. A 401 (token expired or revoked by an admin) signs the app out: the app sets [ApiClient.onUnauthorized].
 
 final class ApiClientProvider extends $FunctionalProvider<ApiClient, ApiClient, ApiClient> with $Provider<ApiClient> {
-  /// The shared API client. A 401 (token expired or revoked by an admin) signs the app out: see AuthController.
+  /// The shared API client. A 401 (token expired or revoked by an admin) signs the app out: the app sets [ApiClient.onUnauthorized].
   ApiClientProvider._()
     : super(from: null, argument: null, retry: null, name: r'apiClientProvider', isAutoDispose: false, dependencies: null, $allTransitiveDependencies: null);
 

@@ -1,13 +1,13 @@
+import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/utils/dates.dart';
+import 'package:dl_core/widgets/app_card.dart';
+import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/dates.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/tone_badge.dart';
 import '../../cases/domain/case_models.dart';
 import '../../cases/presentation/case_labels.dart';
 import '../domain/document_picker.dart';

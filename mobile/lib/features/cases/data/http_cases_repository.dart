@@ -3,10 +3,10 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:dl_core/api/api_client.dart';
+import 'package:dl_core/api/api_error.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
-import '../../../core/api/api_client.dart';
-import '../../../core/api/api_error.dart';
 import '../domain/case_models.dart';
 import '../domain/cases_repository.dart';
 import 'api_mappers.dart';

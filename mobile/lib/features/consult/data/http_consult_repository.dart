@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import '../../../core/api/api_client.dart';
-import '../../../core/api/api_error.dart';
+import 'package:dl_core/api/api_client.dart';
+import 'package:dl_core/api/api_error.dart';
+
 import '../../cases/data/api_mappers.dart';
 import '../../cases/data/http_cases_repository.dart';
 import '../../cases/domain/case_models.dart';

@@ -1,4 +1,4 @@
-import 'package:dentlegal/core/monitoring/error_tracking.dart';
+import 'package:dl_core/monitoring/error_tracking.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 

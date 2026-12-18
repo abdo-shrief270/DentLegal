@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/core_config.dart';
+
 part 'theme_setting.g.dart';
 
 /// Light, dark or follow the phone. Kept on the device only (not a secret, not synced to the account).
 @Riverpod(keepAlive: true)
 class ThemeSetting extends _$ThemeSetting {
-  static const _key = 'dentlegal.theme_mode';
+  /// `<keyPrefix>.theme_mode`.
+  String get _key => ref.read(coreConfigProvider).key('theme_mode');
 
   @override
   ThemeMode build() {

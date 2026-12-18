@@ -1,7 +1,7 @@
+import 'package:dl_core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
 import 'auth_controller.dart';

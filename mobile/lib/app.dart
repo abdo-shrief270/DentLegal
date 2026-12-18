@@ -1,14 +1,14 @@
+import 'package:dl_core/connectivity/offline_banner.dart';
+import 'package:dl_core/security/idle_sign_out.dart';
+import 'package:dl_core/security/lock_gate.dart';
+import 'package:dl_core/settings/theme_setting.dart';
+import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/theme/app_theme.dart';
+import 'package:dl_core/widgets/web_frame.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/connectivity/offline_banner.dart';
 import 'core/router/app_router.dart';
-import 'core/security/idle_sign_out.dart';
-import 'core/security/lock_gate.dart';
-import 'core/settings/theme_setting.dart';
-import 'core/theme/app_colors.dart';
-import 'core/theme/app_theme.dart';
-import 'core/widgets/web_frame.dart';
 
 class DentLegalApp extends ConsumerStatefulWidget {
   const DentLegalApp({super.key});

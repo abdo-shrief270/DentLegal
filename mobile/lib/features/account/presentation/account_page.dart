@@ -1,18 +1,18 @@
+import 'package:dl_core/security/app_lock.dart';
+import 'package:dl_core/settings/theme_setting.dart';
+import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/utils/bidi.dart';
+import 'package:dl_core/widgets/app_card.dart';
+import 'package:dl_core/widgets/mock_badge.dart';
+import 'package:dl_core/widgets/section_title.dart';
+import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/mock_badge.dart';
-import '../../../core/widgets/section_title.dart';
-import '../../../core/widgets/tone_badge.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../credits/presentation/credits_card.dart';
-import '../../../core/security/app_lock.dart';
-import '../../../core/settings/theme_setting.dart';
-import '../../../core/utils/bidi.dart';
 
 /// «حسابي»: profile, AI credits, security, feedback, legal pages, logout and account deletion (store requirement).
 class AccountPage extends ConsumerStatefulWidget {

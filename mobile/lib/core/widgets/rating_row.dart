@@ -1,7 +1,6 @@
+import 'package:dl_core/theme/app_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../theme/app_colors.dart';
 
 /// «مفيدة / غير مفيدة» + optional comment (feedback tools, contract item 6).
 /// «غير مفيدة» also serves as the AI-output report mechanism Google Play requires.
