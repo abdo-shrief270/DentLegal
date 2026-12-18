@@ -99,7 +99,7 @@ class User extends Authenticatable
 
     public function primaryRole(): ?Role
     {
-        foreach ([Role::Admin, Role::Lawyer, Role::Dentist] as $role) {
+        foreach ([Role::Admin, Role::Lawyer, Role::Dentist, Role::ClinicStaff] as $role) {
             if ($this->hasRole($role->value)) {
                 return $role;
             }

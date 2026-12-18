@@ -66,6 +66,58 @@ class SecurityHardeningTest extends TestCase
         $real->assertHeaderMissing('Access-Control-Allow-Credentials');
     }
 
+    public function test_cors_allows_the_consent_web_app_without_credentials(): void
+    {
+        $web = 'https://consent.dentlegal.example';
+        config([
+            'dentlegal.consent_web_url' => $web,
+            'cors.allowed_origins' => [(string) config('dentlegal.invitations.dashboard_url'), $web],
+        ]);
+        $preflight = fn (string $origin) => $this->call('OPTIONS', '/api/v1/dc/entitlement', server: [
+            'HTTP_ORIGIN' => $origin, 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+            'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'authorization,x-app-version,x-clinic-id,x-doctor-id',
+        ]);
+
+        $app = $preflight($web);
+        $app->assertHeader('Access-Control-Allow-Origin', $web);
+        $app->assertHeaderMissing('Access-Control-Allow-Credentials');
+        // The clinic and doctor headers read by dc.scope must pass the preflight.
+        $allowed = strtolower((string) $app->headers->get('Access-Control-Allow-Headers'));
+        $this->assertStringContainsString('x-clinic-id', $allowed);
+        $this->assertStringContainsString('x-doctor-id', $allowed);
+
+        $preflight((string) config('dentlegal.invitations.dashboard_url'))->assertHeader('Access-Control-Allow-Credentials', 'true');
+
+        $this->actingAsDentist();
+        $real = $this->getJson('/api/v1/dc/entitlement', ['Origin' => $web])->assertOk();
+        $real->assertHeader('Access-Control-Allow-Origin', $web);
+        $real->assertHeaderMissing('Access-Control-Allow-Credentials');
+    }
+
+    public function test_the_web_app_origins_come_from_the_environment(): void
+    {
+        $origins = fn (): array => (require config_path('cors.php'))['allowed_origins'];
+        $set = function (?string $value): void {
+            $value === null ? putenv('CONSENT_WEB_URL') : putenv("CONSENT_WEB_URL={$value}");
+            if ($value === null) {
+                unset($_ENV['CONSENT_WEB_URL'], $_SERVER['CONSENT_WEB_URL']);
+            } else {
+                $_ENV['CONSENT_WEB_URL'] = $_SERVER['CONSENT_WEB_URL'] = $value;
+            }
+        };
+
+        try {
+            $set('https://consent.dentlegal.example');
+            $this->assertContains('https://consent.dentlegal.example', $origins());
+            // Unset or empty adds nothing, as with DENTIST_WEB_URL.
+            $set('');
+            $this->assertNotContains('', $origins());
+            $this->assertSame(array_values($origins()), $origins());
+        } finally {
+            $set(null);
+        }
+    }
+
     public function test_every_api_and_dashboard_route_is_rate_limited(): void
     {
         // Framework and tooling routes outside the product API.

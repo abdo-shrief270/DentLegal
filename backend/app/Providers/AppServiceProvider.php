@@ -7,6 +7,8 @@ use App\Modules\Ai\HttpAiService;
 use App\Modules\Cases\Models\DentalCase;
 use App\Modules\Cases\Policies\CasePolicy;
 use App\Modules\Citations\Models\Citation;
+use App\Modules\Consent\Entitlement\ActiveDoctorEntitlement;
+use App\Modules\Consent\Entitlement\ConsentEntitlement;
 use App\Modules\Consultations\Models\Consultation;
 use App\Modules\Consultations\Models\ConsultationMessage;
 use App\Modules\Documents\Models\Document;
@@ -34,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AiService::class, HttpAiService::class);
+        // Dental Consent: every active doctor is entitled until DentLegal has subscriptions (DENTAL_CONSENT_PLAN.md §3.4).
+        $this->app->singleton(ConsentEntitlement::class, ActiveDoctorEntitlement::class);
         $this->app->singleton(PushGateway::class, fn () => config('dentlegal.push.driver') === 'fcm'
             ? FcmPushGateway::fromFile((string) config('dentlegal.push.fcm_credentials'))
             : new LogPushGateway);

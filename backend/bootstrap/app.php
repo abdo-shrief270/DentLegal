@@ -9,6 +9,8 @@ use App\Modules\Admin\Console\InviteAdmin;
 use App\Modules\Citations\Console\BackfillCitations;
 use App\Modules\Compliance\Console\PurgeExpiredData;
 use App\Modules\Compliance\Console\SecurityCheck;
+use App\Modules\Consent\Http\Middleware\RequireConsentEntitlement;
+use App\Modules\Consent\Http\Middleware\ResolveConsentScope;
 use App\Modules\Credits\Console\LoadTestConsultations;
 use App\Modules\Feedback\Console\AiHealthDigest;
 use App\Modules\Feedback\Console\RollUpUsageStats;
@@ -17,6 +19,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 use Spatie\Permission\Middleware\RoleMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -42,7 +45,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'two_factor' => RequireTwoFactor::class,
             'app.version' => RequireAppVersion::class,
             'abilities' => CheckAbilities::class,
+            'ability' => CheckForAnyAbility::class,
             'role' => RoleMiddleware::class,
+            'dc.scope' => ResolveConsentScope::class,
+            'dc.entitled' => RequireConsentEntitlement::class,
         ]);
     })
     ->withCommands([

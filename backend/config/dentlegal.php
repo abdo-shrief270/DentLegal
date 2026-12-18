@@ -4,6 +4,8 @@ return [
     // The dentist app built for the browser (app.<domain>): bearer tokens, no cookies. CORS allows this origin without
     // credentials (WithholdCredentialsFromDentistWeb), so a script there can never ride a portal session cookie.
     'dentist_web_url' => env('DENTIST_WEB_URL'),
+    // The Dental Consent app built for the browser (consent.<domain>): the same rule, bearer tokens and no cookies.
+    'consent_web_url' => env('CONSENT_WEB_URL'),
 
     // Oldest app build that may call the API; older ones get 426 app_update_required.
     'min_app_version' => env('DENTLEGAL_MIN_APP_VERSION', '1.0.0'),

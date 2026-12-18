@@ -50,6 +50,12 @@ class UserFactory extends Factory
             ->afterCreating(fn (User $user) => $user->assignRole(Role::Lawyer->value));
     }
 
+    /** A clinic employee of the Dental Consent app. */
+    public function clinicStaff(): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole(Role::ClinicStaff->value));
+    }
+
     public function disabled(): static
     {
         return $this->state(['status' => UserStatus::Disabled]);

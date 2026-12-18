@@ -10,6 +10,7 @@ use App\Modules\Admin\Http\Controllers\AdminUserController;
 use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
+use App\Modules\Consent\Http\Controllers\EntitlementController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
 use App\Modules\Credits\Http\Controllers\AdminAddonPackController;
 use App\Modules\Credits\Http\Controllers\AdminDentistController;
@@ -78,6 +79,12 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('feedback', [DentistFeedbackController::class, 'feedback'])->middleware('throttle:uploads')->name('feedback.store');
 
         Route::get('knowledge/chunks/{chunk}', [ChunkController::class, 'show'])->whereNumber('chunk')->name('knowledge.chunks.show');
+    });
+
+    // Dental Consent (DENTAL_CONSENT_PLAN.md §5): doctors and clinic employees. `dc.scope` resolves the acting doctor
+    // and clinic; routes that create, customise, sign or finalise add `dc.entitled`, read routes never do.
+    Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope'])->group(function (): void {
+        Route::get('entitlement', [EntitlementController::class, 'show'])->name('dc.entitlement');
     });
 });
 
