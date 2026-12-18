@@ -1,0 +1,72 @@
+// Laravel client for the Dental Consent template administration routes (/api/v1/admin/dc, docs/dental-consent-api.md §6).
+// The payloads are snake_case; the dashboard types (app/types/dc.ts) are camelCase.
+import { ApiError } from '~/types/client'
+import type { DcAdminApi, DcImportIssue, DcProcedure, DcSection, DcSpecialty, DcTemplateDetail, DcTemplateSummary, DcVersion } from '~/types/dc'
+
+export type DcRequest = <T>(path: string, options?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string> }) => Promise<T>
+
+const BASE = '/api/v1/admin/dc'
+
+export const toCamel = (v: unknown): unknown => Array.isArray(v) ? v.map(toCamel)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()), toCamel(x)]))
+    : v
+export const toSnake = (v: unknown): unknown => Array.isArray(v) ? v.map(toSnake)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), toSnake(x)]))
+    : v
+
+/** Import findings come as `{line, message}`; a bare string (no line) is accepted too. */
+export function normalizeIssues(list: unknown): DcImportIssue[] {
+  if (!Array.isArray(list)) return []
+  return list.map((item) => typeof item === 'string'
+    ? { line: null, message: item }
+    : { line: typeof (item as DcImportIssue).line === 'number' ? (item as DcImportIssue).line : null, message: String((item as DcImportIssue).message ?? '') })
+}
+
+/** The section list as the PUT expects it: no ids, ordinals 1..n in the given order. */
+export function sectionsPayload(sections: DcSection[]): unknown[] {
+  return sections.map(({ id: _id, ...s }, i) => toSnake({ ...s, ordinal: i + 1, dedupeKey: s.dedupeKey?.trim() || null }))
+}
+
+export function createDcHttpApi(request: DcRequest): DcAdminApi {
+  const one = async <T>(path: string, options?: Parameters<DcRequest>[1]) => toCamel((await request<{ data: unknown }>(`${BASE}${path}`, options)).data) as T
+  // Cursor pagination: the portal lists are small, so every page is read.
+  const all = async <T>(path: string, query: Record<string, string> = {}) => {
+    const rows: unknown[] = []
+    let cursor: string | null = null
+    do {
+      const res: { data: unknown[]; meta?: { next_cursor?: string | null } } = await request(`${BASE}${path}`, { query: cursor ? { ...query, cursor } : query })
+      rows.push(...res.data)
+      cursor = res.meta?.next_cursor ?? null
+    } while (cursor)
+    return toCamel(rows) as T[]
+  }
+  const compact = (q: Record<string, string | null | undefined>) =>
+    Object.fromEntries(Object.entries(q).filter((e): e is [string, string] => !!e[1]))
+
+  return {
+    listSpecialties: () => all<DcSpecialty>('/specialties'),
+    createSpecialty: (input) => one('/specialties', { method: 'POST', body: toSnake(input) }),
+    updateSpecialty: (id, patch) => one(`/specialties/${id}`, { method: 'PATCH', body: toSnake(patch) }),
+    listProcedures: (specialtyId) => all<DcProcedure>('/procedures', compact({ specialty_id: specialtyId })),
+    createProcedure: (input) => one('/procedures', { method: 'POST', body: toSnake(input) }),
+    updateProcedure: (id, patch) => one(`/procedures/${id}`, { method: 'PATCH', body: toSnake(patch) }),
+    listTemplates: (f) => all<DcTemplateSummary>('/templates', compact({ kind: f.kind, specialty_id: f.specialtyId, status: f.status, q: f.q?.trim() })),
+    createTemplate: (input) => one<DcTemplateDetail>('/templates', { method: 'POST', body: toSnake({ ...input, selectable: input.kind === 'module' ? false : input.selectable }) }),
+    getTemplate: (id) => one(`/templates/${id}`),
+    updateTemplate: (id, patch) => one(`/templates/${id}`, { method: 'PATCH', body: toSnake(patch) }),
+    retireTemplate: (id) => one(`/templates/${id}/retire`, { method: 'POST' }),
+    newDraftVersion: (templateId) => one<DcVersion>(`/templates/${templateId}/versions`, { method: 'POST' }),
+    getVersion: (id) => one(`/versions/${id}`),
+    saveSections: (id, input) => one(`/versions/${id}/sections`, { method: 'PUT', body: { ...(input.layout ? { layout: input.layout } : {}), sections: sectionsPayload(input.sections) } }),
+    publishVersion: (id, input) => one(`/versions/${id}/publish`, { method: 'POST', body: toSnake(input) }),
+    async importTemplate(text, dryRun) {
+      try {
+        const res = toCamel((await request<{ data: unknown }>(`${BASE}/import`, { method: 'POST', body: { text }, query: dryRun ? { dry_run: '1' } : {} })).data) as { templateId?: string | null; versionId?: string | null; warnings?: unknown }
+        return { templateId: res.templateId ?? null, versionId: res.versionId ?? null, warnings: normalizeIssues(res.warnings) }
+      } catch (e) {
+        if (e instanceof ApiError && Array.isArray(e.details.errors)) throw new ApiError(e.code, e.message, { ...e.details, errors: normalizeIssues(e.details.errors) })
+        throw e
+      }
+    },
+  }
+}

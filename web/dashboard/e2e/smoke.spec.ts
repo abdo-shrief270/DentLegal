@@ -110,6 +110,9 @@ test('admin: every page loads', async ({ page }) => {
     ['المحامون', '/admin/lawyers'],
     ['باقات النقاط', '/admin/addons'],
     ['قاعدة المعرفة', '/admin/knowledge'],
+    ['قوالب الإقرارات', '/admin/dc/templates'],
+    ['التخصصات والإجراءات', '/admin/dc/catalogue'],
+    ['استيراد قالب', '/admin/dc/import'],
     ['تقييمات الأطباء', '/admin/ratings'],
     ['الملاحظات', '/admin/feedback'],
     ['سجل AI', '/admin/ai-runs'],
@@ -327,6 +330,74 @@ test('admin: run a load test on the scratch database', async ({ page }) => {
   await expect(row).toContainText('نجحت كل الفحوص')
   await row.getByRole('button', { name: 'التفاصيل' }).click()
   await expect(page.locator('[data-testid^="lt-detail-"]').first().locator('.badge').first()).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('admin: Dental Consent — create a template, edit its sections, publish only with both reviewers and the date', async ({ page }) => {
+  test.skip(external, 'creates and publishes a template on the server')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'قوالب الإقرارات' }).click()
+  await page.waitForURL('**/admin/dc/templates')
+  await expect(page.locator('tbody tr').first()).toBeVisible()
+
+  // Create: a module can't be selectable, then a general template with its draft version 1.
+  await page.getByRole('button', { name: 'قالب جديد' }).click()
+  const create = page.getByRole('dialog', { name: 'قالب جديد' })
+  await create.locator('#dc-new-kind').click()
+  await page.getByRole('option', { name: 'وحدة مشتركة' }).click()
+  await expect(create.locator('#dc-new-sel')).toBeDisabled()
+  await expect(create.getByText(/لا تكون إقرارًا مستقلًا أبدًا/)).toBeVisible()
+  await create.locator('#dc-new-kind').click()
+  await page.getByRole('option', { name: 'نموذج عام' }).click()
+  await create.getByRole('button', { name: 'إنشاء القالب' }).click()
+  await expect(create.getByText('الرمز مطلوب.')).toBeVisible()
+  await create.getByLabel('الرمز').fill('E2E-GENERAL')
+  await create.getByLabel('العنوان بالعربية').fill('إقرار اختبار آلي')
+  await create.getByLabel('العنوان بالإنجليزية').fill('Automated test consent')
+  await create.getByRole('button', { name: 'إنشاء القالب' }).click()
+  await page.waitForURL('**/admin/dc/templates/versions/**')
+  await expect(page.getByText('مسودة', { exact: true }).first()).toBeVisible()
+
+  // Edit: two sections; a percentage raises a warning until it is rewritten; reorder; save.
+  await page.getByRole('button', { name: 'إضافة قسم' }).click()
+  await page.getByRole('textbox', { name: 'النص العربي — القسم 1' }).fill('- ألم مؤقت يحدث لدى 30% من المرضى.')
+  await expect(page.getByRole('status', { name: 'تنبيهات القسم 1' })).toContainText('نسبة مئوية')
+  await expect(page.getByRole('status', { name: 'تنبيهات القسم 1' })).toContainText('النص الإنجليزي فارغ')
+  await page.getByRole('textbox', { name: 'النص العربي — القسم 1' }).fill('- قد يحدث **ألم مؤقت** في السن {{tooth}}.')
+  await page.getByRole('textbox', { name: 'النص الإنجليزي — القسم 1' }).fill('- **Temporary pain** may occur in tooth {{tooth}}.')
+  await expect(page.getByRole('status', { name: 'تنبيهات القسم 1' })).toHaveCount(0)
+  await expect(page.locator('.dc-preview[lang="ar"] strong').first()).toHaveText('ألم مؤقت')
+  await page.getByRole('button', { name: 'إضافة قسم' }).click()
+  await page.getByRole('textbox', { name: 'النص العربي — القسم 2' }).fill('أقرّ بأنني قرأت هذا الإقرار.')
+  await page.getByRole('textbox', { name: 'النص الإنجليزي — القسم 2' }).fill('I confirm I have read this consent.')
+  await page.getByRole('button', { name: 'نقل القسم 2 لأعلى' }).click()
+  await expect(page.getByRole('textbox', { name: 'النص العربي — القسم 1' })).toHaveValue('أقرّ بأنني قرأت هذا الإقرار.')
+  await expect(page.getByRole('button', { name: /نشر/ })).toBeDisabled() // unsaved changes
+  await page.getByRole('button', { name: 'حفظ المسودة' }).click()
+  await expect(page.getByText('حُفظت المسودة')).toBeVisible()
+
+  // Publish: all three fields are required, and the dialog says a published version can't be changed.
+  await page.getByRole('button', { name: /نشر/ }).click()
+  const publish = page.getByRole('dialog', { name: 'نشر الإصدار 1' })
+  await expect(publish.getByText('لا يمكن تعديل الإصدار بعد نشره.')).toBeVisible()
+  await publish.getByRole('button', { name: 'نشر نهائي' }).click()
+  await expect(publish.getByText('اكتب اسم المراجع السريري.')).toBeVisible()
+  await expect(publish.getByText('اكتب اسم المراجع القانوني.')).toBeVisible()
+  await expect(publish.getByText('اختر تاريخ الاعتماد.')).toBeVisible()
+  await publish.getByLabel('اسم المراجع السريري').fill('د. مراجع سريري تجريبي')
+  await publish.getByRole('button', { name: 'نشر نهائي' }).click()
+  await expect(publish.getByText('اكتب اسم المراجع القانوني.')).toBeVisible()
+  await expect(publish).toBeVisible()
+  await publish.getByLabel('اسم المراجع القانوني').fill('أ. مراجع قانوني تجريبي')
+  await publish.locator('#dc-pub-date').click()
+  await page.locator('.p-datepicker-panel td[data-p-today="true"]').click() // today; future days are disabled
+  await expect(publish.locator('#dc-pub-date')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/)
+  await publish.getByRole('button', { name: 'نشر نهائي' }).click()
+  await expect(publish).toBeHidden()
+  await expect(page.getByText('منشور', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/ولا يُعدّل/)).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'النص العربي — القسم 1' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 

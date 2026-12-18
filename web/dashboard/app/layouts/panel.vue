@@ -20,6 +20,12 @@ const groups = computed<NavGroup[]>(() =>
           { to: '/admin/review-times', label: 'زمن المراجعة', icon: 'hourglass' },
         ] },
         { title: 'المحتوى', items: [{ to: '/admin/knowledge', label: 'قاعدة المعرفة', icon: 'database' }] },
+        // Dental Consent: the template library of the second app on the platform (DENTAL_CONSENT_PLAN.md §10).
+        { title: 'الإقرارات', items: [
+          { to: '/admin/dc/templates', label: 'قوالب الإقرارات', icon: 'fileCheck' },
+          { to: '/admin/dc/catalogue', label: 'التخصصات والإجراءات', icon: 'stethoscope' },
+          { to: '/admin/dc/import', label: 'استيراد قالب', icon: 'upload' },
+        ] },
         { title: 'الجودة', items: [
           { to: '/admin/ratings', label: 'تقييمات الأطباء', icon: 'checkCircle' },
           { to: '/admin/feedback', label: 'الملاحظات', icon: 'chats' },
