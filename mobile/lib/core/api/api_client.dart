@@ -42,6 +42,9 @@ class ApiClient {
   /// GET and unwrap `data`.
   Future<T> get<T>(String path, {Map<String, dynamic>? query}) => _send(() => dio.get<Json>(path, queryParameters: query));
 
+  /// The whole body, not just `data`: for cursor-paginated lists, whose `meta.next_cursor` sits next to it.
+  Future<Json> getPage(String path, {Map<String, dynamic>? query}) => _sendBody(() => dio.get<Json>(path, queryParameters: query));
+
   Future<T> post<T>(String path, {Object? body, Map<String, String>? headers}) => _send(
     () => dio.post<Json>(
       path,
@@ -58,6 +61,15 @@ class ApiClient {
     try {
       final response = await call();
       return response.data?['data'] as T;
+    } on DioException catch (e) {
+      throw await _map(e);
+    }
+  }
+
+  Future<Json> _sendBody(Future<Response<Json>> Function() call) async {
+    try {
+      final response = await call();
+      return response.data ?? const {};
     } on DioException catch (e) {
       throw await _map(e);
     }

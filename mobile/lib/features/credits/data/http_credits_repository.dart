@@ -10,13 +10,14 @@ class HttpCreditsRepository implements CreditsRepository {
 
   @override
   Future<CreditBalance> balance() async {
-    final res = await _api.get<Json>('/me/credits');
-    return CreditBalance.fromJson((res['data'] as Map).cast<String, dynamic>());
+    // ApiClient.get already returns the response's `data`.
+    final data = await _api.get<Json>('/me/credits');
+    return CreditBalance.fromJson(data);
   }
 
   @override
   Future<CreditHistoryPage> history({String? cursor}) async {
-    final res = await _api.get<Json>('/me/credits/history', query: {'cursor': ?cursor});
+    final res = await _api.getPage('/me/credits/history', query: {'cursor': ?cursor});
     final lines = [for (final row in res['data'] as List) CreditLine.fromJson((row as Map).cast<String, dynamic>())];
     return CreditHistoryPage(lines, (res['meta'] as Map?)?['next_cursor'] as String?);
   }

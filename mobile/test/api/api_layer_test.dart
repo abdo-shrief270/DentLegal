@@ -11,6 +11,8 @@ import 'package:dentlegal/features/cases/data/http_cases_repository.dart';
 import 'package:dentlegal/features/cases/domain/case_models.dart';
 import 'package:dentlegal/features/consult/data/http_consult_repository.dart';
 import 'package:dentlegal/features/consult/domain/consult_models.dart';
+import 'package:dentlegal/features/credits/data/http_credits_repository.dart';
+import 'package:dentlegal/features/credits/domain/credit_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -538,6 +540,56 @@ void main() {
       );
       await expectLater(refusing.uploadDocument('c1', doc.copyWith(bytes: bytes, mime: 'application/pdf')), throwsA(isA<ApiError>()));
       expect(tries, 1);
+    });
+  });
+
+  group('HttpCreditsRepository', () {
+    test('reads the balance and pages through the history', () async {
+      final repo = HttpCreditsRepository(
+        client({
+          'GET /me/credits': (_) => {
+            'data': {
+              'allowance': 1000,
+              'allowance_used': 76.55,
+              'allowance_remaining': 923.45,
+              'addons': 1100,
+              'addons_used': 0,
+              'addons_remaining': 1100,
+              'held': 0,
+              'balance': 2023.45,
+              'available': 2023.45,
+              'used': 76.55,
+              'credit_usd': 0.01,
+              'holds': {'consult': 75, 'case': 400},
+            },
+          },
+          'GET /me/credits/history': (r) => r.queryParameters['cursor'] == null
+              ? {
+                  'data': [
+                    {'id': 't2', 'type': 'usage', 'created_at': '2026-12-17T10:00:00Z', 'amount': -2.5, 'balance_after': 2023.45, 'operation': 'consult'},
+                  ],
+                  'meta': {'next_cursor': 'c2'},
+                }
+              : {
+                  'data': [
+                    {'id': 't1', 'type': 'allowance', 'created_at': '2026-12-01T10:00:00Z', 'amount': 1000, 'balance_after': 1000},
+                  ],
+                  'meta': {'next_cursor': null},
+                },
+        }),
+      );
+
+      final balance = await repo.balance();
+      expect(balance.available, 2023.45);
+      expect(balance.addons, 1100);
+      expect(balance.caseHold, 400);
+
+      final first = await repo.history();
+      expect(first.lines.single.type, CreditLineType.usage);
+      expect(first.nextCursor, 'c2');
+      final second = await repo.history(cursor: 'c2');
+      expect(second.lines.single.id, 't1');
+      expect(second.nextCursor, isNull);
     });
   });
 }
