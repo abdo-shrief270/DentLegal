@@ -1,0 +1,88 @@
+# SYNTHETIC DEMO TEMPLATE - DRAFT, NOT APPROVED. Placeholder wording for demos and tests only.
+
+@template
+code: DEMO-GEN-EXTRACTION
+kind: procedure
+specialty: general
+procedure: GEN-EXTRACTION
+title_ar: إقرار الخلع البسيط (نموذج تجريبي)
+title_en: Simple extraction consent (demo template)
+layout: sequential
+
+@section
+type: description
+edit_policy: addition_only
+mandatory: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.**
+
+يشمل الإجراء خلع السن رقم {{tooth}} دون شق جراحي في الغالب.
+
+[en]
+**Synthetic draft, not approved.**
+
+The procedure removes tooth {{tooth}}, usually without a surgical cut.
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+- ألم أو تورم أو كدمة مؤقتة.
+- نزيف بعد الخلع.
+- التهاب مكان الخلع (السنخ الجاف).
+- انكسار جزء من الجذر قد يحتاج إلى إجراء إضافي.
+
+[en]
+- Temporary pain, swelling or bruising.
+- Bleeding after the extraction.
+- Inflammation of the socket (dry socket).
+- A fractured root tip that may need an additional procedure.
+
+@section
+type: alternatives
+edit_policy: editable
+
+[ar]
+من البدائل علاج السن والمحافظة عليه إن أمكن، ويشرح الطبيب ما يناسب الحالة.
+
+[en]
+Alternatives include treating and keeping the tooth where possible; the dentist explains what suits the case.
+
+@section
+type: post_care
+edit_policy: editable
+
+[ar]
+- اضغط على الشاش حسب تعليمات الطبيب.
+- تجنّب المضمضة القوية والتدخين في اليوم الأول.
+
+[en]
+- Bite on the gauze as the dentist instructs.
+- Avoid vigorous rinsing and smoking on the first day.
+
+@section
+type: local_anaesthesia
+condition: local_anaesthesia
+edit_policy: locked
+
+[ar]
+يُعطى التخدير الموضعي حول السن {{tooth}} قبل الخلع.
+
+[en]
+Local anaesthesia is given around tooth {{tooth}} before the extraction.
+
+@section
+type: patient_ack
+dedupe_key: general.patient_ack
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بأن الطبيب شرح لي الإجراء وبدائله ومخاطره، وأُتيحت لي فرصة طرح الأسئلة.
+
+[en]
+I confirm that the dentist explained the procedure, its alternatives and its risks, and that I had the chance to ask questions.

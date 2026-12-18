@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Modules\Identity\Actions\ActivateDentist;
 use App\Modules\Identity\Actions\PasswordLogin;
 use App\Modules\Identity\Enums\Platform;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Http\Resources\MeResource;
 use App\Modules\Identity\Models\User;
 use App\Support\Phone;
@@ -51,7 +52,7 @@ final class PasswordAuthController
     }
 
     /** @return array<string, mixed> */
-    private static function deviceRules(): array
+    public static function deviceRules(): array
     {
         return [
             'device' => ['required', 'array'],
@@ -61,14 +62,19 @@ final class PasswordAuthController
         ];
     }
 
-    /** @param array{token: string, user: User} $result */
-    private static function session(array $result): JsonResponse
+    /**
+     * The token and the user. Shared with the Dental Consent employee activation; an employee has no dentist profile
+     * to complete.
+     *
+     * @param  array{token: string, user: User}  $result
+     */
+    public static function session(array $result): JsonResponse
     {
         $result['user']->load('dentistProfile');
 
         return response()->json(['data' => [
             'token' => $result['token'],
-            'needs_profile' => $result['user']->needsProfile(),
+            'needs_profile' => $result['user']->hasRole(Role::Dentist->value) && $result['user']->needsProfile(),
             'user' => new MeResource($result['user']),
         ]]);
     }

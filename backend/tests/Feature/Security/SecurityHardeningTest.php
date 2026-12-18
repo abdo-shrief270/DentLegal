@@ -161,6 +161,7 @@ class SecurityHardeningTest extends TestCase
         config([
             'app.debug' => false, 'app.url' => 'https://api.dentlegal.example', 'app.key' => 'base64:'.base64_encode(random_bytes(32)),
             'dentlegal.documents.master_key' => base64_encode(random_bytes(32)),
+            'dentlegal.dc_blind_index_key' => 'base64:'.base64_encode(random_bytes(32)),
             'dentlegal.ai_service.token' => str_repeat('t', 40), 'dentlegal.ai_service.url' => 'http://ai:8000',
             'session.secure' => true, 'session.http_only' => true, 'session.lifetime' => 120,
             'dentlegal.invitations.dashboard_url' => 'https://portal.dentlegal.example',

@@ -17,4 +17,10 @@ enum MembershipRole: string
     {
         return $this === self::Owner || $this === self::Doctor;
     }
+
+    /** Only these manage the clinic: its details, logo, members and every doctor's grants. */
+    public function managesClinic(): bool
+    {
+        return $this === self::Owner || $this === self::Admin;
+    }
 }

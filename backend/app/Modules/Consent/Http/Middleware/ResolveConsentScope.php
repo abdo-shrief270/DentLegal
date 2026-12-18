@@ -8,6 +8,7 @@ use App\Modules\Consent\Enums\MembershipStatus;
 use App\Modules\Consent\Enums\StaffPermission;
 use App\Modules\Consent\Models\ClinicMembership;
 use App\Modules\Consent\Models\StaffGrant;
+use App\Modules\Consent\Support\ConsentCaller;
 use App\Modules\Consent\Support\ConsentScope;
 use App\Modules\Consent\Support\TokenAbility;
 use App\Modules\Identity\Enums\Role;
@@ -26,6 +27,11 @@ use Symfony\Component\HttpFoundation\Response;
  * clinic: `X-Clinic-Id` and `X-Doctor-Id` are both needed, with an active membership and a grant from that doctor
  * that is still in force. The employee's permissions are the grant's, and never reach beyond what the doctor may do
  * in that clinic.
+ *
+ * `dc.scope:none` is the opt-out for routes that are not about one doctor's work (clinic management, the caller's
+ * context): only the token and role are checked and the headers are ignored. A doctor still gets their own scope
+ * (no clinic), so `dc.entitled` works; an employee gets none, so a route that needs a doctor can't be reached.
+ * Either way the ConsentCaller is attached.
  */
 final class ResolveConsentScope
 {
@@ -40,7 +46,18 @@ final class ResolveConsentScope
             throw ApiException::forbidden();
         }
 
-        $scope = match ($this->actingRole($user)) {
+        $role = $this->actingRole($user);
+        (new ConsentCaller($user, $role))->attachTo($request);
+
+        if (in_array('none', $needs, true)) {
+            if ($role === Role::Dentist) {
+                $this->forDoctor($user, null, false)->attachTo($request);
+            }
+
+            return $next($request);
+        }
+
+        $scope = match ($role) {
             Role::Dentist => $this->forDoctor($user, $this->uuidHeader($request, self::CLINIC_HEADER), in_array('clinic', $needs, true)),
             default => $this->forStaff($user, $this->uuidHeader($request, self::CLINIC_HEADER), $this->uuidHeader($request, self::DOCTOR_HEADER)),
         };

@@ -9,6 +9,8 @@ use App\Modules\Cases\Policies\CasePolicy;
 use App\Modules\Citations\Models\Citation;
 use App\Modules\Consent\Entitlement\ActiveDoctorEntitlement;
 use App\Modules\Consent\Entitlement\ConsentEntitlement;
+use App\Modules\Consent\Logos\RsvgConvertRasterizer;
+use App\Modules\Consent\Logos\SvgRasterizer;
 use App\Modules\Consultations\Models\Consultation;
 use App\Modules\Consultations\Models\ConsultationMessage;
 use App\Modules\Documents\Models\Document;
@@ -38,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AiService::class, HttpAiService::class);
         // Dental Consent: every active doctor is entitled until DentLegal has subscriptions (DENTAL_CONSENT_PLAN.md §3.4).
         $this->app->singleton(ConsentEntitlement::class, ActiveDoctorEntitlement::class);
+        // SVG logos are rasterised by librsvg's rsvg-convert (package librsvg2-bin in the API image).
+        $this->app->singleton(SvgRasterizer::class, fn () => new RsvgConvertRasterizer((string) config('dentlegal.consent.rsvg_convert')));
         $this->app->singleton(PushGateway::class, fn () => config('dentlegal.push.driver') === 'fcm'
             ? FcmPushGateway::fromFile((string) config('dentlegal.push.fcm_credentials'))
             : new LogPushGateway);

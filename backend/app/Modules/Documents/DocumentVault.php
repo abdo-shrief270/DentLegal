@@ -19,11 +19,15 @@ final class DocumentVault
 {
     private const VERSION = 'v1';
 
-    /** @return array{storage_key: string, wrapped_key: string} */
-    public function store(string $documentId, string $contents): array
+    /**
+     * `$directory` keeps other owners' files apart on the disk (Dental Consent stores under `consent`).
+     *
+     * @return array{storage_key: string, wrapped_key: string}
+     */
+    public function store(string $documentId, string $contents, string $directory = 'documents'): array
     {
         $dataKey = sodium_crypto_aead_xchacha20poly1305_ietf_keygen();
-        $storageKey = 'documents/'.substr($documentId, 0, 2).'/'.$documentId.'.bin';
+        $storageKey = $directory.'/'.substr($documentId, 0, 2).'/'.$documentId.'.bin';
         $this->disk()->put($storageKey, $this->seal($contents, $documentId, $dataKey));
         $wrapped = self::VERSION.':'.base64_encode($this->seal($dataKey, 'dk:'.$documentId, $this->masterKey()));
         sodium_memzero($dataKey);
