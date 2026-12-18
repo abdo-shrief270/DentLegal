@@ -5,8 +5,9 @@ FROM php:8.4-cli-bookworm AS dev
 
 # install-php-extensions (also used by the prod image) builds the extensions, redis included.
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN apt-get update && apt-get install -y --no-install-recommends git unzip \
- && install-php-extensions pdo_pgsql intl zip pcntl bcmath redis \
+# gd re-encodes Dental Consent clinic logos; librsvg2-bin (rsvg-convert) rasterises SVG logos.
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip librsvg2-bin \
+ && install-php-extensions pdo_pgsql intl zip pcntl bcmath redis gd \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
@@ -18,7 +19,8 @@ CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
 
 FROM dunglas/frankenphp:1-php8.4-bookworm AS prod
 
-RUN install-php-extensions pdo_pgsql intl zip pcntl bcmath redis opcache exif \
+RUN apt-get update && apt-get install -y --no-install-recommends librsvg2-bin && rm -rf /var/lib/apt/lists/* \
+ && install-php-extensions pdo_pgsql intl zip pcntl bcmath redis opcache exif gd \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php.prod.ini "$PHP_INI_DIR/conf.d/zz-dentlegal.ini"
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer

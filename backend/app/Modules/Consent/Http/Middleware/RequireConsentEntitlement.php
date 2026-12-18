@@ -21,7 +21,9 @@ final class RequireConsentEntitlement
 
     public function handle(Request $request, Closure $next): Response
     {
-        $result = $this->entitlement->allows(ConsentScope::from($request)->doctor());
+        // Under `dc.scope:none` an employee has no acting doctor, so nothing is created in their name.
+        $scope = ConsentScope::tryFrom($request) ?? throw ApiException::forbidden();
+        $result = $this->entitlement->allows($scope->doctor());
         if (! $result->allowed) {
             throw new ApiException(403, 'entitlement_required', 'لا يمكن إنشاء إقرارات جديدة بهذا الحساب حاليًا.', ['reason' => $result->reason]);
         }

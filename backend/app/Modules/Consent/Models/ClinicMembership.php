@@ -10,6 +10,7 @@ use App\Modules\Identity\Models\User;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A user's place in one clinic. A doctor needs an active owner or doctor membership to create consents there.
@@ -20,6 +21,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property MembershipRole $role
  * @property MembershipStatus $status
  * @property string|null $invited_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Clinic $clinic
+ * @property-read User $user
  */
 class ClinicMembership extends Model
 {

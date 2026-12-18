@@ -10,8 +10,14 @@ use App\Modules\Admin\Http\Controllers\AdminUserController;
 use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
+use App\Modules\Consent\Http\Controllers\BrandingController;
+use App\Modules\Consent\Http\Controllers\ClinicController;
+use App\Modules\Consent\Http\Controllers\ContextController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
+use App\Modules\Consent\Http\Controllers\GrantController;
+use App\Modules\Consent\Http\Controllers\MemberController;
 use App\Modules\Consent\Http\Controllers\PatientController;
+use App\Modules\Consent\Http\Controllers\StaffActivationController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
 use App\Modules\Credits\Http\Controllers\AdminAddonPackController;
 use App\Modules\Credits\Http\Controllers\AdminDentistController;
@@ -84,8 +90,34 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
 
     // Dental Consent (DENTAL_CONSENT_PLAN.md §5): doctors and clinic employees. `dc.scope` resolves the acting doctor
     // and clinic; routes that create, customise, sign or finalise add `dc.entitled`, read routes never do.
-    Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope'])->group(function (): void {
-        Route::get('entitlement', [EntitlementController::class, 'show'])->name('dc.entitlement');
+    Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api'])->group(function (): void {
+        Route::middleware('dc.scope')->group(function (): void {
+            Route::get('entitlement', [EntitlementController::class, 'show'])->name('dc.entitlement');
+        });
+
+        // Not about one doctor's work: no X-Clinic-Id / X-Doctor-Id. Clinic routes take the clinic from the URL and
+        // check the caller's membership there (ClinicAccess).
+        Route::middleware('dc.scope:none')->group(function (): void {
+            Route::get('me/context', [ContextController::class, 'show'])->name('dc.me.context');
+
+            Route::get('clinics', [ClinicController::class, 'index'])->name('dc.clinics.index');
+            Route::post('clinics', [ClinicController::class, 'store'])->middleware('dc.entitled')->name('dc.clinics.store');
+            Route::get('clinics/{clinic}', [ClinicController::class, 'show'])->name('dc.clinics.show');
+            Route::patch('clinics/{clinic}', [ClinicController::class, 'update'])->name('dc.clinics.update');
+
+            Route::get('clinics/{clinic}/members', [MemberController::class, 'index'])->name('dc.members.index');
+            Route::post('clinics/{clinic}/members', [MemberController::class, 'store'])->name('dc.members.store');
+            Route::patch('clinics/{clinic}/members/{member}', [MemberController::class, 'update'])->name('dc.members.update');
+            Route::delete('clinics/{clinic}/members/{member}', [MemberController::class, 'destroy'])->name('dc.members.destroy');
+            Route::post('clinics/{clinic}/members/{member}/access-code', [MemberController::class, 'accessCode'])->name('dc.members.access-code');
+
+            Route::get('clinics/{clinic}/grants', [GrantController::class, 'index'])->name('dc.grants.index');
+            Route::put('clinics/{clinic}/grants', [GrantController::class, 'put'])->name('dc.grants.put');
+
+            Route::get('clinics/{clinic}/branding', [BrandingController::class, 'show'])->name('dc.branding.show');
+            Route::patch('clinics/{clinic}/branding', [BrandingController::class, 'update'])->name('dc.branding.update');
+            Route::post('clinics/{clinic}/branding/logo', [BrandingController::class, 'upload'])->middleware('throttle:uploads')->name('dc.branding.logo');
+        });
     });
 
     // Dental Consent patients (docs/dental-consent-api.md §4): always one doctor in one clinic (`dc.scope:clinic`).
@@ -95,7 +127,13 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('/', [PatientController::class, 'store'])->middleware('dc.entitled')->name('dc.patients.store');
         Route::get('{patient}', [PatientController::class, 'show'])->whereUuid('patient')->name('dc.patients.show');
     });
+    // A clinic employee's first sign-in with the clinic's access code; throttled like /auth/activate.
+    Route::post('dc/staff/activate', StaffActivationController::class)->middleware('throttle:otp')->name('dc.staff.activate');
 });
+
+// A clinic logo behind a 5-minute signed link (issued with every Clinic and Logo in /dc).
+Route::get('v1/dc/logos/{logo}/file', [BrandingController::class, 'file'])->whereUuid('logo')
+    ->middleware(['signed', 'throttle:api'])->name('dc.logos.file');
 
 // The original file behind a 5-minute signed link (issued by the view-url routes above and below).
 Route::get('v1/documents/{document}/file', [DocumentViewController::class, 'file'])->whereUuid('document')
