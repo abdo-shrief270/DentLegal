@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A template of the central library. Its text lives in versions; a module is never selectable on its own.
@@ -62,5 +63,22 @@ class ConsentTemplate extends Model
     public function currentVersion(): BelongsTo
     {
         return $this->belongsTo(TemplateVersion::class, 'current_version_id');
+    }
+
+    /**
+     * The newest draft, if any (demo clinics may use it, §6.6). Not `ofMany`: its key aggregate is MAX(id), which
+     * Postgres has no version of for uuid. Eager loading keeps the first row per template, so the order decides.
+     *
+     * @return HasOne<TemplateVersion, $this>
+     */
+    public function latestDraft(): HasOne
+    {
+        return $this->hasOne(TemplateVersion::class, 'template_id')->where('status', 'draft')->orderByDesc('version_no');
+    }
+
+    /** @return HasOne<TemplateVersion, $this> */
+    public function latestVersion(): HasOne
+    {
+        return $this->hasOne(TemplateVersion::class, 'template_id')->orderByDesc('version_no');
     }
 }

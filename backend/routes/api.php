@@ -10,7 +10,10 @@ use App\Modules\Admin\Http\Controllers\AdminUserController;
 use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
+use App\Modules\Consent\Http\Controllers\Admin\AdminCatalogueController;
+use App\Modules\Consent\Http\Controllers\Admin\AdminTemplateController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
+use App\Modules\Consent\Http\Controllers\LibraryController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
 use App\Modules\Credits\Http\Controllers\AdminAddonPackController;
 use App\Modules\Credits\Http\Controllers\AdminDentistController;
@@ -86,6 +89,15 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
     Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope'])->group(function (): void {
         Route::get('entitlement', [EntitlementController::class, 'show'])->name('dc.entitlement');
     });
+
+    // Dental Consent template library, read-only (docs/dental-consent-api.md §5): no `dc.entitled`.
+    Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope'])->group(function (): void {
+        Route::get('specialties', [LibraryController::class, 'specialties'])->name('dc.specialties.index');
+        Route::get('procedures', [LibraryController::class, 'procedures'])->name('dc.procedures.index');
+        Route::get('templates', [LibraryController::class, 'templates'])->name('dc.templates.index');
+        Route::get('templates/{template}', [LibraryController::class, 'show'])->whereUuid('template')->name('dc.templates.show');
+        Route::get('templates/{template}/versions', [LibraryController::class, 'versions'])->whereUuid('template')->name('dc.templates.versions');
+    });
 });
 
 // The original file behind a 5-minute signed link (issued by the view-url routes above and below).
@@ -160,4 +172,25 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::post('knowledge/versions/{version}/archive', [AdminKnowledgeController::class, 'archive'])->whereUuid('version')->name('admin.knowledge.archive');
     Route::post('knowledge/versions/{version}/reindex', [AdminKnowledgeController::class, 'reindex'])->whereUuid('version')->name('admin.knowledge.reindex');
     Route::delete('knowledge/versions/{version}', [AdminKnowledgeController::class, 'destroy'])->whereUuid('version')->name('admin.knowledge.destroy');
+});
+
+// Admin: the Dental Consent template library (docs/dental-consent-api.md §6), same protection as the admin routes above.
+Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:admin', 'throttle:dashboard'])->group(function (): void {
+    Route::get('specialties', [AdminCatalogueController::class, 'specialties'])->name('admin.dc.specialties.index');
+    Route::post('specialties', [AdminCatalogueController::class, 'storeSpecialty'])->name('admin.dc.specialties.store');
+    Route::patch('specialties/{specialty}', [AdminCatalogueController::class, 'updateSpecialty'])->whereUuid('specialty')->name('admin.dc.specialties.update');
+    Route::get('procedures', [AdminCatalogueController::class, 'procedures'])->name('admin.dc.procedures.index');
+    Route::post('procedures', [AdminCatalogueController::class, 'storeProcedure'])->name('admin.dc.procedures.store');
+    Route::patch('procedures/{procedure}', [AdminCatalogueController::class, 'updateProcedure'])->whereUuid('procedure')->name('admin.dc.procedures.update');
+
+    Route::get('templates', [AdminTemplateController::class, 'index'])->name('admin.dc.templates.index');
+    Route::post('templates', [AdminTemplateController::class, 'store'])->name('admin.dc.templates.store');
+    Route::get('templates/{template}', [AdminTemplateController::class, 'show'])->whereUuid('template')->name('admin.dc.templates.show');
+    Route::patch('templates/{template}', [AdminTemplateController::class, 'update'])->whereUuid('template')->name('admin.dc.templates.update');
+    Route::post('templates/{template}/retire', [AdminTemplateController::class, 'retire'])->whereUuid('template')->name('admin.dc.templates.retire');
+    Route::post('templates/{template}/versions', [AdminTemplateController::class, 'newVersion'])->whereUuid('template')->name('admin.dc.templates.versions.store');
+    Route::get('versions/{templateVersion}', [AdminTemplateController::class, 'showVersion'])->whereUuid('templateVersion')->name('admin.dc.versions.show');
+    Route::put('versions/{templateVersion}/sections', [AdminTemplateController::class, 'replaceSections'])->whereUuid('templateVersion')->name('admin.dc.versions.sections');
+    Route::post('versions/{templateVersion}/publish', [AdminTemplateController::class, 'publish'])->whereUuid('templateVersion')->name('admin.dc.versions.publish');
+    Route::post('import', [AdminTemplateController::class, 'import'])->middleware('throttle:uploads')->name('admin.dc.import');
 });
