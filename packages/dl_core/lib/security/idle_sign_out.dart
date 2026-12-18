@@ -5,7 +5,8 @@ import 'package:flutter/services.dart' show HardwareKeyboard, KeyEvent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/auth/presentation/auth_controller.dart';
+import '../config/core_config.dart';
+import '../session/app_session.dart';
 
 /// The dentist web app's stand-in for the biometric lock (a browser has none): a signed-in dentist who has not
 /// touched the mouse or keyboard for [timeout] is signed out, so a case file is not left open on a shared clinic
@@ -54,11 +55,12 @@ class _IdleSignOutState extends ConsumerState<IdleSignOut> {
 
   Future<void> _check() async {
     _idleTicks++;
-    if (widget.checkEvery * _idleTicks < widget.timeout || ref.read(authControllerProvider) == null) return;
+    if (widget.checkEvery * _idleTicks < widget.timeout || !ref.read(appSessionProvider).isSignedIn) return;
     _idleTicks = 0;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    await ref.read(authControllerProvider.notifier).logout();
-    messenger?.showSnackBar(const SnackBar(content: Text('سُجّل خروجك تلقائيًا بعد ٣٠ دقيقة دون نشاط، حفاظًا على سرية ملفاتك.')));
+    final message = ref.read(coreConfigProvider).strings.idleSignedOut;
+    await ref.read(appSessionProvider).signOut();
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

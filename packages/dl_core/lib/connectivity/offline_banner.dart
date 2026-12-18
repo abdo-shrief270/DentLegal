@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config/core_config.dart';
 import '../theme/app_colors.dart';
 import 'connectivity.dart';
 
-/// A strip over every screen while the phone has no network. What the dentist typed stays on screen; uploads and
+/// A strip over every screen while the phone has no network. What the user typed stays on screen; uploads and
 /// questions can be sent again once the network is back.
 class OfflineBanner extends ConsumerWidget {
   const OfflineBanner({required this.child, super.key});
@@ -14,6 +15,7 @@ class OfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(onlineProvider).value == false;
+    final message = ref.watch(coreConfigProvider).strings.offline;
     return Column(
       children: [
         AnimatedSize(
@@ -33,7 +35,7 @@ class OfflineBanner extends ConsumerWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'لا يوجد اتصال بالإنترنت. ما كتبته محفوظ، وتستطيع الإرسال عند عودة الاتصال.',
+                                message,
                                 style: TextStyle(fontSize: 12.5, color: AppColors.amberInk, fontWeight: FontWeight.w600),
                               ),
                             ),

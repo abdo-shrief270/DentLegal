@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:dl_core/utils/dates.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../../../core/utils/dates.dart';
 import '../domain/case_models.dart';
 
 /// The approved response as an A4 PDF in Arabic (right to left, Tajawal): the case, the lawyer's approval stamp,

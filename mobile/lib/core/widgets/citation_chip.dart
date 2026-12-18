@@ -1,8 +1,8 @@
+import 'package:dl_core/theme/app_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/cases/domain/case_models.dart';
-import '../theme/app_colors.dart';
 
 /// Tappable citation: teal for regulations, blue for case documents, amber when the quote failed verification.
 class CitationChip extends StatelessWidget {

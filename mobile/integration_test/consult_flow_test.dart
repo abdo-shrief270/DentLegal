@@ -1,3 +1,4 @@
+import 'package:dentlegal/app_overrides.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -20,7 +21,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('sign in with phone and password, ask the consultant, open a cited source', (tester) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: dentLegalOverrides);
     addTearDown(container.dispose);
     await startApp(tester, container);
     await runConsultFlow(tester, const ConsultFlowInput(login: _login, password: _password, question: _question));

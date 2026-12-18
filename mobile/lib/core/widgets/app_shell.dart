@@ -1,8 +1,7 @@
+import 'package:dl_core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../theme/app_colors.dart';
 
 /// Bottom bar from the prototype: «الرئيسية» · «القضايا» · (+) · «الاستشارات» · «حسابي».
 class AppShell extends StatelessWidget {

@@ -32,7 +32,7 @@ final class ThemeSettingProvider extends $NotifierProvider<ThemeSetting, ThemeMo
   }
 }
 
-String _$themeSettingHash() => r'934271b9b5c1e7675679336a2df06265f0cbf551';
+String _$themeSettingHash() => r'f988b1a18ebb980c30625dd2a8d8f49a040ab6ae';
 
 /// Light, dark or follow the phone. Kept on the device only (not a secret, not synced to the account).
 

@@ -9,6 +9,9 @@ environment:
 dependencies:
   connectivity_plus: ^7.3.2
   dio: ^5.11.1
+  # The core shared with the Dental Consent app (API client, security, theme, common widgets).
+  dl_core:
+    path: ../packages/dl_core
   file_picker: ^13.4.1
   flutter:
     sdk: flutter

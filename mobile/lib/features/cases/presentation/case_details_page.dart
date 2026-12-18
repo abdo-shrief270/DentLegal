@@ -1,18 +1,18 @@
+import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/utils/bidi.dart';
+import 'package:dl_core/utils/dates.dart';
+import 'package:dl_core/widgets/app_card.dart';
+import 'package:dl_core/widgets/async_view.dart';
+import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/dates.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/tone_badge.dart';
 import '../domain/case_models.dart';
 import 'case_labels.dart';
 import 'cases_providers.dart';
 import 'widgets/case_action_card.dart';
-import '../../../core/utils/bidi.dart';
 
 /// «تفاصيل القضية» (m05, simplified): no legal-stage stepper or timeline (Project 2).
 class CaseDetailsPage extends ConsumerWidget {

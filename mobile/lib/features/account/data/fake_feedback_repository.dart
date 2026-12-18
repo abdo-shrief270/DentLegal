@@ -1,4 +1,5 @@
-import '../../../core/fake/fake_latency.dart';
+import 'package:dl_core/fake/fake_latency.dart';
+
 import '../domain/feedback_repository.dart';
 
 class FakeFeedbackRepository implements FeedbackRepository {

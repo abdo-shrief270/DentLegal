@@ -1,6 +1,5 @@
+import 'package:dl_core/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../theme/app_colors.dart';
 
 /// The DentLegal tooth logo from the approved prototype (icons.js · logoMark), drawn on a 24×24 grid.
 class BrandMark extends StatelessWidget {

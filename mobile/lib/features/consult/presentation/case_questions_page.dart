@@ -1,9 +1,9 @@
+import 'package:dl_core/widgets/mock_badge.dart';
+import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/mock_badge.dart';
-import '../../../core/widgets/tone_badge.dart';
 import '../../cases/presentation/cases_providers.dart';
 import 'consult_controller.dart';
 import 'widgets/consult_chat.dart';

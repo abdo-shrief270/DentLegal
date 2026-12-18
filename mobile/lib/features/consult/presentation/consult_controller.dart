@@ -1,8 +1,8 @@
+import 'package:dl_core/api/api_config.dart';
+import 'package:dl_core/api/api_error.dart';
+import 'package:dl_core/api/api_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/api/api_config.dart';
-import '../../../core/api/api_error.dart';
-import '../../../core/api/api_providers.dart';
 import '../../cases/domain/case_models.dart';
 import '../../cases/presentation/cases_providers.dart';
 import '../data/fake_consult_repository.dart';

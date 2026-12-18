@@ -1,6 +1,7 @@
-import 'package:dentlegal/core/security/app_lock.dart';
-import 'package:dentlegal/core/security/biometrics.dart';
+import 'package:dentlegal/app_overrides.dart';
 import 'package:dentlegal/features/auth/data/fake_auth_repository.dart';
+import 'package:dl_core/security/app_lock.dart';
+import 'package:dl_core/security/biometrics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,11 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 932));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(
-      overrides: [biometricsProvider.overrideWithValue(_NoBiometrics()), lockSettingsProvider.overrideWithValue(MemoryLockSettings(false))],
+      overrides: [
+        ...dentLegalOverrides,
+        biometricsProvider.overrideWithValue(_NoBiometrics()),
+        lockSettingsProvider.overrideWithValue(MemoryLockSettings(false)),
+      ],
     );
     addTearDown(container.dispose);
 

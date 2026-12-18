@@ -1,7 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../features/auth/presentation/auth_controller.dart';
 import '../api/api_config.dart';
+import '../config/core_config.dart';
+import '../session/app_session.dart';
 import 'biometrics.dart';
 
 part 'app_lock.g.dart';
@@ -10,7 +11,7 @@ part 'app_lock.g.dart';
 Biometrics biometrics(Ref ref) => ApiConfig.useRealApi ? DeviceBiometrics() : const NoBiometrics();
 
 @Riverpod(keepAlive: true)
-LockSettings lockSettings(Ref ref) => ApiConfig.useRealApi ? const SecureLockSettings() : MemoryLockSettings();
+LockSettings lockSettings(Ref ref) => ApiConfig.useRealApi ? SecureLockSettings(keyPrefix: ref.watch(coreConfigProvider).keyPrefix) : MemoryLockSettings();
 
 class AppLockState {
   const AppLockState({this.available = false, this.enabled = true, this.locked = false});
@@ -42,7 +43,9 @@ class AppLock extends _$AppLock {
   @override
   AppLockState build() => const AppLockState();
 
-  bool get _signedIn => ref.read(authControllerProvider) != null;
+  bool get _signedIn => ref.read(appSessionProvider).isSignedIn;
+
+  CoreConfig get _config => ref.read(coreConfigProvider);
 
   /// At start, after the session is restored.
   Future<void> init() async {
@@ -62,20 +65,20 @@ class AppLock extends _$AppLock {
   }
 
   Future<bool> unlock() async {
-    final ok = await ref.read(biometricsProvider).authenticate('افتح DentLegal');
+    final ok = await ref.read(biometricsProvider).authenticate(_config.strings.unlockReason(_config.appName));
     if (ok) state = state.copyWith(locked: false);
     return ok;
   }
 
   /// «تسجيل الدخول بكلمة المرور»: sign out and sign in with the password instead of the biometric.
   Future<void> signInInstead() async {
-    await ref.read(authControllerProvider.notifier).logout();
+    await ref.read(appSessionProvider).signOut();
     state = state.copyWith(locked: false);
   }
 
   /// Turning the lock on asks for the biometric first, so nobody enables it on someone else's face.
   Future<bool> setEnabled(bool value) async {
-    if (value && !await ref.read(biometricsProvider).authenticate('تفعيل الدخول بالبصمة')) return false;
+    if (value && !await ref.read(biometricsProvider).authenticate(_config.strings.enableLockReason)) return false;
     await ref.read(lockSettingsProvider).setEnabled(value);
     state = state.copyWith(enabled: value);
     return true;

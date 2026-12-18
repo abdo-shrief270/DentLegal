@@ -1,9 +1,9 @@
 import 'package:dentlegal/app.dart';
-import 'package:dentlegal/core/security/app_lock.dart';
 import 'package:dentlegal/features/auth/presentation/auth_controller.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dl_core/security/app_lock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The critical dentist path (PROJECT1_PLAN.md §6.8): sign in with phone + password → consultant → ask → answer with a cited
 /// source → the source's text. Shared by the widget test on fake data (CI) and the device test against staging.

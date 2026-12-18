@@ -1,19 +1,19 @@
+import 'package:dl_core/monitoring/error_tracking.dart';
+import 'package:dl_core/security/app_lock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:flutter/foundation.dart';
 import 'package:screen_protector/screen_protector.dart';
 
 import 'app.dart';
-import 'core/monitoring/error_tracking.dart';
-import 'core/security/app_lock.dart';
+import 'app_overrides.dart';
 import 'features/auth/presentation/auth_controller.dart';
 
 Future<void> main() => runWithErrorTracking(_start);
 
 Future<void> _start() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final container = ProviderContainer();
+  final container = ProviderContainer(overrides: dentLegalOverrides);
   // Restore a signed-in session before the first frame, so the router starts on the right screen.
   await container.read(authControllerProvider.notifier).restore();
   // Cold start of a signed-in app: locked until Face ID / fingerprint (S5.4).

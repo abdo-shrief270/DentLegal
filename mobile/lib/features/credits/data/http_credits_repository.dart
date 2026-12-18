@@ -1,4 +1,5 @@
-import '../../../core/api/api_client.dart';
+import 'package:dl_core/api/api_client.dart';
+
 import '../domain/credit_models.dart';
 import '../domain/credits_repository.dart';
 
