@@ -2,16 +2,34 @@
 
 The informed-consent app for dental clinics on the DentLegal platform (plan: [`DENTAL_CONSENT_PLAN.md`](../DENTAL_CONSENT_PLAN.md)
 §9). It uses the same back end, database and user accounts as the DentLegal app in [`mobile/`](../mobile/README.md):
-doctors sign in with their DentLegal account. It has its own store listings, bundle IDs and logo.
+doctors sign in with their DentLegal account. It has its own store listings, bundle IDs and logo. Without
+`MOCK_DATA=false` it runs on fake data (synthetic, no network), as the CI web preview does.
 
-**Status: platform shell.** Flavours, signing, icons, splash, Arabic/English localisation and a placeholder home.
-The features, and the shared package `packages/dl_core` (API client, session, theme, security), come next.
+**Status: app foundation (plan step C1).** Sign-in with the DentLegal account, the subscription (entitlement) gate, the
+app shell with a placeholder dashboard, and settings. The consent features come next.
 
 ## Structure
 
-- `lib/main.dart`: the app shell (Arabic by default, English switchable; right to left or left to right follows the locale).
-- `lib/l10n/app_ar.arb` (template) and `app_en.arb`: strings, generated into `AppLocalizations` by `flutter pub get`
-  or any build (`l10n.yaml`; the generated Dart files are not committed).
+- `lib/main.dart`: restores the language, the session and the biometric lock before the first frame.
+  `lib/app.dart`: `MaterialApp.router` with dl_core's `LockGate`, `IdleSignOut` (web), `OfflineBanner` and `WebFrame`.
+- `lib/app_overrides.dart`: what the app plugs into `packages/dl_core`: `CoreConfig(keyPrefix: 'consent',
+  appName: 'Dental Consent')` with the core's strings from the app's ARB files (`ConsentCoreStrings`), and
+  `appSessionProvider` (`AuthSession`). Device keys are `consent.*`, never DentLegal's.
+- `lib/features/auth/`: `HttpAuthRepository` (`POST /auth/login`, `GET /me`, `POST /auth/logout`, mapped like the
+  DentLegal app's) and `FakeAuthRepository` (fake data: 551234417 or ahmed@example.com, `Demo-pass-2026`; 551110001 is
+  an account not activated yet). Activation and the profile are done in the DentLegal app: an account that hasn't
+  finished them gets a message saying so. A 401 anywhere signs out (`apiClientProvider.onUnauthorized`).
+- `lib/features/entitlement/`: `GET /dc/entitlement` (`{"data": {"entitled": bool, "reason": string|null}}`) after every
+  sign-in; not entitled or a failed check stops at the gate (retry, sign-out). Fake data is always entitled.
+- `lib/core/router/app_router.dart`: go_router; `redirectFor` sends signed-out users to sign-in and signed-in ones through
+  the check to the gate or home.
+- `lib/features/home/`: the dashboard (new consent, records, patients, templates, settings); sections not built yet open
+  a «coming soon» page. `lib/features/settings/`: language (Arabic/English, kept on the device as `consent.locale`;
+  the direction follows it), theme (dl_core, `consent.theme_mode`), biometric lock, sign-out.
+- `lib/l10n/app_ar.arb` (template) and `app_en.arb`: every UI string, generated into `AppLocalizations` by
+  `flutter pub get` or any build (`l10n.yaml`; the generated Dart files are not committed).
+- Riverpod and freezed code generation: the `.g.dart` and `.freezed.dart` files are committed, as in `mobile/`. After
+  changing a provider or model: `dart run build_runner build -d && dart format lib test`.
 - `assets/branding/`: logo sources and exports ([README](assets/branding/README.md)). `assets/fonts/`: Tajawal (OFL).
 - `store/`: App Store and Google Play listing text.
 
