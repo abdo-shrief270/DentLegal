@@ -7,6 +7,7 @@ Legal-protection platform for dentists in Saudi Arabia. This repository holds **
 - **AI service (Python):** [`ai/`](ai/README.md) — OCR, masking, hybrid retrieval over the regulations, Claude consultant and case analysis/draft with verified citations, ingestion, eval harness.
 - **API (Laravel):** [`backend/`](backend/README.md) — OTP and dashboard auth (2FA), cases, encrypted documents, the analysis pipeline, consultant, lawyer review, admin, ratings, stats, retention.
 - **Dentist app (Flutter):** [`mobile/`](mobile/README.md) — real API layer, biometric lock, screenshot protection (fake data mode for previews).
+- **Dental Consent (Flutter):** `consent/` — the second app (same back end, database and accounts), plan in [`DENTAL_CONSENT_PLAN.md`](DENTAL_CONSENT_PLAN.md); shared Flutter code in `packages/dl_core`. CI, store releases and web hosting: [`docs/dental-consent-release.md`](docs/dental-consent-release.md).
 - **Evaluation:** [`eval/`](eval/README.md) — synthetic datasets and reports (§5.14).
 - **Change requests:** [`docs/change-requests/`](docs/change-requests/) — CR-01 activation keys (waiting for the client's approval).
 - **Hosting:** Hostinger VPS (plan §8). UI previews with fake data deploy from `main` to the staging VPS: [`infra/preview/`](infra/preview/README.md).

@@ -2,6 +2,7 @@
 #   https://{$PREVIEW_HOST}/      -> web dashboard (lawyer + admin), Nuxt SPA
 #   https://{$PREVIEW_HOST}/app/  -> dentist app, Flutter web build
 #   https://{$PREVIEW_HOST}/site/ -> marketing site (pre-rendered Nuxt)
+#   https://{$PREVIEW_HOST}/consent/ -> Dental Consent app, Flutter web build
 {$PREVIEW_HOST} {
 	encode zstd gzip
 
@@ -20,6 +21,7 @@
 
 	redir /app /app/ 308
 	redir /site /site/ 308
+	redir /consent /consent/ 308
 
 	handle_path /site/* {
 		root * /srv/site
@@ -29,6 +31,12 @@
 
 	handle_path /app/* {
 		root * /srv/app
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle_path /consent/* {
+		root * /srv/consent
 		try_files {path} /index.html
 		file_server
 	}

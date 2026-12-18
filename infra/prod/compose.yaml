@@ -29,6 +29,8 @@ x-app: &app
     TRUSTED_PROXIES: ${NETWORK_SUBNET:-172.31.230.0/24}
     # The dentist web app's origin: CORS without credentials (config/cors.php).
     DENTIST_WEB_URL: https://${DENTIST_WEB_HOST:?}
+    # The Dental Consent web app's origin, allowed the same way.
+    CONSENT_WEB_URL: https://${CONSENT_WEB_HOST:?}
   volumes:
     - ./documents:/srv/documents
   depends_on:
@@ -45,6 +47,7 @@ services:
       PORTAL_HOST: ${PORTAL_HOST:?}
       SITE_HOST: ${SITE_HOST:?}
       DENTIST_WEB_HOST: ${DENTIST_WEB_HOST:?}
+      CONSENT_WEB_HOST: ${CONSENT_WEB_HOST:?}
       ACME_EMAIL: ${ACME_EMAIL:?}
       # Shared host (compose.shared-host.yaml): plain HTTP behind the host's own edge proxy.
       CADDY_SITE_PREFIX: ${CADDY_SITE_PREFIX:-}
