@@ -1,7 +1,8 @@
 # Android release build of the dentist app (flavors, signing fallback, R8/obfuscation). It takes ~10 minutes, so it runs
-# only when something that can break it changes: the Android project, dependencies (a new plugin can need R8 rules),
-# the entry point or the build script. A weekly run catches drift in the toolchain. Dart-only changes are covered by
-# mobile.yml (analyze + tests); a full build can always be started by hand.
+# only when something that can break it changes: the Android project, dependencies (a new plugin can need R8 rules;
+# the shared packages/dl_core's pubspec too), the entry point or the build script. A weekly run catches drift in the
+# toolchain. Dart-only changes (in mobile/ or packages/) are covered by mobile.yml (analyze + tests); a full build can
+# always be started by hand.
 name: Mobile Android build
 
 on:
@@ -13,6 +14,7 @@ on:
       - "mobile/pubspec.lock"
       - "mobile/lib/main.dart"
       - "mobile/tool/build_release.sh"
+      - "packages/*/pubspec.yaml"
       - ".github/workflows/mobile-android.yml"
   pull_request:
     paths:
@@ -21,6 +23,7 @@ on:
       - "mobile/pubspec.lock"
       - "mobile/lib/main.dart"
       - "mobile/tool/build_release.sh"
+      - "packages/*/pubspec.yaml"
       - ".github/workflows/mobile-android.yml"
   schedule:
     - cron: "17 3 * * 1" # Mondays 06:17 Riyadh

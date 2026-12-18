@@ -16,6 +16,7 @@ services:
       - ./sites/portal:/srv/portal:ro
       - ./sites/app:/srv/app:ro
       - ./sites/site:/srv/site:ro
+      - ./sites/consent:/srv/consent:ro
       - caddy_data:/data
       - caddy_config:/config
 

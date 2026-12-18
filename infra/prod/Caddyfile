@@ -3,6 +3,7 @@
 #   {$PORTAL_HOST}  -> lawyer and admin dashboard (static SPA, CSP <meta> added at build)
 #   {$SITE_HOST}    -> marketing site with privacy, terms and support (pre-rendered)
 #   {$DENTIST_WEB_HOST} -> the dentist app built for the browser (Flutter web, app.<domain>)
+#   {$CONSENT_WEB_HOST} -> the Dental Consent app built for the browser (Flutter web, consent.<domain>)
 #
 # On a shared host (compose.shared-host.yaml) the host's edge proxy terminates TLS and forwards these hosts here:
 # CADDY_SITE_PREFIX=http:// serves them over plain HTTP inside Docker, and EDGE_TRUSTED_PROXIES lets the forwarded
@@ -51,7 +52,8 @@
 	file_server
 }
 
-{$CADDY_SITE_PREFIX}{$DENTIST_WEB_HOST} {
+# A Flutter web app (the dentist app, the consent app): {args[0]} is its folder in the image.
+(flutter_web) {
 	import common
 	header {
 		X-Frame-Options "DENY"
@@ -59,14 +61,23 @@
 		# Flutter web: everything is served from here (built with --no-web-resources-cdn). 'wasm-unsafe-eval' runs the
 		# CanvasKit renderer; inline styles are Flutter's own. The app talks only to the API, with a bearer token.
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://{$API_HOST}; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		# The camera, for this origin only: photographed documents (dentist app), examination sheets (consent app).
 		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
 	}
-	root * /srv/app
+	root * {args[0]}
 	# Flutter's file names aren't versioned: browsers revalidate everything (a cheap ETag check), so a deploy never mixes
 	# old and new files.
 	header Cache-Control "no-cache, no-transform"
 	try_files {path} /index.html
 	file_server
+}
+
+{$CADDY_SITE_PREFIX}{$DENTIST_WEB_HOST} {
+	import flutter_web /srv/app
+}
+
+{$CADDY_SITE_PREFIX}{$CONSENT_WEB_HOST} {
+	import flutter_web /srv/consent
 }
 
 {$CADDY_SITE_PREFIX}{$SITE_HOST} {

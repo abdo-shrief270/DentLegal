@@ -5,8 +5,8 @@ The same files run staging (Hostinger KVM 4, synthetic data) and production (KVM
 | File | Purpose |
 |---|---|
 | `compose.yaml` | the stack: `caddy` (edge, TLS), `app` (Laravel on FrankenPHP), `horizon`, `scheduler`, `ai`, `postgres`, `redis` |
-| `Caddyfile` | the three hosts: API, portal (dashboard), site; baked into the edge image |
-| `web.Dockerfile` | the edge image: Caddy + the dashboard and site builds for one environment |
+| `Caddyfile` | the hosts: API, portal (dashboard), site, the dentist web app (`app.`) and the Dental Consent web app (`consent.`); baked into the edge image |
+| `web.Dockerfile` | the edge image: Caddy + the dashboard, site and both Flutter web builds for one environment |
 | `postgres-init.sh` | first start: the non-superuser `dentlegal` role, its database and the extensions |
 | `deploy.sh` | runs on the server for each release: pull, migrate, start, wait for health, `security:check` |
 | `env/*.example` | the three settings files on the server |
@@ -46,10 +46,11 @@ As root on a fresh Ubuntu 24.04 VPS:
    docker login ghcr.io -u <github-user>
    ```
 
-8. **DNS:** A (and AAAA) records for `api.`, `portal.`, `app.` (the dentist web app), the bare domain and `www.` pointing at the VPS, at the
+8. **DNS:** A (and AAAA) records for `api.`, `portal.`, `app.` (the dentist web app), `consent.` (the Dental Consent web app), the bare domain and `www.` pointing at the VPS, at the
    registrar or in Cloudflare **DNS-only** mode. Caddy gets the certificates on first start.
 9. **GitHub environment** (`staging`, `production`): variables `API_HOST`, `PORTAL_HOST`, `SITE_HOST` (optional
-   `DENTIST_WEB_HOST`, default `app.<SITE_HOST>`; the deploy writes it into the server's `.env`) and the site
+   `DENTIST_WEB_HOST`, default `app.<SITE_HOST>`, and `CONSENT_WEB_HOST`, default `consent.<SITE_HOST>`; the deploy
+   writes both into the server's `.env`) and the site
    texts (`CONTACT_EMAIL`, `WHATSAPP`, `LEGAL_APPROVED`, store URLs); secrets `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`),
    `DEPLOY_SSH_KEY` (a key used only for deploys) and `DEPLOY_KNOWN_HOSTS` (from `ssh-keyscan <host>`). Give
    `production` required reviewers.
@@ -83,7 +84,7 @@ DentLegal runs without public ports and that edge forwards the DentLegal hosts t
    network `dentlegal-edge` to its edge service; in its Caddyfile, add:
 
    ```caddyfile
-   api.dent-legal.com, portal.dent-legal.com, app.dent-legal.com, dent-legal.com, www.dent-legal.com {
+   api.dent-legal.com, portal.dent-legal.com, app.dent-legal.com, consent.dent-legal.com, dent-legal.com, www.dent-legal.com {
    	request_body {
    		max_size 60MB
    	}
@@ -105,7 +106,8 @@ for a 4-CPU / 16 GB server with about 11 GB free.
 
 ## What a deploy does
 
-`deploy.sh <environment> <sha> <web-tag>`: sets the tags in `.env`, pulls the images, starts Postgres and Redis,
+`deploy.sh <environment> <sha> <web-tag> [dentist-web-host] [consent-web-host]`: sets the tags (and the two web app
+hosts, when given) in `.env`, pulls the images, starts Postgres and Redis,
 runs `php artisan migrate --force` in a one-off container, then `docker compose up -d --wait` (it waits for the API's
 and ai-svc's health checks; ai-svc loads its models for up to 3 minutes), checks `https://<api>/up` through Caddy,
 and runs `php artisan security:check` (production must pass; staging only reports).
