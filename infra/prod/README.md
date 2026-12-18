@@ -61,6 +61,14 @@ As root on a fresh Ubuntu 24.04 VPS:
     cd /srv/dentlegal && docker compose exec app php artisan db:seed --class=RoleSeeder --force
     ```
 
+    Dental Consent: after the first deploy that contains it, run the role seeder above again (it adds
+    `clinic_staff`) and load the specialties, procedures and the LA and radiography modules. Both commands only add
+    what is missing, so they are safe to re-run:
+
+    ```bash
+    docker compose exec app php artisan db:seed --class=ConsentLibrarySeeder --force
+    ```
+
     ```bash
     docker compose exec app php artisan dentlegal:invite-admin admin@<domain> "اسم المدير"
     ```
