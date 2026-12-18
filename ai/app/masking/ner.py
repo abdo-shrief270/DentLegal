@@ -39,7 +39,24 @@ class CamelNer:
 
     def find(self, text: str) -> list[Span]:
         tokens: list[str] = self._tokenize(text)
-        labels: list[str] = self._recognizer.predict_sentence(tokens)
+        return self._spans(text, tokens, self._labels(tokens))
+
+    def _labels(self, tokens: list[str]) -> list[str]:
+        """One label per token. The model's tokenizer drops tokens with nothing it can read (direction marks, zero-width
+        characters, a lone diacritic, U+FFFD; common in OCR text) and returns no label for them, which would misalign
+        every label after. Those tokens hold no letters, so they can't be part of a name: they are labelled `O` and
+        only the rest go to the model."""
+        readable = [i for i, t in enumerate(tokens) if self._recognizer.tokenizer.tokenize(t)]
+        predicted: list[str] = self._recognizer.predict_sentence([tokens[i] for i in readable]) if readable else []
+        if len(predicted) != len(readable):  # fail closed: never guess which label belongs to which token
+            raise ValueError(f"NER returned {len(predicted)} labels for {len(readable)} tokens")
+        labels = ["O"] * len(tokens)
+        for i, label in zip(readable, predicted, strict=True):
+            labels[i] = label
+        return labels
+
+    @staticmethod
+    def _spans(text: str, tokens: list[str], labels: list[str]) -> list[Span]:
         spans: list[Span] = []
         cursor = 0
         current: Span | None = None

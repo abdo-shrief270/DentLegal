@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.masking.ner import LatinNameHeuristic, Ner, Span
+from app.text.normalize import extracted_text
 
 ARABIC_INDIC = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 
@@ -130,7 +131,7 @@ class Masker:
     def _mask_one(
         self, text: str, allow: list[str], dentist: DentistIdentity | None, state: PlaceholderState, counts: dict[str, int]
     ) -> str:
-        text = text.translate(ARABIC_INDIC)  # layer 1
+        text = extracted_text(text).translate(ARABIC_INDIC)  # layer 1: base letters, no invisible characters
         text = self._mask_dentist(text, dentist)  # layer 6 first, so the dentist is never numbered as a person
         text = self._apply_patterns(text, state, counts)  # layer 2
         text = self._apply_labels(text, state, counts)  # layer 3

@@ -3,7 +3,7 @@ import json
 import pytest
 
 from app.masking.masker import DentistIdentity, Masker, MaskingError, PlaceholderState
-from app.masking.ner import NoNer, Span
+from app.masking.ner import CamelNer, NoNer, Span
 
 SECRET = b"test-secret"
 
@@ -100,3 +100,41 @@ def test_phone_numbers_written_in_groups_are_masked() -> None:
     assert "111 2233" not in out and "123-4567" not in out and "0551234567" not in out
     assert out.count("[PHONE_") == 3
     assert "2026-100-55" in out
+
+
+class _Tokenizer:
+    """Like the NER model's tokenizer: nothing comes out of a token with no readable character."""
+
+    def tokenize(self, token: str) -> list[str]:
+        return [token] if any(c.isalnum() for c in token) else []
+
+
+class _Recognizer:
+    tokenizer = _Tokenizer()
+
+    def __init__(self, names: set[str]) -> None:
+        self.names = names
+
+    def predict_sentence(self, tokens: list[str]) -> list[str]:
+        # The real model returns no label for a token its tokenizer drops; that misaligned every label after it.
+        assert all(self.tokenizer.tokenize(t) for t in tokens), "unreadable tokens must not reach the model"
+        return ["B-PERS" if t in self.names else "O" for t in tokens]
+
+
+def _camel(names: set[str]) -> CamelNer:
+    ner = CamelNer.__new__(CamelNer)
+    ner._recognizer = _Recognizer(names)
+    ner._tokenize = str.split
+    return ner
+
+
+def test_invisible_tokens_in_ocr_text_do_not_break_name_detection() -> None:
+    text = "راجع \u200f\u200e المريض \ufeff سعد \u0651 العيادة"
+    spans = _camel({"سعد"}).find(text)
+    assert [text[s.start : s.end] for s in spans] == ["سعد"]
+
+
+def test_presentation_forms_and_direction_marks_are_normalised_before_masking() -> None:
+    # «سعد» in presentation forms, wrapped in direction marks: NER only knows base letters.
+    masked = Masker(FakeNer(["سعد"]), SECRET).mask(["حضر \u200fﺳﻌﺪ\u200f اليوم"]).texts[0]
+    assert masked == "حضر [PERSON_1] اليوم"

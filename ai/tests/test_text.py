@@ -1,6 +1,6 @@
 import pytest
 
-from app.text.normalize import display_text, search_text
+from app.text.normalize import display_text, extracted_text, search_text
 from app.text.ordinals import ArticleRef, find_article_refs, ordinal_to_int
 
 
@@ -11,6 +11,11 @@ def test_display_text_repairs_extraction_damage_and_keeps_hamza() -> None:
 
 def test_presentation_forms_become_letters() -> None:
     assert display_text("ﻻ") == "لا"  # ﻻ ligature
+
+
+def test_extracted_text_fixes_letters_and_drops_invisible_characters_but_keeps_the_rest() -> None:
+    raw = "ﻢﻳﺮﻤﻟا\u200f\u200e ﻻ\n\ufeff12\n\nسَعد\u200b ص 3"
+    assert extracted_text(raw) == "ميرملا لا\n12\n\nسَعد ص 3"
 
 
 def test_search_text_folds_letter_variants_and_diacritics() -> None:

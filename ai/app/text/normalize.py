@@ -46,6 +46,19 @@ def display_text(raw: str) -> str:
     return BLANK_LINES.sub("\n\n", text).strip()
 
 
+PRESENTATION_FORMS = re.compile("[\ufb50-\ufdff\ufe70-\ufeff]+")
+# Invisible format characters (direction marks, zero-width space/joiners, soft hyphen, BOM, Arabic letter mark...).
+FORMAT_CHARS = re.compile("[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+
+
+def extracted_text(raw: str) -> str:
+    """Text as it comes out of a PDF text layer or OCR, made readable: presentation forms («ﻢﻳﺮﻤﻟا») become base
+    letters and invisible format characters go. Keeps layout, numbers and diacritics: unlike display_text, nothing is
+    dropped or rewritten, so it is safe before masking and before the reversed-line repair (which needs base letters)."""
+    text = PRESENTATION_FORMS.sub(lambda m: unicodedata.normalize("NFKC", m.group(0)), raw)
+    return FORMAT_CHARS.sub("", text)
+
+
 def search_text(raw: str) -> str:
     text = DIACRITICS.sub("", display_text(raw))
     text = text.translate(SEARCH_FOLD).translate(PUNCTUATION_FOLD)

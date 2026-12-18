@@ -18,6 +18,7 @@ from PIL import Image
 from app.extract.ocr import Ocr
 from app.extract.quality import assess
 from app.extract.repair import encoding_damage, fix_reversed_lines, ocr_agreement, repair_lam_alef
+from app.text.normalize import extracted_text
 
 Mode = Literal["auto", "text_layer", "ocr", "llm_transcription"]
 Method = Literal["text_layer", "text_layer_repaired", "ocr", "llm_transcription"]
@@ -67,7 +68,7 @@ def extract_pdf(
         if progress:
             progress("pages", index, len(pdf))
         page = pdf[index]
-        layer = page.get_textpage().get_text_range().replace("\r", "")
+        layer = extracted_text(page.get_textpage().get_text_range().replace("\r", ""))
         pages.append(_page(index + 1, layer, _renderer(page), ocr, mode, transcribe))
     if progress:
         progress("pages", len(pdf), len(pdf))
@@ -89,7 +90,7 @@ def extract_image(data: bytes, ocr: Ocr) -> list[PageText]:
     except Exception as exc:
         raise ExtractionError("unreadable_image", "the image could not be opened") from exc
     result = ocr.read(image.convert("RGB"))
-    return [PageText(1, result.text, "ocr", result.confidence, "empty")]
+    return [PageText(1, extracted_text(result.text), "ocr", result.confidence, "empty")]
 
 
 def _page(no: int, layer: str, render: Callable[[], Image.Image], ocr: Ocr, mode: Mode, transcribe: Transcriber | None) -> PageText:
@@ -112,5 +113,5 @@ def _page(no: int, layer: str, render: Callable[[], Image.Image], ocr: Ocr, mode
         )
         if trusted_layer or result.confidence < MIN_OCR_CONFIDENCE:
             return PageText(no, repaired, "text_layer_repaired", 1.0, quality.verdict)
-        return PageText(no, result.text, "ocr", result.confidence, "encoding")
-    return PageText(no, result.text, "ocr", result.confidence, quality.verdict)
+        return PageText(no, extracted_text(result.text), "ocr", result.confidence, "encoding")
+    return PageText(no, extracted_text(result.text), "ocr", result.confidence, quality.verdict)
