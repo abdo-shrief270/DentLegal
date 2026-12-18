@@ -52,4 +52,22 @@ void main() {
     await waitFor(tester, find.text('قريبًا'));
     expect(find.text('هذا القسم قيد الإعداد وسيتوفّر في تحديث قادم.'), findsOneWidget);
   });
+
+  testWidgets('the patients and templates cards open their screens', (tester) async {
+    final c = makeContainer();
+    await startApp(tester, c);
+    await signIn(tester, FakeAuthRepository.demoPhone, FakeAuthRepository.demoPassword);
+    await waitFor(tester, find.text('المرضى'));
+
+    await tester.tap(find.text('المرضى'));
+    await waitFor(tester, find.byKey(const Key('patient-search')));
+    expect(find.text('قريبًا'), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('patient-search')), findsNothing);
+
+    await tester.tap(find.text('النماذج'));
+    await waitFor(tester, find.byKey(const Key('library-specialties')));
+    expect(find.text('علاج الجذور'), findsOneWidget);
+  });
 }

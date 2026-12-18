@@ -5,8 +5,9 @@ The informed-consent app for dental clinics on the DentLegal platform (plan: [`D
 doctors sign in with their DentLegal account. It has its own store listings, bundle IDs and logo. Without
 `MOCK_DATA=false` it runs on fake data (synthetic, no network), as the CI web preview does.
 
-**Status: app foundation (plan step C1).** Sign-in with the DentLegal account, the subscription (entitlement) gate, the
-app shell with a placeholder dashboard, and settings. The consent features come next.
+**Status: app foundation (plan step C1), patients (C2.1, app side) and the read-only template library.** Sign-in with
+the DentLegal account, the subscription (entitlement) gate, the app shell and settings; patient search, the patient
+page and adding a patient with the duplicate check; browsing templates. New consent and records come next.
 
 ## Structure
 
@@ -23,8 +24,21 @@ app shell with a placeholder dashboard, and settings. The consent features come 
   sign-in; not entitled or a failed check stops at the gate (retry, sign-out). Fake data is always entitled.
 - `lib/core/router/app_router.dart`: go_router; `redirectFor` sends signed-out users to sign-in and signed-in ones through
   the check to the gate or home.
-- `lib/features/home/`: the dashboard (new consent, records, patients, templates, settings); sections not built yet open
-  a «coming soon» page. `lib/features/settings/`: language (Arabic/English, kept on the device as `consent.locale`;
+- `lib/features/patients/` (`docs/dental-consent-api.md` §4): `HttpPatientRepository` (`/dc/patients/search|match`,
+  `POST /dc/patients`, `GET /dc/patients/{id}`; the 409s `patient_duplicate` / `patient_file_no_exists` become
+  `PatientConflict`) and `FakePatientRepository` (30 synthetic patients; `1012345678`, `F-20931` and «محمد عبدالله»
+  show the three duplicate outcomes). One search field tells a national ID (10 digits, Arabic-Indic accepted), a file
+  number and name words apart (`patient_query.dart`). `PatientIdentityForm` takes initial values and «uncertain»
+  fields that block submit until touched, for the examination-sheet reading later; in fake data,
+  `/home/patients/new?ocr_preview` shows it. Patient screens block screenshots (dl_core `ScreenGuard`).
+- `lib/features/library/` (§5, read-only): specialties → procedures → template, plus the general forms. The template
+  page shows both languages (side by side from 720 px wide, with a toggle; stacked on phones), renders the body subset
+  (`template_body.dart`: paragraphs, `- ` bullets, `**bold**`, `{{tooth}}`/`{{area}}` chips), the version, the
+  section type, the LA/radiography condition, the edit policy, and a draft badge, banner and watermark. Fake data: the
+  Appendix B catalogue and five templates of clearly marked sample text.
+- The `/dc` requests carry no clinic headers themselves; the API client adds `X-Clinic-Id` / `X-Doctor-Id` centrally.
+- `lib/features/home/`: the dashboard (new consent, records, patients, templates, settings); new consent and records
+  open a «coming soon» page for now. `lib/features/settings/`: language (Arabic/English, kept on the device as `consent.locale`;
   the direction follows it), theme (dl_core, `consent.theme_mode`), biometric lock, sign-out.
 - `lib/l10n/app_ar.arb` (template) and `app_en.arb`: every UI string, generated into `AppLocalizations` by
   `flutter pub get` or any build (`l10n.yaml`; the generated Dart files are not committed).
