@@ -51,8 +51,25 @@ What was entered in Play Console, so the next update starts from the same text. 
 
 Update this table, and the Data safety form, whenever the app starts collecting something new.
 
-## Releases
+## Releases (from GitHub Actions only)
 
-A personal developer account needs a closed test with at least 12 opted-in testers for 14 days before production.
-Builds come from Actions → **Mobile release** (from a `v*` tag); the version code is the run number + 2, so every
-upload is higher than the last. Upload the `.aab` to a testing track, or promote the internal release.
+Actions → **Mobile release** → Run workflow, from a `v*` tag: environment `production`, target `appbundle`,
+`play_track` internal / closed / production, `play_status` completed (or draft to finish it in Play Console),
+and optional Arabic release notes. The version code is the run number + 2, so every upload is higher than the last.
+
+A personal developer account still needs a closed test with at least 12 opted-in testers for 14 days, and Google's
+approval of production access, before the `production` track accepts a release.
+
+**One-time setup of the upload key (`PLAY_SERVICE_ACCOUNT_JSON`):**
+
+1. Google Cloud console (console.cloud.google.com) → create a project (e.g. `dentlegal-play`) → APIs & Services →
+   enable **Google Play Android Developer API**.
+2. IAM & Admin → Service accounts → Create (e.g. `github-play-upload`), no roles → Keys → Add key → JSON. Keep the file.
+3. Play Console → **Users and permissions** → Invite new users → the service account's email → App permissions:
+   DentLegal → Releases: *Release apps to testing tracks*, *Manage testing tracks and edit tester lists*, and
+   *Release to production…* when production is unlocked → Invite.
+4. GitHub → Settings → Secrets and variables → Actions → New secret `PLAY_SERVICE_ACCOUNT_JSON` = the whole JSON file.
+   Delete the downloaded file afterwards.
+
+While the app is still a draft in Play Console, Google may accept only `play_status: draft`; publish that release once
+from Play Console, after which `completed` works.

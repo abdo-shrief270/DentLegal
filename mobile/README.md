@@ -141,7 +141,8 @@ rejects those, so an unsigned store build can't go out by mistake. Enrol in Play
 (`base64 -w0 dentlegal-upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and stops
 if the keystore is missing. The signed `.aab` and its debug symbols are attached to the run as one artifact. The version code is the
 run number + 2, so every upload is higher than the last (Play rejects a reused one). The Play listing, Data safety
-answers and store images: [`store/google-play`](store/google-play/README.md).
+answers and store images: [`store/google-play`](store/google-play/README.md). With `play_track` set (and the secret
+`PLAY_SERVICE_ACCOUNT_JSON`), the run uploads the bundle to that Play track itself.
 
 **Web (app.<domain>):** the same app for the browser, so dentists can use it before the store apps are approved.
 `tool/build_release.sh prod web` builds it; the deploy workflow does that on every production deploy and Caddy serves
@@ -156,7 +157,8 @@ the Apple Distribution certificate and the App Store profile for `sa.dentlegal.d
 `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8` (the .p8 text) and
 `IOS_CERTIFICATE_PRIVATE_KEY` (made once: `ssh-keygen -t rsa -b 2048 -m PEM -f ios_cert_key -q -N ""`, paste
 `ios_cert_key`; keep it, it is the certificate's private key). The build number is the run number + 2, so every upload
-is higher than the last. iOS has no flavors: the environment input picks the API.
+is higher than the last. iOS has no flavors: the environment input picks the API. `submit: app_store_review` also
+submits the version for App Store review with the text in [`store/app-store`](store/app-store/README.md).
 
 ## Commands
 

@@ -26,6 +26,20 @@ on:
         description: Upload to App Store Connect (TestFlight); off = build and check signing only
         type: boolean
         default: true
+      submit:
+        description: "After the upload: testflight = TestFlight only; app_store_review = also submit this version for App Store review (production)"
+        type: choice
+        options: [testflight, app_store_review]
+        default: testflight
+      release_type:
+        description: "When an approved version goes live: AFTER_APPROVAL = at once; MANUAL = when you release it"
+        type: choice
+        options: [AFTER_APPROVAL, MANUAL]
+        default: AFTER_APPROVAL
+      whats_new:
+        description: What's new in this version (Arabic; leave empty for the app's first App Store version)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -103,8 +117,32 @@ jobs:
           ls -l build/ios/ipa/
 
       - name: Upload to TestFlight
-        if: inputs.upload
+        if: inputs.upload && inputs.submit == 'testflight'
         run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)"
+
+      # Uploads, waits for Apple's processing, creates (or reuses) the App Store version with the listing text from
+      # store/ (description shared with Google Play, keywords and URLs in store/app-store/ar-SA.json), attaches the
+      # build and submits it for review. Screenshots, App Privacy and the age rating are set once in App Store Connect.
+      - name: Upload and submit for App Store review
+        if: inputs.upload && inputs.submit == 'app_store_review'
+        env:
+          WHATS_NEW: ${{ inputs.whats_new }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+        run: |
+          if [ "$FLAVOR" != prod ]; then echo "::error::Only the production build can be submitted to the App Store."; exit 1; fi
+          version="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+          python3 - "$RUNNER_TEMP/localizations.json" <<'PY'
+          import json, os, sys
+          meta = json.load(open("store/app-store/ar-SA.json", encoding="utf-8"))
+          meta["description"] = open("store/google-play/full-description-ar.txt", encoding="utf-8").read().strip()
+          if os.environ.get("WHATS_NEW", "").strip():
+              meta["whats_new"] = os.environ["WHATS_NEW"].strip()[:4000]
+          json.dump([meta], open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+          app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)" \
+            --app-store --platform IOS --version-string "$version" --release-type "$RELEASE_TYPE" \
+            --app-store-version-localizations "@file:$RUNNER_TEMP/localizations.json" \
+            --cancel-previous-submissions --max-build-processing-wait 45
 
       - name: Collect the build
         id: out
