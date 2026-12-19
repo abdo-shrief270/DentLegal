@@ -7,14 +7,14 @@ namespace App\Modules\Consent\Enums;
 use App\Support\Api\ApiException;
 
 /**
- * DENTAL_CONSENT_PLAN.md §6.5. The awaiting_* names say what is still missing. Every status change goes through
- * `assertCanBecome`, so a step the diagram doesn't draw is refused before anything is written.
+ * docs/dental-consent-api.md §9.1 (which replaces the diagram of DENTAL_CONSENT_PLAN.md §6.5). The awaiting_* names
+ * say what is still missing. Every status change goes through `assertCanBecome`, so a step the contract doesn't list
+ * is refused before anything is written.
  */
 enum ConsentStatus: string
 {
     case Draft = 'draft';
     case AwaitingPatientReview = 'awaiting_patient_review';
-    case AwaitingFingerprint = 'awaiting_fingerprint';
     case AwaitingSignature = 'awaiting_signature';
     case AwaitingDoctorFinalization = 'awaiting_doctor_finalization';
     case Declined = 'declined';
@@ -23,9 +23,9 @@ enum ConsentStatus: string
     case Superseded = 'superseded';
 
     /**
-     * The statuses this one may move to: the arrows of §6.5, plus awaiting_fingerprint → awaiting_doctor_finalization,
-     * which "the patient may draw in either order" implies (signature first, then the fingerprint completes both).
-     * Sending back to draft is the doctor's step from awaiting_doctor_finalization only.
+     * The statuses this one may move to (§9.1): presented, the patient finished reading, signed and explicitly
+     * confirmed, declined while reading or signing, sent back by the doctor (the signature is discarded), and the
+     * phase 5 steps finalised, withdrawn and superseded.
      *
      * @return list<self>
      */
@@ -33,8 +33,7 @@ enum ConsentStatus: string
     {
         return match ($this) {
             self::Draft => [self::AwaitingPatientReview],
-            self::AwaitingPatientReview => [self::AwaitingFingerprint, self::Declined],
-            self::AwaitingFingerprint => [self::AwaitingSignature, self::AwaitingDoctorFinalization, self::Declined],
+            self::AwaitingPatientReview => [self::AwaitingSignature, self::Declined],
             self::AwaitingSignature => [self::AwaitingDoctorFinalization, self::Declined],
             self::AwaitingDoctorFinalization => [self::Signed, self::Draft],
             self::Signed => [self::Withdrawn, self::Superseded],
@@ -47,7 +46,7 @@ enum ConsentStatus: string
         return in_array($to, $this->next(), true);
     }
 
-    /** 409 `invalid_transition` for a step §6.5 doesn't allow. */
+    /** 409 `invalid_transition` for a step §9.1 doesn't allow. */
     public function assertCanBecome(self $to): void
     {
         if (! $this->canBecome($to)) {
