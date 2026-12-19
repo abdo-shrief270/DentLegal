@@ -133,24 +133,23 @@ export interface DcImportIssue { line: number | null; message: string }
 /** POST /import (201 when a new template was created, 200 otherwise). */
 export interface DcImportResult { templateId: string | null; versionId: string | null; code: string | null; dryRun: boolean; warnings: DcImportIssue[] }
 
-/** Template change proposals (docs/dental-consent-api.md §10, portal): a doctor's customised blocks sent for the library. */
+/** Template change proposals (docs/dental-consent-api.md §10, "Details settled while building"): blocks a doctor
+ *  customised, sent for the library. One proposal covers one template; the consent itself is not shown to the admin. */
 export type DcProposalStatus = 'pending' | 'accepted' | 'rejected'
-/** `modified`: the block's text changed; `added`: a doctor's new block (key `x<n>`, no original); `removed`: the block was dropped. */
-export type DcProposalChange = 'modified' | 'added' | 'removed'
 
-/** A row of GET /proposals. */
+/** A row of GET /proposals (TemplateProposals::summary). */
 export interface DcProposalRow {
   id: string
   status: DcProposalStatus
   template: { id: string; code: string; titleAr: string; titleEn: string }
-  /** The template version the consent was composed from (the original text of the blocks). */
+  /** The template version the consent was composed from (where the original text comes from). */
   baseVersion: { id: string; versionNo: number } | null
-  consent: { id: string; number: string } | null
+  /** The doctor who submitted it. */
   doctor: { id: string; name: string }
-  clinic: { id: string; name: string } | null
   /** The doctor's note sent with the proposal. */
   note: string | null
-  blocksCount: number
+  /** One item per block and language that changed. */
+  itemsCount: number
   submittedAt: string
   decidedAt: string | null
   decidedBy: { id: string; name: string } | null
@@ -159,25 +158,27 @@ export interface DcProposalRow {
   resultVersionId: string | null
 }
 
-/** One proposed block: the template's text (`original*`, empty for an added block) and the doctor's text (empty when removed). */
-export interface DcProposalBlock {
-  key: string
+/** One changed block in one language: the template text and the doctor's text in template form (placeholders intact). */
+export interface DcProposalItem {
+  blockKey: string
   sectionId: string | null
-  sectionType: DcSectionType | null
-  editPolicy: DcEditPolicy | null
-  change: DcProposalChange
-  originalAr: string
-  originalEn: string
-  proposedAr: string
-  proposedEn: string
-  reason: string | null
+  sectionOrdinal: number
+  sectionType: DcSectionType
+  lang: 'ar' | 'en'
+  originalText: string
+  proposedText: string
+  /** The server's word diff; null when it sent none (the page then computes it). */
+  diff: { op: 'equal' | 'insert' | 'delete'; text: string }[] | null
 }
 
-/** GET /proposals/{id}. */
-export interface DcProposalDetail extends DcProposalRow { blocks: DcProposalBlock[] }
+/** GET /proposals/{id} (TemplateProposals::detail). */
+export interface DcProposalDetail extends DcProposalRow { items: DcProposalItem[] }
 
-/** POST /proposals/{id}/accept: the decided proposal and the new draft version holding the proposed text. */
-export interface DcProposalAcceptResult { proposal: DcProposalDetail; version: { id: string; templateId: string; versionNo: number; status: DcVersionStatus } }
+/** A library content error the new draft has (`meta.content_problems`); `field` is `sections.{i}.body_{ar|en}`. */
+export interface DcContentProblem { field: string; code: string; message: string }
+
+/** POST /proposals/{id}/accept: the decided proposal (its `resultVersionId` is the new draft) and the draft's content errors. */
+export interface DcProposalAcceptResult { proposal: DcProposalDetail; contentProblems: DcContentProblem[] }
 
 export interface DcAdminApi {
   listSpecialties(): Promise<DcSpecialty[]>
@@ -204,8 +205,12 @@ export interface DcAdminApi {
   importTemplate(text: string, dryRun: boolean): Promise<DcImportResult>
   listProposals(status: DcProposalStatus): Promise<DcProposalRow[]>
   getProposal(id: string): Promise<DcProposalDetail>
-  /** Creates a new draft version with the proposed text, nothing published: 409 `version_draft_exists` (details.version_id), `proposal_decided`. */
+  /**
+   * A new draft copied from the template's latest version with the proposed text; nothing is published. 409
+   * `version_draft_exists` (details.version_id), `template_retired`, `proposal_outdated` (details.block_key: no section
+   * with the same ordinal and type; no draft is left) or `proposal_not_pending` (details.status).
+   */
   acceptProposal(id: string, note: string | null): Promise<DcProposalAcceptResult>
-  /** The note is required (422 `validation_failed` on `note`); 409 `proposal_decided` once decided. */
-  rejectProposal(id: string, note: string): Promise<DcProposalDetail>
+  /** The server takes an optional note (≤ 500); the portal asks for one. 409 `proposal_not_pending`. */
+  rejectProposal(id: string, note: string | null): Promise<DcProposalDetail>
 }

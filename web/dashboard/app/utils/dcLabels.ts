@@ -1,5 +1,5 @@
 // Arabic labels for the Dental Consent template enums (docs/dental-consent-api.md §5–6, DENTAL_CONSENT_PLAN.md §4.2).
-import type { DcCondition, DcEditPolicy, DcLayout, DcProposalChange, DcProposalStatus, DcSectionType, DcTemplateKind, DcTemplateStatus, DcVersionStatus } from '~/types/dc'
+import type { DcCondition, DcEditPolicy, DcLayout, DcProposalStatus, DcSectionType, DcTemplateKind, DcTemplateStatus, DcVersionStatus } from '~/types/dc'
 
 export const DC_KIND_LABELS: Record<DcTemplateKind, string> = {
   procedure: 'إجراء',
@@ -59,12 +59,6 @@ export const DC_PROPOSAL_STATUS: Record<DcProposalStatus, { label: string; cls: 
   pending: { label: 'بانتظار القرار', cls: 'b-amber' },
   accepted: { label: 'مقبول', cls: 'b-green' },
   rejected: { label: 'مرفوض', cls: 'b-red' },
-}
-
-export const DC_PROPOSAL_CHANGE: Record<DcProposalChange, { label: string; cls: string }> = {
-  modified: { label: 'تعديل نص', cls: 'b-blue' },
-  added: { label: 'قسم جديد', cls: 'b-teal' },
-  removed: { label: 'حذف قسم', cls: 'b-red' },
 }
 
 /** `[{ value, label }]` for a Select or SelectButton. */

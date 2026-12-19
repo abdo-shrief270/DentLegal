@@ -405,7 +405,7 @@ test('admin: Dental Consent — create a template, edit its sections, publish on
   expect(errors).toEqual([])
 })
 
-test('admin: Dental Consent — review doctors\' proposals: a draft in the way, reject with a note, accept into a new draft', async ({ page }) => {
+test('admin: Dental Consent — review doctors\' proposals: a draft in the way, reject with a note, accept into a new draft with its content problems', async ({ page }) => {
   test.skip(external, 'decides proposals and creates a draft version on the server')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
@@ -441,6 +441,8 @@ test('admin: Dental Consent — review doctors\' proposals: a draft in the way, 
   await page.getByRole('button', { name: 'قبول', exact: true }).click()
   await page.getByRole('dialog', { name: 'قبول الاقتراح' }).getByRole('button', { name: 'قبول وإنشاء مسودة' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'مسودة الإصدار 3' })).toBeVisible()
+  // The doctor's rate is a content problem of the new draft, to fix before publishing.
+  await expect(page.getByRole('status', { name: 'مشكلات المحتوى في المسودة' })).toContainText('القسم 2 — النص العربي')
   await page.getByRole('link', { name: 'فتح المسودة' }).click()
   await page.waitForURL('**/admin/dc/templates/versions/**')
   await expect(page.getByText('مسودة', { exact: true }).first()).toBeVisible()

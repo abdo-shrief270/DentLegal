@@ -2,12 +2,14 @@
 // and LibraryPresenter. In memory, synthetic data only. It applies the same rules and error codes: module ⇒ never
 // selectable, sections are replaced only on a draft (content errors refused, warnings in `meta`), publishing needs both
 // reviewers and the date, a non-empty draft and an active template, and archives the previous published version.
-// Change proposals (§10) are accepted into a new draft version (never published), refused while a draft exists.
+// Change proposals (§10) are accepted into a new draft copied from the latest version (never published): refused while
+// a draft exists, or when a section no longer has the same ordinal and type (`proposal_outdated`, no draft left).
 import { ApiError } from '~/types/client'
-import type { DcAdminApi, DcFieldWarning, DcImportIssue, DcProcedure, DcProposalDetail, DcProposalRow, DcSection, DcSpecialty, DcTemplateBrief, DcTemplateDetail, DcTemplateKind, DcTemplateRow, DcTemplateSummary, DcVersion, DcVersionRef, DcVersionRow } from '~/types/dc'
+import type { DcAdminApi, DcFieldWarning, DcImportIssue, DcProcedure, DcContentProblem, DcProposalDetail, DcProposalRow, DcSection, DcSpecialty, DcTemplateBrief, DcTemplateDetail, DcTemplateKind, DcTemplateRow, DcTemplateSummary, DcVersion, DcVersionRef, DcVersionRow } from '~/types/dc'
 import { DC_DEMO_ADMIN, DC_PROCEDURES, DC_PROPOSAL_SEEDS, DC_REVIEW, DC_SPECIALTIES, DC_TEMPLATE_SEEDS, procedureId, specialtyId } from './dcData'
 import { parseTemplateFile } from './dcImport'
-import { DC_MODULES_ONLY_SPECIALTY, DC_PROCEDURE_CODE, DC_SPECIALTY_CODE, DC_TEMPLATE_CODE, localIsoDate, sectionChecks, validateTemplateInput } from '~/utils/dcRules'
+import { bodyChecks, DC_MODULES_ONLY_SPECIALTY, DC_PROCEDURE_CODE, DC_SPECIALTY_CODE, DC_TEMPLATE_CODE, localIsoDate, sectionChecks, validateTemplateInput } from '~/utils/dcRules'
+import { wordDiff } from '~/utils/dcDiff'
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
@@ -90,58 +92,32 @@ export function createDcMocks(wait: () => Promise<void>): DcAdminApi {
     if (Object.keys(errors).length) throw invalid(errors)
   }
 
-  // ---------- change proposals (§10) ----------
+  // ---------- change proposals (§10, TemplateProposals) ----------
   const proposals: DcProposalDetail[] = DC_PROPOSAL_SEEDS.map((p) => {
     const tpl = templates.find((t) => t.code === p.template)!
     const base = versionsOf(tpl.id).find((v) => v.versionNo === p.baseVersionNo)!
     return {
       id: p.id, status: p.status, template: { id: tpl.id, code: tpl.code, titleAr: tpl.titleAr, titleEn: tpl.titleEn },
-      baseVersion: { id: base.id, versionNo: base.versionNo }, consent: { id: `dc-rec-${p.consentNumber.toLowerCase()}`, number: p.consentNumber },
-      doctor: { id: `dc-doc-${p.id}`, name: p.doctor }, clinic: { id: `dc-cl-${p.id}`, name: p.clinic }, note: p.note, blocksCount: p.blocks.length,
-      submittedAt: p.submittedAt, decidedAt: p.decidedAt ?? null, decidedBy: p.decidedAt ? DC_DEMO_ADMIN : null, decisionNote: p.decisionNote ?? null,
+      baseVersion: { id: base.id, versionNo: base.versionNo }, doctor: { id: `dc-doc-${p.id}`, name: p.doctor }, note: p.note, itemsCount: p.items.length,
+      submittedAt: p.createdAt, decidedAt: p.decidedAt ?? null, decidedBy: p.decidedAt ? DC_DEMO_ADMIN : null, decisionNote: p.decisionNote ?? null,
       resultVersionId: p.resultVersionNo ? versionsOf(tpl.id).find((v) => v.versionNo === p.resultVersionNo)?.id ?? null : null,
-      blocks: p.blocks.map((b) => {
-        const section = b.ordinal ? base.sections.find((s) => s.ordinal === b.ordinal) : undefined
-        return {
-          key: b.key, sectionId: section?.id ?? null, sectionType: section?.sectionType ?? (b.change === 'added' ? 'general' : null), editPolicy: section?.editPolicy ?? null,
-          change: b.change, originalAr: section?.bodyAr ?? '', originalEn: section?.bodyEn ?? '', proposedAr: b.proposedAr, proposedEn: b.proposedEn, reason: b.reason,
-        }
+      items: p.items.map((item) => {
+        const section = base.sections.find((s) => s.ordinal === item.ordinal)!
+        const original = item.lang === 'ar' ? section.bodyAr : section.bodyEn
+        return { blockKey: item.key, sectionId: section.id!, sectionOrdinal: item.ordinal, sectionType: section.sectionType, lang: item.lang, originalText: original, proposedText: item.proposed, diff: wordDiff(original, item.proposed) }
       }),
     }
   })
-  const proposalRow = ({ blocks: _b, ...p }: DcProposalDetail): DcProposalRow => clone(p)
-  const decide = (id: string) => {
+  const proposalRow = ({ items: _i, ...p }: DcProposalDetail): DcProposalRow => clone(p)
+  const lockPending = (id: string) => {
     const p = find(proposals, id)
-    if (p.status !== 'pending') throw new ApiError('proposal_decided', 'اتُّخذ قرار في هذا الاقتراح من قبل.')
+    if (p.status !== 'pending') throw new ApiError('proposal_not_pending', 'تم البت في هذا الاقتراح من قبل.', { status: p.status })
     return p
   }
   const decisionNote = (note: string | null) => {
     const text = note?.trim() ?? ''
     if (text.length > 500) throw invalid({ note: 'الملاحظة أطول من 500 حرف.' })
     return text || null
-  }
-  /** The new draft: the latest version's sections with the proposed blocks applied (matched by section, then ordinal). */
-  const applyProposal = (p: DcProposalDetail, from: Version): Omit<DcSection, 'id' | 'ordinal'>[] => {
-    const base = versions.find((v) => v.id === p.baseVersion?.id)
-    let sections = from.sections.map((s) => ({ ...clone(s) }))
-    const target = (sectionId: string | null) => {
-      const ordinal = base?.sections.find((s) => s.id === sectionId)?.ordinal
-      return sections.find((s) => s.id === sectionId) ?? sections.find((s) => s.ordinal === ordinal)
-    }
-    for (const b of p.blocks) {
-      if (b.change === 'added') {
-        const at = sections.findIndex((s) => ['patient_questions', 'patient_ack', 'doctor_ack', 'guardian'].includes(s.sectionType))
-        const added = { id: '', ordinal: 0, sectionType: 'general' as const, condition: 'always' as const, dedupeKey: null, bodyAr: b.proposedAr, bodyEn: b.proposedEn, editPolicy: 'editable' as const, mandatory: false, reviewOnChange: false }
-        sections.splice(at < 0 ? sections.length : at, 0, added)
-      } else if (b.change === 'removed') {
-        const s = target(b.sectionId)
-        sections = sections.filter((x) => x !== s)
-      } else {
-        const s = target(b.sectionId)
-        if (s) Object.assign(s, { bodyAr: b.proposedAr, bodyEn: b.proposedEn })
-      }
-    }
-    return sections.map(({ id: _i, ordinal: _o, ...s }) => s)
   }
 
   return {
@@ -339,10 +315,7 @@ export function createDcMocks(wait: () => Promise<void>): DcAdminApi {
     },
     async listProposals(status) {
       await wait()
-      const rows = proposals.filter((p) => p.status === status)
-      // The queue oldest first; decided proposals newest decision first.
-      rows.sort((a, b) => status === 'pending' ? a.submittedAt.localeCompare(b.submittedAt) : (b.decidedAt ?? '').localeCompare(a.decidedAt ?? ''))
-      return rows.map(proposalRow)
+      return proposals.filter((p) => p.status === status).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).map(proposalRow)
     },
     async getProposal(id) {
       await wait()
@@ -350,22 +323,30 @@ export function createDcMocks(wait: () => Promise<void>): DcAdminApi {
     },
     async acceptProposal(id, note) {
       await wait()
-      const p = decide(id)
       const text = decisionNote(note)
+      const p = lockPending(id)
       const tpl = find(templates, p.template.id)
       if (tpl.status === 'retired') throw retired()
       const latest = versionsOf(tpl.id).at(-1)
       if (latest?.status === 'draft') throw new ApiError('version_draft_exists', 'يوجد إصدار مسودة لهذا النموذج بالفعل.', { version_id: latest.id })
-      const from = (tpl.currentVersionId ? versions.find((v) => v.id === tpl.currentVersionId) : latest) ?? latest
-      const version = addDraft(tpl, from ? applyProposal(p, from) : [], from?.layout ?? 'side_by_side')
+      // Each item goes into the section with the same ordinal and type, else nothing is created.
+      const sections = (latest?.sections ?? []).map(({ id: _i, ordinal: _o, ...s }) => clone(s))
+      for (const item of p.items) {
+        const target = sections[item.sectionOrdinal - 1]
+        if (!target || target.sectionType !== item.sectionType) throw new ApiError('proposal_outdated', 'تغيّرت أقسام النموذج منذ هذا الاقتراح؛ طبّقه يدويًا في المحرر.', { block_key: item.blockKey })
+        if (item.lang === 'ar') target.bodyAr = item.proposedText
+        else target.bodyEn = item.proposedText
+      }
+      const contentProblems: DcContentProblem[] = sections.flatMap((s, i) => (['ar', 'en'] as const).flatMap((lang) =>
+        bodyChecks(lang === 'ar' ? s.bodyAr : s.bodyEn, lang).filter((e) => e.severity === 'error').map((e) => ({ field: `sections.${i}.body_${lang}`, code: e.code, message: e.message }))))
+      const version = addDraft(tpl, sections, latest?.layout ?? 'side_by_side')
       Object.assign(p, { status: 'accepted', decidedAt: now(), decidedBy: DC_DEMO_ADMIN, decisionNote: text, resultVersionId: version.id })
-      return { proposal: clone(p), version: { id: version.id, templateId: tpl.id, versionNo: version.versionNo, status: version.status } }
+      return { proposal: clone(p), contentProblems }
     },
     async rejectProposal(id, note) {
       await wait()
-      const p = decide(id)
       const text = decisionNote(note)
-      if (!text) throw invalid({ note: 'اكتب سبب الرفض.' })
+      const p = lockPending(id)
       Object.assign(p, { status: 'rejected', decidedAt: now(), decidedBy: DC_DEMO_ADMIN, decisionNote: text })
       return clone(p)
     },

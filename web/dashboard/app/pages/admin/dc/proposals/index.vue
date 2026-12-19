@@ -4,7 +4,7 @@ import type { DcProposalRow, DcProposalStatus } from '~/types/dc'
 definePageMeta({ layout: 'panel' })
 useHead({ title: 'اقتراحات الأطباء — DentLegal' })
 
-// Doctors' customised blocks sent for the library (docs/dental-consent-api.md §10): the queue, and what was decided.
+// Doctors' customised blocks sent for the library (docs/dental-consent-api.md §10): the queue and what was decided, newest first.
 const route = useRoute()
 const router = useRouter()
 const api = useApi()
@@ -57,15 +57,13 @@ const open = (p: DcProposalRow) => navigateTo(`/admin/dc/proposals/${p.id}`)
               <div class="text-xs muted"><span class="mono">{{ data.template.code }}</span><template v-if="data.baseVersion"> · <span class="num">v{{ data.baseVersion.versionNo }}</span></template></div>
             </template>
           </Column>
-          <Column header="رقم الإقرار" class="whitespace-nowrap"><template #body="{ data }"><span v-if="data.consent" class="mono">{{ data.consent.number }}</span><span v-else class="faint">—</span></template></Column>
           <Column header="الطبيب" class="whitespace-nowrap">
             <template #body="{ data }">
-              <div>{{ data.doctor.name }}</div>
-              <div v-if="data.clinic" class="text-xs muted">{{ data.clinic.name }}</div>
+              {{ data.doctor.name }}
             </template>
           </Column>
           <Column header="أُرسل"><template #body="{ data }"><DualDate :value="data.submittedAt" with-time /></template></Column>
-          <Column header="الأقسام" class="col-num"><template #body="{ data }"><span class="num">{{ data.blocksCount }}</span></template></Column>
+          <Column header="التعديلات" class="col-num"><template #body="{ data }"><span class="num" :title="'قسم ولغة لكل تعديل'">{{ data.itemsCount }}</span></template></Column>
           <Column header="ملاحظة الطبيب">
             <template #body="{ data }"><span v-if="data.note" class="clamp">{{ data.note }}</span><span v-else class="faint">—</span></template>
           </Column>

@@ -1,7 +1,7 @@
 // Laravel client for the Dental Consent template administration routes (/api/v1/admin/dc, docs/dental-consent-api.md §6;
 // backend/routes/api.php, Consent/Http/Controllers/Admin). The payloads are snake_case; the dashboard types are camelCase.
 import { ApiError } from '~/types/client'
-import type { DcAdminApi, DcEditPolicy, DcFieldWarning, DcImportIssue, DcProcedure, DcProposalAcceptResult, DcProposalBlock, DcProposalChange, DcProposalDetail, DcProposalRow, DcProposalStatus, DcSection, DcSectionType, DcSpecialty, DcTemplateDetail, DcTemplateRow, DcVersion, DcVersionStatus } from '~/types/dc'
+import type { DcAdminApi, DcFieldWarning, DcImportIssue, DcProcedure, DcContentProblem, DcProposalAcceptResult, DcProposalDetail, DcProposalItem, DcProposalRow, DcProposalStatus, DcSection, DcSectionType, DcSpecialty, DcTemplateDetail, DcTemplateRow, DcVersion } from '~/types/dc'
 
 export type DcRequest = <T>(path: string, options?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string> }) => Promise<T>
 
@@ -28,23 +28,22 @@ export function sectionsPayload(sections: DcSection[]): unknown[] {
 }
 
 /*
- * Template change proposals (docs/dental-consent-api.md §10, "Portal"). The back end's response shape is not final; this
- * is the shape assumed here, and the three functions below are the only place that reads it.
+ * Template change proposals (docs/dental-consent-api.md §10, "Details settled while building", and
+ * Consent/Customization/TemplateProposals::summary|detail). The three functions below are the only place that reads
+ * these payloads.
  *
- *   GET  /proposals?status=pending|accepted|rejected   → {data: [ProposalRow], meta: {next_cursor}}
- *   GET  /proposals/{id}                               → {data: ProposalRow & {blocks: [Block]}}
- *   POST /proposals/{id}/accept {note: string|null}    → {data: {proposal: ProposalRow & {blocks}, version: {id, template_id, version_no, status: "draft"}}}
- *                                                        409 version_draft_exists (details.version_id), 409 proposal_decided
- *   POST /proposals/{id}/reject {note: string}         → {data: ProposalRow & {blocks}}; 422 validation_failed (note), 409 proposal_decided
+ *   GET  /proposals?status=&per_page=&cursor=  → {data: [Summary], meta: {next_cursor}}, newest first
+ *   GET  /proposals/{id}                       → {data: Detail}
+ *   POST /proposals/{id}/accept {note?}        → {data: Detail, meta: {content_problems: [{field, code, message}]}}
+ *        409 version_draft_exists (details.version_id), template_retired, proposal_outdated (details.block_key),
+ *        proposal_not_pending (details.status)
+ *   POST /proposals/{id}/reject {note?}        → {data: Detail}; 409 proposal_not_pending
  *
- *   ProposalRow = {id, status, template: {id, code, title_ar, title_en}, base_version: {id, version_no} | null,
- *                  consent: {id, number} | null, doctor: {id, name}, clinic: {id, name} | null, note, blocks_count,
- *                  submitted_at, decided_at, decided_by: {id, name} | null, decision_note, result_version_id}
- *   Block       = {key, section_id, section_type, edit_policy, change: "modified"|"added"|"removed",
- *                  original: {ar, en}, proposed: {ar, en}, reason}
- *
- * Tolerated variants: `created_at` for `submitted_at`, `proposed_by` for `doctor`, `consent_number` for `consent.number`,
- * flat `original_ar`/`proposed_ar` fields, and a missing `blocks_count` (counted from `blocks`).
+ *   Summary = {id, status, template: {id, code, title_ar, title_en}, version: {id, version_no}, items_count, note,
+ *              proposed_by: {id, name}, created_at, decided_by: {id, name} | null, decided_at, decision_note,
+ *              result_version_id}
+ *   Detail  = Summary & {items: [{block_key, section_id, section_ordinal, section_type, lang, original_text,
+ *              proposed_text, diff: [{op, text}]}]}
  */
 type Raw = Record<string, unknown>
 const obj = (v: unknown): Raw | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Raw : null)
@@ -54,20 +53,16 @@ const named = (v: unknown) => { const o = obj(v); return o ? { id: str(o.id) ?? 
 export function toProposalRow(raw: unknown): DcProposalRow {
   const r = obj(raw) ?? {}
   const t = obj(r.template) ?? {}
-  const base = obj(r.base_version)
-  const consent = obj(r.consent)
-  const number = str(consent?.number) ?? str(r.consent_number)
+  const version = obj(r.version)
   return {
     id: str(r.id) ?? '',
     status: (str(r.status) ?? 'pending') as DcProposalStatus,
-    template: { id: str(t.id) ?? str(r.template_id) ?? '', code: str(t.code) ?? '', titleAr: str(t.title_ar) ?? '', titleEn: str(t.title_en) ?? '' },
-    baseVersion: base ? { id: str(base.id) ?? '', versionNo: Number(base.version_no ?? 0) } : null,
-    consent: number ? { id: str(consent?.id) ?? str(r.consent_id) ?? '', number } : null,
-    doctor: named(r.doctor) ?? named(r.proposed_by) ?? { id: '', name: '' },
-    clinic: named(r.clinic),
+    template: { id: str(t.id) ?? '', code: str(t.code) ?? '', titleAr: str(t.title_ar) ?? '', titleEn: str(t.title_en) ?? '' },
+    baseVersion: version ? { id: str(version.id) ?? '', versionNo: Number(version.version_no ?? 0) } : null,
+    doctor: named(r.proposed_by) ?? { id: '', name: '' },
     note: str(r.note),
-    blocksCount: typeof r.blocks_count === 'number' ? r.blocks_count : Array.isArray(r.blocks) ? r.blocks.length : 0,
-    submittedAt: str(r.submitted_at) ?? str(r.created_at) ?? '',
+    itemsCount: typeof r.items_count === 'number' ? r.items_count : Array.isArray(r.items) ? r.items.length : 0,
+    submittedAt: str(r.created_at) ?? '',
     decidedAt: str(r.decided_at),
     decidedBy: named(r.decided_by),
     decisionNote: str(r.decision_note),
@@ -77,34 +72,33 @@ export function toProposalRow(raw: unknown): DcProposalRow {
 
 export function toProposalDetail(raw: unknown): DcProposalDetail {
   const r = obj(raw) ?? {}
-  const blocks = (Array.isArray(r.blocks) ? r.blocks : []).map((b): DcProposalBlock => {
-    const o = obj(b) ?? {}
-    const original = obj(o.original) ?? {}
-    const proposed = obj(o.proposed) ?? {}
+  const items = (Array.isArray(r.items) ? r.items : []).map((x): DcProposalItem => {
+    const o = obj(x) ?? {}
+    const diff = Array.isArray(o.diff)
+      ? o.diff.map((d) => obj(d) ?? {}).map((d) => ({ op: str(d.op) as 'equal' | 'insert' | 'delete', text: str(d.text) ?? '' }))
+      : null
     return {
-      key: str(o.key) ?? '',
+      blockKey: str(o.block_key) ?? '',
       sectionId: str(o.section_id),
-      sectionType: str(o.section_type) as DcSectionType | null,
-      editPolicy: str(o.edit_policy) as DcEditPolicy | null,
-      change: (str(o.change) ?? 'modified') as DcProposalChange,
-      originalAr: str(original.ar) ?? str(o.original_ar) ?? '',
-      originalEn: str(original.en) ?? str(o.original_en) ?? '',
-      proposedAr: str(proposed.ar) ?? str(o.proposed_ar) ?? '',
-      proposedEn: str(proposed.en) ?? str(o.proposed_en) ?? '',
-      reason: str(o.reason),
+      sectionOrdinal: Number(o.section_ordinal ?? 0),
+      sectionType: str(o.section_type) as DcSectionType,
+      lang: str(o.lang) === 'en' ? 'en' : 'ar',
+      originalText: str(o.original_text) ?? '',
+      proposedText: str(o.proposed_text) ?? '',
+      diff,
     }
   })
-  return { ...toProposalRow(r), blocksCount: typeof r.blocks_count === 'number' ? r.blocks_count : blocks.length, blocks }
+  return { ...toProposalRow(r), items }
 }
 
-export function toProposalAccept(raw: unknown): DcProposalAcceptResult {
-  const r = obj(raw) ?? {}
-  const v = obj(r.version) ?? {}
-  const proposal = toProposalDetail(r.proposal ?? {})
-  const versionId = str(v.id) ?? str(r.version_id) ?? proposal.resultVersionId ?? ''
+export function toProposalAccept(res: { data: unknown; meta?: unknown }): DcProposalAcceptResult {
+  const problems = obj(res.meta)?.content_problems
   return {
-    proposal: { ...proposal, resultVersionId: proposal.resultVersionId ?? (versionId || null) },
-    version: { id: versionId, templateId: str(v.template_id) ?? proposal.template.id, versionNo: Number(v.version_no ?? 0), status: (str(v.status) ?? 'draft') as DcVersionStatus },
+    proposal: toProposalDetail(res.data),
+    contentProblems: (Array.isArray(problems) ? problems : []).map((p): DcContentProblem => {
+      const o = obj(p) ?? {}
+      return { field: str(o.field) ?? '', code: str(o.code) ?? '', message: str(o.message) ?? '' }
+    }),
   }
 }
 
@@ -158,9 +152,9 @@ export function createDcHttpApi(request: DcRequest): DcAdminApi {
         throw e
       }
     },
-    listProposals: async (status) => (await pages('/proposals', { status })).map(toProposalRow),
+    listProposals: async (status) => (await pages('/proposals', { status, per_page: '100' })).map(toProposalRow),
     getProposal: async (id) => toProposalDetail((await request<{ data: unknown }>(`${BASE}/proposals/${id}`)).data),
-    acceptProposal: async (id, note) => toProposalAccept((await request<{ data: unknown }>(`${BASE}/proposals/${id}/accept`, { method: 'POST', body: { note: note?.trim() || null } })).data),
-    rejectProposal: async (id, note) => toProposalDetail((await request<{ data: unknown }>(`${BASE}/proposals/${id}/reject`, { method: 'POST', body: { note: note.trim() } })).data),
+    acceptProposal: async (id, note) => toProposalAccept(await request<{ data: unknown; meta?: unknown }>(`${BASE}/proposals/${id}/accept`, { method: 'POST', body: { note: note?.trim() || null } })),
+    rejectProposal: async (id, note) => toProposalDetail((await request<{ data: unknown }>(`${BASE}/proposals/${id}/reject`, { method: 'POST', body: { note: note?.trim() || null } })).data),
   }
 }
