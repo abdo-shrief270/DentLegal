@@ -19,6 +19,7 @@ use App\Modules\Consent\Http\Controllers\EntitlementController;
 use App\Modules\Consent\Http\Controllers\GrantController;
 use App\Modules\Consent\Http\Controllers\LibraryController;
 use App\Modules\Consent\Http\Controllers\MemberController;
+use App\Modules\Consent\Http\Controllers\OcrJobController;
 use App\Modules\Consent\Http\Controllers\PatientController;
 use App\Modules\Consent\Http\Controllers\StaffActivationController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
@@ -149,6 +150,14 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
 // A clinic logo behind a 5-minute signed link (issued with every Clinic and Logo in /dc).
 Route::get('v1/dc/logos/{logo}/file', [BrandingController::class, 'file'])->whereUuid('logo')
     ->middleware(['signed', 'throttle:api'])->name('dc.logos.file');
+
+// Dental Consent examination-sheet OCR (docs/dental-consent-api.md §7): one doctor in one clinic (`dc.scope:clinic`);
+// employees need `patients.manage` (checked in the controller). Uploads are throttled like other uploads.
+Route::prefix('v1/dc/ocr/jobs')->middleware(['app.version', 'auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
+    Route::post('/', [OcrJobController::class, 'store'])->middleware(['dc.entitled', 'throttle:uploads'])->name('dc.ocr.jobs.store');
+    Route::get('{job}', [OcrJobController::class, 'show'])->whereUuid('job')->name('dc.ocr.jobs.show');
+    Route::post('{job}/confirm', [OcrJobController::class, 'confirm'])->whereUuid('job')->name('dc.ocr.jobs.confirm');
+});
 
 // The original file behind a 5-minute signed link (issued by the view-url routes above and below).
 Route::get('v1/documents/{document}/file', [DocumentViewController::class, 'file'])->whereUuid('document')

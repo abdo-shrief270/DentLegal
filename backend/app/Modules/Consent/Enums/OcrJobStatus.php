@@ -10,4 +10,13 @@ enum OcrJobStatus: string
     case Processing = 'processing';
     case Completed = 'completed';
     case Failed = 'failed';
+    /** The values left the cache (15 minutes), or nobody confirmed within a day. */
+    case Expired = 'expired';
+    case Confirmed = 'confirmed';
+
+    /** The job can still be read by docgen. */
+    public function isRunning(): bool
+    {
+        return $this === self::Pending || $this === self::Processing;
+    }
 }

@@ -26,6 +26,8 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="AI_SERVICE_URL" value="http://ai-svc.test"/>
         <env name="AI_SERVICE_TOKEN" value="test-token"/>
+        <env name="DOCGEN_URL" value="http://docgen.test"/>
+        <env name="DOCGEN_TOKEN" value="docgen-test-token"/>
         <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost"/>
         <env name="DOCUMENT_MASTER_KEY" value="dGVzdC1rZXktdGhpcnR5LXR3by1ieXRlcy1sb25nISE="/>
         <env name="DB_CONNECTION" value="pgsql"/>

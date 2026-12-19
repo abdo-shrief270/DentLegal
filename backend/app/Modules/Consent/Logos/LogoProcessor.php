@@ -100,7 +100,7 @@ final class LogoProcessor
     }
 
     /** Applies the EXIF rotation of a JPEG (orientations 3, 6 and 8), when the exif extension is there. */
-    private static function upright(GdImage $image, string $jpeg): GdImage
+    public static function upright(GdImage $image, string $jpeg): GdImage
     {
         if (! function_exists('exif_read_data')) {
             return $image;

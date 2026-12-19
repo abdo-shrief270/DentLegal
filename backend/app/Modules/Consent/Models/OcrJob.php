@@ -22,7 +22,12 @@ use Illuminate\Support\Carbon;
  * @property array<string, float>|null $field_confidences
  * @property list<string> $corrected_fields
  * @property string|null $image_file_id
+ * @property int|null $image_width
+ * @property int|null $image_height
+ * @property string|null $error_code
  * @property Carbon|null $completed_at
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
  */
 class OcrJob extends Model
 {
@@ -36,6 +41,8 @@ class OcrJob extends Model
             'status' => OcrJobStatus::class,
             'field_confidences' => 'array',
             'corrected_fields' => TextArray::class,
+            'image_width' => 'integer',
+            'image_height' => 'integer',
             'completed_at' => 'datetime',
         ];
     }

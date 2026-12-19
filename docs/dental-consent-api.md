@@ -200,6 +200,11 @@ The image goes Laravel → docgen on the same host; docgen has no internet route
 - `box` is normalised to the image (0–1, origin top-left), so the app can draw it on its own copy at any size.
 - A field docgen can't read comes back with `value: null` and `uncertain: true`. Nothing is guessed. A national ID that fails the checksum is returned as read with `uncertain: true`.
 - Errors: 422 `ocr_image_invalid` (`details.reason`: `unsupported_type`, `too_large`, `unreadable`), 404 `not_found` for another doctor's or clinic's job.
+- Confirm: `corrected_fields` may be omitted (none corrected). `patient_id` must be a patient of the same doctor and clinic, else 404 `not_found`. A job that is `expired` can still be confirmed (the app holds what the user reviewed; confirming only records corrections and cleans up). A job that is `pending`, `processing` or `failed` → 409 `ocr_job_not_ready` (`details.status`).
+- `expired` is saved on the job: the first read that finds a `completed` job's cached values gone (15 minutes) stores it, and the hourly clean-up stores it for any job nobody confirmed within 24 hours (deleting its image; a `failed` job keeps `failed` and its `error_code`, and loses its image too).
+- The server re-encodes the image (EXIF and other metadata dropped, JPEG orientation applied, transparency on white) and brings the long edge down to 2,400 px itself if the app sent more; `image` is the stored size. Images over 25 megapixels → `too_large`.
+- Retention (DC-D10): `DC_EXAM_IMAGE_RETENTION_DAYS` (default 0 = delete on confirm). A kept image is deleted by the clean-up once that many days have passed since confirmation.
+- docgen failures: unreachable, timed out, 5xx or 429 → retried twice with backoff, then `failed` / `docgen_unavailable`. A 4xx about the image (400, 413, 415, 422) → `failed` / `unreadable_image` at once. 401/403/404 (our configuration) → `docgen_unavailable` at once.
 
 **docgen (internal only, not part of the public API).** Base URL `DOCGEN_URL` (default `http://docgen:8000`), header `X-Docgen-Token: <DOCGEN_TOKEN>`.
 - `POST /ocr/fields`, multipart `image` → `{width, height, fields: {full_name, national_id, medical_file_no}}`, each `{value, confidence, uncertain, box}` as above.

@@ -87,6 +87,25 @@ return [
     // Dental Consent: the librsvg binary that rasterises SVG clinic logos (Debian package librsvg2-bin).
     'consent' => [
         'rsvg_convert' => env('DC_RSVG_CONVERT', 'rsvg-convert'),
+        // Days an examination-sheet image is kept after the patient is confirmed (DC-D10). 0 deletes it on confirmation;
+        // a kept image is deleted by `dc:ocr-cleanup` once the period is over.
+        'exam_image_retention_days' => (int) env('DC_EXAM_IMAGE_RETENTION_DAYS', 0),
+        // How long the values read from a sheet stay (encrypted) in the cache for the user to review (§7).
+        'ocr_result_ttl_minutes' => 15,
+        // An unconfirmed job's image is deleted, and the job expired, after this many hours.
+        'ocr_unconfirmed_hours' => 24,
+    ],
+
+    // docgen (docs/dental-consent-api.md §7): OCR of the examination sheet and PDF rendering, on the private network,
+    // no internet route. Shared token in `X-Docgen-Token`. Bodies are never logged (they hold patient data).
+    'docgen' => [
+        'url' => env('DOCGEN_URL', 'http://docgen:8000'),
+        'token' => env('DOCGEN_TOKEN'),
+        'connect_timeout' => 3,
+        'timeout' => 10,
+        // Deskew, threshold and Tesseract ara+eng on a 2,400 px sheet take a few seconds on CPU.
+        'ocr_timeout' => (int) env('DOCGEN_OCR_TIMEOUT', 40),
+        'pdf_timeout' => (int) env('DOCGEN_PDF_TIMEOUT', 30),
     ],
 
     // AI credits: 1 credit = $0.01 of Claude usage at list price. Each dentist gets a one-time allowance (admins

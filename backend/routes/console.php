@@ -19,3 +19,6 @@ Schedule::command('ai:health-digest')->dailyAt('07:40')->timezone('Asia/Riyadh')
 
 // AI spend alert: today's Claude spend against the admin's daily limit, at 80% and 100%, once each a day.
 Schedule::command('ai:spend-alert')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+
+// Dental Consent (DC-D10): examination-sheet images of unconfirmed OCR jobs after a day, kept ones after retention.
+Schedule::command('dc:ocr-cleanup')->hourly()->onOneServer()->withoutOverlapping();
