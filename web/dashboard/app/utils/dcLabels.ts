@@ -1,5 +1,5 @@
 // Arabic labels for the Dental Consent template enums (docs/dental-consent-api.md §5–6, DENTAL_CONSENT_PLAN.md §4.2).
-import type { DcCondition, DcEditPolicy, DcLayout, DcSectionType, DcTemplateKind, DcTemplateStatus, DcVersionStatus } from '~/types/dc'
+import type { DcCondition, DcEditPolicy, DcLayout, DcProposalChange, DcProposalStatus, DcSectionType, DcTemplateKind, DcTemplateStatus, DcVersionStatus } from '~/types/dc'
 
 export const DC_KIND_LABELS: Record<DcTemplateKind, string> = {
   procedure: 'إجراء',
@@ -53,6 +53,18 @@ export const DC_EDIT_POLICY_LABELS: Record<DcEditPolicy, { label: string; hint: 
   editable: { label: 'قابل للتعديل', hint: 'يعدّله الطبيب، ويُسجَّل كل تغيير.' },
   addition_only: { label: 'إضافة فقط', hint: 'يضيف الطبيب نصًا بعده دون تغيير الأصل.' },
   deletion_restricted: { label: 'الحذف بسبب', hint: 'التعديل مسموح، والحذف يتطلب ذكر السبب.' },
+}
+
+export const DC_PROPOSAL_STATUS: Record<DcProposalStatus, { label: string; cls: string }> = {
+  pending: { label: 'بانتظار القرار', cls: 'b-amber' },
+  accepted: { label: 'مقبول', cls: 'b-green' },
+  rejected: { label: 'مرفوض', cls: 'b-red' },
+}
+
+export const DC_PROPOSAL_CHANGE: Record<DcProposalChange, { label: string; cls: string }> = {
+  modified: { label: 'تعديل نص', cls: 'b-blue' },
+  added: { label: 'قسم جديد', cls: 'b-teal' },
+  removed: { label: 'حذف قسم', cls: 'b-red' },
 }
 
 /** `[{ value, label }]` for a Select or SelectButton. */

@@ -23,6 +23,7 @@ const groups = computed<NavGroup[]>(() =>
         // Dental Consent: the template library of the second app on the platform (DENTAL_CONSENT_PLAN.md §10).
         { title: 'الإقرارات', items: [
           { to: '/admin/dc/templates', label: 'قوالب الإقرارات', icon: 'fileCheck' },
+          { to: '/admin/dc/proposals', label: 'اقتراحات الأطباء', icon: 'pen' },
           { to: '/admin/dc/catalogue', label: 'التخصصات والإجراءات', icon: 'stethoscope' },
           { to: '/admin/dc/import', label: 'استيراد قالب', icon: 'upload' },
         ] },

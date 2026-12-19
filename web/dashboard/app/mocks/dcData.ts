@@ -107,3 +107,82 @@ export const DC_TEMPLATE_SEEDS: DcTemplateSeed[] = [
 ]
 
 export const DC_REVIEW = REVIEW
+
+// Template change proposals (docs/dental-consent-api.md §10): doctors' customised blocks sent to the library team.
+// `ordinal` points at the section of the base version (null for a block the doctor added); the fake API fills the
+// original text from it. Names, clinics and consent numbers are synthetic.
+export interface DcProposalSeed {
+  id: string
+  template: string
+  baseVersionNo: number
+  consentNumber: string
+  doctor: string
+  clinic: string
+  note: string | null
+  submittedAt: string
+  status: 'pending' | 'accepted' | 'rejected'
+  decidedAt?: string
+  decisionNote?: string | null
+  resultVersionNo?: number
+  blocks: { key: string; ordinal: number | null; change: 'modified' | 'added' | 'removed'; proposedAr: string; proposedEn: string; reason: string | null }[]
+}
+
+export const DC_DEMO_ADMIN = { id: 'A-01', name: 'م. نورة الشهري' }
+
+export const DC_PROPOSAL_SEEDS: DcProposalSeed[] = [
+  {
+    id: 'dc-prop-0007', template: 'OS-WISDOM', baseVersionNo: 2, consentNumber: 'DC-2026-000398', doctor: 'د. أحمد بن سعد الغامدي (تجريبي)', clinic: 'عيادة تجريبية — جدة',
+    note: 'أضفت سؤال الأدوية المميعة لأننا نطرحه شفهيًا مع كل مريض، ووضّحت مدة التورم المتوقعة.', submittedAt: '2026-12-17T07:40:00Z', status: 'pending',
+    blocks: [
+      { key: 'p1.s2', ordinal: 2, change: 'modified', reason: 'مدة التورم سؤال متكرر من المرضى.',
+        proposedAr: '- تورم وألم لعدة أيام، يبلغ ذروته في اليوم الثاني أو الثالث.\n- التهاب السنخ الجاف.\n- نزف بسيط خلال أول 24 ساعة.\n- خدر مؤقت أو دائم في الشفة أو اللسان، وهو نادر.',
+        proposedEn: '- Swelling and pain for several days, usually worst on the second or third day.\n- Dry socket.\n- Minor bleeding during the first 24 hours.\n- Temporary or, rarely, lasting numbness of the lip or tongue.' },
+      { key: 'p1.s4', ordinal: 4, change: 'modified', reason: null,
+        proposedAr: 'ضع كمادات باردة في اليوم الأول، وتجنّب المضمضة بقوة والتدخين لمدة 24 ساعة.',
+        proposedEn: 'Apply cold packs on the first day, and avoid vigorous rinsing and smoking for 24 hours.' },
+      { key: 'x1', ordinal: null, change: 'added', reason: 'سؤال سلامة يُطرح قبل كل جراحة.',
+        proposedAr: 'أخبر الطبيب إذا كنت تتناول أدوية مميعة للدم أو أدوية لهشاشة العظام.',
+        proposedEn: 'Tell the dentist if you take blood-thinning medicines or medicines for osteoporosis.' },
+    ],
+  },
+  {
+    id: 'dc-prop-0008', template: 'ENDO-RCT', baseVersionNo: 1, consentNumber: 'DC-2026-000412', doctor: 'د. ريم الحربي (تجريبي)', clinic: 'عيادة تجريبية — الرياض',
+    note: 'يسأل المرضى كثيرًا عن مدة الألم بعد الجلسة وعن تغيّر لون السن، فأقترح ذكرهما في القالب.', submittedAt: '2026-12-18T10:15:00Z', status: 'pending',
+    blocks: [
+      { key: 'p1.s3', ordinal: 3, change: 'modified', reason: 'ذكر مدة الألم وتغيّر اللون.',
+        proposedAr: 'قد تحدث المضاعفات التالية، وهي غير شائعة:\n\n- ألم أو تورم مؤقت بعد الجلسة لمدة يومين إلى ثلاثة أيام.\n- كسر أداة داخل القناة.\n- تغيّر لون السن مع الوقت.\n- **قد يحتاج السن إلى إعادة العلاج أو الخلع لاحقًا.**',
+        proposedEn: 'The following complications may occur; they are uncommon:\n\n- Temporary pain or swelling for two to three days after the visit.\n- A file separating inside the canal.\n- Discolouration of the tooth over time.\n- **The tooth may later need retreatment or extraction.**' },
+      { key: 'p1.s6', ordinal: 6, change: 'modified', reason: null,
+        proposedAr: 'تجنّب المضغ على السن حتى يُركّب الترميم النهائي. راجع العيادة إذا استمر الألم أكثر من ثلاثة أيام.',
+        proposedEn: 'Avoid chewing on the tooth until the final restoration is placed. Contact the clinic if the pain lasts more than three days.' },
+    ],
+  },
+  {
+    id: 'dc-prop-0009', template: 'GENERAL-TREATMENT', baseVersionNo: 1, consentNumber: 'DC-2026-000431', doctor: 'د. ماجد السبيعي (تجريبي)', clinic: 'عيادة تجريبية — الرياض',
+    note: null, submittedAt: '2026-12-19T06:05:00Z', status: 'pending',
+    blocks: [
+      { key: 'x1', ordinal: null, change: 'added', reason: null,
+        proposedAr: 'يُرجى إحضار قائمة الأدوية الحالية في كل زيارة، وإبلاغ الطبيب بأي تغيير في الحالة الصحية.',
+        proposedEn: 'Please bring a list of your current medicines to every visit, and tell the dentist about any change in your health.' },
+    ],
+  },
+  {
+    id: 'dc-prop-0003', template: 'OS-WISDOM', baseVersionNo: 1, consentNumber: 'DC-2026-000233', doctor: 'د. خالد المطيري (تجريبي)', clinic: 'عيادة تجريبية — الدمام',
+    note: 'تعليمات ما بعد الجراحة غير موجودة في القالب، وأضيفها يدويًا في كل إقرار.', submittedAt: '2026-11-24T12:30:00Z', status: 'accepted',
+    decidedAt: '2026-11-26T08:10:00Z', decisionNote: 'قُبل وأُدرج في الإصدار 2 بعد المراجعة السريرية.', resultVersionNo: 2,
+    blocks: [
+      { key: 'x1', ordinal: null, change: 'added', reason: 'تعليمات العناية بعد الخلع.',
+        proposedAr: 'ضع كمادات باردة في اليوم الأول، وتجنّب المضمضة بقوة لمدة 24 ساعة.',
+        proposedEn: 'Apply cold packs on the first day, and avoid vigorous rinsing for 24 hours.' },
+    ],
+  },
+  {
+    id: 'dc-prop-0005', template: 'ENDO-RCT', baseVersionNo: 1, consentNumber: 'DC-2026-000301', doctor: 'د. هند العنزي (تجريبي)', clinic: 'عيادة تجريبية — المدينة المنورة',
+    note: 'العبارة الأخيرة تخيف بعض المرضى.', submittedAt: '2026-12-08T09:00:00Z', status: 'rejected',
+    decidedAt: '2026-12-09T11:20:00Z', decisionNote: 'عاقبة عدم العلاج معلومة جوهرية للموافقة المستنيرة، فتبقى الصياغة الأصلية.',
+    blocks: [
+      { key: 'p1.s4', ordinal: 4, change: 'modified', reason: 'تخفيف الصياغة.',
+        proposedAr: '- خلع السن.\n- عدم العلاج.', proposedEn: '- Extracting the tooth.\n- No treatment.' },
+    ],
+  },
+]

@@ -111,6 +111,7 @@ test('admin: every page loads', async ({ page }) => {
     ['باقات النقاط', '/admin/addons'],
     ['قاعدة المعرفة', '/admin/knowledge'],
     ['قوالب الإقرارات', '/admin/dc/templates'],
+    ['اقتراحات الأطباء', '/admin/dc/proposals'],
     ['التخصصات والإجراءات', '/admin/dc/catalogue'],
     ['استيراد قالب', '/admin/dc/import'],
     ['تقييمات الأطباء', '/admin/ratings'],
@@ -401,6 +402,48 @@ test('admin: Dental Consent — create a template, edit its sections, publish on
   await expect(page.getByText('منشور', { exact: true }).first()).toBeVisible()
   await expect(page.getByText(/ولا يُعدّل/)).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'النص العربي — القسم 1' })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('admin: Dental Consent — review doctors\' proposals: a draft in the way, reject with a note, accept into a new draft', async ({ page }) => {
+  test.skip(external, 'decides proposals and creates a draft version on the server')
+  const errors = watchErrors(page)
+  await signIn(page, 'admin')
+  await page.getByRole('link', { name: 'اقتراحات الأطباء' }).click()
+  await page.waitForURL('**/admin/dc/proposals')
+  await expect(page.locator('tbody tr')).toHaveCount(3)
+
+  // ENDO-RCT already has a draft: the accept is refused with a link to that draft.
+  await page.getByRole('link', { name: 'إقرار علاج قناة الجذر' }).click()
+  await page.waitForURL('**/admin/dc/proposals/**')
+  await expect(page.getByRole('region', { name: 'القسم p1.s3' }).locator('ins').first()).toBeVisible()
+  await page.getByRole('button', { name: 'قبول', exact: true }).click()
+  const accept = page.getByRole('dialog', { name: 'قبول الاقتراح' })
+  await accept.getByRole('button', { name: 'قبول وإنشاء مسودة' }).click()
+  await expect(accept.getByRole('alert')).toContainText('يوجد إصدار مسودة')
+  await expect(accept.getByRole('link', { name: 'فتح المسودة الحالية' })).toHaveAttribute('href', /\/admin\/dc\/templates\/versions\//)
+  await accept.getByRole('button', { name: 'إلغاء' }).click()
+
+  // Reject needs a note.
+  await page.getByRole('button', { name: 'رفض', exact: true }).click()
+  const reject = page.getByRole('dialog', { name: 'رفض الاقتراح' })
+  await reject.getByRole('button', { name: 'رفض الاقتراح' }).click()
+  await expect(reject.getByText('اكتب سبب الرفض.')).toBeVisible()
+  await reject.getByLabel('سبب الرفض').fill('تُناقش في مراجعة القالب القادمة.')
+  await reject.getByRole('button', { name: 'رفض الاقتراح' }).click()
+  await expect(reject).toBeHidden()
+  await expect(page.getByText('رُفض الاقتراح، ويبقى القالب كما هو.')).toBeVisible()
+
+  // OS-WISDOM has no draft: accepting creates draft version 3 and links to it.
+  await page.getByRole('button', { name: 'الاقتراحات' }).click()
+  await page.waitForURL('**/admin/dc/proposals**')
+  await page.getByRole('link', { name: 'إقرار إزالة ضرس العقل المدفون' }).click()
+  await page.getByRole('button', { name: 'قبول', exact: true }).click()
+  await page.getByRole('dialog', { name: 'قبول الاقتراح' }).getByRole('button', { name: 'قبول وإنشاء مسودة' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'مسودة الإصدار 3' })).toBeVisible()
+  await page.getByRole('link', { name: 'فتح المسودة' }).click()
+  await page.waitForURL('**/admin/dc/templates/versions/**')
+  await expect(page.getByText('مسودة', { exact: true }).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

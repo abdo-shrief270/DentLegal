@@ -133,6 +133,52 @@ export interface DcImportIssue { line: number | null; message: string }
 /** POST /import (201 when a new template was created, 200 otherwise). */
 export interface DcImportResult { templateId: string | null; versionId: string | null; code: string | null; dryRun: boolean; warnings: DcImportIssue[] }
 
+/** Template change proposals (docs/dental-consent-api.md §10, portal): a doctor's customised blocks sent for the library. */
+export type DcProposalStatus = 'pending' | 'accepted' | 'rejected'
+/** `modified`: the block's text changed; `added`: a doctor's new block (key `x<n>`, no original); `removed`: the block was dropped. */
+export type DcProposalChange = 'modified' | 'added' | 'removed'
+
+/** A row of GET /proposals. */
+export interface DcProposalRow {
+  id: string
+  status: DcProposalStatus
+  template: { id: string; code: string; titleAr: string; titleEn: string }
+  /** The template version the consent was composed from (the original text of the blocks). */
+  baseVersion: { id: string; versionNo: number } | null
+  consent: { id: string; number: string } | null
+  doctor: { id: string; name: string }
+  clinic: { id: string; name: string } | null
+  /** The doctor's note sent with the proposal. */
+  note: string | null
+  blocksCount: number
+  submittedAt: string
+  decidedAt: string | null
+  decidedBy: { id: string; name: string } | null
+  decisionNote: string | null
+  /** The draft version an accepted proposal created. */
+  resultVersionId: string | null
+}
+
+/** One proposed block: the template's text (`original*`, empty for an added block) and the doctor's text (empty when removed). */
+export interface DcProposalBlock {
+  key: string
+  sectionId: string | null
+  sectionType: DcSectionType | null
+  editPolicy: DcEditPolicy | null
+  change: DcProposalChange
+  originalAr: string
+  originalEn: string
+  proposedAr: string
+  proposedEn: string
+  reason: string | null
+}
+
+/** GET /proposals/{id}. */
+export interface DcProposalDetail extends DcProposalRow { blocks: DcProposalBlock[] }
+
+/** POST /proposals/{id}/accept: the decided proposal and the new draft version holding the proposed text. */
+export interface DcProposalAcceptResult { proposal: DcProposalDetail; version: { id: string; templateId: string; versionNo: number; status: DcVersionStatus } }
+
 export interface DcAdminApi {
   listSpecialties(): Promise<DcSpecialty[]>
   createSpecialty(input: Omit<DcSpecialty, 'id' | 'ordinal'> & { ordinal?: number }): Promise<DcSpecialty>
@@ -156,4 +202,10 @@ export interface DcAdminApi {
   publishVersion(id: string, input: DcPublishInput): Promise<DcVersion>
   /** 422 `template_import_invalid` with `details.errors` and `details.warnings` (DcImportIssue[]) when the file doesn't validate. */
   importTemplate(text: string, dryRun: boolean): Promise<DcImportResult>
+  listProposals(status: DcProposalStatus): Promise<DcProposalRow[]>
+  getProposal(id: string): Promise<DcProposalDetail>
+  /** Creates a new draft version with the proposed text, nothing published: 409 `version_draft_exists` (details.version_id), `proposal_decided`. */
+  acceptProposal(id: string, note: string | null): Promise<DcProposalAcceptResult>
+  /** The note is required (422 `validation_failed` on `note`); 409 `proposal_decided` once decided. */
+  rejectProposal(id: string, note: string): Promise<DcProposalDetail>
 }
