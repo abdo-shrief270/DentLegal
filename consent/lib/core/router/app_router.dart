@@ -7,6 +7,7 @@ import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
 import '../../features/clinics/presentation/clinic_providers.dart';
 import '../../features/clinics/presentation/clinic_routes.dart';
+import '../../features/consents/presentation/consent_routes.dart';
 import '../../features/staff/presentation/staff_activation_page.dart';
 import '../../features/entitlement/presentation/checking_page.dart';
 import '../../features/entitlement/presentation/entitlement_gate_page.dart';
@@ -17,6 +18,7 @@ import '../../features/home/presentation/sections.dart';
 import '../../features/library/presentation/library_routes.dart';
 import '../../features/patients/presentation/patient_routes.dart';
 import '../../features/settings/presentation/settings_page.dart';
+import '../../features/wizard/presentation/wizard_routes.dart';
 
 part 'app_router.g.dart';
 
@@ -77,6 +79,8 @@ GoRouter appRouter(Ref ref) {
         routes: [
           PatientRoutes.route(),
           LibraryRoutes.route(),
+          WizardRoutes.route(),
+          ConsentRoutes.route(),
           for (final section in HomeSection.values)
             if (!section.built)
               GoRoute(

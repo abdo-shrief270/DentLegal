@@ -119,7 +119,7 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('patient-name')));
     expect(repo.creates.single.$1, const NewPatient(fullName: 'وعد فارس الكثيري', nationalId: '1199887766', fileNo: 'F-55001'));
     expect(tester.widget<Text>(find.byKey(const Key('patient-name'))).data, 'وعد فارس الكثيري');
-    expect(find.text('لا توجد إقرارات بعد'), findsOneWidget);
+    await pumpUntil(tester, find.text('لا توجد إقرارات بعد'));
   });
 
   testWidgets('409 patient_duplicate after a clean check: the national-ID outcome for the patient in details', (tester) async {

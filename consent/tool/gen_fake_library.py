@@ -12,6 +12,8 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SEEDER = ROOT / 'backend/database/seeders/ConsentLibrarySeeder.php'
 TEMPLATES = sorted((ROOT / 'backend/database/seeders/consent-templates').glob('*.txt'))
+# The general LA and radiography modules (kind=module, never selectable): only the consent composer uses them.
+MODULES = sorted((ROOT / 'backend/database/seeders/consent-templates/modules').glob('*.txt'))
 OUT = ROOT / 'consent/lib/features/library/data/fake_library_data.dart'
 
 
@@ -91,6 +93,18 @@ def main():
             '/// (id, code, kind, specialty id, procedure id, title_ar, title_en, layout, sections)',
             'typedef FakeTemplate = (String, String, String, String?, String?, String, String, String, List<FakeSection>);', '',
             'const fakeTemplates = <FakeTemplate>[']
+    emit(out, templates)
+    out += ['];', '',
+            '/// The general local anaesthesia and radiography modules (`kind=module`, not selectable, so not in',
+            '/// [fakeTemplates]): the consent composer adds each once when that answer is yes (plan §6.2).',
+            'const fakeModuleTemplates = <FakeTemplate>[']
+    emit(out, [parse_template(p) for p in MODULES])
+    out += ['];', '']
+    OUT.write_text('\n'.join(out), encoding='utf-8')
+    print(f'{len(specialties)} specialties, {len(procedures)} procedures, {len(templates)} templates, {len(MODULES)} modules -> {OUT.relative_to(ROOT)}')
+
+
+def emit(out, templates):
     for h, sections in templates:
         sp = 'sp-' + h['specialty'] if h.get('specialty') else None
         pr = 'pr-' + h['procedure'] if h.get('procedure') else None
@@ -102,9 +116,6 @@ def main():
                        f"{str(yes(s.get('mandatory', 'no'))).lower()}, {str(yes(s.get('review_on_change', 'no'))).lower()}, "
                        f"{q(dedupe) if dedupe and dedupe != '-' else 'null'}, {q(s['ar'])}, {q(s['en'])}),")
         out.append('  ]),')
-    out += ['];', '']
-    OUT.write_text('\n'.join(out), encoding='utf-8')
-    print(f'{len(specialties)} specialties, {len(procedures)} procedures, {len(templates)} templates -> {OUT.relative_to(ROOT)}')
 
 
 main()

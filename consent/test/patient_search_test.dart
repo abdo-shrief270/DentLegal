@@ -107,7 +107,8 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('patient-card-p-007')));
     await tester.tap(find.byKey(const Key('patient-card-p-007')));
     await pumpUntil(tester, find.byKey(const Key('patient-name')));
-    expect(find.text('لا توجد إقرارات بعد'), findsOneWidget);
+    await pumpUntil(tester, find.text('لا توجد إقرارات بعد'));
+    expect(find.byKey(const Key('patient-new-consent')), findsOneWidget);
     expect(find.text('غير مسجّل'), findsOneWidget, reason: 'p-007 has no file number');
   });
 }

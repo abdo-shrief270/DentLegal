@@ -5,6 +5,7 @@ import 'package:dl_core/utils/bidi.dart';
 import 'package:dl_core/widgets/app_card.dart';
 import 'package:dl_core/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,11 +13,13 @@ import '../../../core/l10n/access_errors.dart';
 import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../consents/presentation/patient_consents_section.dart';
+import '../../wizard/presentation/wizard_routes.dart';
 import '../domain/patient.dart';
 import 'patient_providers.dart';
 import 'widgets/patient_card.dart';
 
-/// A patient's identifiers and consents. Consents are listed in a later step; for now the section is a placeholder.
+/// A patient's identifiers and consents, with «إقرار جديد لهذا المريض».
 class PatientPage extends ConsumerWidget {
   const PatientPage({super.key, required this.patientId});
 
@@ -88,30 +91,14 @@ class _Body extends StatelessWidget {
           ),
         ),
         SectionTitle(l10n.patientConsentsSection, icon: LucideIcons.fileCheck),
-        AppCard(
-          key: const Key('patient-consents'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 26),
-          child: Column(
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: BrandColors.soft,
-                child: Icon(LucideIcons.fileText, color: BrandColors.primary),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                patient.consentsCount == 0 ? l10n.patientNoConsents : l10n.patientConsentsCount(patient.consentsCount),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                patient.consentsCount == 0 ? l10n.patientNoConsentsBody : l10n.patientConsentsListSoon,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
-              ),
-            ],
-          ),
+        FilledButton.icon(
+          key: const Key('patient-new-consent'),
+          onPressed: () => context.push(WizardRoutes.forPatient(patient.id)),
+          icon: const Icon(LucideIcons.filePlus2, size: 18),
+          label: Text(l10n.wizardNewForPatient),
         ),
+        const SizedBox(height: 12),
+        PatientConsentsSection(patientId: patient.id),
       ],
     );
   }

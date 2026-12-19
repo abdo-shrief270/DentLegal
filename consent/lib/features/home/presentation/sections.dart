@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
 
-/// The dashboard's sections. New consent and records are placeholders («coming soon») until their stories are built.
+/// The dashboard's sections.
 enum HomeSection {
   newConsent('new-consent', LucideIcons.filePlus2),
   records('records', LucideIcons.archive),
@@ -18,7 +18,7 @@ enum HomeSection {
   final IconData icon;
 
   /// Has its own screens; the others open the «coming soon» page.
-  bool get built => this == patients || this == templates || this == settings;
+  bool get built => true;
 
   String get location => this == settings ? '/settings' : '/home/$path';
 

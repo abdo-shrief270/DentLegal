@@ -48,9 +48,10 @@ void main() {
       expect(find.text(title), findsOneWidget);
     }
 
+    // Records lists the fake data's synthetic drafts.
     await tester.tap(find.text('السجلات'));
-    await waitFor(tester, find.text('قريبًا'));
-    expect(find.text('هذا القسم قيد الإعداد وسيتوفّر في تحديث قادم.'), findsOneWidget);
+    await waitFor(tester, find.byKey(const Key('records-list')));
+    expect(find.byKey(const Key('records-filter-draft')), findsOneWidget);
   });
 
   testWidgets('the patients and templates cards open their screens', (tester) async {

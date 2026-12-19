@@ -1,0 +1,4116 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'consent_models.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$ProcedurePlaceholders {
+
+ String? get tooth; String? get area;
+/// Create a copy of ProcedurePlaceholders
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProcedurePlaceholdersCopyWith<ProcedurePlaceholders> get copyWith => _$ProcedurePlaceholdersCopyWithImpl<ProcedurePlaceholders>(this as ProcedurePlaceholders, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ProcedurePlaceholders;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProcedurePlaceholders&&(identical(other.tooth, _this.tooth) || other.tooth == _this.tooth)&&(identical(other.area, _this.area) || other.area == _this.area));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ProcedurePlaceholders;
+  return Object.hash(runtimeType,_this.tooth,_this.area);
+}
+
+@override
+String toString() {
+  final _this = this as ProcedurePlaceholders;
+  return 'ProcedurePlaceholders(tooth: ${_this.tooth}, area: ${_this.area})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProcedurePlaceholdersCopyWith<$Res>  {
+  factory $ProcedurePlaceholdersCopyWith(ProcedurePlaceholders value, $Res Function(ProcedurePlaceholders) _then) = _$ProcedurePlaceholdersCopyWithImpl;
+@useResult
+$Res call({
+ String? tooth, String? area
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProcedurePlaceholdersCopyWithImpl<$Res>
+    implements $ProcedurePlaceholdersCopyWith<$Res> {
+  _$ProcedurePlaceholdersCopyWithImpl(this._self, this._then);
+
+  final ProcedurePlaceholders _self;
+  final $Res Function(ProcedurePlaceholders) _then;
+
+/// Create a copy of ProcedurePlaceholders
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? tooth = freezed,Object? area = freezed,}) {
+  return _then(ProcedurePlaceholders(
+tooth: freezed == tooth ? _self.tooth : tooth // ignore: cast_nullable_to_non_nullable
+as String?,area: freezed == area ? _self.area : area // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ProcedurePlaceholders].
+extension ProcedurePlaceholdersPatterns on ProcedurePlaceholders {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ProcedurePlaceholders value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ProcedurePlaceholders() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ProcedurePlaceholders value)  $default,){
+final _that = this;
+switch (_that) {
+case _ProcedurePlaceholders():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ProcedurePlaceholders value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ProcedurePlaceholders() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? tooth,  String? area)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ProcedurePlaceholders() when $default != null:
+return $default(_that.tooth,_that.area);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? tooth,  String? area)  $default,) {final _that = this;
+switch (_that) {
+case _ProcedurePlaceholders():
+return $default(_that.tooth,_that.area);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? tooth,  String? area)?  $default,) {final _that = this;
+switch (_that) {
+case _ProcedurePlaceholders() when $default != null:
+return $default(_that.tooth,_that.area);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ProcedurePlaceholders extends ProcedurePlaceholders {
+  const _ProcedurePlaceholders({this.tooth, this.area}): super._();
+  
+
+@override final  String? tooth;
+@override final  String? area;
+
+/// Create a copy of ProcedurePlaceholders
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ProcedurePlaceholdersCopyWith<_ProcedurePlaceholders> get copyWith => __$ProcedurePlaceholdersCopyWithImpl<_ProcedurePlaceholders>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProcedurePlaceholders&&(identical(other.tooth, tooth) || other.tooth == tooth)&&(identical(other.area, area) || other.area == area));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,tooth,area);
+}
+
+@override
+String toString() {
+    return 'ProcedurePlaceholders(tooth: $tooth, area: $area)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ProcedurePlaceholdersCopyWith<$Res> implements $ProcedurePlaceholdersCopyWith<$Res> {
+  factory _$ProcedurePlaceholdersCopyWith(_ProcedurePlaceholders value, $Res Function(_ProcedurePlaceholders) _then) = __$ProcedurePlaceholdersCopyWithImpl;
+@override @useResult
+$Res call({
+ String? tooth, String? area
+});
+
+
+
+
+}
+/// @nodoc
+class __$ProcedurePlaceholdersCopyWithImpl<$Res>
+    implements _$ProcedurePlaceholdersCopyWith<$Res> {
+  __$ProcedurePlaceholdersCopyWithImpl(this._self, this._then);
+
+  final _ProcedurePlaceholders _self;
+  final $Res Function(_ProcedurePlaceholders) _then;
+
+/// Create a copy of ProcedurePlaceholders
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? tooth = freezed,Object? area = freezed,}) {
+  return _then(_ProcedurePlaceholders(
+tooth: freezed == tooth ? _self.tooth : tooth // ignore: cast_nullable_to_non_nullable
+as String?,area: freezed == area ? _self.area : area // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$NewConsentProcedure {
+
+ String get procedureId; ProcedurePlaceholders get placeholders;
+/// Create a copy of NewConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$NewConsentProcedureCopyWith<NewConsentProcedure> get copyWith => _$NewConsentProcedureCopyWithImpl<NewConsentProcedure>(this as NewConsentProcedure, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as NewConsentProcedure;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewConsentProcedure&&(identical(other.procedureId, _this.procedureId) || other.procedureId == _this.procedureId)&&(identical(other.placeholders, _this.placeholders) || other.placeholders == _this.placeholders));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as NewConsentProcedure;
+  return Object.hash(runtimeType,_this.procedureId,_this.placeholders);
+}
+
+@override
+String toString() {
+  final _this = this as NewConsentProcedure;
+  return 'NewConsentProcedure(procedureId: ${_this.procedureId}, placeholders: ${_this.placeholders})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $NewConsentProcedureCopyWith<$Res>  {
+  factory $NewConsentProcedureCopyWith(NewConsentProcedure value, $Res Function(NewConsentProcedure) _then) = _$NewConsentProcedureCopyWithImpl;
+@useResult
+$Res call({
+ String procedureId, ProcedurePlaceholders placeholders
+});
+
+
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders;
+
+}
+/// @nodoc
+class _$NewConsentProcedureCopyWithImpl<$Res>
+    implements $NewConsentProcedureCopyWith<$Res> {
+  _$NewConsentProcedureCopyWithImpl(this._self, this._then);
+
+  final NewConsentProcedure _self;
+  final $Res Function(NewConsentProcedure) _then;
+
+/// Create a copy of NewConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? procedureId = null,Object? placeholders = null,}) {
+  return _then(NewConsentProcedure(
+procedureId: null == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
+as String,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as ProcedurePlaceholders,
+  ));
+}
+/// Create a copy of NewConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders {
+  
+  return $ProcedurePlaceholdersCopyWith<$Res>(_self.placeholders, (value) {
+    return _then(_self.copyWith(placeholders: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [NewConsentProcedure].
+extension NewConsentProcedurePatterns on NewConsentProcedure {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _NewConsentProcedure value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _NewConsentProcedure() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _NewConsentProcedure value)  $default,){
+final _that = this;
+switch (_that) {
+case _NewConsentProcedure():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _NewConsentProcedure value)?  $default,){
+final _that = this;
+switch (_that) {
+case _NewConsentProcedure() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String procedureId,  ProcedurePlaceholders placeholders)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _NewConsentProcedure() when $default != null:
+return $default(_that.procedureId,_that.placeholders);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String procedureId,  ProcedurePlaceholders placeholders)  $default,) {final _that = this;
+switch (_that) {
+case _NewConsentProcedure():
+return $default(_that.procedureId,_that.placeholders);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String procedureId,  ProcedurePlaceholders placeholders)?  $default,) {final _that = this;
+switch (_that) {
+case _NewConsentProcedure() when $default != null:
+return $default(_that.procedureId,_that.placeholders);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _NewConsentProcedure extends NewConsentProcedure {
+  const _NewConsentProcedure({required this.procedureId, this.placeholders = const ProcedurePlaceholders()}): super._();
+  
+
+@override final  String procedureId;
+@override@JsonKey() final  ProcedurePlaceholders placeholders;
+
+/// Create a copy of NewConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$NewConsentProcedureCopyWith<_NewConsentProcedure> get copyWith => __$NewConsentProcedureCopyWithImpl<_NewConsentProcedure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewConsentProcedure&&(identical(other.procedureId, procedureId) || other.procedureId == procedureId)&&(identical(other.placeholders, placeholders) || other.placeholders == placeholders));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,procedureId,placeholders);
+}
+
+@override
+String toString() {
+    return 'NewConsentProcedure(procedureId: $procedureId, placeholders: $placeholders)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$NewConsentProcedureCopyWith<$Res> implements $NewConsentProcedureCopyWith<$Res> {
+  factory _$NewConsentProcedureCopyWith(_NewConsentProcedure value, $Res Function(_NewConsentProcedure) _then) = __$NewConsentProcedureCopyWithImpl;
+@override @useResult
+$Res call({
+ String procedureId, ProcedurePlaceholders placeholders
+});
+
+
+@override $ProcedurePlaceholdersCopyWith<$Res> get placeholders;
+
+}
+/// @nodoc
+class __$NewConsentProcedureCopyWithImpl<$Res>
+    implements _$NewConsentProcedureCopyWith<$Res> {
+  __$NewConsentProcedureCopyWithImpl(this._self, this._then);
+
+  final _NewConsentProcedure _self;
+  final $Res Function(_NewConsentProcedure) _then;
+
+/// Create a copy of NewConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? procedureId = null,Object? placeholders = null,}) {
+  return _then(_NewConsentProcedure(
+procedureId: null == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
+as String,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as ProcedurePlaceholders,
+  ));
+}
+
+/// Create a copy of NewConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders {
+  
+  return $ProcedurePlaceholdersCopyWith<$Res>(_self.placeholders, (value) {
+    return _then(_self.copyWith(placeholders: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$NewConsent {
+
+ String get patientId; ConsentKind get kind; String? get generalTemplateId; List<NewConsentProcedure> get procedures; bool get localAnaesthesia; bool get radiography; bool get gaPlanned; bool get isMinor; LanguageLayout get languageLayout; String get identitySource; String? get ocrJobId;
+/// Create a copy of NewConsent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$NewConsentCopyWith<NewConsent> get copyWith => _$NewConsentCopyWithImpl<NewConsent>(this as NewConsent, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as NewConsent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewConsent&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.generalTemplateId, _this.generalTemplateId) || other.generalTemplateId == _this.generalTemplateId)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures)&&(identical(other.localAnaesthesia, _this.localAnaesthesia) || other.localAnaesthesia == _this.localAnaesthesia)&&(identical(other.radiography, _this.radiography) || other.radiography == _this.radiography)&&(identical(other.gaPlanned, _this.gaPlanned) || other.gaPlanned == _this.gaPlanned)&&(identical(other.isMinor, _this.isMinor) || other.isMinor == _this.isMinor)&&(identical(other.languageLayout, _this.languageLayout) || other.languageLayout == _this.languageLayout)&&(identical(other.identitySource, _this.identitySource) || other.identitySource == _this.identitySource)&&(identical(other.ocrJobId, _this.ocrJobId) || other.ocrJobId == _this.ocrJobId));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as NewConsent;
+  return Object.hash(runtimeType,_this.patientId,_this.kind,_this.generalTemplateId,const DeepCollectionEquality().hash(_this.procedures),_this.localAnaesthesia,_this.radiography,_this.gaPlanned,_this.isMinor,_this.languageLayout,_this.identitySource,_this.ocrJobId);
+}
+
+@override
+String toString() {
+  final _this = this as NewConsent;
+  return 'NewConsent(patientId: ${_this.patientId}, kind: ${_this.kind}, generalTemplateId: ${_this.generalTemplateId}, procedures: ${_this.procedures}, localAnaesthesia: ${_this.localAnaesthesia}, radiography: ${_this.radiography}, gaPlanned: ${_this.gaPlanned}, isMinor: ${_this.isMinor}, languageLayout: ${_this.languageLayout}, identitySource: ${_this.identitySource}, ocrJobId: ${_this.ocrJobId})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $NewConsentCopyWith<$Res>  {
+  factory $NewConsentCopyWith(NewConsent value, $Res Function(NewConsent) _then) = _$NewConsentCopyWithImpl;
+@useResult
+$Res call({
+ String patientId, ConsentKind kind, String? generalTemplateId, List<NewConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, String? ocrJobId
+});
+
+
+
+
+}
+/// @nodoc
+class _$NewConsentCopyWithImpl<$Res>
+    implements $NewConsentCopyWith<$Res> {
+  _$NewConsentCopyWithImpl(this._self, this._then);
+
+  final NewConsent _self;
+  final $Res Function(NewConsent) _then;
+
+/// Create a copy of NewConsent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? patientId = null,Object? kind = null,Object? generalTemplateId = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? ocrJobId = freezed,}) {
+  return _then(NewConsent(
+patientId: null == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind,generalTemplateId: freezed == generalTemplateId ? _self.generalTemplateId : generalTemplateId // ignore: cast_nullable_to_non_nullable
+as String?,procedures: null == procedures ? _self.procedures : procedures // ignore: cast_nullable_to_non_nullable
+as List<NewConsentProcedure>,localAnaesthesia: null == localAnaesthesia ? _self.localAnaesthesia : localAnaesthesia // ignore: cast_nullable_to_non_nullable
+as bool,radiography: null == radiography ? _self.radiography : radiography // ignore: cast_nullable_to_non_nullable
+as bool,gaPlanned: null == gaPlanned ? _self.gaPlanned : gaPlanned // ignore: cast_nullable_to_non_nullable
+as bool,isMinor: null == isMinor ? _self.isMinor : isMinor // ignore: cast_nullable_to_non_nullable
+as bool,languageLayout: null == languageLayout ? _self.languageLayout : languageLayout // ignore: cast_nullable_to_non_nullable
+as LanguageLayout,identitySource: null == identitySource ? _self.identitySource : identitySource // ignore: cast_nullable_to_non_nullable
+as String,ocrJobId: freezed == ocrJobId ? _self.ocrJobId : ocrJobId // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [NewConsent].
+extension NewConsentPatterns on NewConsent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _NewConsent value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _NewConsent() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _NewConsent value)  $default,){
+final _that = this;
+switch (_that) {
+case _NewConsent():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _NewConsent value)?  $default,){
+final _that = this;
+switch (_that) {
+case _NewConsent() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String patientId,  ConsentKind kind,  String? generalTemplateId,  List<NewConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  String? ocrJobId)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _NewConsent() when $default != null:
+return $default(_that.patientId,_that.kind,_that.generalTemplateId,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.ocrJobId);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String patientId,  ConsentKind kind,  String? generalTemplateId,  List<NewConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  String? ocrJobId)  $default,) {final _that = this;
+switch (_that) {
+case _NewConsent():
+return $default(_that.patientId,_that.kind,_that.generalTemplateId,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.ocrJobId);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String patientId,  ConsentKind kind,  String? generalTemplateId,  List<NewConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  String? ocrJobId)?  $default,) {final _that = this;
+switch (_that) {
+case _NewConsent() when $default != null:
+return $default(_that.patientId,_that.kind,_that.generalTemplateId,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.ocrJobId);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _NewConsent extends NewConsent {
+  const _NewConsent({required this.patientId, this.kind = ConsentKind.treatment, this.generalTemplateId,  List<NewConsentProcedure> procedures = const <NewConsentProcedure>[], this.localAnaesthesia = false, this.radiography = false, this.gaPlanned = false, this.isMinor = false, this.languageLayout = LanguageLayout.sideBySide, this.identitySource = 'manual', this.ocrJobId}): _procedures = procedures,super._();
+  
+
+@override final  String patientId;
+@override@JsonKey() final  ConsentKind kind;
+@override final  String? generalTemplateId;
+ final  List<NewConsentProcedure> _procedures;
+@override@JsonKey() List<NewConsentProcedure> get procedures {
+  if (_procedures is EqualUnmodifiableListView) return _procedures;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_procedures);
+}
+
+@override@JsonKey() final  bool localAnaesthesia;
+@override@JsonKey() final  bool radiography;
+@override@JsonKey() final  bool gaPlanned;
+@override@JsonKey() final  bool isMinor;
+@override@JsonKey() final  LanguageLayout languageLayout;
+@override@JsonKey() final  String identitySource;
+@override final  String? ocrJobId;
+
+/// Create a copy of NewConsent
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$NewConsentCopyWith<_NewConsent> get copyWith => __$NewConsentCopyWithImpl<_NewConsent>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewConsent&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.generalTemplateId, generalTemplateId) || other.generalTemplateId == generalTemplateId)&&const DeepCollectionEquality().equals(other.procedures, _procedures)&&(identical(other.localAnaesthesia, localAnaesthesia) || other.localAnaesthesia == localAnaesthesia)&&(identical(other.radiography, radiography) || other.radiography == radiography)&&(identical(other.gaPlanned, gaPlanned) || other.gaPlanned == gaPlanned)&&(identical(other.isMinor, isMinor) || other.isMinor == isMinor)&&(identical(other.languageLayout, languageLayout) || other.languageLayout == languageLayout)&&(identical(other.identitySource, identitySource) || other.identitySource == identitySource)&&(identical(other.ocrJobId, ocrJobId) || other.ocrJobId == ocrJobId));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,patientId,kind,generalTemplateId,const DeepCollectionEquality().hash(_procedures),localAnaesthesia,radiography,gaPlanned,isMinor,languageLayout,identitySource,ocrJobId);
+}
+
+@override
+String toString() {
+    return 'NewConsent(patientId: $patientId, kind: $kind, generalTemplateId: $generalTemplateId, procedures: $procedures, localAnaesthesia: $localAnaesthesia, radiography: $radiography, gaPlanned: $gaPlanned, isMinor: $isMinor, languageLayout: $languageLayout, identitySource: $identitySource, ocrJobId: $ocrJobId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$NewConsentCopyWith<$Res> implements $NewConsentCopyWith<$Res> {
+  factory _$NewConsentCopyWith(_NewConsent value, $Res Function(_NewConsent) _then) = __$NewConsentCopyWithImpl;
+@override @useResult
+$Res call({
+ String patientId, ConsentKind kind, String? generalTemplateId, List<NewConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, String? ocrJobId
+});
+
+
+
+
+}
+/// @nodoc
+class __$NewConsentCopyWithImpl<$Res>
+    implements _$NewConsentCopyWith<$Res> {
+  __$NewConsentCopyWithImpl(this._self, this._then);
+
+  final _NewConsent _self;
+  final $Res Function(_NewConsent) _then;
+
+/// Create a copy of NewConsent
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? patientId = null,Object? kind = null,Object? generalTemplateId = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? ocrJobId = freezed,}) {
+  return _then(_NewConsent(
+patientId: null == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind,generalTemplateId: freezed == generalTemplateId ? _self.generalTemplateId : generalTemplateId // ignore: cast_nullable_to_non_nullable
+as String?,procedures: null == procedures ? _self._procedures : procedures // ignore: cast_nullable_to_non_nullable
+as List<NewConsentProcedure>,localAnaesthesia: null == localAnaesthesia ? _self.localAnaesthesia : localAnaesthesia // ignore: cast_nullable_to_non_nullable
+as bool,radiography: null == radiography ? _self.radiography : radiography // ignore: cast_nullable_to_non_nullable
+as bool,gaPlanned: null == gaPlanned ? _self.gaPlanned : gaPlanned // ignore: cast_nullable_to_non_nullable
+as bool,isMinor: null == isMinor ? _self.isMinor : isMinor // ignore: cast_nullable_to_non_nullable
+as bool,languageLayout: null == languageLayout ? _self.languageLayout : languageLayout // ignore: cast_nullable_to_non_nullable
+as LanguageLayout,identitySource: null == identitySource ? _self.identitySource : identitySource // ignore: cast_nullable_to_non_nullable
+as String,ocrJobId: freezed == ocrJobId ? _self.ocrJobId : ocrJobId // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$ConsentSummary {
+
+ String get id; String get number; ConsentKind get kind; ConsentStatus get status; String get patientId; String get patientName; int get proceduresCount; String? get gaConsentId; String? get parentId; DateTime? get createdAt; DateTime? get updatedAt;
+/// Create a copy of ConsentSummary
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentSummaryCopyWith<ConsentSummary> get copyWith => _$ConsentSummaryCopyWithImpl<ConsentSummary>(this as ConsentSummary, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ConsentSummary;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.proceduresCount, _this.proceduresCount) || other.proceduresCount == _this.proceduresCount)&&(identical(other.gaConsentId, _this.gaConsentId) || other.gaConsentId == _this.gaConsentId)&&(identical(other.parentId, _this.parentId) || other.parentId == _this.parentId)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ConsentSummary;
+  return Object.hash(runtimeType,_this.id,_this.number,_this.kind,_this.status,_this.patientId,_this.patientName,_this.proceduresCount,_this.gaConsentId,_this.parentId,_this.createdAt,_this.updatedAt);
+}
+
+@override
+String toString() {
+  final _this = this as ConsentSummary;
+  return 'ConsentSummary(id: ${_this.id}, number: ${_this.number}, kind: ${_this.kind}, status: ${_this.status}, patientId: ${_this.patientId}, patientName: ${_this.patientName}, proceduresCount: ${_this.proceduresCount}, gaConsentId: ${_this.gaConsentId}, parentId: ${_this.parentId}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentSummaryCopyWith<$Res>  {
+  factory $ConsentSummaryCopyWith(ConsentSummary value, $Res Function(ConsentSummary) _then) = _$ConsentSummaryCopyWithImpl;
+@useResult
+$Res call({
+ String id, String number, ConsentKind kind, ConsentStatus status, String patientId, String patientName, int proceduresCount, String? gaConsentId, String? parentId, DateTime? createdAt, DateTime? updatedAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConsentSummaryCopyWithImpl<$Res>
+    implements $ConsentSummaryCopyWith<$Res> {
+  _$ConsentSummaryCopyWithImpl(this._self, this._then);
+
+  final ConsentSummary _self;
+  final $Res Function(ConsentSummary) _then;
+
+/// Create a copy of ConsentSummary
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,Object? patientId = null,Object? patientName = null,Object? proceduresCount = null,Object? gaConsentId = freezed,Object? parentId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+  return _then(ConsentSummary(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ConsentStatus,patientId: null == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String,patientName: null == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
+as String,proceduresCount: null == proceduresCount ? _self.proceduresCount : proceduresCount // ignore: cast_nullable_to_non_nullable
+as int,gaConsentId: freezed == gaConsentId ? _self.gaConsentId : gaConsentId // ignore: cast_nullable_to_non_nullable
+as String?,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ConsentSummary].
+extension ConsentSummaryPatterns on ConsentSummary {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ConsentSummary value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ConsentSummary() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ConsentSummary value)  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentSummary():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ConsentSummary value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentSummary() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ConsentSummary() when $default != null:
+return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt)  $default,) {final _that = this;
+switch (_that) {
+case _ConsentSummary():
+return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt)?  $default,) {final _that = this;
+switch (_that) {
+case _ConsentSummary() when $default != null:
+return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ConsentSummary extends ConsentSummary {
+  const _ConsentSummary({required this.id, required this.number, this.kind = ConsentKind.treatment, this.status = ConsentStatus.draft, required this.patientId, required this.patientName, this.proceduresCount = 0, this.gaConsentId, this.parentId, this.createdAt, this.updatedAt}): super._();
+  
+
+@override final  String id;
+@override final  String number;
+@override@JsonKey() final  ConsentKind kind;
+@override@JsonKey() final  ConsentStatus status;
+@override final  String patientId;
+@override final  String patientName;
+@override@JsonKey() final  int proceduresCount;
+@override final  String? gaConsentId;
+@override final  String? parentId;
+@override final  DateTime? createdAt;
+@override final  DateTime? updatedAt;
+
+/// Create a copy of ConsentSummary
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentSummaryCopyWith<_ConsentSummary> get copyWith => __$ConsentSummaryCopyWithImpl<_ConsentSummary>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.status, status) || other.status == status)&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.proceduresCount, proceduresCount) || other.proceduresCount == proceduresCount)&&(identical(other.gaConsentId, gaConsentId) || other.gaConsentId == gaConsentId)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,number,kind,status,patientId,patientName,proceduresCount,gaConsentId,parentId,createdAt,updatedAt);
+}
+
+@override
+String toString() {
+    return 'ConsentSummary(id: $id, number: $number, kind: $kind, status: $status, patientId: $patientId, patientName: $patientName, proceduresCount: $proceduresCount, gaConsentId: $gaConsentId, parentId: $parentId, createdAt: $createdAt, updatedAt: $updatedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentSummaryCopyWith<$Res> implements $ConsentSummaryCopyWith<$Res> {
+  factory _$ConsentSummaryCopyWith(_ConsentSummary value, $Res Function(_ConsentSummary) _then) = __$ConsentSummaryCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String number, ConsentKind kind, ConsentStatus status, String patientId, String patientName, int proceduresCount, String? gaConsentId, String? parentId, DateTime? createdAt, DateTime? updatedAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$ConsentSummaryCopyWithImpl<$Res>
+    implements _$ConsentSummaryCopyWith<$Res> {
+  __$ConsentSummaryCopyWithImpl(this._self, this._then);
+
+  final _ConsentSummary _self;
+  final $Res Function(_ConsentSummary) _then;
+
+/// Create a copy of ConsentSummary
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,Object? patientId = null,Object? patientName = null,Object? proceduresCount = null,Object? gaConsentId = freezed,Object? parentId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+  return _then(_ConsentSummary(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ConsentStatus,patientId: null == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String,patientName: null == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
+as String,proceduresCount: null == proceduresCount ? _self.proceduresCount : proceduresCount // ignore: cast_nullable_to_non_nullable
+as int,gaConsentId: freezed == gaConsentId ? _self.gaConsentId : gaConsentId // ignore: cast_nullable_to_non_nullable
+as String?,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$ConsentProcedure {
+
+ String get procedureId; String get code; String get nameAr; String get nameEn; String? get templateId; String? get templateVersionId; int? get versionNo; bool get isDraft; ProcedurePlaceholders get placeholders;
+/// Create a copy of ConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentProcedureCopyWith<ConsentProcedure> get copyWith => _$ConsentProcedureCopyWithImpl<ConsentProcedure>(this as ConsentProcedure, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ConsentProcedure;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentProcedure&&(identical(other.procedureId, _this.procedureId) || other.procedureId == _this.procedureId)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.nameAr, _this.nameAr) || other.nameAr == _this.nameAr)&&(identical(other.nameEn, _this.nameEn) || other.nameEn == _this.nameEn)&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&(identical(other.templateVersionId, _this.templateVersionId) || other.templateVersionId == _this.templateVersionId)&&(identical(other.versionNo, _this.versionNo) || other.versionNo == _this.versionNo)&&(identical(other.isDraft, _this.isDraft) || other.isDraft == _this.isDraft)&&(identical(other.placeholders, _this.placeholders) || other.placeholders == _this.placeholders));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ConsentProcedure;
+  return Object.hash(runtimeType,_this.procedureId,_this.code,_this.nameAr,_this.nameEn,_this.templateId,_this.templateVersionId,_this.versionNo,_this.isDraft,_this.placeholders);
+}
+
+@override
+String toString() {
+  final _this = this as ConsentProcedure;
+  return 'ConsentProcedure(procedureId: ${_this.procedureId}, code: ${_this.code}, nameAr: ${_this.nameAr}, nameEn: ${_this.nameEn}, templateId: ${_this.templateId}, templateVersionId: ${_this.templateVersionId}, versionNo: ${_this.versionNo}, isDraft: ${_this.isDraft}, placeholders: ${_this.placeholders})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentProcedureCopyWith<$Res>  {
+  factory $ConsentProcedureCopyWith(ConsentProcedure value, $Res Function(ConsentProcedure) _then) = _$ConsentProcedureCopyWithImpl;
+@useResult
+$Res call({
+ String procedureId, String code, String nameAr, String nameEn, String? templateId, String? templateVersionId, int? versionNo, bool isDraft, ProcedurePlaceholders placeholders
+});
+
+
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders;
+
+}
+/// @nodoc
+class _$ConsentProcedureCopyWithImpl<$Res>
+    implements $ConsentProcedureCopyWith<$Res> {
+  _$ConsentProcedureCopyWithImpl(this._self, this._then);
+
+  final ConsentProcedure _self;
+  final $Res Function(ConsentProcedure) _then;
+
+/// Create a copy of ConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? procedureId = null,Object? code = null,Object? nameAr = null,Object? nameEn = null,Object? templateId = freezed,Object? templateVersionId = freezed,Object? versionNo = freezed,Object? isDraft = null,Object? placeholders = null,}) {
+  return _then(ConsentProcedure(
+procedureId: null == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
+as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,nameAr: null == nameAr ? _self.nameAr : nameAr // ignore: cast_nullable_to_non_nullable
+as String,nameEn: null == nameEn ? _self.nameEn : nameEn // ignore: cast_nullable_to_non_nullable
+as String,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
+as String?,templateVersionId: freezed == templateVersionId ? _self.templateVersionId : templateVersionId // ignore: cast_nullable_to_non_nullable
+as String?,versionNo: freezed == versionNo ? _self.versionNo : versionNo // ignore: cast_nullable_to_non_nullable
+as int?,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
+as bool,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as ProcedurePlaceholders,
+  ));
+}
+/// Create a copy of ConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders {
+  
+  return $ProcedurePlaceholdersCopyWith<$Res>(_self.placeholders, (value) {
+    return _then(_self.copyWith(placeholders: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ConsentProcedure].
+extension ConsentProcedurePatterns on ConsentProcedure {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ConsentProcedure value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ConsentProcedure() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ConsentProcedure value)  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentProcedure():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ConsentProcedure value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentProcedure() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String procedureId,  String code,  String nameAr,  String nameEn,  String? templateId,  String? templateVersionId,  int? versionNo,  bool isDraft,  ProcedurePlaceholders placeholders)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ConsentProcedure() when $default != null:
+return $default(_that.procedureId,_that.code,_that.nameAr,_that.nameEn,_that.templateId,_that.templateVersionId,_that.versionNo,_that.isDraft,_that.placeholders);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String procedureId,  String code,  String nameAr,  String nameEn,  String? templateId,  String? templateVersionId,  int? versionNo,  bool isDraft,  ProcedurePlaceholders placeholders)  $default,) {final _that = this;
+switch (_that) {
+case _ConsentProcedure():
+return $default(_that.procedureId,_that.code,_that.nameAr,_that.nameEn,_that.templateId,_that.templateVersionId,_that.versionNo,_that.isDraft,_that.placeholders);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String procedureId,  String code,  String nameAr,  String nameEn,  String? templateId,  String? templateVersionId,  int? versionNo,  bool isDraft,  ProcedurePlaceholders placeholders)?  $default,) {final _that = this;
+switch (_that) {
+case _ConsentProcedure() when $default != null:
+return $default(_that.procedureId,_that.code,_that.nameAr,_that.nameEn,_that.templateId,_that.templateVersionId,_that.versionNo,_that.isDraft,_that.placeholders);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ConsentProcedure extends ConsentProcedure {
+  const _ConsentProcedure({required this.procedureId, required this.code, required this.nameAr, required this.nameEn, this.templateId, this.templateVersionId, this.versionNo, this.isDraft = false, this.placeholders = const ProcedurePlaceholders()}): super._();
+  
+
+@override final  String procedureId;
+@override final  String code;
+@override final  String nameAr;
+@override final  String nameEn;
+@override final  String? templateId;
+@override final  String? templateVersionId;
+@override final  int? versionNo;
+@override@JsonKey() final  bool isDraft;
+@override@JsonKey() final  ProcedurePlaceholders placeholders;
+
+/// Create a copy of ConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentProcedureCopyWith<_ConsentProcedure> get copyWith => __$ConsentProcedureCopyWithImpl<_ConsentProcedure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentProcedure&&(identical(other.procedureId, procedureId) || other.procedureId == procedureId)&&(identical(other.code, code) || other.code == code)&&(identical(other.nameAr, nameAr) || other.nameAr == nameAr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.templateId, templateId) || other.templateId == templateId)&&(identical(other.templateVersionId, templateVersionId) || other.templateVersionId == templateVersionId)&&(identical(other.versionNo, versionNo) || other.versionNo == versionNo)&&(identical(other.isDraft, isDraft) || other.isDraft == isDraft)&&(identical(other.placeholders, placeholders) || other.placeholders == placeholders));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,procedureId,code,nameAr,nameEn,templateId,templateVersionId,versionNo,isDraft,placeholders);
+}
+
+@override
+String toString() {
+    return 'ConsentProcedure(procedureId: $procedureId, code: $code, nameAr: $nameAr, nameEn: $nameEn, templateId: $templateId, templateVersionId: $templateVersionId, versionNo: $versionNo, isDraft: $isDraft, placeholders: $placeholders)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentProcedureCopyWith<$Res> implements $ConsentProcedureCopyWith<$Res> {
+  factory _$ConsentProcedureCopyWith(_ConsentProcedure value, $Res Function(_ConsentProcedure) _then) = __$ConsentProcedureCopyWithImpl;
+@override @useResult
+$Res call({
+ String procedureId, String code, String nameAr, String nameEn, String? templateId, String? templateVersionId, int? versionNo, bool isDraft, ProcedurePlaceholders placeholders
+});
+
+
+@override $ProcedurePlaceholdersCopyWith<$Res> get placeholders;
+
+}
+/// @nodoc
+class __$ConsentProcedureCopyWithImpl<$Res>
+    implements _$ConsentProcedureCopyWith<$Res> {
+  __$ConsentProcedureCopyWithImpl(this._self, this._then);
+
+  final _ConsentProcedure _self;
+  final $Res Function(_ConsentProcedure) _then;
+
+/// Create a copy of ConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? procedureId = null,Object? code = null,Object? nameAr = null,Object? nameEn = null,Object? templateId = freezed,Object? templateVersionId = freezed,Object? versionNo = freezed,Object? isDraft = null,Object? placeholders = null,}) {
+  return _then(_ConsentProcedure(
+procedureId: null == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
+as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,nameAr: null == nameAr ? _self.nameAr : nameAr // ignore: cast_nullable_to_non_nullable
+as String,nameEn: null == nameEn ? _self.nameEn : nameEn // ignore: cast_nullable_to_non_nullable
+as String,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
+as String?,templateVersionId: freezed == templateVersionId ? _self.templateVersionId : templateVersionId // ignore: cast_nullable_to_non_nullable
+as String?,versionNo: freezed == versionNo ? _self.versionNo : versionNo // ignore: cast_nullable_to_non_nullable
+as int?,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
+as bool,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as ProcedurePlaceholders,
+  ));
+}
+
+/// Create a copy of ConsentProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders {
+  
+  return $ProcedurePlaceholdersCopyWith<$Res>(_self.placeholders, (value) {
+    return _then(_self.copyWith(placeholders: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$Consent {
+
+ ConsentSummary get summary; String? get doctorId; String get doctorName; String? get clinicId; String get clinicNameAr; String? get clinicNameEn; List<ConsentProcedure> get procedures; bool get localAnaesthesia; bool get radiography; bool get gaPlanned; bool get isMinor; LanguageLayout get languageLayout; String get identitySource; int get currentRevisionNo; bool get usesDraftContent; DateTime? get signedAt;
+/// Create a copy of Consent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentCopyWith<Consent> get copyWith => _$ConsentCopyWithImpl<Consent>(this as Consent, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as Consent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Consent&&(identical(other.summary, _this.summary) || other.summary == _this.summary)&&(identical(other.doctorId, _this.doctorId) || other.doctorId == _this.doctorId)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.clinicId, _this.clinicId) || other.clinicId == _this.clinicId)&&(identical(other.clinicNameAr, _this.clinicNameAr) || other.clinicNameAr == _this.clinicNameAr)&&(identical(other.clinicNameEn, _this.clinicNameEn) || other.clinicNameEn == _this.clinicNameEn)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures)&&(identical(other.localAnaesthesia, _this.localAnaesthesia) || other.localAnaesthesia == _this.localAnaesthesia)&&(identical(other.radiography, _this.radiography) || other.radiography == _this.radiography)&&(identical(other.gaPlanned, _this.gaPlanned) || other.gaPlanned == _this.gaPlanned)&&(identical(other.isMinor, _this.isMinor) || other.isMinor == _this.isMinor)&&(identical(other.languageLayout, _this.languageLayout) || other.languageLayout == _this.languageLayout)&&(identical(other.identitySource, _this.identitySource) || other.identitySource == _this.identitySource)&&(identical(other.currentRevisionNo, _this.currentRevisionNo) || other.currentRevisionNo == _this.currentRevisionNo)&&(identical(other.usesDraftContent, _this.usesDraftContent) || other.usesDraftContent == _this.usesDraftContent)&&(identical(other.signedAt, _this.signedAt) || other.signedAt == _this.signedAt));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as Consent;
+  return Object.hash(runtimeType,_this.summary,_this.doctorId,_this.doctorName,_this.clinicId,_this.clinicNameAr,_this.clinicNameEn,const DeepCollectionEquality().hash(_this.procedures),_this.localAnaesthesia,_this.radiography,_this.gaPlanned,_this.isMinor,_this.languageLayout,_this.identitySource,_this.currentRevisionNo,_this.usesDraftContent,_this.signedAt);
+}
+
+@override
+String toString() {
+  final _this = this as Consent;
+  return 'Consent(summary: ${_this.summary}, doctorId: ${_this.doctorId}, doctorName: ${_this.doctorName}, clinicId: ${_this.clinicId}, clinicNameAr: ${_this.clinicNameAr}, clinicNameEn: ${_this.clinicNameEn}, procedures: ${_this.procedures}, localAnaesthesia: ${_this.localAnaesthesia}, radiography: ${_this.radiography}, gaPlanned: ${_this.gaPlanned}, isMinor: ${_this.isMinor}, languageLayout: ${_this.languageLayout}, identitySource: ${_this.identitySource}, currentRevisionNo: ${_this.currentRevisionNo}, usesDraftContent: ${_this.usesDraftContent}, signedAt: ${_this.signedAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentCopyWith<$Res>  {
+  factory $ConsentCopyWith(Consent value, $Res Function(Consent) _then) = _$ConsentCopyWithImpl;
+@useResult
+$Res call({
+ ConsentSummary summary, String? doctorId, String doctorName, String? clinicId, String clinicNameAr, String? clinicNameEn, List<ConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, int currentRevisionNo, bool usesDraftContent, DateTime? signedAt
+});
+
+
+$ConsentSummaryCopyWith<$Res> get summary;
+
+}
+/// @nodoc
+class _$ConsentCopyWithImpl<$Res>
+    implements $ConsentCopyWith<$Res> {
+  _$ConsentCopyWithImpl(this._self, this._then);
+
+  final Consent _self;
+  final $Res Function(Consent) _then;
+
+/// Create a copy of Consent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? summary = null,Object? doctorId = freezed,Object? doctorName = null,Object? clinicId = freezed,Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? currentRevisionNo = null,Object? usesDraftContent = null,Object? signedAt = freezed,}) {
+  return _then(Consent(
+summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
+as ConsentSummary,doctorId: freezed == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
+as String?,doctorName: null == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
+as String,clinicId: freezed == clinicId ? _self.clinicId : clinicId // ignore: cast_nullable_to_non_nullable
+as String?,clinicNameAr: null == clinicNameAr ? _self.clinicNameAr : clinicNameAr // ignore: cast_nullable_to_non_nullable
+as String,clinicNameEn: freezed == clinicNameEn ? _self.clinicNameEn : clinicNameEn // ignore: cast_nullable_to_non_nullable
+as String?,procedures: null == procedures ? _self.procedures : procedures // ignore: cast_nullable_to_non_nullable
+as List<ConsentProcedure>,localAnaesthesia: null == localAnaesthesia ? _self.localAnaesthesia : localAnaesthesia // ignore: cast_nullable_to_non_nullable
+as bool,radiography: null == radiography ? _self.radiography : radiography // ignore: cast_nullable_to_non_nullable
+as bool,gaPlanned: null == gaPlanned ? _self.gaPlanned : gaPlanned // ignore: cast_nullable_to_non_nullable
+as bool,isMinor: null == isMinor ? _self.isMinor : isMinor // ignore: cast_nullable_to_non_nullable
+as bool,languageLayout: null == languageLayout ? _self.languageLayout : languageLayout // ignore: cast_nullable_to_non_nullable
+as LanguageLayout,identitySource: null == identitySource ? _self.identitySource : identitySource // ignore: cast_nullable_to_non_nullable
+as String,currentRevisionNo: null == currentRevisionNo ? _self.currentRevisionNo : currentRevisionNo // ignore: cast_nullable_to_non_nullable
+as int,usesDraftContent: null == usesDraftContent ? _self.usesDraftContent : usesDraftContent // ignore: cast_nullable_to_non_nullable
+as bool,signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+/// Create a copy of Consent
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ConsentSummaryCopyWith<$Res> get summary {
+  
+  return $ConsentSummaryCopyWith<$Res>(_self.summary, (value) {
+    return _then(_self.copyWith(summary: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [Consent].
+extension ConsentPatterns on Consent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _Consent value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _Consent() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _Consent value)  $default,){
+final _that = this;
+switch (_that) {
+case _Consent():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _Consent value)?  $default,){
+final _that = this;
+switch (_that) {
+case _Consent() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _Consent() when $default != null:
+return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt)  $default,) {final _that = this;
+switch (_that) {
+case _Consent():
+return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt)?  $default,) {final _that = this;
+switch (_that) {
+case _Consent() when $default != null:
+return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _Consent extends Consent {
+  const _Consent({required this.summary, this.doctorId, this.doctorName = '', this.clinicId, this.clinicNameAr = '', this.clinicNameEn,  List<ConsentProcedure> procedures = const <ConsentProcedure>[], this.localAnaesthesia = false, this.radiography = false, this.gaPlanned = false, this.isMinor = false, this.languageLayout = LanguageLayout.sideBySide, this.identitySource = 'manual', this.currentRevisionNo = 1, this.usesDraftContent = false, this.signedAt}): _procedures = procedures,super._();
+  
+
+@override final  ConsentSummary summary;
+@override final  String? doctorId;
+@override@JsonKey() final  String doctorName;
+@override final  String? clinicId;
+@override@JsonKey() final  String clinicNameAr;
+@override final  String? clinicNameEn;
+ final  List<ConsentProcedure> _procedures;
+@override@JsonKey() List<ConsentProcedure> get procedures {
+  if (_procedures is EqualUnmodifiableListView) return _procedures;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_procedures);
+}
+
+@override@JsonKey() final  bool localAnaesthesia;
+@override@JsonKey() final  bool radiography;
+@override@JsonKey() final  bool gaPlanned;
+@override@JsonKey() final  bool isMinor;
+@override@JsonKey() final  LanguageLayout languageLayout;
+@override@JsonKey() final  String identitySource;
+@override@JsonKey() final  int currentRevisionNo;
+@override@JsonKey() final  bool usesDraftContent;
+@override final  DateTime? signedAt;
+
+/// Create a copy of Consent
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentCopyWith<_Consent> get copyWith => __$ConsentCopyWithImpl<_Consent>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Consent&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.doctorId, doctorId) || other.doctorId == doctorId)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.clinicId, clinicId) || other.clinicId == clinicId)&&(identical(other.clinicNameAr, clinicNameAr) || other.clinicNameAr == clinicNameAr)&&(identical(other.clinicNameEn, clinicNameEn) || other.clinicNameEn == clinicNameEn)&&const DeepCollectionEquality().equals(other.procedures, _procedures)&&(identical(other.localAnaesthesia, localAnaesthesia) || other.localAnaesthesia == localAnaesthesia)&&(identical(other.radiography, radiography) || other.radiography == radiography)&&(identical(other.gaPlanned, gaPlanned) || other.gaPlanned == gaPlanned)&&(identical(other.isMinor, isMinor) || other.isMinor == isMinor)&&(identical(other.languageLayout, languageLayout) || other.languageLayout == languageLayout)&&(identical(other.identitySource, identitySource) || other.identitySource == identitySource)&&(identical(other.currentRevisionNo, currentRevisionNo) || other.currentRevisionNo == currentRevisionNo)&&(identical(other.usesDraftContent, usesDraftContent) || other.usesDraftContent == usesDraftContent)&&(identical(other.signedAt, signedAt) || other.signedAt == signedAt));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,summary,doctorId,doctorName,clinicId,clinicNameAr,clinicNameEn,const DeepCollectionEquality().hash(_procedures),localAnaesthesia,radiography,gaPlanned,isMinor,languageLayout,identitySource,currentRevisionNo,usesDraftContent,signedAt);
+}
+
+@override
+String toString() {
+    return 'Consent(summary: $summary, doctorId: $doctorId, doctorName: $doctorName, clinicId: $clinicId, clinicNameAr: $clinicNameAr, clinicNameEn: $clinicNameEn, procedures: $procedures, localAnaesthesia: $localAnaesthesia, radiography: $radiography, gaPlanned: $gaPlanned, isMinor: $isMinor, languageLayout: $languageLayout, identitySource: $identitySource, currentRevisionNo: $currentRevisionNo, usesDraftContent: $usesDraftContent, signedAt: $signedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentCopyWith<$Res> implements $ConsentCopyWith<$Res> {
+  factory _$ConsentCopyWith(_Consent value, $Res Function(_Consent) _then) = __$ConsentCopyWithImpl;
+@override @useResult
+$Res call({
+ ConsentSummary summary, String? doctorId, String doctorName, String? clinicId, String clinicNameAr, String? clinicNameEn, List<ConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, int currentRevisionNo, bool usesDraftContent, DateTime? signedAt
+});
+
+
+@override $ConsentSummaryCopyWith<$Res> get summary;
+
+}
+/// @nodoc
+class __$ConsentCopyWithImpl<$Res>
+    implements _$ConsentCopyWith<$Res> {
+  __$ConsentCopyWithImpl(this._self, this._then);
+
+  final _Consent _self;
+  final $Res Function(_Consent) _then;
+
+/// Create a copy of Consent
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? summary = null,Object? doctorId = freezed,Object? doctorName = null,Object? clinicId = freezed,Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? currentRevisionNo = null,Object? usesDraftContent = null,Object? signedAt = freezed,}) {
+  return _then(_Consent(
+summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
+as ConsentSummary,doctorId: freezed == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
+as String?,doctorName: null == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
+as String,clinicId: freezed == clinicId ? _self.clinicId : clinicId // ignore: cast_nullable_to_non_nullable
+as String?,clinicNameAr: null == clinicNameAr ? _self.clinicNameAr : clinicNameAr // ignore: cast_nullable_to_non_nullable
+as String,clinicNameEn: freezed == clinicNameEn ? _self.clinicNameEn : clinicNameEn // ignore: cast_nullable_to_non_nullable
+as String?,procedures: null == procedures ? _self._procedures : procedures // ignore: cast_nullable_to_non_nullable
+as List<ConsentProcedure>,localAnaesthesia: null == localAnaesthesia ? _self.localAnaesthesia : localAnaesthesia // ignore: cast_nullable_to_non_nullable
+as bool,radiography: null == radiography ? _self.radiography : radiography // ignore: cast_nullable_to_non_nullable
+as bool,gaPlanned: null == gaPlanned ? _self.gaPlanned : gaPlanned // ignore: cast_nullable_to_non_nullable
+as bool,isMinor: null == isMinor ? _self.isMinor : isMinor // ignore: cast_nullable_to_non_nullable
+as bool,languageLayout: null == languageLayout ? _self.languageLayout : languageLayout // ignore: cast_nullable_to_non_nullable
+as LanguageLayout,identitySource: null == identitySource ? _self.identitySource : identitySource // ignore: cast_nullable_to_non_nullable
+as String,currentRevisionNo: null == currentRevisionNo ? _self.currentRevisionNo : currentRevisionNo // ignore: cast_nullable_to_non_nullable
+as int,usesDraftContent: null == usesDraftContent ? _self.usesDraftContent : usesDraftContent // ignore: cast_nullable_to_non_nullable
+as bool,signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+/// Create a copy of Consent
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ConsentSummaryCopyWith<$Res> get summary {
+  
+  return $ConsentSummaryCopyWith<$Res>(_self.summary, (value) {
+    return _then(_self.copyWith(summary: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$ConsentPage {
+
+ List<ConsentSummary> get items; String? get nextCursor;
+/// Create a copy of ConsentPage
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentPageCopyWith<ConsentPage> get copyWith => _$ConsentPageCopyWithImpl<ConsentPage>(this as ConsentPage, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ConsentPage;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentPage&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.nextCursor, _this.nextCursor) || other.nextCursor == _this.nextCursor));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ConsentPage;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.nextCursor);
+}
+
+@override
+String toString() {
+  final _this = this as ConsentPage;
+  return 'ConsentPage(items: ${_this.items}, nextCursor: ${_this.nextCursor})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentPageCopyWith<$Res>  {
+  factory $ConsentPageCopyWith(ConsentPage value, $Res Function(ConsentPage) _then) = _$ConsentPageCopyWithImpl;
+@useResult
+$Res call({
+ List<ConsentSummary> items, String? nextCursor
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConsentPageCopyWithImpl<$Res>
+    implements $ConsentPageCopyWith<$Res> {
+  _$ConsentPageCopyWithImpl(this._self, this._then);
+
+  final ConsentPage _self;
+  final $Res Function(ConsentPage) _then;
+
+/// Create a copy of ConsentPage
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? nextCursor = freezed,}) {
+  return _then(ConsentPage(
+items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
+as List<ConsentSummary>,nextCursor: freezed == nextCursor ? _self.nextCursor : nextCursor // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ConsentPage].
+extension ConsentPagePatterns on ConsentPage {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ConsentPage value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ConsentPage() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ConsentPage value)  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentPage():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ConsentPage value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentPage() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<ConsentSummary> items,  String? nextCursor)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ConsentPage() when $default != null:
+return $default(_that.items,_that.nextCursor);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<ConsentSummary> items,  String? nextCursor)  $default,) {final _that = this;
+switch (_that) {
+case _ConsentPage():
+return $default(_that.items,_that.nextCursor);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<ConsentSummary> items,  String? nextCursor)?  $default,) {final _that = this;
+switch (_that) {
+case _ConsentPage() when $default != null:
+return $default(_that.items,_that.nextCursor);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ConsentPage implements ConsentPage {
+  const _ConsentPage({ List<ConsentSummary> items = const <ConsentSummary>[], this.nextCursor}): _items = items;
+  
+
+ final  List<ConsentSummary> _items;
+@override@JsonKey() List<ConsentSummary> get items {
+  if (_items is EqualUnmodifiableListView) return _items;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_items);
+}
+
+@override final  String? nextCursor;
+
+/// Create a copy of ConsentPage
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentPageCopyWith<_ConsentPage> get copyWith => __$ConsentPageCopyWithImpl<_ConsentPage>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentPage&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.nextCursor, nextCursor) || other.nextCursor == nextCursor));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),nextCursor);
+}
+
+@override
+String toString() {
+    return 'ConsentPage(items: $items, nextCursor: $nextCursor)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentPageCopyWith<$Res> implements $ConsentPageCopyWith<$Res> {
+  factory _$ConsentPageCopyWith(_ConsentPage value, $Res Function(_ConsentPage) _then) = __$ConsentPageCopyWithImpl;
+@override @useResult
+$Res call({
+ List<ConsentSummary> items, String? nextCursor
+});
+
+
+
+
+}
+/// @nodoc
+class __$ConsentPageCopyWithImpl<$Res>
+    implements _$ConsentPageCopyWith<$Res> {
+  __$ConsentPageCopyWithImpl(this._self, this._then);
+
+  final _ConsentPage _self;
+  final $Res Function(_ConsentPage) _then;
+
+/// Create a copy of ConsentPage
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? nextCursor = freezed,}) {
+  return _then(_ConsentPage(
+items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
+as List<ConsentSummary>,nextCursor: freezed == nextCursor ? _self.nextCursor : nextCursor // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$ConsentQuery {
+
+ ConsentStatus? get status; String? get patientId; ConsentKind? get kind;
+/// Create a copy of ConsentQuery
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentQueryCopyWith<ConsentQuery> get copyWith => _$ConsentQueryCopyWithImpl<ConsentQuery>(this as ConsentQuery, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ConsentQuery;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentQuery&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ConsentQuery;
+  return Object.hash(runtimeType,_this.status,_this.patientId,_this.kind);
+}
+
+@override
+String toString() {
+  final _this = this as ConsentQuery;
+  return 'ConsentQuery(status: ${_this.status}, patientId: ${_this.patientId}, kind: ${_this.kind})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentQueryCopyWith<$Res>  {
+  factory $ConsentQueryCopyWith(ConsentQuery value, $Res Function(ConsentQuery) _then) = _$ConsentQueryCopyWithImpl;
+@useResult
+$Res call({
+ ConsentStatus? status, String? patientId, ConsentKind? kind
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConsentQueryCopyWithImpl<$Res>
+    implements $ConsentQueryCopyWith<$Res> {
+  _$ConsentQueryCopyWithImpl(this._self, this._then);
+
+  final ConsentQuery _self;
+  final $Res Function(ConsentQuery) _then;
+
+/// Create a copy of ConsentQuery
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? status = freezed,Object? patientId = freezed,Object? kind = freezed,}) {
+  return _then(ConsentQuery(
+status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ConsentStatus?,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ConsentQuery].
+extension ConsentQueryPatterns on ConsentQuery {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ConsentQuery value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ConsentQuery() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ConsentQuery value)  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentQuery():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ConsentQuery value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentQuery() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ConsentStatus? status,  String? patientId,  ConsentKind? kind)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ConsentQuery() when $default != null:
+return $default(_that.status,_that.patientId,_that.kind);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ConsentStatus? status,  String? patientId,  ConsentKind? kind)  $default,) {final _that = this;
+switch (_that) {
+case _ConsentQuery():
+return $default(_that.status,_that.patientId,_that.kind);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ConsentStatus? status,  String? patientId,  ConsentKind? kind)?  $default,) {final _that = this;
+switch (_that) {
+case _ConsentQuery() when $default != null:
+return $default(_that.status,_that.patientId,_that.kind);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ConsentQuery extends ConsentQuery {
+  const _ConsentQuery({this.status, this.patientId, this.kind}): super._();
+  
+
+@override final  ConsentStatus? status;
+@override final  String? patientId;
+@override final  ConsentKind? kind;
+
+/// Create a copy of ConsentQuery
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentQueryCopyWith<_ConsentQuery> get copyWith => __$ConsentQueryCopyWithImpl<_ConsentQuery>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentQuery&&(identical(other.status, status) || other.status == status)&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.kind, kind) || other.kind == kind));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,status,patientId,kind);
+}
+
+@override
+String toString() {
+    return 'ConsentQuery(status: $status, patientId: $patientId, kind: $kind)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentQueryCopyWith<$Res> implements $ConsentQueryCopyWith<$Res> {
+  factory _$ConsentQueryCopyWith(_ConsentQuery value, $Res Function(_ConsentQuery) _then) = __$ConsentQueryCopyWithImpl;
+@override @useResult
+$Res call({
+ ConsentStatus? status, String? patientId, ConsentKind? kind
+});
+
+
+
+
+}
+/// @nodoc
+class __$ConsentQueryCopyWithImpl<$Res>
+    implements _$ConsentQueryCopyWith<$Res> {
+  __$ConsentQueryCopyWithImpl(this._self, this._then);
+
+  final _ConsentQuery _self;
+  final $Res Function(_ConsentQuery) _then;
+
+/// Create a copy of ConsentQuery
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? status = freezed,Object? patientId = freezed,Object? kind = freezed,}) {
+  return _then(_ConsentQuery(
+status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ConsentStatus?,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$BlockSource {
+
+ String? get templateId; String? get versionId; String? get sectionId;
+/// Create a copy of BlockSource
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BlockSourceCopyWith<BlockSource> get copyWith => _$BlockSourceCopyWithImpl<BlockSource>(this as BlockSource, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as BlockSource;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BlockSource&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&(identical(other.versionId, _this.versionId) || other.versionId == _this.versionId)&&(identical(other.sectionId, _this.sectionId) || other.sectionId == _this.sectionId));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as BlockSource;
+  return Object.hash(runtimeType,_this.templateId,_this.versionId,_this.sectionId);
+}
+
+@override
+String toString() {
+  final _this = this as BlockSource;
+  return 'BlockSource(templateId: ${_this.templateId}, versionId: ${_this.versionId}, sectionId: ${_this.sectionId})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BlockSourceCopyWith<$Res>  {
+  factory $BlockSourceCopyWith(BlockSource value, $Res Function(BlockSource) _then) = _$BlockSourceCopyWithImpl;
+@useResult
+$Res call({
+ String? templateId, String? versionId, String? sectionId
+});
+
+
+
+
+}
+/// @nodoc
+class _$BlockSourceCopyWithImpl<$Res>
+    implements $BlockSourceCopyWith<$Res> {
+  _$BlockSourceCopyWithImpl(this._self, this._then);
+
+  final BlockSource _self;
+  final $Res Function(BlockSource) _then;
+
+/// Create a copy of BlockSource
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? templateId = freezed,Object? versionId = freezed,Object? sectionId = freezed,}) {
+  return _then(BlockSource(
+templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
+as String?,versionId: freezed == versionId ? _self.versionId : versionId // ignore: cast_nullable_to_non_nullable
+as String?,sectionId: freezed == sectionId ? _self.sectionId : sectionId // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [BlockSource].
+extension BlockSourcePatterns on BlockSource {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _BlockSource value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _BlockSource() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _BlockSource value)  $default,){
+final _that = this;
+switch (_that) {
+case _BlockSource():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _BlockSource value)?  $default,){
+final _that = this;
+switch (_that) {
+case _BlockSource() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? templateId,  String? versionId,  String? sectionId)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _BlockSource() when $default != null:
+return $default(_that.templateId,_that.versionId,_that.sectionId);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? templateId,  String? versionId,  String? sectionId)  $default,) {final _that = this;
+switch (_that) {
+case _BlockSource():
+return $default(_that.templateId,_that.versionId,_that.sectionId);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? templateId,  String? versionId,  String? sectionId)?  $default,) {final _that = this;
+switch (_that) {
+case _BlockSource() when $default != null:
+return $default(_that.templateId,_that.versionId,_that.sectionId);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _BlockSource implements BlockSource {
+  const _BlockSource({this.templateId, this.versionId, this.sectionId});
+  
+
+@override final  String? templateId;
+@override final  String? versionId;
+@override final  String? sectionId;
+
+/// Create a copy of BlockSource
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$BlockSourceCopyWith<_BlockSource> get copyWith => __$BlockSourceCopyWithImpl<_BlockSource>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BlockSource&&(identical(other.templateId, templateId) || other.templateId == templateId)&&(identical(other.versionId, versionId) || other.versionId == versionId)&&(identical(other.sectionId, sectionId) || other.sectionId == sectionId));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,templateId,versionId,sectionId);
+}
+
+@override
+String toString() {
+    return 'BlockSource(templateId: $templateId, versionId: $versionId, sectionId: $sectionId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$BlockSourceCopyWith<$Res> implements $BlockSourceCopyWith<$Res> {
+  factory _$BlockSourceCopyWith(_BlockSource value, $Res Function(_BlockSource) _then) = __$BlockSourceCopyWithImpl;
+@override @useResult
+$Res call({
+ String? templateId, String? versionId, String? sectionId
+});
+
+
+
+
+}
+/// @nodoc
+class __$BlockSourceCopyWithImpl<$Res>
+    implements _$BlockSourceCopyWith<$Res> {
+  __$BlockSourceCopyWithImpl(this._self, this._then);
+
+  final _BlockSource _self;
+  final $Res Function(_BlockSource) _then;
+
+/// Create a copy of BlockSource
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? templateId = freezed,Object? versionId = freezed,Object? sectionId = freezed,}) {
+  return _then(_BlockSource(
+templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
+as String?,versionId: freezed == versionId ? _self.versionId : versionId // ignore: cast_nullable_to_non_nullable
+as String?,sectionId: freezed == sectionId ? _self.sectionId : sectionId // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$ConsentBlock {
+
+ String get key; BlockGroup get group; int? get procedureIndex; String get sectionType; SectionCondition get condition; String? get dedupeKey; EditPolicy get editPolicy; bool get mandatory; bool get reviewOnChange; String get bodyAr; String get bodyEn; BlockSource get source;
+/// Create a copy of ConsentBlock
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentBlockCopyWith<ConsentBlock> get copyWith => _$ConsentBlockCopyWithImpl<ConsentBlock>(this as ConsentBlock, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ConsentBlock;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentBlock&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.group, _this.group) || other.group == _this.group)&&(identical(other.procedureIndex, _this.procedureIndex) || other.procedureIndex == _this.procedureIndex)&&(identical(other.sectionType, _this.sectionType) || other.sectionType == _this.sectionType)&&(identical(other.condition, _this.condition) || other.condition == _this.condition)&&(identical(other.dedupeKey, _this.dedupeKey) || other.dedupeKey == _this.dedupeKey)&&(identical(other.editPolicy, _this.editPolicy) || other.editPolicy == _this.editPolicy)&&(identical(other.mandatory, _this.mandatory) || other.mandatory == _this.mandatory)&&(identical(other.reviewOnChange, _this.reviewOnChange) || other.reviewOnChange == _this.reviewOnChange)&&(identical(other.bodyAr, _this.bodyAr) || other.bodyAr == _this.bodyAr)&&(identical(other.bodyEn, _this.bodyEn) || other.bodyEn == _this.bodyEn)&&(identical(other.source, _this.source) || other.source == _this.source));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ConsentBlock;
+  return Object.hash(runtimeType,_this.key,_this.group,_this.procedureIndex,_this.sectionType,_this.condition,_this.dedupeKey,_this.editPolicy,_this.mandatory,_this.reviewOnChange,_this.bodyAr,_this.bodyEn,_this.source);
+}
+
+@override
+String toString() {
+  final _this = this as ConsentBlock;
+  return 'ConsentBlock(key: ${_this.key}, group: ${_this.group}, procedureIndex: ${_this.procedureIndex}, sectionType: ${_this.sectionType}, condition: ${_this.condition}, dedupeKey: ${_this.dedupeKey}, editPolicy: ${_this.editPolicy}, mandatory: ${_this.mandatory}, reviewOnChange: ${_this.reviewOnChange}, bodyAr: ${_this.bodyAr}, bodyEn: ${_this.bodyEn}, source: ${_this.source})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentBlockCopyWith<$Res>  {
+  factory $ConsentBlockCopyWith(ConsentBlock value, $Res Function(ConsentBlock) _then) = _$ConsentBlockCopyWithImpl;
+@useResult
+$Res call({
+ String key, BlockGroup group, int? procedureIndex, String sectionType, SectionCondition condition, String? dedupeKey, EditPolicy editPolicy, bool mandatory, bool reviewOnChange, String bodyAr, String bodyEn, BlockSource source
+});
+
+
+$BlockSourceCopyWith<$Res> get source;
+
+}
+/// @nodoc
+class _$ConsentBlockCopyWithImpl<$Res>
+    implements $ConsentBlockCopyWith<$Res> {
+  _$ConsentBlockCopyWithImpl(this._self, this._then);
+
+  final ConsentBlock _self;
+  final $Res Function(ConsentBlock) _then;
+
+/// Create a copy of ConsentBlock
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? group = null,Object? procedureIndex = freezed,Object? sectionType = null,Object? condition = null,Object? dedupeKey = freezed,Object? editPolicy = null,Object? mandatory = null,Object? reviewOnChange = null,Object? bodyAr = null,Object? bodyEn = null,Object? source = null,}) {
+  return _then(ConsentBlock(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,group: null == group ? _self.group : group // ignore: cast_nullable_to_non_nullable
+as BlockGroup,procedureIndex: freezed == procedureIndex ? _self.procedureIndex : procedureIndex // ignore: cast_nullable_to_non_nullable
+as int?,sectionType: null == sectionType ? _self.sectionType : sectionType // ignore: cast_nullable_to_non_nullable
+as String,condition: null == condition ? _self.condition : condition // ignore: cast_nullable_to_non_nullable
+as SectionCondition,dedupeKey: freezed == dedupeKey ? _self.dedupeKey : dedupeKey // ignore: cast_nullable_to_non_nullable
+as String?,editPolicy: null == editPolicy ? _self.editPolicy : editPolicy // ignore: cast_nullable_to_non_nullable
+as EditPolicy,mandatory: null == mandatory ? _self.mandatory : mandatory // ignore: cast_nullable_to_non_nullable
+as bool,reviewOnChange: null == reviewOnChange ? _self.reviewOnChange : reviewOnChange // ignore: cast_nullable_to_non_nullable
+as bool,bodyAr: null == bodyAr ? _self.bodyAr : bodyAr // ignore: cast_nullable_to_non_nullable
+as String,bodyEn: null == bodyEn ? _self.bodyEn : bodyEn // ignore: cast_nullable_to_non_nullable
+as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as BlockSource,
+  ));
+}
+/// Create a copy of ConsentBlock
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$BlockSourceCopyWith<$Res> get source {
+  
+  return $BlockSourceCopyWith<$Res>(_self.source, (value) {
+    return _then(_self.copyWith(source: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ConsentBlock].
+extension ConsentBlockPatterns on ConsentBlock {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ConsentBlock value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ConsentBlock() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ConsentBlock value)  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentBlock():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ConsentBlock value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentBlock() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  BlockGroup group,  int? procedureIndex,  String sectionType,  SectionCondition condition,  String? dedupeKey,  EditPolicy editPolicy,  bool mandatory,  bool reviewOnChange,  String bodyAr,  String bodyEn,  BlockSource source)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ConsentBlock() when $default != null:
+return $default(_that.key,_that.group,_that.procedureIndex,_that.sectionType,_that.condition,_that.dedupeKey,_that.editPolicy,_that.mandatory,_that.reviewOnChange,_that.bodyAr,_that.bodyEn,_that.source);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  BlockGroup group,  int? procedureIndex,  String sectionType,  SectionCondition condition,  String? dedupeKey,  EditPolicy editPolicy,  bool mandatory,  bool reviewOnChange,  String bodyAr,  String bodyEn,  BlockSource source)  $default,) {final _that = this;
+switch (_that) {
+case _ConsentBlock():
+return $default(_that.key,_that.group,_that.procedureIndex,_that.sectionType,_that.condition,_that.dedupeKey,_that.editPolicy,_that.mandatory,_that.reviewOnChange,_that.bodyAr,_that.bodyEn,_that.source);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  BlockGroup group,  int? procedureIndex,  String sectionType,  SectionCondition condition,  String? dedupeKey,  EditPolicy editPolicy,  bool mandatory,  bool reviewOnChange,  String bodyAr,  String bodyEn,  BlockSource source)?  $default,) {final _that = this;
+switch (_that) {
+case _ConsentBlock() when $default != null:
+return $default(_that.key,_that.group,_that.procedureIndex,_that.sectionType,_that.condition,_that.dedupeKey,_that.editPolicy,_that.mandatory,_that.reviewOnChange,_that.bodyAr,_that.bodyEn,_that.source);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ConsentBlock extends ConsentBlock {
+  const _ConsentBlock({required this.key, this.group = BlockGroup.procedure, this.procedureIndex, required this.sectionType, this.condition = SectionCondition.always, this.dedupeKey, this.editPolicy = EditPolicy.locked, this.mandatory = false, this.reviewOnChange = false, required this.bodyAr, required this.bodyEn, this.source = const BlockSource()}): super._();
+  
+
+@override final  String key;
+@override@JsonKey() final  BlockGroup group;
+@override final  int? procedureIndex;
+@override final  String sectionType;
+@override@JsonKey() final  SectionCondition condition;
+@override final  String? dedupeKey;
+@override@JsonKey() final  EditPolicy editPolicy;
+@override@JsonKey() final  bool mandatory;
+@override@JsonKey() final  bool reviewOnChange;
+@override final  String bodyAr;
+@override final  String bodyEn;
+@override@JsonKey() final  BlockSource source;
+
+/// Create a copy of ConsentBlock
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentBlockCopyWith<_ConsentBlock> get copyWith => __$ConsentBlockCopyWithImpl<_ConsentBlock>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentBlock&&(identical(other.key, key) || other.key == key)&&(identical(other.group, group) || other.group == group)&&(identical(other.procedureIndex, procedureIndex) || other.procedureIndex == procedureIndex)&&(identical(other.sectionType, sectionType) || other.sectionType == sectionType)&&(identical(other.condition, condition) || other.condition == condition)&&(identical(other.dedupeKey, dedupeKey) || other.dedupeKey == dedupeKey)&&(identical(other.editPolicy, editPolicy) || other.editPolicy == editPolicy)&&(identical(other.mandatory, mandatory) || other.mandatory == mandatory)&&(identical(other.reviewOnChange, reviewOnChange) || other.reviewOnChange == reviewOnChange)&&(identical(other.bodyAr, bodyAr) || other.bodyAr == bodyAr)&&(identical(other.bodyEn, bodyEn) || other.bodyEn == bodyEn)&&(identical(other.source, source) || other.source == source));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,key,group,procedureIndex,sectionType,condition,dedupeKey,editPolicy,mandatory,reviewOnChange,bodyAr,bodyEn,source);
+}
+
+@override
+String toString() {
+    return 'ConsentBlock(key: $key, group: $group, procedureIndex: $procedureIndex, sectionType: $sectionType, condition: $condition, dedupeKey: $dedupeKey, editPolicy: $editPolicy, mandatory: $mandatory, reviewOnChange: $reviewOnChange, bodyAr: $bodyAr, bodyEn: $bodyEn, source: $source)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentBlockCopyWith<$Res> implements $ConsentBlockCopyWith<$Res> {
+  factory _$ConsentBlockCopyWith(_ConsentBlock value, $Res Function(_ConsentBlock) _then) = __$ConsentBlockCopyWithImpl;
+@override @useResult
+$Res call({
+ String key, BlockGroup group, int? procedureIndex, String sectionType, SectionCondition condition, String? dedupeKey, EditPolicy editPolicy, bool mandatory, bool reviewOnChange, String bodyAr, String bodyEn, BlockSource source
+});
+
+
+@override $BlockSourceCopyWith<$Res> get source;
+
+}
+/// @nodoc
+class __$ConsentBlockCopyWithImpl<$Res>
+    implements _$ConsentBlockCopyWith<$Res> {
+  __$ConsentBlockCopyWithImpl(this._self, this._then);
+
+  final _ConsentBlock _self;
+  final $Res Function(_ConsentBlock) _then;
+
+/// Create a copy of ConsentBlock
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? group = null,Object? procedureIndex = freezed,Object? sectionType = null,Object? condition = null,Object? dedupeKey = freezed,Object? editPolicy = null,Object? mandatory = null,Object? reviewOnChange = null,Object? bodyAr = null,Object? bodyEn = null,Object? source = null,}) {
+  return _then(_ConsentBlock(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,group: null == group ? _self.group : group // ignore: cast_nullable_to_non_nullable
+as BlockGroup,procedureIndex: freezed == procedureIndex ? _self.procedureIndex : procedureIndex // ignore: cast_nullable_to_non_nullable
+as int?,sectionType: null == sectionType ? _self.sectionType : sectionType // ignore: cast_nullable_to_non_nullable
+as String,condition: null == condition ? _self.condition : condition // ignore: cast_nullable_to_non_nullable
+as SectionCondition,dedupeKey: freezed == dedupeKey ? _self.dedupeKey : dedupeKey // ignore: cast_nullable_to_non_nullable
+as String?,editPolicy: null == editPolicy ? _self.editPolicy : editPolicy // ignore: cast_nullable_to_non_nullable
+as EditPolicy,mandatory: null == mandatory ? _self.mandatory : mandatory // ignore: cast_nullable_to_non_nullable
+as bool,reviewOnChange: null == reviewOnChange ? _self.reviewOnChange : reviewOnChange // ignore: cast_nullable_to_non_nullable
+as bool,bodyAr: null == bodyAr ? _self.bodyAr : bodyAr // ignore: cast_nullable_to_non_nullable
+as String,bodyEn: null == bodyEn ? _self.bodyEn : bodyEn // ignore: cast_nullable_to_non_nullable
+as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as BlockSource,
+  ));
+}
+
+/// Create a copy of ConsentBlock
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$BlockSourceCopyWith<$Res> get source {
+  
+  return $BlockSourceCopyWith<$Res>(_self.source, (value) {
+    return _then(_self.copyWith(source: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$HeaderLogo {
+
+ String get url; double get heightMm;
+/// Create a copy of HeaderLogo
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$HeaderLogoCopyWith<HeaderLogo> get copyWith => _$HeaderLogoCopyWithImpl<HeaderLogo>(this as HeaderLogo, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as HeaderLogo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HeaderLogo&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.heightMm, _this.heightMm) || other.heightMm == _this.heightMm));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as HeaderLogo;
+  return Object.hash(runtimeType,_this.url,_this.heightMm);
+}
+
+@override
+String toString() {
+  final _this = this as HeaderLogo;
+  return 'HeaderLogo(url: ${_this.url}, heightMm: ${_this.heightMm})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $HeaderLogoCopyWith<$Res>  {
+  factory $HeaderLogoCopyWith(HeaderLogo value, $Res Function(HeaderLogo) _then) = _$HeaderLogoCopyWithImpl;
+@useResult
+$Res call({
+ String url, double heightMm
+});
+
+
+
+
+}
+/// @nodoc
+class _$HeaderLogoCopyWithImpl<$Res>
+    implements $HeaderLogoCopyWith<$Res> {
+  _$HeaderLogoCopyWithImpl(this._self, this._then);
+
+  final HeaderLogo _self;
+  final $Res Function(HeaderLogo) _then;
+
+/// Create a copy of HeaderLogo
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? url = null,Object? heightMm = null,}) {
+  return _then(HeaderLogo(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,heightMm: null == heightMm ? _self.heightMm : heightMm // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [HeaderLogo].
+extension HeaderLogoPatterns on HeaderLogo {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _HeaderLogo value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _HeaderLogo() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _HeaderLogo value)  $default,){
+final _that = this;
+switch (_that) {
+case _HeaderLogo():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _HeaderLogo value)?  $default,){
+final _that = this;
+switch (_that) {
+case _HeaderLogo() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String url,  double heightMm)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _HeaderLogo() when $default != null:
+return $default(_that.url,_that.heightMm);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String url,  double heightMm)  $default,) {final _that = this;
+switch (_that) {
+case _HeaderLogo():
+return $default(_that.url,_that.heightMm);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String url,  double heightMm)?  $default,) {final _that = this;
+switch (_that) {
+case _HeaderLogo() when $default != null:
+return $default(_that.url,_that.heightMm);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _HeaderLogo implements HeaderLogo {
+  const _HeaderLogo({required this.url, this.heightMm = 18});
+  
+
+@override final  String url;
+@override@JsonKey() final  double heightMm;
+
+/// Create a copy of HeaderLogo
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$HeaderLogoCopyWith<_HeaderLogo> get copyWith => __$HeaderLogoCopyWithImpl<_HeaderLogo>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HeaderLogo&&(identical(other.url, url) || other.url == url)&&(identical(other.heightMm, heightMm) || other.heightMm == heightMm));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,url,heightMm);
+}
+
+@override
+String toString() {
+    return 'HeaderLogo(url: $url, heightMm: $heightMm)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$HeaderLogoCopyWith<$Res> implements $HeaderLogoCopyWith<$Res> {
+  factory _$HeaderLogoCopyWith(_HeaderLogo value, $Res Function(_HeaderLogo) _then) = __$HeaderLogoCopyWithImpl;
+@override @useResult
+$Res call({
+ String url, double heightMm
+});
+
+
+
+
+}
+/// @nodoc
+class __$HeaderLogoCopyWithImpl<$Res>
+    implements _$HeaderLogoCopyWith<$Res> {
+  __$HeaderLogoCopyWithImpl(this._self, this._then);
+
+  final _HeaderLogo _self;
+  final $Res Function(_HeaderLogo) _then;
+
+/// Create a copy of HeaderLogo
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? url = null,Object? heightMm = null,}) {
+  return _then(_HeaderLogo(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,heightMm: null == heightMm ? _self.heightMm : heightMm // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$HeaderProcedure {
+
+ String get nameAr; String get nameEn; ProcedurePlaceholders get placeholders;
+/// Create a copy of HeaderProcedure
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$HeaderProcedureCopyWith<HeaderProcedure> get copyWith => _$HeaderProcedureCopyWithImpl<HeaderProcedure>(this as HeaderProcedure, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as HeaderProcedure;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HeaderProcedure&&(identical(other.nameAr, _this.nameAr) || other.nameAr == _this.nameAr)&&(identical(other.nameEn, _this.nameEn) || other.nameEn == _this.nameEn)&&(identical(other.placeholders, _this.placeholders) || other.placeholders == _this.placeholders));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as HeaderProcedure;
+  return Object.hash(runtimeType,_this.nameAr,_this.nameEn,_this.placeholders);
+}
+
+@override
+String toString() {
+  final _this = this as HeaderProcedure;
+  return 'HeaderProcedure(nameAr: ${_this.nameAr}, nameEn: ${_this.nameEn}, placeholders: ${_this.placeholders})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $HeaderProcedureCopyWith<$Res>  {
+  factory $HeaderProcedureCopyWith(HeaderProcedure value, $Res Function(HeaderProcedure) _then) = _$HeaderProcedureCopyWithImpl;
+@useResult
+$Res call({
+ String nameAr, String nameEn, ProcedurePlaceholders placeholders
+});
+
+
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders;
+
+}
+/// @nodoc
+class _$HeaderProcedureCopyWithImpl<$Res>
+    implements $HeaderProcedureCopyWith<$Res> {
+  _$HeaderProcedureCopyWithImpl(this._self, this._then);
+
+  final HeaderProcedure _self;
+  final $Res Function(HeaderProcedure) _then;
+
+/// Create a copy of HeaderProcedure
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? nameAr = null,Object? nameEn = null,Object? placeholders = null,}) {
+  return _then(HeaderProcedure(
+nameAr: null == nameAr ? _self.nameAr : nameAr // ignore: cast_nullable_to_non_nullable
+as String,nameEn: null == nameEn ? _self.nameEn : nameEn // ignore: cast_nullable_to_non_nullable
+as String,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as ProcedurePlaceholders,
+  ));
+}
+/// Create a copy of HeaderProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders {
+  
+  return $ProcedurePlaceholdersCopyWith<$Res>(_self.placeholders, (value) {
+    return _then(_self.copyWith(placeholders: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [HeaderProcedure].
+extension HeaderProcedurePatterns on HeaderProcedure {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _HeaderProcedure value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _HeaderProcedure() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _HeaderProcedure value)  $default,){
+final _that = this;
+switch (_that) {
+case _HeaderProcedure():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _HeaderProcedure value)?  $default,){
+final _that = this;
+switch (_that) {
+case _HeaderProcedure() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String nameAr,  String nameEn,  ProcedurePlaceholders placeholders)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _HeaderProcedure() when $default != null:
+return $default(_that.nameAr,_that.nameEn,_that.placeholders);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String nameAr,  String nameEn,  ProcedurePlaceholders placeholders)  $default,) {final _that = this;
+switch (_that) {
+case _HeaderProcedure():
+return $default(_that.nameAr,_that.nameEn,_that.placeholders);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String nameAr,  String nameEn,  ProcedurePlaceholders placeholders)?  $default,) {final _that = this;
+switch (_that) {
+case _HeaderProcedure() when $default != null:
+return $default(_that.nameAr,_that.nameEn,_that.placeholders);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _HeaderProcedure implements HeaderProcedure {
+  const _HeaderProcedure({required this.nameAr, required this.nameEn, this.placeholders = const ProcedurePlaceholders()});
+  
+
+@override final  String nameAr;
+@override final  String nameEn;
+@override@JsonKey() final  ProcedurePlaceholders placeholders;
+
+/// Create a copy of HeaderProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$HeaderProcedureCopyWith<_HeaderProcedure> get copyWith => __$HeaderProcedureCopyWithImpl<_HeaderProcedure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HeaderProcedure&&(identical(other.nameAr, nameAr) || other.nameAr == nameAr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.placeholders, placeholders) || other.placeholders == placeholders));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,nameAr,nameEn,placeholders);
+}
+
+@override
+String toString() {
+    return 'HeaderProcedure(nameAr: $nameAr, nameEn: $nameEn, placeholders: $placeholders)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$HeaderProcedureCopyWith<$Res> implements $HeaderProcedureCopyWith<$Res> {
+  factory _$HeaderProcedureCopyWith(_HeaderProcedure value, $Res Function(_HeaderProcedure) _then) = __$HeaderProcedureCopyWithImpl;
+@override @useResult
+$Res call({
+ String nameAr, String nameEn, ProcedurePlaceholders placeholders
+});
+
+
+@override $ProcedurePlaceholdersCopyWith<$Res> get placeholders;
+
+}
+/// @nodoc
+class __$HeaderProcedureCopyWithImpl<$Res>
+    implements _$HeaderProcedureCopyWith<$Res> {
+  __$HeaderProcedureCopyWithImpl(this._self, this._then);
+
+  final _HeaderProcedure _self;
+  final $Res Function(_HeaderProcedure) _then;
+
+/// Create a copy of HeaderProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? nameAr = null,Object? nameEn = null,Object? placeholders = null,}) {
+  return _then(_HeaderProcedure(
+nameAr: null == nameAr ? _self.nameAr : nameAr // ignore: cast_nullable_to_non_nullable
+as String,nameEn: null == nameEn ? _self.nameEn : nameEn // ignore: cast_nullable_to_non_nullable
+as String,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as ProcedurePlaceholders,
+  ));
+}
+
+/// Create a copy of HeaderProcedure
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ProcedurePlaceholdersCopyWith<$Res> get placeholders {
+  
+  return $ProcedurePlaceholdersCopyWith<$Res>(_self.placeholders, (value) {
+    return _then(_self.copyWith(placeholders: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$DocumentHeader {
+
+ String get clinicNameAr; String? get clinicNameEn; HeaderLogo? get logo; String get doctorName; String? get doctorLicenceNo; String get patientName; String? get patientNationalIdLast4; String? get patientFileNo; String? get date; String get titleAr; String get titleEn; List<HeaderProcedure> get procedures;
+/// Create a copy of DocumentHeader
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DocumentHeaderCopyWith<DocumentHeader> get copyWith => _$DocumentHeaderCopyWithImpl<DocumentHeader>(this as DocumentHeader, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as DocumentHeader;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentHeader&&(identical(other.clinicNameAr, _this.clinicNameAr) || other.clinicNameAr == _this.clinicNameAr)&&(identical(other.clinicNameEn, _this.clinicNameEn) || other.clinicNameEn == _this.clinicNameEn)&&(identical(other.logo, _this.logo) || other.logo == _this.logo)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.doctorLicenceNo, _this.doctorLicenceNo) || other.doctorLicenceNo == _this.doctorLicenceNo)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.patientNationalIdLast4, _this.patientNationalIdLast4) || other.patientNationalIdLast4 == _this.patientNationalIdLast4)&&(identical(other.patientFileNo, _this.patientFileNo) || other.patientFileNo == _this.patientFileNo)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.titleAr, _this.titleAr) || other.titleAr == _this.titleAr)&&(identical(other.titleEn, _this.titleEn) || other.titleEn == _this.titleEn)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as DocumentHeader;
+  return Object.hash(runtimeType,_this.clinicNameAr,_this.clinicNameEn,_this.logo,_this.doctorName,_this.doctorLicenceNo,_this.patientName,_this.patientNationalIdLast4,_this.patientFileNo,_this.date,_this.titleAr,_this.titleEn,const DeepCollectionEquality().hash(_this.procedures));
+}
+
+@override
+String toString() {
+  final _this = this as DocumentHeader;
+  return 'DocumentHeader(clinicNameAr: ${_this.clinicNameAr}, clinicNameEn: ${_this.clinicNameEn}, logo: ${_this.logo}, doctorName: ${_this.doctorName}, doctorLicenceNo: ${_this.doctorLicenceNo}, patientName: ${_this.patientName}, patientNationalIdLast4: ${_this.patientNationalIdLast4}, patientFileNo: ${_this.patientFileNo}, date: ${_this.date}, titleAr: ${_this.titleAr}, titleEn: ${_this.titleEn}, procedures: ${_this.procedures})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $DocumentHeaderCopyWith<$Res>  {
+  factory $DocumentHeaderCopyWith(DocumentHeader value, $Res Function(DocumentHeader) _then) = _$DocumentHeaderCopyWithImpl;
+@useResult
+$Res call({
+ String clinicNameAr, String? clinicNameEn, HeaderLogo? logo, String doctorName, String? doctorLicenceNo, String patientName, String? patientNationalIdLast4, String? patientFileNo, String? date, String titleAr, String titleEn, List<HeaderProcedure> procedures
+});
+
+
+$HeaderLogoCopyWith<$Res>? get logo;
+
+}
+/// @nodoc
+class _$DocumentHeaderCopyWithImpl<$Res>
+    implements $DocumentHeaderCopyWith<$Res> {
+  _$DocumentHeaderCopyWithImpl(this._self, this._then);
+
+  final DocumentHeader _self;
+  final $Res Function(DocumentHeader) _then;
+
+/// Create a copy of DocumentHeader
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? logo = freezed,Object? doctorName = null,Object? doctorLicenceNo = freezed,Object? patientName = null,Object? patientNationalIdLast4 = freezed,Object? patientFileNo = freezed,Object? date = freezed,Object? titleAr = null,Object? titleEn = null,Object? procedures = null,}) {
+  return _then(DocumentHeader(
+clinicNameAr: null == clinicNameAr ? _self.clinicNameAr : clinicNameAr // ignore: cast_nullable_to_non_nullable
+as String,clinicNameEn: freezed == clinicNameEn ? _self.clinicNameEn : clinicNameEn // ignore: cast_nullable_to_non_nullable
+as String?,logo: freezed == logo ? _self.logo : logo // ignore: cast_nullable_to_non_nullable
+as HeaderLogo?,doctorName: null == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
+as String,doctorLicenceNo: freezed == doctorLicenceNo ? _self.doctorLicenceNo : doctorLicenceNo // ignore: cast_nullable_to_non_nullable
+as String?,patientName: null == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
+as String,patientNationalIdLast4: freezed == patientNationalIdLast4 ? _self.patientNationalIdLast4 : patientNationalIdLast4 // ignore: cast_nullable_to_non_nullable
+as String?,patientFileNo: freezed == patientFileNo ? _self.patientFileNo : patientFileNo // ignore: cast_nullable_to_non_nullable
+as String?,date: freezed == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nullable_to_non_nullable
+as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
+as String,procedures: null == procedures ? _self.procedures : procedures // ignore: cast_nullable_to_non_nullable
+as List<HeaderProcedure>,
+  ));
+}
+/// Create a copy of DocumentHeader
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$HeaderLogoCopyWith<$Res>? get logo {
+    if (_self.logo == null) {
+    return null;
+  }
+
+  return $HeaderLogoCopyWith<$Res>(_self.logo!, (value) {
+    return _then(_self.copyWith(logo: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [DocumentHeader].
+extension DocumentHeaderPatterns on DocumentHeader {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _DocumentHeader value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _DocumentHeader() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _DocumentHeader value)  $default,){
+final _that = this;
+switch (_that) {
+case _DocumentHeader():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _DocumentHeader value)?  $default,){
+final _that = this;
+switch (_that) {
+case _DocumentHeader() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalIdLast4,  String? patientFileNo,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _DocumentHeader() when $default != null:
+return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalIdLast4,_that.patientFileNo,_that.date,_that.titleAr,_that.titleEn,_that.procedures);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalIdLast4,  String? patientFileNo,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures)  $default,) {final _that = this;
+switch (_that) {
+case _DocumentHeader():
+return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalIdLast4,_that.patientFileNo,_that.date,_that.titleAr,_that.titleEn,_that.procedures);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalIdLast4,  String? patientFileNo,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures)?  $default,) {final _that = this;
+switch (_that) {
+case _DocumentHeader() when $default != null:
+return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalIdLast4,_that.patientFileNo,_that.date,_that.titleAr,_that.titleEn,_that.procedures);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _DocumentHeader implements DocumentHeader {
+  const _DocumentHeader({required this.clinicNameAr, this.clinicNameEn, this.logo, required this.doctorName, this.doctorLicenceNo, required this.patientName, this.patientNationalIdLast4, this.patientFileNo, this.date, required this.titleAr, required this.titleEn,  List<HeaderProcedure> procedures = const <HeaderProcedure>[]}): _procedures = procedures;
+  
+
+@override final  String clinicNameAr;
+@override final  String? clinicNameEn;
+@override final  HeaderLogo? logo;
+@override final  String doctorName;
+@override final  String? doctorLicenceNo;
+@override final  String patientName;
+@override final  String? patientNationalIdLast4;
+@override final  String? patientFileNo;
+@override final  String? date;
+@override final  String titleAr;
+@override final  String titleEn;
+ final  List<HeaderProcedure> _procedures;
+@override@JsonKey() List<HeaderProcedure> get procedures {
+  if (_procedures is EqualUnmodifiableListView) return _procedures;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_procedures);
+}
+
+
+/// Create a copy of DocumentHeader
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$DocumentHeaderCopyWith<_DocumentHeader> get copyWith => __$DocumentHeaderCopyWithImpl<_DocumentHeader>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentHeader&&(identical(other.clinicNameAr, clinicNameAr) || other.clinicNameAr == clinicNameAr)&&(identical(other.clinicNameEn, clinicNameEn) || other.clinicNameEn == clinicNameEn)&&(identical(other.logo, logo) || other.logo == logo)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.doctorLicenceNo, doctorLicenceNo) || other.doctorLicenceNo == doctorLicenceNo)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.patientNationalIdLast4, patientNationalIdLast4) || other.patientNationalIdLast4 == patientNationalIdLast4)&&(identical(other.patientFileNo, patientFileNo) || other.patientFileNo == patientFileNo)&&(identical(other.date, date) || other.date == date)&&(identical(other.titleAr, titleAr) || other.titleAr == titleAr)&&(identical(other.titleEn, titleEn) || other.titleEn == titleEn)&&const DeepCollectionEquality().equals(other.procedures, _procedures));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,clinicNameAr,clinicNameEn,logo,doctorName,doctorLicenceNo,patientName,patientNationalIdLast4,patientFileNo,date,titleAr,titleEn,const DeepCollectionEquality().hash(_procedures));
+}
+
+@override
+String toString() {
+    return 'DocumentHeader(clinicNameAr: $clinicNameAr, clinicNameEn: $clinicNameEn, logo: $logo, doctorName: $doctorName, doctorLicenceNo: $doctorLicenceNo, patientName: $patientName, patientNationalIdLast4: $patientNationalIdLast4, patientFileNo: $patientFileNo, date: $date, titleAr: $titleAr, titleEn: $titleEn, procedures: $procedures)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$DocumentHeaderCopyWith<$Res> implements $DocumentHeaderCopyWith<$Res> {
+  factory _$DocumentHeaderCopyWith(_DocumentHeader value, $Res Function(_DocumentHeader) _then) = __$DocumentHeaderCopyWithImpl;
+@override @useResult
+$Res call({
+ String clinicNameAr, String? clinicNameEn, HeaderLogo? logo, String doctorName, String? doctorLicenceNo, String patientName, String? patientNationalIdLast4, String? patientFileNo, String? date, String titleAr, String titleEn, List<HeaderProcedure> procedures
+});
+
+
+@override $HeaderLogoCopyWith<$Res>? get logo;
+
+}
+/// @nodoc
+class __$DocumentHeaderCopyWithImpl<$Res>
+    implements _$DocumentHeaderCopyWith<$Res> {
+  __$DocumentHeaderCopyWithImpl(this._self, this._then);
+
+  final _DocumentHeader _self;
+  final $Res Function(_DocumentHeader) _then;
+
+/// Create a copy of DocumentHeader
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? logo = freezed,Object? doctorName = null,Object? doctorLicenceNo = freezed,Object? patientName = null,Object? patientNationalIdLast4 = freezed,Object? patientFileNo = freezed,Object? date = freezed,Object? titleAr = null,Object? titleEn = null,Object? procedures = null,}) {
+  return _then(_DocumentHeader(
+clinicNameAr: null == clinicNameAr ? _self.clinicNameAr : clinicNameAr // ignore: cast_nullable_to_non_nullable
+as String,clinicNameEn: freezed == clinicNameEn ? _self.clinicNameEn : clinicNameEn // ignore: cast_nullable_to_non_nullable
+as String?,logo: freezed == logo ? _self.logo : logo // ignore: cast_nullable_to_non_nullable
+as HeaderLogo?,doctorName: null == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
+as String,doctorLicenceNo: freezed == doctorLicenceNo ? _self.doctorLicenceNo : doctorLicenceNo // ignore: cast_nullable_to_non_nullable
+as String?,patientName: null == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
+as String,patientNationalIdLast4: freezed == patientNationalIdLast4 ? _self.patientNationalIdLast4 : patientNationalIdLast4 // ignore: cast_nullable_to_non_nullable
+as String?,patientFileNo: freezed == patientFileNo ? _self.patientFileNo : patientFileNo // ignore: cast_nullable_to_non_nullable
+as String?,date: freezed == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nullable_to_non_nullable
+as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
+as String,procedures: null == procedures ? _self._procedures : procedures // ignore: cast_nullable_to_non_nullable
+as List<HeaderProcedure>,
+  ));
+}
+
+/// Create a copy of DocumentHeader
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$HeaderLogoCopyWith<$Res>? get logo {
+    if (_self.logo == null) {
+    return null;
+  }
+
+  return $HeaderLogoCopyWith<$Res>(_self.logo!, (value) {
+    return _then(_self.copyWith(logo: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$ConsentDocument {
+
+ String get consentId; String get number; int get revisionNo; LanguageLayout get layout; String? get watermark; DocumentHeader get header; List<ConsentBlock> get blocks;
+/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentDocumentCopyWith<ConsentDocument> get copyWith => _$ConsentDocumentCopyWithImpl<ConsentDocument>(this as ConsentDocument, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ConsentDocument;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentDocument&&(identical(other.consentId, _this.consentId) || other.consentId == _this.consentId)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.revisionNo, _this.revisionNo) || other.revisionNo == _this.revisionNo)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.watermark, _this.watermark) || other.watermark == _this.watermark)&&(identical(other.header, _this.header) || other.header == _this.header)&&const DeepCollectionEquality().equals(other.blocks, _this.blocks));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ConsentDocument;
+  return Object.hash(runtimeType,_this.consentId,_this.number,_this.revisionNo,_this.layout,_this.watermark,_this.header,const DeepCollectionEquality().hash(_this.blocks));
+}
+
+@override
+String toString() {
+  final _this = this as ConsentDocument;
+  return 'ConsentDocument(consentId: ${_this.consentId}, number: ${_this.number}, revisionNo: ${_this.revisionNo}, layout: ${_this.layout}, watermark: ${_this.watermark}, header: ${_this.header}, blocks: ${_this.blocks})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentDocumentCopyWith<$Res>  {
+  factory $ConsentDocumentCopyWith(ConsentDocument value, $Res Function(ConsentDocument) _then) = _$ConsentDocumentCopyWithImpl;
+@useResult
+$Res call({
+ String consentId, String number, int revisionNo, LanguageLayout layout, String? watermark, DocumentHeader header, List<ConsentBlock> blocks
+});
+
+
+$DocumentHeaderCopyWith<$Res> get header;
+
+}
+/// @nodoc
+class _$ConsentDocumentCopyWithImpl<$Res>
+    implements $ConsentDocumentCopyWith<$Res> {
+  _$ConsentDocumentCopyWithImpl(this._self, this._then);
+
+  final ConsentDocument _self;
+  final $Res Function(ConsentDocument) _then;
+
+/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? consentId = null,Object? number = null,Object? revisionNo = null,Object? layout = null,Object? watermark = freezed,Object? header = null,Object? blocks = null,}) {
+  return _then(ConsentDocument(
+consentId: null == consentId ? _self.consentId : consentId // ignore: cast_nullable_to_non_nullable
+as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as String,revisionNo: null == revisionNo ? _self.revisionNo : revisionNo // ignore: cast_nullable_to_non_nullable
+as int,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
+as LanguageLayout,watermark: freezed == watermark ? _self.watermark : watermark // ignore: cast_nullable_to_non_nullable
+as String?,header: null == header ? _self.header : header // ignore: cast_nullable_to_non_nullable
+as DocumentHeader,blocks: null == blocks ? _self.blocks : blocks // ignore: cast_nullable_to_non_nullable
+as List<ConsentBlock>,
+  ));
+}
+/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$DocumentHeaderCopyWith<$Res> get header {
+  
+  return $DocumentHeaderCopyWith<$Res>(_self.header, (value) {
+    return _then(_self.copyWith(header: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ConsentDocument].
+extension ConsentDocumentPatterns on ConsentDocument {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ConsentDocument value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ConsentDocument() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ConsentDocument value)  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentDocument():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ConsentDocument value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentDocument() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ConsentDocument() when $default != null:
+return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks)  $default,) {final _that = this;
+switch (_that) {
+case _ConsentDocument():
+return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks)?  $default,) {final _that = this;
+switch (_that) {
+case _ConsentDocument() when $default != null:
+return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ConsentDocument extends ConsentDocument {
+  const _ConsentDocument({required this.consentId, required this.number, this.revisionNo = 1, this.layout = LanguageLayout.sideBySide, this.watermark, required this.header,  List<ConsentBlock> blocks = const <ConsentBlock>[]}): _blocks = blocks,super._();
+  
+
+@override final  String consentId;
+@override final  String number;
+@override@JsonKey() final  int revisionNo;
+@override@JsonKey() final  LanguageLayout layout;
+@override final  String? watermark;
+@override final  DocumentHeader header;
+ final  List<ConsentBlock> _blocks;
+@override@JsonKey() List<ConsentBlock> get blocks {
+  if (_blocks is EqualUnmodifiableListView) return _blocks;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_blocks);
+}
+
+
+/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentDocumentCopyWith<_ConsentDocument> get copyWith => __$ConsentDocumentCopyWithImpl<_ConsentDocument>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentDocument&&(identical(other.consentId, consentId) || other.consentId == consentId)&&(identical(other.number, number) || other.number == number)&&(identical(other.revisionNo, revisionNo) || other.revisionNo == revisionNo)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.watermark, watermark) || other.watermark == watermark)&&(identical(other.header, header) || other.header == header)&&const DeepCollectionEquality().equals(other.blocks, _blocks));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,consentId,number,revisionNo,layout,watermark,header,const DeepCollectionEquality().hash(_blocks));
+}
+
+@override
+String toString() {
+    return 'ConsentDocument(consentId: $consentId, number: $number, revisionNo: $revisionNo, layout: $layout, watermark: $watermark, header: $header, blocks: $blocks)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentDocumentCopyWith<$Res> implements $ConsentDocumentCopyWith<$Res> {
+  factory _$ConsentDocumentCopyWith(_ConsentDocument value, $Res Function(_ConsentDocument) _then) = __$ConsentDocumentCopyWithImpl;
+@override @useResult
+$Res call({
+ String consentId, String number, int revisionNo, LanguageLayout layout, String? watermark, DocumentHeader header, List<ConsentBlock> blocks
+});
+
+
+@override $DocumentHeaderCopyWith<$Res> get header;
+
+}
+/// @nodoc
+class __$ConsentDocumentCopyWithImpl<$Res>
+    implements _$ConsentDocumentCopyWith<$Res> {
+  __$ConsentDocumentCopyWithImpl(this._self, this._then);
+
+  final _ConsentDocument _self;
+  final $Res Function(_ConsentDocument) _then;
+
+/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? consentId = null,Object? number = null,Object? revisionNo = null,Object? layout = null,Object? watermark = freezed,Object? header = null,Object? blocks = null,}) {
+  return _then(_ConsentDocument(
+consentId: null == consentId ? _self.consentId : consentId // ignore: cast_nullable_to_non_nullable
+as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as String,revisionNo: null == revisionNo ? _self.revisionNo : revisionNo // ignore: cast_nullable_to_non_nullable
+as int,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
+as LanguageLayout,watermark: freezed == watermark ? _self.watermark : watermark // ignore: cast_nullable_to_non_nullable
+as String?,header: null == header ? _self.header : header // ignore: cast_nullable_to_non_nullable
+as DocumentHeader,blocks: null == blocks ? _self._blocks : blocks // ignore: cast_nullable_to_non_nullable
+as List<ConsentBlock>,
+  ));
+}
+
+/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$DocumentHeaderCopyWith<$Res> get header {
+  
+  return $DocumentHeaderCopyWith<$Res>(_self.header, (value) {
+    return _then(_self.copyWith(header: value));
+  });
+}
+}
+
+// dart format on
