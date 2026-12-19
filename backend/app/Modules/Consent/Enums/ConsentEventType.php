@@ -11,6 +11,11 @@ namespace App\Modules\Consent\Enums;
 enum ConsentEventType: string
 {
     case Created = 'created';
+    // Revised brief (docs/dental-consent-api.md §9.2, §9.4): recorded when a consent is created, never with a value.
+    case IdentityDocumentChecked = 'identity_document_checked';
+    case ExamSheetCaptured = 'exam_sheet_captured';
+    case PatientDataConfirmed = 'patient_data_confirmed';
+    case ExamSheetLinked = 'exam_sheet_linked';
     case PatientSelected = 'patient_selected';
     case OcrCompleted = 'ocr_completed';
     case OcrCorrected = 'ocr_corrected';

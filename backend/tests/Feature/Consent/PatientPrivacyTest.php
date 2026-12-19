@@ -25,6 +25,10 @@ class PatientPrivacyTest extends TestCase
 
     private const FILE_NO = 'QX-48213';
 
+    private const MOBILE = '0500000517';
+
+    private const AGE = 87;
+
     private Clinic $clinic;
 
     private string $logPath;
@@ -62,7 +66,7 @@ class PatientPrivacyTest extends TestCase
 
     private function assertNothingReadable(string $text, string $where): void
     {
-        foreach ([self::NAME, 'Zephyrine', 'Quillfeather', 'zephyrine', self::NAME_AR, 'زمرد', self::NATIONAL_ID, '987654321', self::FILE_NO, 'QX48213', '48213'] as $value) {
+        foreach ([self::NAME, 'Zephyrine', 'Quillfeather', 'zephyrine', self::NAME_AR, 'زمرد', self::NATIONAL_ID, '987654321', self::FILE_NO, 'QX48213', '48213', self::MOBILE, '500000517', '+966500000517'] as $value) {
             $this->assertStringNotContainsString($value, $text, "{$where} contains a patient value");
         }
     }
@@ -78,7 +82,7 @@ class PatientPrivacyTest extends TestCase
         // Force a real database failure in the middle of the transaction (after the patient row, at the name tokens).
         DB::statement('ALTER TABLE patient_name_tokens RENAME TO patient_name_tokens_away');
 
-        $response = $this->postPatient('', ['full_name' => self::NAME.' '.self::NAME_AR, 'national_id' => self::NATIONAL_ID, 'medical_file_no' => self::FILE_NO]);
+        $response = $this->postPatient('', ['full_name' => self::NAME.' '.self::NAME_AR, 'national_id' => self::NATIONAL_ID, 'medical_file_no' => self::FILE_NO, 'mobile' => self::MOBILE, 'age' => self::AGE]);
 
         $response->assertStatus(500)->assertExactJson(['error' => ['code' => 'server_error', 'message' => 'حدث خطأ غير متوقع. حاول مرة أخرى.']]);
         $this->assertNothingReadable($response->getContent() ?: '', 'The response');
@@ -102,27 +106,34 @@ class PatientPrivacyTest extends TestCase
 
     public function test_validation_errors_do_not_repeat_the_input(): void
     {
-        $bad = ['full_name' => str_repeat(self::NAME.' ', 20), 'national_id' => '3'.substr(self::NATIONAL_ID, 1), 'medical_file_no' => self::FILE_NO.'<>'];
+        $bad = ['full_name' => str_repeat(self::NAME.' ', 20), 'national_id' => '3'.substr(self::NATIONAL_ID, 1), 'medical_file_no' => self::FILE_NO.'<>', 'mobile' => '04'.substr(self::MOBILE, 2)];
 
         foreach (['', '/match'] as $uri) {
-            $response = $this->postPatient($uri, $bad)->assertUnprocessable()->assertJsonValidationErrors(['full_name', 'national_id', 'medical_file_no']);
+            $response = $this->postPatient($uri, $bad)->assertUnprocessable()->assertJsonValidationErrors(['full_name', 'national_id', 'medical_file_no', 'mobile']);
             $this->assertNothingReadable($response->getContent() ?: '', 'The validation response');
             $this->assertStringNotContainsString('3987654321', $response->getContent() ?: '');
+            $this->assertStringNotContainsString('0400000517', $response->getContent() ?: '');
         }
         $this->assertNothingReadable($this->log(), 'The log');
     }
 
     public function test_duplicates_and_audit_metadata_carry_ids_only(): void
     {
-        $body = ['full_name' => self::NAME, 'national_id' => self::NATIONAL_ID, 'medical_file_no' => self::FILE_NO];
+        $body = ['full_name' => self::NAME, 'national_id' => self::NATIONAL_ID, 'medical_file_no' => self::FILE_NO, 'mobile' => self::MOBILE, 'age' => self::AGE, 'id_document_checked' => true];
         $created = $this->postPatient('', $body)->assertCreated();
 
-        foreach ([$this->postPatient('', $body), $this->postPatient('', ['full_name' => self::NAME, 'medical_file_no' => self::FILE_NO])] as $conflict) {
+        foreach ([$this->postPatient('', $body), $this->postPatient('', ['full_name' => self::NAME, 'national_id' => '1000000017', 'mobile' => self::MOBILE, 'medical_file_no' => self::FILE_NO])] as $conflict) {
             $conflict->assertStatus(409);
             $this->assertNothingReadable($conflict->getContent() ?: '', 'The 409 response');
         }
         $this->postPatient('/match', $body)->assertOk();
         $this->getJson('/api/v1/dc/patients/search?q='.self::NATIONAL_ID, ['X-Clinic-Id' => $this->clinic->id])->assertOk()->assertJsonCount(1, 'data');
+        $byMobile = $this->getJson('/api/v1/dc/patients/search?q='.self::MOBILE.'&age='.self::AGE, ['X-Clinic-Id' => $this->clinic->id])->assertOk()->assertJsonCount(1, 'data');
+        // A list shows the name and file number by design, never the mobile beyond its last four digits.
+        $this->assertStringNotContainsString('500000517', $byMobile->getContent() ?: '');
+        $this->assertSame('0517', $byMobile->json('data.0.mobile_last4'));
+        // The age is stored encrypted: the column never holds the number itself.
+        $this->assertNotSame((string) self::AGE, DB::table('patients')->value('age'));
 
         $this->assertNothingReadable(AuditLog::query()->get()->toJson(JSON_UNESCAPED_UNICODE), 'The audit log');
         $this->assertNothingReadable(DB::table('patient_identifiers')->get()->toJson(JSON_UNESCAPED_UNICODE), 'patient_identifiers');

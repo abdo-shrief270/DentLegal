@@ -34,6 +34,7 @@ final class ClinicResource extends JsonResource
             'status' => $this->status->value,
             'is_demo' => $this->is_demo,
             'logo_max_height_mm' => $this->logo_max_height_mm,
+            'timezone' => $this->timezone ?? Clinic::DEFAULT_TIMEZONE,
             'active_logo' => $logo === null ? null : [
                 'id' => $logo->id, 'url' => LogoResource::url($logo), 'width_px' => $logo->width_px, 'height_px' => $logo->height_px,
             ],

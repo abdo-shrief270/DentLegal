@@ -135,7 +135,11 @@ Scope = the acting doctor and `X-Clinic-Id`. Employees need `patients.manage` fo
   "identifiers": [
     { "type": "national_id", "last4": "1234" },
     { "type": "medical_file_no", "value": "F-20931" }   // file numbers are returned in full, as typed (trimmed); national IDs only last4
-  ],
+  ],                                                    // the mobile is never in this list (§9.2)
+  "mobile_last4": "4417" | null,                        // §9.2; null on older demo rows
+  "mobile_masked": "05•• ••• 4417",                     // GET /dc/patients/{patient} only
+  "mobile_owner": "patient",                            // patient | guardian
+  "age": 34 | null,                                     // whole years as recorded, never computed
   "consents_count": 0,
   "created_at": "…"
 }
@@ -143,10 +147,11 @@ Scope = the acting doctor and `X-Clinic-Id`. Employees need `patients.manage` fo
 
 | Method | Path | Body / result |
 |---|---|---|
-| POST | `/dc/patients/match` | `{full_name?, national_id?, medical_file_no?}` → `{data: {national_id_match: Patient|null, file_no_match: Patient|null, name_matches: [Patient] (max 5)}}`. Read-only, logs nothing readable. |
-| POST | `/dc/patients` | `{full_name, national_id?, medical_file_no?, confirm_file_no_duplicate?: bool}` → 201 Patient. 409 `patient_duplicate` on national ID. A file-number match without `confirm_file_no_duplicate=true` → 409 `patient_file_no_exists` with `details.patient_id`. `dc.entitled`. |
-| GET | `/dc/patients/search?q=&per_page=&cursor=` | Tiers, tried in order; **the first tier with any hit answers**, and later tiers are not searched: (1) national ID, when `q` (normalised) is 10 digits starting with 1 or 2 → exact keyed-hash match; (2) file number → exact keyed-hash match on the normalised form; (3) name words (each word ≥ 3 letters matched by token/prefix hash, all words must match). A 10-digit `q` is always an identifier: if it finds no national ID or file number the answer is empty, it never falls into the name search. Newest first. → `{data: [Patient], links, meta}` |
-| GET | `/dc/patients/{patient}` | Patient |
+| POST | `/dc/patients/match` | `{full_name?, national_id?, mobile?, mobile_owner?, age?, medical_file_no?}` (at least one of name, national ID, mobile, file number) → `{data: {national_id_match: Patient|null, file_no_match: Patient|null, name_matches: [Patient] (max 5), mobile_matches: [Patient] (max 5, newest first; a shared number is shown, never refused)}}`. Read-only, logs nothing readable. |
+| POST | `/dc/patients` | `{full_name, national_id, mobile, mobile_owner?, age?, medical_file_no?, confirm_file_no_duplicate?: bool, id_document_checked?: bool}` (§9.2) → 201 Patient. 409 `patient_duplicate` on national ID. A file-number match without `confirm_file_no_duplicate=true` → 409 `patient_file_no_exists` with `details.patient_id`. `dc.entitled`. |
+| GET | `/dc/patients/search?q=&age=&per_page=&cursor=` | (CR-1: a tier 0 for the mobile and the `age` filter come first, see §9.2.) Tiers, tried in order; **the first tier with any hit answers**, and later tiers are not searched: (1) national ID, when `q` (normalised) is 10 digits starting with 1 or 2 → exact keyed-hash match; (2) file number → exact keyed-hash match on the normalised form; (3) name words (each word ≥ 3 letters matched by token/prefix hash, all words must match). A 10-digit `q` is always an identifier: if it finds no national ID or file number the answer is empty, it never falls into the name search. Newest first. → `{data: [Patient], links, meta}` |
+| GET | `/dc/patients/{patient}` | Patient, with `mobile_masked` |
+| GET | `/dc/patients/{patient}/exam-sheets` | §9.4 |
 
 Rules: file numbers are stored (encrypted) and returned as typed, trimmed; only their keyed hash uses the normalised form (Arabic-Indic digits as ASCII, spaces and dashes removed, upper-cased), so `F-20931`, `F20931` and `f 20931` match each other for search and the duplicate check. A file number may hold letters, digits, `/ . _ #`, spaces and dashes, up to 40 characters. National ID is exactly 10 digits starting with 1 or 2; the checksum is **not** enforced (it only flags OCR reads later). Names are normalised for tokens (Arabic: strip tashkeel and tatweel, unify alef forms, ta marbuta → ha, alef maqsura → ya; lower-case Latin). Hashes are HMAC-SHA256 with a dedicated key (`DC_BLIND_INDEX_KEY`, falls back to a key derived from `APP_KEY` in tests). No readable name or identifier in logs, audit metadata or exceptions.
 
@@ -200,7 +205,7 @@ The image goes Laravel → docgen on the same host; docgen has no internet route
 |---|---|---|---|
 | POST | `/dc/ocr/jobs` | doctor, staff with `patients.manage`; `dc.scope:clinic`, `dc.entitled` | multipart `image` (JPEG, PNG or WebP, ≤ 10 MB; the app reduces the long edge to 2,400 px). Stored encrypted as a `consent_files` row of kind `exam_sheet` (`consent_id` null) and queued. → 202 `{data: OcrJob}` |
 | GET | `/dc/ocr/jobs/{job}` | same as POST | `{data: OcrJob}`; the app polls every second until `completed`, `failed` or `expired` |
-| POST | `/dc/ocr/jobs/{job}/confirm` | same | `{patient_id, corrected_fields: ["national_id", …]}` → 204. Saves `corrected_fields`, purges the cached values, deletes the image unless the retention setting keeps it (default: delete). A second confirm → 409 `ocr_job_confirmed`. |
+| POST | `/dc/ocr/jobs/{job}/confirm` | same | `{patient_id, corrected_fields: ["national_id", …]}` (any of the five names of §9.3) → 204. Saves `corrected_fields`, purges the cached values, and keeps the image with the patient (CR-1, §9.4; it is deleted now only when the retention setting is 0). A second confirm → 409 `ocr_job_confirmed`. |
 
 ```jsonc
 // OcrJob
@@ -211,6 +216,8 @@ The image goes Laravel → docgen on the same host; docgen has no internet route
   "fields": null | {                // only while completed and not expired
     "full_name":       { "value": "سلمى فهد العتيبي" | null, "confidence": 0.91, "uncertain": false, "box": { "x": 0.12, "y": 0.20, "w": 0.40, "h": 0.05 } | null },
     "national_id":     { "value": "1098765431" | null, "confidence": 0.62, "uncertain": true, "box": {…} | null },
+    "mobile":          { "value": "0500000123" | null, "confidence": 0.80, "uncertain": false, "box": {…} | null },   // §9.3
+    "age":             { "value": 34 | null, "confidence": 0.70, "uncertain": false, "box": null },                   // §9.3, a number
     "medical_file_no": { "value": null, "confidence": 0.0, "uncertain": true, "box": null }
   },
   "error_code": null | "unreadable_image" | "docgen_unavailable",
@@ -224,11 +231,11 @@ The image goes Laravel → docgen on the same host; docgen has no internet route
 - Confirm: `corrected_fields` may be omitted (none corrected). `patient_id` must be a patient of the same doctor and clinic, else 404 `not_found`. A job that is `expired` can still be confirmed (the app holds what the user reviewed; confirming only records corrections and cleans up). A job that is `pending`, `processing` or `failed` → 409 `ocr_job_not_ready` (`details.status`).
 - `expired` is saved on the job: the first read that finds a `completed` job's cached values gone (15 minutes) stores it, and the hourly clean-up stores it for any job nobody confirmed within 24 hours (deleting its image; a `failed` job keeps `failed` and its `error_code`, and loses its image too).
 - The server re-encodes the image (EXIF and other metadata dropped, JPEG orientation applied, transparency on white) and brings the long edge down to 2,400 px itself if the app sent more; `image` is the stored size. Images over 25 megapixels → `too_large`.
-- Retention (DC-D10): `DC_EXAM_IMAGE_RETENTION_DAYS` (default 0 = delete on confirm). A kept image is deleted by the clean-up once that many days have passed since confirmation.
+- Retention: replaced by §9.4 (CR-1). `DC_EXAM_IMAGE_RETENTION_DAYS` unset (the default) keeps a confirmed sheet for good; a number deletes it that many days after confirmation (0: on confirmation). A sheet a consent links to is never deleted.
 - docgen failures: unreachable, timed out, 5xx or 429 → retried twice with backoff, then `failed` / `docgen_unavailable`. A 4xx about the image (400, 413, 415, 422) → `failed` / `unreadable_image` at once. 401/403/404 (our configuration) → `docgen_unavailable` at once.
 
 **docgen (internal only, not part of the public API).** Base URL `DOCGEN_URL` (default `http://docgen:8000`), header `X-Docgen-Token: <DOCGEN_TOKEN>`.
-- `POST /ocr/fields`, multipart `image` → `{width, height, fields: {full_name, national_id, medical_file_no}}`, each `{value, confidence, uncertain, box}` as above.
+- `POST /ocr/fields`, multipart `image` → `{width, height, fields: {full_name, national_id, mobile, age, medical_file_no}}` (§9.3), each `{value, confidence, uncertain, box}` as above. A field an older docgen leaves out is unread.
 - `POST /pdf/render`, JSON `{html, base_url: null}` → `application/pdf` bytes. HTML is self-contained (fonts and images inline); docgen never fetches anything.
 - `GET /health` → `{status: "ok", mode: "docgen", tesseract: "5.x", weasyprint: "6x.x"}`.
 
@@ -379,6 +386,16 @@ The client revised the brief. These rules **replace** anything older in this fil
 ### 9.6 Timestamps
 
 All event times come from the server clock (UTC) and are shown in the clinic's time zone (default `Asia/Riyadh`, new `clinics.timezone`). Events recorded with no readable values: `exam_sheet_captured`, `patient_data_confirmed` (with `corrected_fields`), `identity_document_checked`, `created`, `preview_opened`, `presented`, `review_completed`, `signature_captured`, `consent_confirmed`, `declined`, `sent_back`, and from phase 5 `finalised`, `pdf_generated`, `pdf_downloaded`, `document_retrieved`.
+
+**Details settled while building (CR-1, §9.2–§9.6):**
+- *Patient JSON:* `mobile_last4`, `mobile_owner`, `age` everywhere; `mobile_masked` only on `GET /dc/patients/{patient}`. The mobile is not listed in `identifiers` (so clients that read `identifiers` see no new type). The mask is the fixed `05•• ••• ` followed by the last four digits.
+- *Input:* `mobile` is normalised before validation (spaces, dashes, Arabic-Indic digits; `05…`, `5…`, `9665…`, `+9665…`, `009665…`); anything else is `mobile: invalid_format`. `mobile_owner: in`. `age` takes a number or digits (Arabic-Indic too): `age: integer | between`. `id_document_checked: boolean`. On the match route every field is optional (`full_name: required_without_all` when none of name, national ID, mobile, file number is sent).
+- *Search:* tier 0 takes a mobile written with its prefix (`05…`, `9665…`, `+9665…`); a bare `5XXXXXXXX` is not a mobile in a search (it could be a file number). A mobile-shaped `q` that finds nobody tries file numbers and then answers empty, never a name search. `?age=` (0–120) is applied inside every tier, so a tier answers only if it has someone of that age. The age is stored encrypted with a keyed hash (`patients.age_hash`) for this filter.
+- *Document check on a patient:* `POST /dc/patients` with `id_document_checked` records it in the `dc.patient.created` audit row (`id_document_checked: true`; who and when are the row's actor and time). On a consent it sets `identity_document_checked_by/at` on the record (and on its GA record) and adds the event to both chains.
+- *Consent events at create* (after `created`, in this order, ids/times/field names only): `identity_document_checked` (when sent), then for `identity_source = ocr`: `exam_sheet_captured` `{ocr_job_id, file_id, captured_at}`, `patient_data_confirmed` `{ocr_job_id, corrected_fields, confirmed_at}`, and `exam_sheet_linked` `{file_id, ocr_job_id}` when the sheet is still stored. The GA record gets `identity_document_checked` and `exam_sheet_linked` only. Before a consent exists, the capture and confirmation are the audit rows `dc.ocr.started` and `dc.ocr.confirmed` (`image_linked`, `file_id`, no values).
+- *Kept sheet:* on confirm, `consent_files.patient_id` is set (the only update the database allows on `consent_files`: once, on an `exam_sheet` row, nothing else changed). Consent create links `consent_records.exam_sheet_file_id` only to a sheet confirmed for that patient. A linked sheet is never deleted, even with a retention number. `GET /dc/patients/{patient}/exam-sheets` lists only sheets confirmed for the patient in the selected clinic, newest first; each listed link writes a `dc.exam_sheet.link_issued` audit row (ids only). The link serves `image/jpeg` at `/api/v1/dc/exam-sheets/{file}/file` (signed, 5 minutes).
+- *Placeholders:* the stored revisions keep `{{patient_…}}` as written; they are filled when the document is built (preview today), so no patient value is copied into `consent_customizations`. Required: `patient_name`, `patient_national_id`, `patient_mobile`; the check at create covers the record and its GA record, and `details.placeholder` names the first one missing. A removed line leaves no blank gap (blank runs collapse to one paragraph break). `{{tooth}}`/`{{area}}` keep the §8 rule (left as `{{name}}` when empty).
+- *Time zone:* `clinics.timezone` (default `Asia/Riyadh`) is in the Clinic JSON (`timezone`) and editable by `PATCH /dc/clinics/{clinic}`; any IANA name PHP knows (`timezone:all`), else `timezone: timezone`. Times in the API stay UTC; the clients convert.
 
 ## 10. Customisation (C6, phase 4)
 

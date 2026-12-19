@@ -133,28 +133,52 @@ final class PatientDirectory
     }
 
     /**
-     * `GET /dc/patients/search?q=`: a national ID (exact), else a file number (exact), else the words of a name.
-     * The first of these that finds anyone answers. Ten digits are an identifier, never a name: when they don't find
-     * a national ID or file number, the answer is empty rather than a name search.
+     * `GET /dc/patients/search?q=&age=` (§4, §9.2): a mobile (exact), else a national ID (exact), else a file number
+     * (exact), else the words of a name. The first of these that finds anyone answers; `age`, when given, is an exact
+     * filter applied inside every tier, so a tier answers only with patients of that age. A mobile written with its
+     * prefix, and any ten digits, are identifiers, never a name: when they find nothing the answer is empty rather
+     * than a name search.
      *
      * @return Builder<Patient>
      */
-    public function search(string $q): Builder
+    public function search(string $q, ?int $age = null): Builder
     {
+        $filtered = fn (Builder $query): Builder => $age === null ? $query : $query->where('patients.age_hash', $this->index->ageHash($age));
         $identifier = PatientInput::identifier($q);
+        $mobile = PatientInput::searchMobile($q);
+        if ($mobile !== null) {
+            $byMobile = $filtered($this->withIdentifier(IdentifierType::Mobile, $mobile));
+            if ($byMobile->exists()) {
+                return $byMobile;
+            }
+        }
         if ($identifier !== null && preg_match(PatientInput::NATIONAL_ID_PATTERN, $identifier) === 1) {
-            $byId = $this->withIdentifier(IdentifierType::NationalId, $identifier);
+            $byId = $filtered($this->withIdentifier(IdentifierType::NationalId, $identifier));
             if ($byId->exists()) {
                 return $byId;
             }
         }
         if ($identifier !== null && mb_strlen($identifier) <= PatientRules::FILE_NO_MAX) {
-            $byFileNo = $this->withIdentifier(IdentifierType::MedicalFileNo, $identifier);
-            if ($byFileNo->exists() || preg_match('/^[0-9]{10}$/', $identifier) === 1) {
+            $byFileNo = $filtered($this->withIdentifier(IdentifierType::MedicalFileNo, $identifier));
+            if ($byFileNo->exists() || $mobile !== null || preg_match('/^[0-9]{10}$/', $identifier) === 1) {
                 return $byFileNo;
             }
         }
+        if ($mobile !== null) {
+            return $this->query()->whereRaw('false');
+        }
 
-        return $this->withAllNameWords($q);
+        return $filtered($this->withAllNameWords($q));
+    }
+
+    /**
+     * Patients registered with this mobile, newest first (§9.2: not unique, family members may share one).
+     *
+     * @return Collection<int, Patient>
+     */
+    public function withMobile(string $mobile, int $limit = self::SIMILAR_NAMES_MAX): Collection
+    {
+        return $this->presentable($this->withIdentifier(IdentifierType::Mobile, $mobile))
+            ->orderByDesc('patients.created_at')->orderByDesc('patients.id')->limit($limit)->get();
     }
 }

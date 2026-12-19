@@ -31,7 +31,7 @@ class PatientIsolationTest extends TestCase
         $this->doctor = User::factory()->dentist()->create();
         $this->clinic = $this->clinic($this->doctor);
         $this->actingAsDentist($this->doctor);
-        $this->patientId = $this->postJson('/api/v1/dc/patients', ['full_name' => 'Isolated Patient', 'national_id' => '1000000017', 'medical_file_no' => 'F-1'], ['X-Clinic-Id' => $this->clinic->id])
+        $this->patientId = $this->postJson('/api/v1/dc/patients', ['full_name' => 'Isolated Patient', 'national_id' => '1000000017', 'medical_file_no' => 'F-1', 'mobile' => '0500000104'], ['X-Clinic-Id' => $this->clinic->id])
             ->assertCreated()->json('data.id');
         $this->app['auth']->forgetGuards();
     }
@@ -96,7 +96,7 @@ class PatientIsolationTest extends TestCase
 
         $this->assertSame(['show' => 404, 'search' => [], 'by_id' => [], 'match' => null], $this->visibility($headers));
         // The ID belongs to this doctor's own list; the same person may be another doctor's patient too.
-        $this->api('POST', '', $headers, ['full_name' => 'Isolated Patient', 'national_id' => '1000000017', 'medical_file_no' => 'F-1'])->assertCreated();
+        $this->api('POST', '', $headers, ['full_name' => 'Isolated Patient', 'national_id' => '1000000017', 'medical_file_no' => 'F-1', 'mobile' => '0500000104'])->assertCreated();
         $this->assertSame(2, Patient::query()->count());
     }
 
@@ -107,7 +107,7 @@ class PatientIsolationTest extends TestCase
         $headers = ['X-Clinic-Id' => $second->id];
 
         $this->assertSame(['show' => 404, 'search' => [], 'by_id' => [], 'match' => null], $this->visibility($headers));
-        $this->api('POST', '', $headers, ['full_name' => 'Isolated Patient', 'national_id' => '1000000017'])->assertCreated();
+        $this->api('POST', '', $headers, ['full_name' => 'Isolated Patient', 'national_id' => '1000000017', 'mobile' => '0500000104'])->assertCreated();
     }
 
     public function test_a_clinic_admin_who_is_not_a_doctor_there_is_refused(): void
@@ -129,7 +129,7 @@ class PatientIsolationTest extends TestCase
         $headers = $this->asStaffOf($this->doctor);
 
         $this->assertSame(['show' => 200, 'search' => [$this->patientId], 'by_id' => [$this->patientId], 'match' => $this->patientId], $this->visibility($headers));
-        $id = $this->api('POST', '', $headers, ['full_name' => 'Added By Staff'])->assertCreated()->json('data.id');
+        $id = $this->api('POST', '', $headers, ['full_name' => 'Added By Staff', 'national_id' => '1000000041', 'mobile' => '0500000105'])->assertCreated()->json('data.id');
 
         $patient = Patient::query()->findOrFail($id);
         $this->assertSame([$this->doctor->id, $this->clinic->id, $staff->id], [$patient->doctor_id, $patient->clinic_id, $patient->created_by]);

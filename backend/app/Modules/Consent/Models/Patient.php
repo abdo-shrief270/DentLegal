@@ -19,6 +19,10 @@ use Illuminate\Support\Carbon;
  * @property string $doctor_id
  * @property string $clinic_id
  * @property string $full_name
+ * @property string $mobile_owner patient | guardian
+ * @property string|null $age encrypted; whole years as written or typed, never computed
+ * @property string|null $age_hash
+ * @property Carbon|null $age_recorded_at
  * @property string $created_by
  * @property Carbon $created_at
  * @property int|null $consents_count
@@ -29,10 +33,17 @@ class Patient extends Model
 
     protected $guarded = [];
 
+    protected $hidden = ['age_hash'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['mobile_owner' => 'patient'];
+
     protected function casts(): array
     {
         return [
             'full_name' => 'encrypted',
+            'age' => 'encrypted',
+            'age_recorded_at' => 'datetime',
         ];
     }
 

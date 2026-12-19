@@ -38,6 +38,9 @@ use Illuminate\Support\Carbon;
  * @property IdentitySource|null $identity_source
  * @property string|null $identity_confirmed_by
  * @property Carbon|null $identity_confirmed_at
+ * @property string|null $identity_document_checked_by
+ * @property Carbon|null $identity_document_checked_at
+ * @property string|null $exam_sheet_file_id
  * @property Carbon|null $patient_ack_at
  * @property string $created_by
  * @property string|null $finalized_by
@@ -69,6 +72,7 @@ class ConsentRecord extends Model
             'language_layout' => LanguageLayout::class,
             'identity_source' => IdentitySource::class,
             'identity_confirmed_at' => 'datetime',
+            'identity_document_checked_at' => 'datetime',
             'patient_ack_at' => 'datetime',
             'signed_at' => 'datetime',
             'declined_at' => 'datetime',

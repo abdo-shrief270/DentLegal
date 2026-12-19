@@ -60,7 +60,7 @@ final class OcrJobController
         $jobs = OcrJobs::for(ConsentScope::from($request));
         $data = $request->validate([
             'patient_id' => ['required', 'uuid'],
-            'corrected_fields' => ['sometimes', 'array', 'max:3'],
+            'corrected_fields' => ['sometimes', 'array', 'max:'.count(OcrFields::NAMES)],
             'corrected_fields.*' => ['string', 'distinct', Rule::in(OcrFields::NAMES)],
         ], [
             'patient_id.required' => 'اختر المريض.',

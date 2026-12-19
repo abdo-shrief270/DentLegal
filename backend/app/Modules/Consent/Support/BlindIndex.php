@@ -25,7 +25,9 @@ final class BlindIndex
 
     private const DOMAIN_NAME = 'name';
 
-    private const ARABIC_DIGITS = [
+    private const DOMAIN_AGE = 'age';
+
+    public const ARABIC_DIGITS = [
         '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
         '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
     ];
@@ -46,6 +48,12 @@ final class BlindIndex
     public function identifierHash(IdentifierType $type, string $value): string
     {
         return $this->hash($type->value, self::normaliseIdentifier($value));
+    }
+
+    /** An age in whole years, for the exact `?age=` filter (§9.2). */
+    public function ageHash(int $age): string
+    {
+        return $this->hash(self::DOMAIN_AGE, (string) $age);
     }
 
     /**
