@@ -11,6 +11,8 @@ import '../../features/entitlement/presentation/entitlement_providers.dart';
 import '../../features/home/presentation/coming_soon_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/home/presentation/sections.dart';
+import '../../features/library/presentation/library_routes.dart';
+import '../../features/patients/presentation/patient_routes.dart';
 import '../../features/settings/presentation/settings_page.dart';
 
 part 'app_router.g.dart';
@@ -60,8 +62,10 @@ GoRouter appRouter(Ref ref) {
         path: Routes.home,
         builder: (_, _) => const HomePage(),
         routes: [
+          PatientRoutes.route(),
+          LibraryRoutes.route(),
           for (final section in HomeSection.values)
-            if (section != HomeSection.settings)
+            if (!section.built)
               GoRoute(
                 path: section.path,
                 builder: (_, _) => ComingSoonPage(section: section),
