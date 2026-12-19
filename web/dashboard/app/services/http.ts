@@ -4,6 +4,7 @@
 import type { AddonPack, AiCosts, EvalCandidate, EvalCompareRow, EvalComparison, EvalEstimate, EvalMultiComparison, EvalMultiMetric, EvalItemResult, EvalOverview, EvalRunDetail, EvalRunRow, LoadTestOverview, LoadTestRun, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
+import { createDcHttpApi } from './dc'
 
 function xsrfToken(): string | undefined {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)
@@ -20,8 +21,8 @@ export function createHttpApi(baseURL: string): DashboardApi {
         headers: { Accept: 'application/json', ...(token ? { 'X-XSRF-TOKEN': token } : {}) },
       })
     } catch (error: unknown) {
-      const data = (error as { data?: { error?: { code?: string; message?: string } } }).data
-      throw new ApiError(data?.error?.code ?? 'network_error', data?.error?.message ?? 'تعذّر الاتصال بالخادم. حاول مرة أخرى.')
+      const data = (error as { data?: { error?: { code?: string; message?: string; details?: Record<string, unknown> } } }).data
+      throw new ApiError(data?.error?.code ?? 'network_error', data?.error?.message ?? 'تعذّر الاتصال بالخادم. حاول مرة أخرى.', data?.error?.details ?? {})
     }
   }
   const unwrap = async <T>(promise: Promise<{ data: T }>) => (await promise).data
@@ -225,5 +226,6 @@ export function createHttpApi(baseURL: string): DashboardApi {
       loadTest: async (id) => camel(await unwrap(request<{ data: unknown }>(`/api/v1/admin/load-tests/${id}`))) as LoadTestRun,
       startLoadTest: async (params) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/load-tests', { method: 'POST', body: params }))) as LoadTestRun,
     },
+    dc: createDcHttpApi(request),
   }
 }

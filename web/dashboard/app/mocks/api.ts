@@ -8,6 +8,7 @@ import {
   KNOWLEDGE, LAWYERS, RATINGS,
 } from './data'
 import { createEvalMocks } from './evals'
+import { createDcMocks } from './dc'
 
 const SESSION_KEY = 'dl-mock-session'
 
@@ -564,6 +565,7 @@ export function createMockApi(): DashboardApi {
       },
       ...evals,
     },
+    dc: createDcMocks(wait),
   }
 }
 

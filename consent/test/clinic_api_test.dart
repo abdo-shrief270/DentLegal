@@ -6,12 +6,16 @@ import 'package:dental_consent/features/clinics/data/http_clinic_repository.dart
 import 'package:dental_consent/features/clinics/domain/clinic_models.dart';
 import 'package:dental_consent/features/clinics/presentation/clinic_providers.dart';
 import 'package:dental_consent/features/clinics/presentation/clinic_ui.dart';
+import 'package:dental_consent/features/library/data/http_library_repository.dart';
+import 'package:dental_consent/features/patients/data/http_patient_repository.dart';
 import 'package:dental_consent/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:dental_consent/features/staff/data/http_staff_activation_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:dl_core/api/api_client.dart';
 import 'package:dl_core/api/api_error.dart';
+import 'package:dl_core/api/api_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderContainer;
 import 'package:dl_core/api/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,6 +81,38 @@ void main() {
       final s = await headersFor(staff, '/dc/patients');
       expect(s['X-Clinic-Id'], 'c-1');
       expect(s['X-Doctor-Id'], 'u-doc');
+    });
+
+    test('the patients and library repositories, built on dcApiClientProvider, send the chosen clinic and doctor', () async {
+      adapter = FakeAdapter({
+        'GET /dc/patients/search': (_) => {
+          'data': <Object?>[],
+          'meta': <String, Object?>{'next_cursor': null},
+        },
+        'GET /dc/templates': (_) => {
+          'data': <Object?>[],
+          'meta': <String, Object?>{'next_cursor': null},
+        },
+      });
+      final api = ApiClient(tokens: tokens, baseUrl: 'http://api.test')..dio.httpClientAdapter = adapter;
+      final c = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(api)]);
+      addTearDown(c.dispose);
+      // What clinicScopeProvider writes once a clinic (and, for an employee, a doctor) is chosen.
+      c.read(currentScopeHeadersProvider).value = staff;
+
+      await HttpPatientRepository(c.read(dcApiClientProvider)).search('سارة');
+      final search = adapter.sent.last;
+      expect(search.uri.path, '/api/v1/dc/patients/search');
+      expect(search.headers['X-Clinic-Id'], 'c-1');
+      expect(search.headers['X-Doctor-Id'], 'u-doc');
+
+      await HttpLibraryRepository(c.read(dcApiClientProvider)).templates();
+      expect(adapter.sent.last.headers['X-Clinic-Id'], 'c-1');
+
+      c.read(currentScopeHeadersProvider).value = dentist;
+      await HttpPatientRepository(c.read(dcApiClientProvider)).search('سارة');
+      expect(adapter.sent.last.headers['X-Clinic-Id'], 'c-1');
+      expect(adapter.sent.last.headers.containsKey('X-Doctor-Id'), isFalse);
     });
 
     test('not on the context, the entitlement check, activation or non-/dc routes, nor before a clinic is chosen', () async {
