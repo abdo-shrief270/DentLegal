@@ -83,6 +83,8 @@ Doctors create their own clinics (Q-C9 default). The creator becomes `owner`. A 
 
 **Employee activation** (public, throttled like `/auth/activate`): `POST /api/v1/dc/staff/activate` `{phone, access_code, password, password_confirmation, device}` → `{data: {token, user}}` with a `clinic_staff` token. Creates the `users` row with role `clinic_staff` on first use (or attaches the role if the phone already belongs to a staff user), marks the membership `active`. An employee then signs in with the normal `POST /auth/login`; the login must issue a `clinic_staff`-ability token for staff users (dentists keep their current token).
 
+**Session routes for the consent app**: `GET /dc/me` (same body as `GET /me`; `needs_profile` is always false for staff) and `POST /dc/auth/logout` (204, revokes the current token). They accept both `dentist` and `clinic_staff` tokens, while `/me` and `/auth/logout` stay dentist-only, so the consent app uses these two for every user.
+
 **Staff context**: `GET /dc/me/context` → `{data: {role: "dentist"|"clinic_staff", clinics: [{clinic: Clinic, doctors: [{id, name, permissions: [...]}]}]}}`. For a dentist `doctors` is just themselves with all permissions. This route needs no `X-Clinic-Id`/`X-Doctor-Id` (dc.scope opt-out mode).
 
 ## 3. Branding and logos (C1.3)

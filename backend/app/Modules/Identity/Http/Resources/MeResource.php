@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Http\Resources;
 
 use App\Modules\Identity\Enums\ConsentType;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,7 +23,8 @@ final class MeResource extends JsonResource
             'name' => $this->name,
             'phone' => $this->phone_e164,
             'role' => $this->primaryRole()?->value,
-            'needs_profile' => $this->needsProfile(),
+            // Only dentists complete a profile (as at sign-in); a clinic employee never does.
+            'needs_profile' => $this->hasRole(Role::Dentist->value) && $this->needsProfile(),
             'profile' => $profile === null ? null : [
                 'specialty' => $profile->specialty,
                 'city' => $profile->city,
