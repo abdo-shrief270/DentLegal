@@ -3,6 +3,7 @@ import 'package:dl_core/fake/fake_latency.dart';
 
 import '../domain/library_models.dart';
 import 'fake_library_data.dart';
+import '../../../core/demo/store_screenshots.dart';
 
 /// Fake mode (`MOCK_DATA`): the back end's catalogue and synthetic demo templates (fake_library_data.dart, generated
 /// from backend/database/seeders), served like docs/dental-consent-api.md §5 to a demo clinic. As on the server, the
@@ -53,7 +54,7 @@ class FakeLibraryRepository implements LibraryRepository {
     await _delay();
     final t = fakeTemplates.where((t) => t.$1 == id).firstOrNull;
     if (t == null) throw const ApiError('not_found', 'العنصر المطلوب غير موجود.', status: 404);
-    final isPublished = published.contains(t.$2);
+    final isPublished = storeScreenshots || published.contains(t.$2);
     return TemplateDetail(
       summary: _summary(t),
       version: TemplateVersion(
@@ -70,8 +71,8 @@ class FakeLibraryRepository implements LibraryRepository {
               sectionType: type,
               condition: SectionCondition.parse(condition),
               dedupeKey: dedupe,
-              bodyAr: ar,
-              bodyEn: en,
+              bodyAr: storeText(ar),
+              bodyEn: storeText(en),
               editPolicy: EditPolicy.parse(policy),
               mandatory: mandatory,
               reviewOnChange: review,
@@ -87,9 +88,9 @@ class FakeLibraryRepository implements LibraryRepository {
     kind: t.$3,
     specialtyId: t.$4,
     procedureId: t.$5,
-    titleAr: t.$6,
-    titleEn: t.$7,
+    titleAr: storeText(t.$6),
+    titleEn: storeText(t.$7),
     currentVersionNo: 1,
-    isDraft: !published.contains(t.$2),
+    isDraft: !storeScreenshots && !published.contains(t.$2),
   );
 }

@@ -10,8 +10,13 @@ confirmation (plan Q-C2).
 - **Short description (≤ 80):** إقرارات موافقة مستنيرة لعيادات الأسنان: إعداد وتوقيع المريض وحفظ PDF موثّق
 - **Full description (≤ 4000):** [`full-description-ar.txt`](full-description-ar.txt)
 - **App icon:** `dental-consent-icon-512.png` (512×512, from `consent/assets/branding/icon.png`)
-- **Feature graphic and phone/tablet screenshots: not made yet.** They come from the finished app's screens with
-  synthetic patients only (1024×500 feature graphic; 1080×1920 phone and tablet screenshots).
+- **Feature graphic:** `feature-graphic-1024x500.png` (1024×500)
+- **Phone screenshots:** `screenshot-1-preview.png`, `screenshot-2-procedures.png`, `screenshot-3-exam-sheet.png`,
+  `screenshot-4-customise.png`, `screenshot-5-signing.png`, `screenshot-6-records.png` (1080×1920, in this order)
+- **10" tablet screenshots:** `tablet-10-1-preview.png` … `tablet-10-6-records.png` (1600×2560, same order, the
+  tablet layouts)
+- All from the app's own screens on fake data (synthetic patients only), made by `node tools/store-screens.cjs consent`
+  after `flutter build web --dart-define=SCREENSHOTS=true` in `consent/` (see the script's header).
 
 ## Store settings
 

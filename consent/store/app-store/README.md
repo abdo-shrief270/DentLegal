@@ -9,8 +9,10 @@ for the client's confirmation (plan Q-C2).
 - **What's new:** the workflow's `whats_new` input. Leave it empty for the app's first App Store version (Apple
   doesn't accept it there).
 
-**No screenshots yet.** They are made from the finished app's screens with synthetic patients only (6.9" iPhone,
-1320×2868, `iphone-69-*.png`, plus 13" iPad since the app is used on iPads), once the features exist.
+**Screenshots** (the app's own screens on fake data, synthetic patients only; made with the Play set by
+`node tools/store-screens.cjs consent`): 6.9" iPhone `iphone-69-1-preview.png` … `iphone-69-6-records.png`
+(1320×2868) and 13" iPad `ipad-13-1-preview.png` … `ipad-13-6-records.png` (2064×2752, the tablet layouts), in this
+order: preview, procedures, exam-sheet, customise, signing, records.
 
 ## Set once in App Store Connect (Apple's API can't)
 

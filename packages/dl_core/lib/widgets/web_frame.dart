@@ -10,9 +10,13 @@ class WebFrame extends StatelessWidget {
 
   static const double maxWidth = 480;
 
+  /// SCREENSHOTS=true (store and site captures) gives the whole window to the app, so a tablet-sized window shows the
+  /// tablet layouts.
+  static const _fullWindow = bool.fromEnvironment('SCREENSHOTS');
+
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb) return child;
+    if (!kIsWeb || _fullWindow) return child;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth <= maxWidth + 120) return child;
