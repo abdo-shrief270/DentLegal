@@ -1,0 +1,444 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+import '../../library/domain/library_models.dart';
+
+part 'consent_models.freezed.dart';
+
+/// Consent records as the app reads and creates them (docs/dental-consent-api.md §8). Document texts always come in
+/// pairs, Arabic and English, whatever the app's language.
+
+/// `kind`: a treatment consent, a general consent (from a `kind=general` template), or the linked general
+/// anaesthesia consent the server creates when GA is planned.
+enum ConsentKind {
+  treatment,
+  general,
+  ga;
+
+  static ConsentKind parse(String? v) => switch (v) {
+    'general' => general,
+    'ga' => ga,
+    _ => treatment,
+  };
+}
+
+/// The statuses of plan §6.5. Only `draft` exists in this phase; the rest are listed so the filters are ready.
+enum ConsentStatus {
+  draft('draft'),
+  awaitingPatientReview('awaiting_patient_review'),
+  awaitingFingerprint('awaiting_fingerprint'),
+  awaitingSignature('awaiting_signature'),
+  awaitingDoctorFinalization('awaiting_doctor_finalization'),
+  signed('signed'),
+  declined('declined'),
+  withdrawn('withdrawn'),
+  superseded('superseded'),
+
+  /// A value this build does not know.
+  other('other');
+
+  const ConsentStatus(this.code);
+
+  final String code;
+
+  static ConsentStatus parse(String? v) => values.firstWhere((s) => s.code == v, orElse: () => other);
+}
+
+/// `side_by_side` (Arabic on the right, English on the left) or `sequential` (Arabic, then English).
+enum LanguageLayout {
+  sideBySide('side_by_side'),
+  sequential('sequential');
+
+  const LanguageLayout(this.code);
+
+  final String code;
+
+  static LanguageLayout parse(String? v) => v == 'sequential' ? sequential : sideBySide;
+}
+
+/// The `{tooth, area}` blanks of one procedure. Empty values are null.
+@freezed
+abstract class ProcedurePlaceholders with _$ProcedurePlaceholders {
+  const factory ProcedurePlaceholders({String? tooth, String? area}) = _ProcedurePlaceholders;
+
+  const ProcedurePlaceholders._();
+
+  static ProcedurePlaceholders fromJson(Object? j) {
+    if (j is! Map) return const ProcedurePlaceholders();
+    String? text(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
+    return ProcedurePlaceholders(tooth: text(j['tooth']), area: text(j['area']));
+  }
+
+  /// Both keys, always, as the contract's example shows.
+  Map<String, Object?> toJson() => {'tooth': tooth, 'area': area};
+
+  bool get isEmpty => tooth == null && area == null;
+}
+
+/// One procedure of `POST /dc/consents`, in the doctor's order.
+@freezed
+abstract class NewConsentProcedure with _$NewConsentProcedure {
+  const factory NewConsentProcedure({required String procedureId, @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders}) = _NewConsentProcedure;
+
+  const NewConsentProcedure._();
+
+  Map<String, Object?> toJson() => {'procedure_id': procedureId, 'placeholders': placeholders.toJson()};
+}
+
+/// The body of `POST /dc/consents`.
+@freezed
+abstract class NewConsent with _$NewConsent {
+  const factory NewConsent({
+    required String patientId,
+    @Default(ConsentKind.treatment) ConsentKind kind,
+    String? generalTemplateId,
+    @Default(<NewConsentProcedure>[]) List<NewConsentProcedure> procedures,
+    @Default(false) bool localAnaesthesia,
+    @Default(false) bool radiography,
+    @Default(false) bool gaPlanned,
+    @Default(false) bool isMinor,
+    @Default(LanguageLayout.sideBySide) LanguageLayout languageLayout,
+    @Default('manual') String identitySource,
+    String? ocrJobId,
+  }) = _NewConsent;
+
+  const NewConsent._();
+
+  /// Exactly the contract's keys. A general consent sends no procedures (an empty list) and a treatment consent no
+  /// general template (null).
+  Map<String, Object?> toJson() => {
+    'patient_id': patientId,
+    'kind': kind.name,
+    'general_template_id': kind == ConsentKind.general ? generalTemplateId : null,
+    'procedures': kind == ConsentKind.treatment ? [for (final p in procedures) p.toJson()] : const <Object>[],
+    'local_anaesthesia': localAnaesthesia,
+    'radiography': radiography,
+    'ga_planned': gaPlanned,
+    'is_minor': isMinor,
+    'language_layout': languageLayout.code,
+    'identity_source': identitySource,
+    'ocr_job_id': identitySource == 'ocr' ? ocrJobId : null,
+  };
+}
+
+/// A row of `GET /dc/consents`.
+@freezed
+abstract class ConsentSummary with _$ConsentSummary {
+  const factory ConsentSummary({
+    required String id,
+    required String number,
+    @Default(ConsentKind.treatment) ConsentKind kind,
+    @Default(ConsentStatus.draft) ConsentStatus status,
+    required String patientId,
+    required String patientName,
+    @Default(0) int proceduresCount,
+    String? gaConsentId,
+    String? parentId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) = _ConsentSummary;
+
+  const ConsentSummary._();
+
+  static ConsentSummary fromJson(Map<String, dynamic> j) {
+    final patient = j['patient'] is Map ? (j['patient'] as Map).cast<String, dynamic>() : const <String, dynamic>{};
+    return ConsentSummary(
+      id: j['id'] as String,
+      number: j['number'] as String? ?? '',
+      kind: ConsentKind.parse(j['kind'] as String?),
+      status: ConsentStatus.parse(j['status'] as String?),
+      patientId: patient['id'] as String? ?? '',
+      patientName: patient['full_name'] as String? ?? '',
+      proceduresCount: (j['procedures_count'] as num?)?.toInt() ?? 0,
+      gaConsentId: j['ga_consent_id'] as String?,
+      parentId: j['parent_id'] as String?,
+      createdAt: _date(j['created_at']),
+      updatedAt: _date(j['updated_at']),
+    );
+  }
+
+  /// Linked to a general anaesthesia consent: either this is the GA record, or it has one.
+  bool get hasGaLink => kind == ConsentKind.ga || gaConsentId != null;
+}
+
+/// One procedure of a [Consent], with the template version it was composed from.
+@freezed
+abstract class ConsentProcedure with _$ConsentProcedure {
+  const factory ConsentProcedure({
+    required String procedureId,
+    required String code,
+    required String nameAr,
+    required String nameEn,
+    String? templateId,
+    String? templateVersionId,
+    int? versionNo,
+    @Default(false) bool isDraft,
+    @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders,
+  }) = _ConsentProcedure;
+
+  const ConsentProcedure._();
+
+  static ConsentProcedure fromJson(Map<String, dynamic> j) => ConsentProcedure(
+    procedureId: j['procedure_id'] as String? ?? '',
+    code: j['code'] as String? ?? '',
+    nameAr: j['name_ar'] as String? ?? '',
+    nameEn: j['name_en'] as String? ?? '',
+    templateId: j['template_id'] as String?,
+    templateVersionId: j['template_version_id'] as String?,
+    versionNo: (j['version_no'] as num?)?.toInt(),
+    isDraft: j['is_draft'] == true,
+    placeholders: ProcedurePlaceholders.fromJson(j['placeholders']),
+  );
+
+  String name(String languageCode) => languageCode == 'ar' ? nameAr : nameEn;
+}
+
+/// `GET /dc/consents/{id}` and the result of `POST /dc/consents`.
+@freezed
+abstract class Consent with _$Consent {
+  const factory Consent({
+    required ConsentSummary summary,
+    String? doctorId,
+    @Default('') String doctorName,
+    String? clinicId,
+    @Default('') String clinicNameAr,
+    String? clinicNameEn,
+    @Default(<ConsentProcedure>[]) List<ConsentProcedure> procedures,
+    @Default(false) bool localAnaesthesia,
+    @Default(false) bool radiography,
+    @Default(false) bool gaPlanned,
+    @Default(false) bool isMinor,
+    @Default(LanguageLayout.sideBySide) LanguageLayout languageLayout,
+    @Default('manual') String identitySource,
+    @Default(1) int currentRevisionNo,
+    @Default(false) bool usesDraftContent,
+    DateTime? signedAt,
+  }) = _Consent;
+
+  const Consent._();
+
+  static Consent fromJson(Map<String, dynamic> j) {
+    final doctor = j['doctor'] is Map ? (j['doctor'] as Map).cast<String, dynamic>() : const <String, dynamic>{};
+    final clinic = j['clinic'] is Map ? (j['clinic'] as Map).cast<String, dynamic>() : const <String, dynamic>{};
+    return Consent(
+      summary: ConsentSummary.fromJson(j),
+      doctorId: doctor['id'] as String?,
+      doctorName: doctor['name'] as String? ?? '',
+      clinicId: clinic['id'] as String?,
+      clinicNameAr: clinic['name_ar'] as String? ?? '',
+      clinicNameEn: clinic['name_en'] as String?,
+      procedures: [
+        for (final p in (j['procedures'] as List?) ?? const [])
+          if (p is Map) ConsentProcedure.fromJson(p.cast<String, dynamic>()),
+      ],
+      localAnaesthesia: j['local_anaesthesia'] == true,
+      radiography: j['radiography'] == true,
+      gaPlanned: j['ga_planned'] == true,
+      isMinor: j['is_minor'] == true,
+      languageLayout: LanguageLayout.parse(j['language_layout'] as String?),
+      identitySource: j['identity_source'] as String? ?? 'manual',
+      currentRevisionNo: (j['current_revision_no'] as num?)?.toInt() ?? 1,
+      usesDraftContent: j['uses_draft_content'] == true,
+      signedAt: _date(j['signed_at']),
+    );
+  }
+
+  String get id => summary.id;
+
+  bool get isDraft => summary.status == ConsentStatus.draft;
+}
+
+/// A page of `GET /dc/consents`.
+@freezed
+abstract class ConsentPage with _$ConsentPage {
+  const factory ConsentPage({@Default(<ConsentSummary>[]) List<ConsentSummary> items, String? nextCursor}) = _ConsentPage;
+}
+
+/// The filters of `GET /dc/consents`. Null: no filter.
+@freezed
+abstract class ConsentQuery with _$ConsentQuery {
+  const factory ConsentQuery({ConsentStatus? status, String? patientId, ConsentKind? kind}) = _ConsentQuery;
+
+  const ConsentQuery._();
+
+  Map<String, dynamic> toParams({String? cursor}) => {'status': ?status?.code, 'patient_id': ?patientId, 'kind': ?kind?.name, 'cursor': ?cursor};
+}
+
+/// Where a block comes from: the template version and section behind it.
+@freezed
+abstract class BlockSource with _$BlockSource {
+  const factory BlockSource({String? templateId, String? versionId, String? sectionId}) = _BlockSource;
+
+  static BlockSource fromJson(Object? j) => j is Map
+      ? BlockSource(templateId: j['template_id'] as String?, versionId: j['version_id'] as String?, sectionId: j['section_id'] as String?)
+      : const BlockSource();
+}
+
+/// Where a block sits in the document: under a procedure, in the LA or radiography module, or in the general part.
+enum BlockGroup {
+  procedure,
+  module,
+  general;
+
+  static BlockGroup parse(String? v) => switch (v) {
+    'module' => module,
+    'general' => general,
+    _ => procedure,
+  };
+}
+
+/// One composed block of a [ConsentDocument].
+@freezed
+abstract class ConsentBlock with _$ConsentBlock {
+  const factory ConsentBlock({
+    required String key,
+    @Default(BlockGroup.procedure) BlockGroup group,
+    int? procedureIndex,
+    required String sectionType,
+    @Default(SectionCondition.always) SectionCondition condition,
+    String? dedupeKey,
+    @Default(EditPolicy.locked) EditPolicy editPolicy,
+    @Default(false) bool mandatory,
+    @Default(false) bool reviewOnChange,
+    required String bodyAr,
+    required String bodyEn,
+    @Default(BlockSource()) BlockSource source,
+  }) = _ConsentBlock;
+
+  const ConsentBlock._();
+
+  static ConsentBlock fromJson(Map<String, dynamic> j) => ConsentBlock(
+    key: j['key'] as String? ?? '',
+    group: BlockGroup.parse(j['group'] as String?),
+    procedureIndex: (j['procedure_index'] as num?)?.toInt(),
+    sectionType: j['section_type'] as String? ?? 'general',
+    condition: SectionCondition.parse(j['condition'] as String?),
+    dedupeKey: j['dedupe_key'] as String?,
+    editPolicy: EditPolicy.parse(j['edit_policy'] as String?),
+    mandatory: j['mandatory'] == true,
+    reviewOnChange: j['review_on_change'] == true,
+    bodyAr: j['body_ar'] as String? ?? '',
+    bodyEn: j['body_en'] as String? ?? '',
+    source: BlockSource.fromJson(j['source']),
+  );
+
+  /// The questions, acknowledgements and signature blocks that close the document (composer rule 5).
+  static const closingTypes = ['patient_questions', 'patient_ack', 'doctor_ack', 'guardian'];
+
+  bool get isClosing => closingTypes.contains(sectionType);
+
+  /// The module a module block belongs to: `la` or `rad` (from its key, `m.la…` / `m.rad…`), else by its type.
+  String? get module {
+    if (group != BlockGroup.module) return null;
+    if (key.startsWith('m.la')) return 'la';
+    if (key.startsWith('m.rad')) return 'rad';
+    return sectionType == 'radiography' ? 'rad' : 'la';
+  }
+}
+
+@freezed
+abstract class HeaderLogo with _$HeaderLogo {
+  const factory HeaderLogo({required String url, @Default(18) double heightMm}) = _HeaderLogo;
+}
+
+@freezed
+abstract class HeaderProcedure with _$HeaderProcedure {
+  const factory HeaderProcedure({required String nameAr, required String nameEn, @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders}) =
+      _HeaderProcedure;
+}
+
+/// The document header: clinic branding, doctor, patient, date, title and procedures.
+@freezed
+abstract class DocumentHeader with _$DocumentHeader {
+  const factory DocumentHeader({
+    required String clinicNameAr,
+    String? clinicNameEn,
+    HeaderLogo? logo,
+    required String doctorName,
+    String? doctorLicenceNo,
+    required String patientName,
+    String? patientNationalIdLast4,
+    String? patientFileNo,
+    String? date,
+    required String titleAr,
+    required String titleEn,
+    @Default(<HeaderProcedure>[]) List<HeaderProcedure> procedures,
+  }) = _DocumentHeader;
+
+  static DocumentHeader fromJson(Map<String, dynamic> j) {
+    Map<String, dynamic> map(Object? v) => v is Map ? v.cast<String, dynamic>() : const <String, dynamic>{};
+    final clinic = map(j['clinic']);
+    final logo = clinic['logo'] is Map ? map(clinic['logo']) : null;
+    final doctor = map(j['doctor']);
+    final patient = map(j['patient']);
+    return DocumentHeader(
+      clinicNameAr: clinic['name_ar'] as String? ?? '',
+      clinicNameEn: clinic['name_en'] as String?,
+      logo: logo == null || logo['url'] is! String ? null : HeaderLogo(url: logo['url'] as String, heightMm: (logo['height_mm'] as num?)?.toDouble() ?? 18),
+      doctorName: doctor['name'] as String? ?? '',
+      doctorLicenceNo: doctor['licence_no'] as String?,
+      patientName: patient['full_name'] as String? ?? '',
+      patientNationalIdLast4: patient['national_id_last4'] as String?,
+      patientFileNo: patient['medical_file_no'] as String?,
+      date: j['date'] as String?,
+      titleAr: j['title_ar'] as String? ?? '',
+      titleEn: j['title_en'] as String? ?? '',
+      procedures: [
+        for (final p in (j['procedures'] as List?) ?? const [])
+          if (p is Map)
+            HeaderProcedure(
+              nameAr: p['name_ar'] as String? ?? '',
+              nameEn: p['name_en'] as String? ?? '',
+              placeholders: ProcedurePlaceholders.fromJson(p['placeholders']),
+            ),
+      ],
+    );
+  }
+}
+
+/// `POST /dc/consents/{id}/preview`: the current revision composed for display.
+@freezed
+abstract class ConsentDocument with _$ConsentDocument {
+  const factory ConsentDocument({
+    required String consentId,
+    required String number,
+    @Default(1) int revisionNo,
+    @Default(LanguageLayout.sideBySide) LanguageLayout layout,
+    String? watermark,
+    required DocumentHeader header,
+    @Default(<ConsentBlock>[]) List<ConsentBlock> blocks,
+  }) = _ConsentDocument;
+
+  const ConsentDocument._();
+
+  static ConsentDocument fromJson(Map<String, dynamic> j) => ConsentDocument(
+    consentId: j['consent_id'] as String? ?? '',
+    number: j['number'] as String? ?? '',
+    revisionNo: (j['revision_no'] as num?)?.toInt() ?? 1,
+    layout: LanguageLayout.parse(j['layout'] as String?),
+    watermark: j['watermark'] as String?,
+    header: DocumentHeader.fromJson(j['header'] is Map ? (j['header'] as Map).cast<String, dynamic>() : const {}),
+    blocks: [
+      for (final b in (j['blocks'] as List?) ?? const [])
+        if (b is Map) ConsentBlock.fromJson(b.cast<String, dynamic>()),
+    ],
+  );
+
+  bool get isDraft => watermark == 'draft';
+}
+
+DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toUtc() : null;
+
+abstract interface class ConsentRepository {
+  /// `POST /dc/consents` with an `Idempotency-Key`. Errors stay `ApiError`s (422 `template_not_published` with
+  /// `details.procedure_id`, 403 `entitlement_required` / `grant_required`, 422 `validation_failed`, `ocr_job_invalid`).
+  Future<Consent> create(NewConsent consent, {required String idempotencyKey});
+
+  /// `GET /dc/consents`, newest first, one page.
+  Future<ConsentPage> list(ConsentQuery query, {String? cursor});
+
+  /// `GET /dc/consents/{id}`.
+  Future<Consent> get(String id);
+
+  /// `POST /dc/consents/{id}/preview`. A record that is no longer a draft is a 409 `consent_not_draft`.
+  Future<ConsentDocument> preview(String id);
+}

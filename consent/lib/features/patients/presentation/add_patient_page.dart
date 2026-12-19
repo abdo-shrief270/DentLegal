@@ -12,12 +12,14 @@ import 'widgets/duplicate_review.dart';
 import 'widgets/patient_identity_form.dart';
 
 /// Add a patient: the three fields, the duplicate check (plan §7), then creation. [initial] pre-fills the form (from
-/// the search field); the examination-sheet reading (features/ocr) uses the same form and duplicate review.
+/// the search field); the examination-sheet reading (features/ocr) uses the same form and duplicate review. With
+/// [onPicked] (the new-consent wizard), the created or existing patient is handed back instead of opened.
 class AddPatientPage extends ConsumerStatefulWidget {
-  const AddPatientPage({super.key, this.initial = const NewPatient(fullName: ''), this.uncertain = const {}});
+  const AddPatientPage({super.key, this.initial = const NewPatient(fullName: ''), this.uncertain = const {}, this.onPicked});
 
   final NewPatient initial;
   final Set<PatientField> uncertain;
+  final ValueChanged<String>? onPicked;
 
   @override
   ConsumerState<AddPatientPage> createState() => _AddPatientPageState();
@@ -32,7 +34,8 @@ class _AddPatientPageState extends ConsumerState<AddPatientPage> {
     ref.listen(addPatientFlowProvider, (_, next) {
       if (next is AddPatientCreated) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.patientCreated)));
-        context.pushReplacement(PatientRoutes.patient(next.patient.id));
+        final onPicked = widget.onPicked;
+        onPicked != null ? onPicked(next.patient.id) : context.pushReplacement(PatientRoutes.patient(next.patient.id));
       }
     });
 
@@ -66,7 +69,11 @@ class _AddPatientPageState extends ConsumerState<AddPatientPage> {
                 ),
               ),
               if (review != null)
-                DuplicateReview(review: review, busy: state is AddPatientBusy, onOpen: (id) => context.pushReplacement(PatientRoutes.patient(id))),
+                DuplicateReview(
+                  review: review,
+                  busy: state is AddPatientBusy,
+                  onOpen: (id) => widget.onPicked != null ? widget.onPicked!(id) : context.pushReplacement(PatientRoutes.patient(id)),
+                ),
             ],
           ),
         ),

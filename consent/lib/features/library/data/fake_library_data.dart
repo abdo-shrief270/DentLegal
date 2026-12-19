@@ -455,3 +455,72 @@ const fakeTemplates = <FakeTemplate>[
     ],
   ),
 ];
+
+/// The general local anaesthesia and radiography modules (`kind=module`, not selectable, so not in
+/// [fakeTemplates]): the consent composer adds each once when that answer is yes (plan §6.2).
+const fakeModuleTemplates = <FakeTemplate>[
+  (
+    'tp-MOD-LA-GENERAL',
+    'MOD-LA-GENERAL',
+    'module',
+    null,
+    null,
+    'وحدة التخدير الموضعي (معلومات عامة)',
+    'Local anaesthesia module (general information)',
+    'side_by_side',
+    [
+      (
+        'local_anaesthesia',
+        'local_anaesthesia',
+        'locked',
+        true,
+        true,
+        'module.la.general',
+        '**مسودة تجريبية غير معتمدة.** نص مؤقت للعرض فقط، يُستبدل بالنص المعتمد بعد المراجعة.\n\nيُستخدم التخدير الموضعي لتخفيف الإحساس بالألم في منطقة العلاج أثناء الإجراء.',
+        '**Synthetic draft, not approved.** Placeholder text for demonstration only, to be replaced by the reviewed text.\n\nLocal anaesthesia is used to reduce the feeling of pain in the treated area during the procedure.',
+      ),
+      (
+        'local_anaesthesia',
+        'local_anaesthesia',
+        'locked',
+        true,
+        true,
+        'module.la.effects',
+        '**مسودة تجريبية غير معتمدة.** قد يستمر الخدر بعد انتهاء الزيارة لبعض الوقت. يُرجى إبلاغ الطبيب بأي حساسية سابقة أو حالة صحية أو أدوية تتناولها.\n\n- تجنّب الأكل والمشروبات الساخنة حتى يزول الخدر.\n- تجنّب عضّ الشفة أو اللسان أو الخد.',
+        '**Synthetic draft, not approved.** Numbness may last for some time after the visit. Please tell the dentist about any previous allergy, medical condition or medicines you take.\n\n- Avoid eating and hot drinks until the numbness wears off.\n- Avoid biting your lip, tongue or cheek.',
+      ),
+    ],
+  ),
+  (
+    'tp-MOD-RAD-GENERAL',
+    'MOD-RAD-GENERAL',
+    'module',
+    'sp-radiology',
+    null,
+    'وحدة الأشعة السنية (معلومات عامة)',
+    'Dental radiography module (general information)',
+    'side_by_side',
+    [
+      (
+        'radiography',
+        'radiography',
+        'locked',
+        true,
+        true,
+        'module.radiography.general',
+        '**مسودة تجريبية غير معتمدة.** نص مؤقت للعرض فقط، يُستبدل بالنص المعتمد بعد المراجعة.\n\nقد يطلب الطبيب صورًا بالأشعة لتشخيص الحالة ومتابعة العلاج، ويُكتفى بما تحتاجه الحالة منها.',
+        '**Synthetic draft, not approved.** Placeholder text for demonstration only, to be replaced by the reviewed text.\n\nThe dentist may request radiographs to diagnose the condition and follow the treatment, limited to what the case needs.',
+      ),
+      (
+        'radiography',
+        'radiography',
+        'locked',
+        true,
+        true,
+        'module.radiography.pregnancy',
+        '**مسودة تجريبية غير معتمدة.** يُرجى إبلاغ الطبيب قبل التصوير إذا كانت المريضة حاملًا أو يُحتمل أن تكون حاملًا.',
+        '**Synthetic draft, not approved.** Please tell the dentist before imaging if the patient is, or may be, pregnant.',
+      ),
+    ],
+  ),
+];

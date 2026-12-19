@@ -1,0 +1,148 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../consents/domain/consent_models.dart';
+import '../../consents/presentation/consent_errors.dart';
+import '../../consents/presentation/consent_providers.dart';
+import '../../library/domain/library_models.dart';
+import '../../patients/domain/patient.dart';
+import '../domain/wizard_state.dart';
+
+part 'wizard_controller.g.dart';
+
+/// The «إقرار جديد» wizard: its answers survive going back and forth between steps (and to the add-patient screen),
+/// each step is checked before the next opens, and the last one creates the record (`POST /dc/consents`). Gone
+/// when the wizard closes: nothing about the patient stays on the device.
+@riverpod
+class NewConsentWizard extends _$NewConsentWizard {
+  @override
+  WizardState build() => WizardState(idempotencyKey: newIdempotencyKey());
+
+  /// A change to the content: a new idempotency key, and any earlier error is cleared.
+  void _edit(WizardState Function(WizardState s) change) {
+    state = change(state).copyWith(idempotencyKey: newIdempotencyKey(), error: null);
+  }
+
+  void selectPatient(Patient patient, {String identitySource = 'manual', String? ocrJobId}) =>
+      _edit((s) => s.copyWith(patient: patient, identitySource: identitySource, ocrJobId: identitySource == 'ocr' ? ocrJobId : null));
+
+  void clearPatient() => _edit((s) => s.copyWith(patient: null, identitySource: 'manual', ocrJobId: null));
+
+  void setKind(ConsentKind kind) => _edit((s) => s.copyWith(kind: kind));
+
+  void setGeneralTemplate(TemplateSummary template) => _edit((s) => s.copyWith(generalTemplate: template));
+
+  /// The specialty whose procedures are listed. Chosen procedures stay chosen when it changes.
+  void setSpecialty(String specialtyId) => state = state.copyWith(specialtyId: specialtyId);
+
+  /// Adds or removes [procedure]; at most [WizardState.maxProcedures]. False when the limit stopped it.
+  bool toggleProcedure(Procedure procedure) {
+    if (state.isChosen(procedure.id)) {
+      removeProcedure(procedure.id);
+      return true;
+    }
+    if (state.procedures.length >= WizardState.maxProcedures) return false;
+    _edit(
+      (s) => s.copyWith(
+        procedures: [
+          ...s.procedures,
+          WizardProcedure(procedure: procedure),
+        ],
+      ),
+    );
+    return true;
+  }
+
+  void removeProcedure(String procedureId) => _edit((s) => s.copyWith(procedures: [...s.procedures.where((p) => p.procedure.id != procedureId)]));
+
+  /// Moves a procedure from [oldIndex] to its final place [newIndex]. The order is the document's order (plan §6.3).
+  void moveProcedure(int oldIndex, int newIndex) {
+    final list = [...state.procedures];
+    if (oldIndex < 0 || oldIndex >= list.length) return;
+    final target = newIndex.clamp(0, list.length - 1);
+    if (target == oldIndex) return;
+    final item = list.removeAt(oldIndex);
+    list.insert(target, item);
+    _edit((s) => s.copyWith(procedures: list));
+  }
+
+  void setTooth(String procedureId, String value) => _updateProcedure(procedureId, (p) => p.copyWith(tooth: value));
+
+  void setArea(String procedureId, String value) => _updateProcedure(procedureId, (p) => p.copyWith(area: value));
+
+  void _updateProcedure(String id, WizardProcedure Function(WizardProcedure p) change) =>
+      _edit((s) => s.copyWith(procedures: [for (final p in s.procedures) p.procedure.id == id ? change(p) : p]));
+
+  void setLocalAnaesthesia(bool value) => _edit((s) => s.copyWith(localAnaesthesiaChoice: value));
+
+  void setRadiography(bool value) => _edit((s) => s.copyWith(radiographyChoice: value));
+
+  void setGaPlanned(bool value) => _edit((s) => s.copyWith(gaPlanned: value));
+
+  void setMinor(bool value) => _edit((s) => s.copyWith(isMinor: value));
+
+  void setLayout(LanguageLayout layout) => _edit((s) => s.copyWith(layout: layout));
+
+  /// The device's default layout, used until the user chooses: side by side on a tablet, sequential on a phone.
+  void setDefaultLayout({required bool wide}) {
+    final layout = wide ? LanguageLayout.sideBySide : LanguageLayout.sequential;
+    if (state.defaultLayout != layout) state = state.copyWith(defaultLayout: layout);
+  }
+
+  /// To the next step when this one is valid; else its problems are shown. True when it moved.
+  bool next() {
+    final s = state;
+    if (!s.isValid(s.step)) {
+      state = s.copyWith(attempted: {...s.attempted, s.step});
+      return false;
+    }
+    if (s.isLast) return false;
+    state = s.copyWith(step: s.steps[s.stepIndex + 1], attempted: {...s.attempted, s.step});
+    return true;
+  }
+
+  /// To the previous step. False on the first one (the wizard closes).
+  bool back() {
+    if (state.isFirst) return false;
+    state = state.copyWith(step: state.steps[state.stepIndex - 1]);
+    return true;
+  }
+
+  /// Opens [step] directly (the tablet's step list, «edit» on the review) when every step before it is valid.
+  bool goTo(WizardStep step) {
+    if (!state.steps.contains(step) || !state.canOpen(step)) return false;
+    state = state.copyWith(step: step);
+    return true;
+  }
+
+  /// `POST /dc/consents`. The created record, or null with [WizardState.error] set. A `template_not_published` sends
+  /// the user back to the procedures step, where the procedure is marked.
+  Future<Consent?> submit() async {
+    final s = state;
+    if (s.submitting) return null;
+    final invalid = s.steps.where((x) => !s.isValid(x)).firstOrNull;
+    if (invalid != null) {
+      state = s.copyWith(step: invalid, attempted: {...s.attempted, invalid});
+      return null;
+    }
+    state = s.copyWith(submitting: true, error: null);
+    try {
+      final created = await ref.read(consentRepositoryProvider).create(s.toRequest(), idempotencyKey: s.idempotencyKey);
+      if (!ref.mounted) return created;
+      ref.invalidate(consentListProvider);
+      state = state.copyWith(submitting: false);
+      return created;
+    } on Object catch (e) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(submitting: false, error: e);
+      return null;
+    }
+  }
+
+  /// From the error banner: back to the procedure the server refused.
+  void showUnpublishedProcedure() {
+    final error = state.error;
+    if (error == null || state.kind != ConsentKind.treatment) return;
+    if (unpublishedProcedureId(error) == null && notSelectableProcedureIndex(error) == null) return;
+    state = state.copyWith(step: WizardStep.procedures);
+  }
+}
