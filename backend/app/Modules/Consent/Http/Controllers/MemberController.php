@@ -11,12 +11,13 @@ use App\Modules\Consent\Http\Resources\MemberResource;
 use App\Modules\Consent\Models\ClinicMembership;
 use App\Modules\Consent\Support\ClinicAccess;
 use App\Modules\Consent\Support\ConsentCaller;
+use App\Modules\Consent\Support\ValidationMessages;
+use App\Support\Api\FieldErrors;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /** Members and staff access codes (docs/dental-consent-api.md §2). Access is checked before the body is read. */
 final class MemberController
@@ -36,17 +37,17 @@ final class MemberController
         $by = ClinicAccess::manager(ConsentCaller::from($request)->user, $clinic);
         $role = MembershipRole::from((string) $request->validate([
             'role' => ['required', Rule::in([MembershipRole::Doctor->value, MembershipRole::Admin->value, MembershipRole::Staff->value])],
-        ])['role']);
+        ], ValidationMessages::with())['role']);
 
         if ($role !== MembershipRole::Staff) {
-            $data = $request->validate(['login' => ['required', 'string', 'max:255']]);
+            $data = $request->validate(['login' => ['required', 'string', 'max:255']], ValidationMessages::with());
             $member = $this->members->addDoctor($by, (string) $data['login'], $role);
 
             return (new MemberResource($member->load('user')))->response()->setStatusCode(201);
         }
 
-        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'phone' => ['required', 'string', 'max:20']]);
-        $phone = Phone::normalizeSaudiMobile((string) $data['phone']) ?? throw ValidationException::withMessages(['phone' => 'رقم الجوال غير صحيح.']);
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'phone' => ['required', 'string', 'max:20']], ValidationMessages::with());
+        $phone = Phone::normalizeSaudiMobile((string) $data['phone']) ?? FieldErrors::fail('phone', 'invalid', 'رقم الجوال غير صحيح.');
         $result = $this->members->inviteStaff($by, (string) $data['name'], $phone);
 
         return response()->json([
@@ -63,7 +64,7 @@ final class MemberController
         $data = $request->validate([
             'role' => ['sometimes', Rule::enum(MembershipRole::class)],
             'status' => ['sometimes', Rule::in([MembershipStatus::Active->value, MembershipStatus::Suspended->value])],
-        ]);
+        ], ValidationMessages::with());
         $changes = array_filter([
             'role' => isset($data['role']) ? MembershipRole::from((string) $data['role']) : null,
             'status' => isset($data['status']) ? MembershipStatus::from((string) $data['status']) : null,

@@ -14,6 +14,8 @@ use App\Modules\Consent\Models\DentalSpecialty;
 use App\Modules\Consent\Models\Procedure;
 use App\Modules\Consent\Models\TemplateVersion;
 use App\Modules\Consent\Support\ConsentScope;
+use App\Modules\Consent\Support\CursorMeta;
+use App\Modules\Consent\Support\ValidationMessages;
 use App\Support\Api\ApiException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +37,7 @@ final class LibraryController
 
     public function procedures(Request $request): JsonResponse
     {
-        $request->validate(['specialty_id' => ['sometimes', 'nullable', 'uuid']]);
+        $request->validate(['specialty_id' => ['sometimes', 'nullable', 'uuid']], ValidationMessages::with());
         $procedures = Procedure::query()->select('procedures.*')
             ->join('dental_specialties', 'dental_specialties.id', '=', 'procedures.specialty_id')
             ->where('procedures.active', true)->where('dental_specialties.active', true)
@@ -61,7 +63,7 @@ final class LibraryController
             'specialty_id' => ['sometimes', 'nullable', 'uuid'],
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
-        ]);
+        ], ValidationMessages::with());
         $page = $this->visible($this->isDemo($request))->with(['currentVersion', 'latestDraft'])
             ->when($data['kind'] ?? null, fn (Builder $q, string $kind) => $q->where('kind', $kind))
             ->when($data['specialty_id'] ?? null, fn (Builder $q, string $id) => $q->where('specialty_id', $id))
@@ -71,7 +73,7 @@ final class LibraryController
 
         return response()->json([
             'data' => collect($page->items())->map(fn (ConsentTemplate $t): array => LibraryPresenter::summary($t, $t->currentVersion ?? $t->latestDraft))->values(),
-            'meta' => ['next_cursor' => $page->nextCursor()?->encode()],
+            'meta' => CursorMeta::of($page),
         ]);
     }
 

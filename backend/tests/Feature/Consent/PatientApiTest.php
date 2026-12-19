@@ -66,7 +66,8 @@ class PatientApiTest extends TestCase
         $response->assertExactJson(['data' => [
             'id' => $response->json('data.id'),
             'full_name' => 'سارة خالد التجريبية',
-            'identifiers' => [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'F20931']],
+            // The file number comes back as typed (trimmed); only its keyed hash uses the normalised form.
+            'identifiers' => [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'f-209 31']],
             'consents_count' => 0,
             'created_at' => $response->json('data.created_at'),
         ]]);
@@ -84,6 +85,9 @@ class PatientApiTest extends TestCase
         $nationalId = PatientIdentifier::query()->where('patient_id', $patient->id)->where('type', 'national_id')->firstOrFail();
         $this->assertSame('1000000017', $nationalId->value);
         $this->assertSame(app(BlindIndex::class)->identifierHash($nationalId->type, '1000000017'), $nationalId->value_hash);
+        $fileNo = PatientIdentifier::query()->where('patient_id', $patient->id)->where('type', 'medical_file_no')->firstOrFail();
+        $this->assertSame('f-209 31', $fileNo->value);
+        $this->assertSame(app(BlindIndex::class)->identifierHash(IdentifierType::MedicalFileNo, 'F20931'), $fileNo->value_hash);
 
         $tokens = DB::table('patient_name_tokens')->where('patient_id', $patient->id)->pluck('token_hash')->all();
         sort($tokens);
@@ -121,7 +125,23 @@ class PatientApiTest extends TestCase
         $this->create(['full_name' => ' - . '])->assertUnprocessable()->assertJsonValidationErrors('full_name');
         $this->create(['full_name' => str_repeat('ا', 161)])->assertUnprocessable()->assertJsonValidationErrors('full_name');
         $this->create(['full_name' => 'Test Patient', 'medical_file_no' => 'F<1>'])->assertUnprocessable()->assertJsonValidationErrors('medical_file_no');
+        $this->create(['full_name' => 'Test Patient', 'medical_file_no' => ' - - '])->assertUnprocessable()->assertJsonValidationErrors('medical_file_no');
         $this->assertSame(0, Patient::query()->count());
+    }
+
+    public function test_validation_errors_carry_stable_codes_next_to_the_messages(): void
+    {
+        $response = $this->create(['full_name' => ' - . ', 'national_id' => '3000000001', 'medical_file_no' => 'F<1>'])->assertUnprocessable();
+
+        $response->assertJsonPath('error.details.codes', [
+            'full_name' => ['invalid'], 'national_id' => ['invalid_format'], 'medical_file_no' => ['invalid_format'],
+        ]);
+        // The messages stay where clients read them today, in Arabic.
+        $this->assertSame($response->json('errors'), $response->json('error.details.fields'));
+        $this->assertSame('رقم الهوية يتكون من 10 أرقام ويبدأ بـ 1 أو 2.', $response->json('error.details.fields.national_id.0'));
+
+        $this->create([])->assertUnprocessable()->assertJsonPath('error.details.codes.full_name', ['required']);
+        $this->create(['full_name' => str_repeat('ا', 161)])->assertJsonPath('error.details.codes.full_name', ['max']);
     }
 
     public function test_the_same_national_id_is_refused_for_the_same_doctor_and_clinic(): void
@@ -147,7 +167,12 @@ class PatientApiTest extends TestCase
         $this->assertSame(1, Patient::query()->count());
 
         $second = $this->create(['full_name' => 'خالد التجريبي', 'medical_file_no' => 'f20931', 'confirm_file_no_duplicate' => true])->assertCreated();
-        $second->assertJsonPath('data.identifiers.0', ['type' => 'medical_file_no', 'value' => 'F20931']);
+        $second->assertJsonPath('data.identifiers.0', ['type' => 'medical_file_no', 'value' => 'f20931']);
+        // Search matches every spelling of the number, and each patient shows the number as it was typed.
+        foreach (['F-20931', 'F20931', 'f 20931'] as $q) {
+            $found = collect($this->search($q)->assertOk()->json('data'))->mapWithKeys(fn (array $p): array => [$p['id'] => $p['identifiers'][0]['value']]);
+            $this->assertEquals([$first => 'F-20931', $second->json('data.id') => 'f20931'], $found->all(), $q);
+        }
         $this->assertTrue(AuditLog::query()->where('subject_id', $second->json('data.id'))->sole()->metadata['file_no_duplicate_confirmed']);
     }
 
@@ -234,6 +259,18 @@ class PatientApiTest extends TestCase
         $this->assertCount(3, $this->ids($this->search('test')));
     }
 
+    public function test_ten_digits_that_are_not_a_national_id_search_file_numbers_never_names(): void
+    {
+        $byFileNo = $this->newPatientId('Test Four', null, '0123456789');
+        // A name word that starts with the same digits must not be found by a ten-digit query.
+        $this->newPatientId('Test 0123456789x');
+
+        $this->assertSame([$byFileNo], $this->ids($this->search('0123456789')));
+        $this->assertSame([$byFileNo], $this->ids($this->search('٠١٢٣ ٤٥٦ ٧٨٩')));
+        $this->assertSame([], $this->ids($this->search('0123456780')));
+        $this->assertSame([], $this->ids($this->search('3123456789')));
+    }
+
     public function test_search_is_cursor_paginated_newest_first(): void
     {
         $ids = [];
@@ -246,6 +283,7 @@ class PatientApiTest extends TestCase
         $this->assertSame([$ids[4], $ids[3]], array_column($first->json('data'), 'id'));
         $cursor = $first->json('meta.next_cursor');
         $this->assertIsString($cursor);
+        $this->assertSame(['path', 'per_page', 'next_cursor', 'prev_cursor'], array_keys($first->json('meta')));
 
         $second = $this->getJson('/api/v1/dc/patients/search?'.http_build_query(['q' => 'paged', 'per_page' => 2, 'cursor' => $cursor]), ['X-Clinic-Id' => $this->clinic->id]);
         $this->assertSame([$ids[2], $ids[1]], $this->ids($second));
@@ -261,7 +299,7 @@ class PatientApiTest extends TestCase
 
         $this->getJson("/api/v1/dc/patients/{$id}", ['X-Clinic-Id' => $this->clinic->id])->assertOk()
             ->assertJsonPath('data.full_name', 'Shown Patient')->assertJsonPath('data.consents_count', 2)
-            ->assertJsonPath('data.identifiers', [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'F1']]);
+            ->assertJsonPath('data.identifiers', [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'F-1']]);
         $this->getJson('/api/v1/dc/patients/00000000-0000-7000-8000-000000000000', ['X-Clinic-Id' => $this->clinic->id])->assertNotFound()->assertJsonPath('error.code', 'not_found');
         $this->getJson('/api/v1/dc/patients/not-a-uuid', ['X-Clinic-Id' => $this->clinic->id])->assertNotFound();
     }

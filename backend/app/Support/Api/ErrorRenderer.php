@@ -42,8 +42,7 @@ final class ErrorRenderer
     {
         return match (true) {
             $e instanceof ApiException => self::json($e->status, $e->errorCode, $e->getMessage(), $e->details, $e->headers),
-            $e instanceof ValidationException => self::json(422, 'validation_failed', 'تحقق من البيانات المدخلة.', ['fields' => $e->errors()])
-                ->setData(['error' => ['code' => 'validation_failed', 'message' => 'تحقق من البيانات المدخلة.', 'details' => ['fields' => $e->errors()]], 'errors' => $e->errors()]),
+            $e instanceof ValidationException => self::validation($e),
             $e instanceof AuthenticationException => self::json(401, 'unauthenticated', 'انتهت الجلسة. سجّل الدخول مرة أخرى.'),
             // Resources of other users are reported as missing so their ids are not revealed (§9.4).
             $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => self::json(404, 'not_found', 'العنصر المطلوب غير موجود.'),
@@ -57,6 +56,18 @@ final class ErrorRenderer
             },
             default => self::json(500, 'server_error', 'حدث خطأ غير متوقع. حاول مرة أخرى.'),
         };
+    }
+
+    /**
+     * `details.fields` and the top-level `errors` hold the messages, as before; `details.codes` adds a stable code per
+     * failing rule of each field (ValidationCodes).
+     */
+    private static function validation(ValidationException $e): JsonResponse
+    {
+        $errors = $e->errors();
+        $details = ['fields' => $errors, 'codes' => ValidationCodes::of($e)];
+
+        return new JsonResponse(['error' => ['code' => 'validation_failed', 'message' => 'تحقق من البيانات المدخلة.', 'details' => $details], 'errors' => $errors], 422);
     }
 
     /**

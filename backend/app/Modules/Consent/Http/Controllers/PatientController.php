@@ -12,6 +12,7 @@ use App\Modules\Consent\Http\Resources\PatientResource;
 use App\Modules\Consent\Patients\PatientDirectory;
 use App\Modules\Consent\Patients\RegisterPatient;
 use App\Modules\Consent\Support\ConsentScope;
+use App\Modules\Consent\Support\ValidationMessages;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,11 +59,11 @@ final class PatientController
         $request->validate([
             'q' => ['required', 'string', 'max:160'],
             'per_page' => ['nullable', 'integer', 'between:1,50'],
-        ], [
+        ], ValidationMessages::with([
             'q.required' => 'اكتب اسمًا أو رقم هوية أو رقم ملف.',
             'q.max' => 'نص البحث أطول من المسموح.',
             'q.string' => 'نص البحث غير صالح.',
-        ]);
+        ]));
 
         $found = $patients->presentable($patients->search($request->string('q')->toString()))
             ->orderByDesc('patients.created_at')->orderByDesc('patients.id')

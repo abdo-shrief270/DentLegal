@@ -17,9 +17,9 @@ use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
 use App\Support\Api\ApiException;
+use App\Support\Api\FieldErrors;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Members of a clinic (docs/dental-consent-api.md §2): doctors and admins join by their DentLegal login, employees
@@ -34,10 +34,13 @@ final class ClinicMembers
     public function addDoctor(ClinicMembership $by, string $login, MembershipRole $role): ClinicMembership
     {
         $identifier = PasswordLogin::identifier($login);
-        $user = $identifier === null ? null : User::query()->role(Role::Dentist->value)
+        $user = $identifier === null ? null : User::query()
             ->where(str_contains($identifier, '@') ? 'email' : 'phone_e164', $identifier)->first();
+        if ($user !== null && $user->isActive() && ! $user->hasRole(Role::Dentist->value)) {
+            FieldErrors::fail('login', 'not_a_dentist', 'هذا الحساب ليس حساب طبيب؛ يُضاف الأطباء فقط بهذه الطريقة.');
+        }
         if ($user === null || ! $user->isActive()) {
-            throw ValidationException::withMessages(['login' => 'لا يوجد طبيب فعّال بهذا الرقم أو البريد.']);
+            FieldErrors::fail('login', 'not_found', 'لا يوجد طبيب فعّال بهذا الرقم أو البريد.');
         }
         $this->assertNotMember($by->clinic, $user, 'login');
 
@@ -62,7 +65,7 @@ final class ClinicMembers
         $user = User::query()->withTrashed()->where('phone_e164', $phone)->first();
         if ($user !== null && ($user->trashed() || ! $user->hasRole(Role::ClinicStaff->value) || $user->roles()->count() > 1)) {
             // A DentLegal doctor joins by login as a doctor, never as an employee: one account, one kind of token.
-            throw ValidationException::withMessages(['phone' => 'هذا الرقم مسجّل بحساب آخر في المنصة؛ أضفه كطبيب أو استخدم رقمًا آخر.']);
+            FieldErrors::fail('phone', 'belongs_to_other_account', 'هذا الرقم مسجّل بحساب آخر في المنصة؛ أضفه كطبيب أو استخدم رقمًا آخر.');
         }
         if ($user !== null) {
             $this->assertNotMember($by->clinic, $user, 'phone');
@@ -104,10 +107,10 @@ final class ClinicMembers
         $this->assertMayTouch($by, $member, $role);
         // The membership role must fit the account: employees stay staff, doctors never become staff.
         if (($member->role === MembershipRole::Staff) !== ($role === MembershipRole::Staff)) {
-            throw ValidationException::withMessages(['role' => 'لا يمكن تحويل موظف إلى طبيب أو العكس.']);
+            FieldErrors::fail('role', 'role_change_not_allowed', 'لا يمكن تحويل موظف إلى طبيب أو العكس.');
         }
         if ($status === MembershipStatus::Pending && $member->status !== MembershipStatus::Pending) {
-            throw ValidationException::withMessages(['status' => 'حالة غير صحيحة.']);
+            FieldErrors::fail('status', 'invalid', 'حالة غير صحيحة.');
         }
 
         return DB::transaction(function () use ($by, $member, $role, $status): ClinicMembership {
@@ -192,7 +195,7 @@ final class ClinicMembers
     private function assertNotMember(Clinic $clinic, User $user, string $field): void
     {
         if (ClinicMembership::query()->where('clinic_id', $clinic->id)->where('user_id', $user->id)->exists()) {
-            throw ValidationException::withMessages([$field => 'هذا الشخص عضو في العيادة بالفعل.']);
+            FieldErrors::fail($field, 'already_member', 'هذا الشخص عضو في العيادة بالفعل.');
         }
     }
 }

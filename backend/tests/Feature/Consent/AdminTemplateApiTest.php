@@ -126,7 +126,20 @@ class AdminTemplateApiTest extends TestCase
         // Radiology holds modules only.
         $radiology = $this->specialty('radiology');
         $this->postJson(self::BASE.'/procedures', ['specialty_id' => $radiology->id, 'code' => 'RAD-X', 'name_ar' => 'إجراء', 'name_en' => 'Procedure'])
-            ->assertUnprocessable()->assertJsonValidationErrors('specialty_id');
+            ->assertUnprocessable()->assertJsonValidationErrors('specialty_id')
+            ->assertJsonPath('error.details.fields.specialty_id.0', 'تخصص الأشعة يضم الوحدات فقط.')
+            ->assertJsonPath('error.details.codes.specialty_id', ['modules_only_specialty']);
+    }
+
+    public function test_the_procedure_list_is_ordered_by_specialty_ordinal_then_name(): void
+    {
+        $late = $this->postJson(self::BASE.'/specialties', ['code' => 'late', 'name_ar' => 'تخصص ب', 'name_en' => 'Late', 'ordinal' => 9])->json('data.id');
+        $early = $this->postJson(self::BASE.'/specialties', ['code' => 'early', 'name_ar' => 'تخصص أ', 'name_en' => 'Early', 'ordinal' => 1])->json('data.id');
+        foreach ([[$late, 'A-1', 'أ'], [$early, 'Z-2', 'ب'], [$early, 'Z-1', 'ت'], [$early, 'A-9', 'ج']] as [$specialty, $code, $name]) {
+            $this->postJson(self::BASE.'/procedures', ['specialty_id' => $specialty, 'code' => $code, 'name_ar' => "إجراء {$name}", 'name_en' => "Procedure {$code}"])->assertCreated();
+        }
+
+        $this->assertSame(['Z-2', 'Z-1', 'A-9', 'A-1'], array_column($this->getJson(self::BASE.'/procedures')->assertOk()->json('data'), 'code'));
     }
 
     public function test_create_a_template_with_draft_version_one_then_update_and_list(): void
@@ -143,9 +156,12 @@ class AdminTemplateApiTest extends TestCase
 
         $this->patchJson(self::BASE."/templates/{$id}", ['title_en' => 'Renamed template', 'selectable' => false])->assertOk()
             ->assertJsonPath('data.title_en', 'Renamed template')->assertJsonPath('data.selectable', false);
-        $this->getJson(self::BASE."/templates/{$id}")->assertOk()->assertJsonCount(1, 'data.versions');
+        $draftId = $res->json('data.versions.0.id');
+        $this->getJson(self::BASE."/templates/{$id}")->assertOk()->assertJsonCount(1, 'data.versions')
+            ->assertJsonPath('data.has_draft', true)->assertJsonPath('data.draft_version_id', $draftId);
         $this->getJson(self::BASE.'/templates?kind=procedure&status=active&q=renamed')->assertOk()
-            ->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.latest_version.status', 'draft')->assertJsonPath('meta.next_cursor', null);
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.latest_version.status', 'draft')->assertJsonPath('meta.next_cursor', null)
+            ->assertJsonPath('data.0.has_draft', true)->assertJsonPath('data.0.draft_version_id', $draftId);
         $this->getJson(self::BASE.'/templates?status=retired')->assertOk()->assertJsonCount(0, 'data');
     }
 
@@ -184,14 +200,17 @@ class AdminTemplateApiTest extends TestCase
             ->assertJsonPath('meta.warnings', []);
 
         $bad = fn (array $section) => $this->putJson(self::BASE."/versions/{$version->id}/sections", ['sections' => [$this->section(), $section]]);
-        $bad($this->section(['body_en' => 'Pain occurs in about 5% of cases.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
+        $bad($this->section(['body_en' => 'Pain occurs in about 5% of cases.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en')
+            ->assertJsonPath('error.details.fields', ['sections.1.body_en' => ['النسب المئوية غير مسموحة: صِف المخاطر وصفًا نوعيًا. (السطر 1)']])
+            ->assertJsonPath('error.details.codes', ['sections.1.body_en' => ['percentage_not_allowed']]);
         $bad($this->section(['body_ar' => 'يحدث الألم في ٥ ٪ من الحالات.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_ar');
         $bad($this->section(['body_en' => 'Nerve injury happens in 1 in 1000 cases.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
         $bad($this->section(['body_en' => 'Fill in {{patient_name}}.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
         $bad($this->section(['body_ar' => 'Only English here.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_ar');
         $bad($this->section(['body_en' => '']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
         $bad($this->section(['section_type' => 'local_anaesthesia', 'condition' => 'always']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.condition');
-        $bad($this->section(['section_type' => 'radiography']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.condition');
+        $bad($this->section(['section_type' => 'radiography']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.condition')
+            ->assertJsonPath('error.details.codes', ['sections.1.condition' => ['condition_required']]);
 
         $this->assertSame(3, TemplateSection::query()->where('version_id', $version->id)->count(), 'a refused list changes nothing');
 
@@ -220,6 +239,9 @@ class AdminTemplateApiTest extends TestCase
             ->assertJsonPath('data.status', 'published')->assertJsonPath('data.content_hash', $expectedHash)
             ->assertJsonPath('data.published_by', $this->admin->id)->assertJsonPath('data.approved_on', now()->toDateString());
         $this->assertSame($v1->id, $template->refresh()->current_version_id);
+        // Published with no draft left: the portal reads it from the flags; is_draft keeps the app's meaning.
+        $this->getJson(self::BASE."/templates/{$template->id}")->assertOk()
+            ->assertJsonPath('data.has_draft', false)->assertJsonPath('data.draft_version_id', null)->assertJsonPath('data.is_draft', false);
 
         // A published version is frozen: clean 409s, not database errors.
         $this->putJson(self::BASE."/versions/{$v1->id}/sections", ['sections' => [$this->section()]])->assertStatus(409)->assertJsonPath('error.code', 'version_not_draft');
@@ -230,6 +252,8 @@ class AdminTemplateApiTest extends TestCase
             ->assertJsonPath('data.version_no', 2)->assertJsonPath('data.status', 'draft')
             ->assertJsonPath('data.sections.0.body_en', $sections[0]->body_en)->json('data.id');
         $this->postJson(self::BASE."/templates/{$template->id}/versions")->assertStatus(409)->assertJsonPath('error.code', 'version_draft_exists');
+        $this->getJson(self::BASE."/templates/{$template->id}")->assertJsonPath('data.has_draft', true)->assertJsonPath('data.draft_version_id', $v2)
+            ->assertJsonPath('data.current_version_no', 1);
         $this->putJson(self::BASE."/versions/{$v2}/sections", ['sections' => [$this->section()]])->assertOk();
         $this->postJson(self::BASE."/versions/{$v2}/publish", $this->reviewers())->assertOk()->assertJsonPath('data.status', 'published');
 
@@ -293,20 +317,23 @@ class AdminTemplateApiTest extends TestCase
             ->assertJsonPath('data.dry_run', true)->assertJsonPath('data.template_id', null)->assertJsonPath('data.version_id', null);
         $this->assertSame(0, ConsentTemplate::query()->where('code', 'IMPORT-RCT')->count());
 
-        $res = $this->postJson(self::BASE.'/import', ['text' => $text])->assertCreated()->assertJsonPath('data.warnings', []);
+        $this->postJson(self::BASE.'/import?dry_run=1', ['text' => $text])->assertJsonPath('data.created', false);
+        $res = $this->postJson(self::BASE.'/import', ['text' => $text])->assertCreated()->assertJsonPath('data.warnings', [])->assertJsonPath('data.created', true);
         $template = ConsentTemplate::query()->where('code', 'IMPORT-RCT')->firstOrFail();
         $this->assertSame($procedure->id, $template->procedure_id);
         $res->assertJsonPath('data.template_id', $template->id)->assertJsonPath('data.version_id', $this->version($template, 1)->id);
 
         $file = UploadedFile::fake()->createWithContent('import-rct.txt', str_replace('Synthetic text', 'Revised synthetic text', $text));
-        $this->post(self::BASE.'/import', ['file' => $file])->assertOk()->assertJsonPath('data.version_id', $this->version($template, 1)->id);
+        $this->post(self::BASE.'/import', ['file' => $file])->assertOk()->assertJsonPath('data.version_id', $this->version($template, 1)->id)
+            ->assertJsonPath('data.created', false);
         $this->assertStringStartsWith('Revised', TemplateSection::query()->where('version_id', $this->version($template, 1)->id)->value('body_en'));
 
         $broken = str_replace(['kind: procedure', 'Synthetic text'], ['kind: surgery', '1 in 1000 cases. Synthetic text'], $text);
         $this->postJson(self::BASE.'/import', ['text' => $broken])->assertUnprocessable()
             ->assertJsonPath('error.code', 'template_import_invalid')
             ->assertJsonPath('error.details.errors.0.line', 3)
-            ->assertJsonPath('error.details.errors.1.line', 14);
+            ->assertJsonPath('error.details.errors.1.line', 14)
+            ->assertJsonPath('error.details.errors.1.message', 'معدلات المخاطر الرقمية (مثل «1 من كل 1000») غير مسموحة: صِف المخاطر وصفًا نوعيًا.');
         $this->postJson(self::BASE.'/import', [])->assertUnprocessable()->assertJsonPath('error.code', 'validation_failed');
     }
 }

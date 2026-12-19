@@ -89,9 +89,11 @@ class ClinicMembersTest extends TestCase
         // Not a dentist, a disabled dentist, unknown, already a member, or the owner role: refused.
         $staff = User::factory()->clinicStaff()->create();
         $disabled = User::factory()->dentist()->disabled()->create();
-        foreach ([$staff->phone_e164, $disabled->phone_e164, '0559999999', $doctor->phone_e164] as $login) {
+        // Each refusal carries a code, so the app doesn't have to read the message.
+        $refusals = [[$staff->phone_e164, 'not_a_dentist'], [$disabled->phone_e164, 'not_found'], ['0559999999', 'not_found'], [$doctor->phone_e164, 'already_member']];
+        foreach ($refusals as [$login, $code]) {
             $this->postJson("/api/v1/dc/clinics/{$clinic->id}/members", ['role' => 'doctor', 'login' => $login])
-                ->assertUnprocessable()->assertJsonValidationErrors('login');
+                ->assertUnprocessable()->assertJsonValidationErrors('login')->assertJsonPath('error.details.codes', ['login' => [$code]]);
         }
         $this->postJson("/api/v1/dc/clinics/{$clinic->id}/members", ['role' => 'owner', 'login' => $disabled->phone_e164])
             ->assertUnprocessable()->assertJsonValidationErrors('role');
@@ -129,11 +131,15 @@ class ClinicMembersTest extends TestCase
         // A number that belongs to a doctor can't be invited as an employee, nor can a member be invited twice.
         $doctor = User::factory()->dentist()->create();
         $this->postJson("/api/v1/dc/clinics/{$clinic->id}/members", ['role' => 'staff', 'name' => 'x y', 'phone' => $doctor->phone_e164])
-            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+            ->assertUnprocessable()->assertJsonValidationErrors('phone')->assertJsonPath('error.details.codes.phone', ['belongs_to_other_account']);
         $this->postJson("/api/v1/dc/clinics/{$clinic->id}/members", ['role' => 'staff', 'name' => 'x y', 'phone' => '0540001111'])
-            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+            ->assertUnprocessable()->assertJsonValidationErrors('phone')->assertJsonPath('error.details.codes.phone', ['already_member']);
         $this->postJson("/api/v1/dc/clinics/{$clinic->id}/members", ['role' => 'staff', 'name' => 'x y', 'phone' => '12345'])
-            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+            ->assertUnprocessable()->assertJsonValidationErrors('phone')->assertJsonPath('error.details.codes.phone', ['invalid']);
+        // Rule failures get codes too, and generic messages are Arabic.
+        $this->postJson("/api/v1/dc/clinics/{$clinic->id}/members", ['role' => 'staff', 'phone' => '0540009999'])
+            ->assertUnprocessable()->assertJsonPath('error.details.codes', ['name' => ['required']])
+            ->assertJsonPath('error.details.fields.name.0', 'هذا الحقل مطلوب.');
     }
 
     public function test_an_employee_of_another_clinic_keeps_one_account(): void

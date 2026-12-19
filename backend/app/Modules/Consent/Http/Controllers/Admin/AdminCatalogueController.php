@@ -9,10 +9,11 @@ use App\Modules\Consent\Library\Import\TemplateImporter;
 use App\Modules\Consent\Library\LibraryPresenter;
 use App\Modules\Consent\Models\DentalSpecialty;
 use App\Modules\Consent\Models\Procedure;
+use App\Modules\Consent\Support\ValidationMessages;
+use App\Support\Api\FieldErrors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /** Specialties and procedures of the library (docs/dental-consent-api.md §6). Deactivated, never deleted. */
 final class AdminCatalogueController
@@ -44,11 +45,12 @@ final class AdminCatalogueController
 
     public function procedures(Request $request): JsonResponse
     {
-        $request->validate(['specialty_id' => ['sometimes', 'nullable', 'uuid']]);
-        $rows = Procedure::query()
-            ->when($request->query('specialty_id'), fn ($q, mixed $id) => $q->where('specialty_id', $id))
+        $request->validate(['specialty_id' => ['sometimes', 'nullable', 'uuid']], ValidationMessages::with());
+        $rows = Procedure::query()->select('procedures.*')
+            ->join('dental_specialties', 'dental_specialties.id', '=', 'procedures.specialty_id')
+            ->when($request->query('specialty_id'), fn ($q, mixed $id) => $q->where('procedures.specialty_id', $id))
             ->with(['templates' => fn ($q) => $q->orderBy('code')])
-            ->orderBy('code')->get();
+            ->orderBy('dental_specialties.ordinal')->orderBy('procedures.name_ar')->orderBy('procedures.code')->get();
 
         return response()->json(['data' => $rows->map(fn (Procedure $p): array => LibraryPresenter::procedure($p, $p->templates->first()?->id, true))->values()]);
     }
@@ -80,7 +82,7 @@ final class AdminCatalogueController
             'name_en' => [$required, 'string', 'min:2', 'max:120'],
             'ordinal' => ['sometimes', 'integer', 'min:0', 'max:32000'],
             'active' => ['sometimes', 'boolean'],
-        ]);
+        ], ValidationMessages::with());
     }
 
     /** @return array<string, mixed> */
@@ -95,9 +97,9 @@ final class AdminCatalogueController
             'local_anaesthesia_default' => ['sometimes', 'boolean'],
             'radiography_default' => ['sometimes', 'boolean'],
             'active' => ['sometimes', 'boolean'],
-        ]);
+        ], ValidationMessages::with());
         if (isset($data['specialty_id']) && DentalSpecialty::query()->whereKey($data['specialty_id'])->value('code') === TemplateImporter::MODULES_ONLY_SPECIALTY) {
-            throw ValidationException::withMessages(['specialty_id' => 'Radiology holds modules only.']);
+            FieldErrors::fail('specialty_id', 'modules_only_specialty', 'تخصص الأشعة يضم الوحدات فقط.');
         }
 
         return $data;

@@ -51,7 +51,10 @@ class TemplateLibraryReadTest extends TestCase
 
         $this->assertSame([$published->code], $this->listedCodes());
         $this->getJson('/api/v1/dc/templates')->assertJsonPath('data.0.is_draft', false)
-            ->assertJsonPath('data.0.current_version_no', 1)->assertJsonPath('meta.next_cursor', null);
+            ->assertJsonPath('data.0.current_version_no', 1)->assertJsonPath('meta.next_cursor', null)
+            // The same meta as the patient search (Laravel's cursor meta).
+            ->assertJsonPath('meta.prev_cursor', null)->assertJsonPath('meta.per_page', 50)
+            ->assertJsonPath('meta.path', url('/api/v1/dc/templates'));
 
         $this->getJson("/api/v1/dc/templates/{$published->id}")->assertOk()
             ->assertJsonPath('data.code', $published->code)->assertJsonPath('data.version.status', 'published')

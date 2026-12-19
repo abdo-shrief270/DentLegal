@@ -13,11 +13,12 @@ use App\Modules\Consent\Models\ClinicMembership;
 use App\Modules\Consent\Models\StaffGrant;
 use App\Modules\Consent\Support\ClinicAccess;
 use App\Modules\Consent\Support\ConsentCaller;
+use App\Modules\Consent\Support\ValidationMessages;
+use App\Support\Api\FieldErrors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -48,7 +49,7 @@ final class GrantController
             'staff_user_id' => ['required', 'uuid', 'different:doctor_user_id'],
             'permissions' => ['present', 'array', 'max:'.count(StaffPermission::cases())],
             'permissions.*' => ['distinct', Rule::enum(StaffPermission::class)],
-        ]);
+        ], ValidationMessages::with());
         $doctorId = strtolower((string) $data['doctor_user_id']);
         $staffId = strtolower((string) $data['staff_user_id']);
         /** @var list<string> $permissions */
@@ -89,12 +90,12 @@ final class GrantController
         $doctor = ClinicMembership::query()->where('clinic_id', $clinicId)->where('user_id', $doctorId)
             ->where('status', MembershipStatus::Active->value)->first();
         if ($doctor === null || ! $doctor->role->actsAsDoctor()) {
-            throw ValidationException::withMessages(['doctor_user_id' => 'هذا الطبيب ليس طبيبًا فعّالًا في العيادة.']);
+            FieldErrors::fail('doctor_user_id', 'not_a_clinic_doctor', 'هذا الطبيب ليس طبيبًا فعّالًا في العيادة.');
         }
         $staff = ClinicMembership::query()->where('clinic_id', $clinicId)->where('user_id', $staffId)
             ->where('role', MembershipRole::Staff->value)->exists();
         if (! $staff) {
-            throw ValidationException::withMessages(['staff_user_id' => 'هذا الشخص ليس موظفًا في العيادة.']);
+            FieldErrors::fail('staff_user_id', 'not_clinic_staff', 'هذا الشخص ليس موظفًا في العيادة.');
         }
     }
 }

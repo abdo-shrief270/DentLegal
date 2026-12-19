@@ -23,14 +23,15 @@ use App\Modules\Consent\Models\ConsentTemplate;
 use App\Modules\Consent\Models\DentalSpecialty;
 use App\Modules\Consent\Models\Procedure;
 use App\Modules\Consent\Models\TemplateVersion;
+use App\Modules\Consent\Support\ValidationMessages;
 use App\Modules\Identity\Models\User;
 use App\Support\Api\ApiException;
+use App\Support\Api\FieldErrors;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Template administration (docs/dental-consent-api.md §6, plan C3.1–C3.4): templates, their versions and sections,
@@ -49,8 +50,8 @@ final class AdminTemplateController
             'status' => ['sometimes', 'nullable', Rule::enum(TemplateStatus::class)],
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:200'],
-        ]);
-        $page = ConsentTemplate::query()->with(['currentVersion', 'latestVersion'])
+        ], ValidationMessages::with());
+        $page = ConsentTemplate::query()->with(['currentVersion', 'latestVersion', 'latestDraft'])
             ->when($data['kind'] ?? null, fn (Builder $q, string $v) => $q->where('kind', $v))
             ->when($data['specialty_id'] ?? null, fn (Builder $q, string $v) => $q->where('specialty_id', $v))
             ->when($data['status'] ?? null, fn (Builder $q, string $v) => $q->where('status', $v))
@@ -78,7 +79,7 @@ final class AdminTemplateController
             'title_en' => ['required', 'string', 'min:2', 'max:200'],
             'selectable' => ['sometimes', 'boolean'],
             'layout' => ['sometimes', Rule::enum(LanguageLayout::class)],
-        ]);
+        ], ValidationMessages::with());
         $kind = TemplateKind::from($data['kind']);
         $selectable = (bool) ($data['selectable'] ?? $kind !== TemplateKind::Module);
         $procedure = isset($data['procedure_id']) ? Procedure::query()->findOrFail($data['procedure_id']) : null;
@@ -104,7 +105,7 @@ final class AdminTemplateController
             'title_ar' => ['sometimes', 'string', 'min:2', 'max:200'],
             'title_en' => ['sometimes', 'string', 'min:2', 'max:200'],
             'selectable' => ['sometimes', 'boolean'],
-        ]);
+        ], ValidationMessages::with());
         $this->checkTemplate(
             $template->kind, $template->code, $data['title_ar'] ?? $template->title_ar, $data['title_en'] ?? $template->title_en,
             (bool) ($data['selectable'] ?? $template->selectable), $template->procedure, $template->specialty_id,
@@ -146,11 +147,11 @@ final class AdminTemplateController
             'sections.*.review_on_change' => ['sometimes', 'boolean'],
             'sections.*.body_ar' => ['required', 'string', 'max:20000'],
             'sections.*.body_en' => ['required', 'string', 'max:20000'],
-        ]);
+        ], ValidationMessages::with());
 
         $kind = $templateVersion->template()->firstOrFail()->kind;
         $sections = [];
-        $errors = [];
+        $errors = FieldErrors::make();
         $warnings = [];
         foreach (array_values($data['sections']) as $i => $row) {
             $section = new SectionData(
@@ -166,24 +167,22 @@ final class AdminTemplateController
             foreach (['ar' => $section->bodyAr, 'en' => $section->bodyEn] as $lang => $body) {
                 $checks = ContentRules::body($body, $lang);
                 foreach ($checks['errors'] as $e) {
-                    $errors["sections.{$i}.body_{$lang}"][] = $e['message'].' (line '.($e['line'] + 1).')';
+                    $errors->add("sections.{$i}.body_{$lang}", $e['code'], $e['message'].' (السطر '.($e['line'] + 1).')');
                 }
                 foreach ($checks['warnings'] as $w) {
                     $warnings[] = ['field' => "sections.{$i}.body_{$lang}", 'message' => $w['message']];
                 }
             }
             $rules = ContentRules::section($kind, $section->type, $section->condition, $section->bodyAr, $section->bodyEn);
-            foreach ($rules['errors'] as $message) {
-                $errors["sections.{$i}.condition"][] = $message;
+            foreach ($rules['errors'] as $e) {
+                $errors->add("sections.{$i}.condition", $e['code'], $e['message']);
             }
             foreach ($rules['warnings'] as $message) {
                 $warnings[] = ['field' => "sections.{$i}", 'message' => $message];
             }
             $sections[] = $section;
         }
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
+        $errors->throwIfAny();
 
         $templateVersion = $this->library->replaceSections($templateVersion, $sections, isset($data['layout']) ? LanguageLayout::from($data['layout']) : null);
 
@@ -206,7 +205,7 @@ final class AdminTemplateController
             'clinical_reviewer' => ['required', 'string', 'min:2', 'max:160'],
             'legal_reviewer' => ['required', 'string', 'min:2', 'max:160'],
             'approved_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-        ]);
+        ], ValidationMessages::with());
         /** @var User $admin */
         $admin = $request->user();
         $templateVersion = $this->library->publish($templateVersion, trim($data['clinical_reviewer']), trim($data['legal_reviewer']), $data['approved_on'], $admin);
@@ -220,7 +219,7 @@ final class AdminTemplateController
             'file' => ['required_without:text', 'file', 'max:'.(int) (TemplateFileParser::MAX_BYTES / 1024)],
             'text' => ['required_without:file', 'string', 'max:'.TemplateFileParser::MAX_BYTES],
             'dry_run' => ['sometimes', 'boolean'],
-        ]);
+        ], ValidationMessages::with());
         $file = $request->file('file');
         $text = $file instanceof UploadedFile ? (string) $file->get() : (string) $request->input('text');
         $dryRun = $request->boolean('dry_run');
@@ -238,33 +237,31 @@ final class AdminTemplateController
     {
         return [
             'template_id' => $report->templateId, 'version_id' => $report->versionId, 'code' => $report->template?->code,
-            'dry_run' => $dryRun, 'warnings' => $report->warnings,
+            'created' => ! $dryRun && $report->created, 'dry_run' => $dryRun, 'warnings' => $report->warnings,
         ];
     }
 
     /** Kind, code and titles follow §6.2; links follow the catalogue (radiology holds modules only). */
     private function checkTemplate(TemplateKind $kind, string $code, string $titleAr, string $titleEn, bool $selectable, ?Procedure $procedure, ?string $specialtyId): void
     {
-        $errors = [];
+        $errors = FieldErrors::make();
         foreach (ContentRules::template($kind, $code, $titleAr, $titleEn, $selectable, $procedure !== null) as $problem) {
-            $errors[$problem['field'] === 'procedure' ? 'procedure_id' : $problem['field']][] = $problem['message'];
+            $errors->add($problem['field'] === 'procedure' ? 'procedure_id' : $problem['field'], $problem['code'], $problem['message']);
         }
         if ($procedure !== null && $specialtyId !== null && $procedure->specialty_id !== $specialtyId) {
-            $errors['procedure_id'][] = 'The procedure belongs to another specialty.';
+            $errors->add('procedure_id', 'procedure_other_specialty', 'الإجراء يتبع تخصصًا آخر.');
         }
         if ($specialtyId !== null && $kind !== TemplateKind::Module
             && DentalSpecialty::query()->whereKey($specialtyId)->value('code') === TemplateImporter::MODULES_ONLY_SPECIALTY) {
-            $errors['specialty_id'][] = 'Radiology holds modules only.';
+            $errors->add('specialty_id', 'modules_only_specialty', 'تخصص الأشعة يضم الوحدات فقط.');
         }
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
+        $errors->throwIfAny();
     }
 
     /** @return array<string, mixed> */
     private function detail(ConsentTemplate $template): array
     {
-        $template->load(['currentVersion', 'versions' => fn ($q) => $q->withCount('sections')->orderByDesc('version_no')]);
+        $template->load(['currentVersion', 'latestDraft', 'versions' => fn ($q) => $q->withCount('sections')->orderByDesc('version_no')]);
 
         return [
             ...LibraryPresenter::adminTemplate($template),

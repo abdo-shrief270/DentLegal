@@ -32,7 +32,7 @@ final class StorePatientRequest extends FormRequest
         return PatientRules::rules(nameRequired: true) + ['confirm_file_no_duplicate' => ['sometimes', 'boolean']];
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|array<string, string>> */
     public function messages(): array
     {
         return PatientRules::messages();

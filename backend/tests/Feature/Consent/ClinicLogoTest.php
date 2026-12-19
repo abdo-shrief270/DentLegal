@@ -228,7 +228,11 @@ class ClinicLogoTest extends TestCase
             ->assertJsonPath('data.active_logo_id', $second)->assertJsonPath('data.logo_max_height_mm', 24)->assertJsonCount(2, 'data.logos');
         $this->getJson("/api/v1/dc/clinics/{$this->clinic->id}")->assertOk()
             ->assertJsonPath('data.active_logo.id', $second)->assertJsonPath('data.active_logo.width_px', 500);
-        $this->patchJson($url, ['active_logo_id' => $foreign->id])->assertUnprocessable()->assertJsonValidationErrors('active_logo_id');
+        // Another clinic's logo, or one that doesn't exist, is missing like any id outside the clinic; nothing changes.
+        $this->patchJson($url, ['active_logo_id' => $foreign->id])->assertNotFound()->assertJsonPath('error.code', 'not_found');
+        $this->patchJson($url, ['active_logo_id' => '00000000-0000-7000-8000-000000000000'])->assertNotFound()->assertJsonPath('error.code', 'not_found');
+        $this->assertSame($second, $this->clinic->refresh()->active_logo_id);
+        $this->patchJson($url, ['active_logo_id' => 'not-a-uuid'])->assertUnprocessable()->assertJsonPath('error.details.codes.active_logo_id', ['uuid']);
         $this->patchJson($url, ['logo_max_height_mm' => 31])->assertUnprocessable();
         $this->patchJson($url, ['active_logo_id' => null])->assertOk()->assertJsonPath('data.active_logo_id', null);
         $this->assertDatabaseHas('audit_logs', ['action' => 'dc.branding.updated']);
