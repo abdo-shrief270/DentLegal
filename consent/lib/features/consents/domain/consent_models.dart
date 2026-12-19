@@ -148,6 +148,9 @@ abstract class ConsentSummary with _$ConsentSummary {
     String? parentId,
     DateTime? createdAt,
     DateTime? updatedAt,
+
+    /// §12.1: set once the doctor finalised the record.
+    DateTime? signedAt,
   }) = _ConsentSummary;
 
   const ConsentSummary._();
@@ -166,6 +169,7 @@ abstract class ConsentSummary with _$ConsentSummary {
       parentId: j['parent_id'] as String?,
       createdAt: _date(j['created_at']),
       updatedAt: _date(j['updated_at']),
+      signedAt: _date(j['signed_at']),
     );
   }
 
@@ -321,14 +325,81 @@ abstract class ConsentPage with _$ConsentPage {
   const factory ConsentPage({@Default(<ConsentSummary>[]) List<ConsentSummary> items, String? nextCursor}) = _ConsentPage;
 }
 
-/// The filters of `GET /dc/consents`. Null: no filter.
+/// `sort` of the records search (§12.4): newest created first (the default) or newest signed first.
+enum ConsentSort {
+  createdAt('created_at'),
+  signedAt('signed_at');
+
+  const ConsentSort(this.code);
+
+  final String code;
+}
+
+/// The filters of `GET /dc/consents` (§8, §12.4), all optional and AND-ed. Empty lists and nulls: no filter. Dates are
+/// calendar days in the clinic's time zone, inclusive.
 @freezed
 abstract class ConsentQuery with _$ConsentQuery {
-  const factory ConsentQuery({ConsentStatus? status, String? patientId, ConsentKind? kind}) = _ConsentQuery;
+  const factory ConsentQuery({
+    /// A consent number (exact or prefix), or a patient's national ID, mobile, file number or name words.
+    String? q,
+    @Default(<ConsentStatus>[]) List<ConsentStatus> statuses,
+    @Default(<ConsentKind>[]) List<ConsentKind> kinds,
+    String? patientId,
+    String? procedureId,
+    String? specialtyId,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+    DateTime? signedFrom,
+    DateTime? signedTo,
+    bool? hasGa,
+
+    /// Only patients with a recorded age match an age filter.
+    int? ageMin,
+    int? ageMax,
+    @Default(ConsentSort.createdAt) ConsentSort sort,
+  }) = _ConsentQuery;
 
   const ConsentQuery._();
 
-  Map<String, dynamic> toParams({String? cursor}) => {'status': ?status?.code, 'patient_id': ?patientId, 'kind': ?kind?.name, 'cursor': ?cursor};
+  Map<String, dynamic> toParams({String? cursor}) {
+    final text = q?.trim();
+    return {
+      if (text != null && text.isNotEmpty) 'q': text,
+      if (statuses.isNotEmpty) 'status': statuses.map((s) => s.code).join(','),
+      if (kinds.isNotEmpty) 'kind': kinds.map((k) => k.name).join(','),
+      'patient_id': ?patientId,
+      'procedure_id': ?procedureId,
+      'specialty_id': ?specialtyId,
+      'from': ?_day(createdFrom),
+      'to': ?_day(createdTo),
+      'signed_from': ?_day(signedFrom),
+      'signed_to': ?_day(signedTo),
+      if (hasGa != null) 'has_ga': hasGa! ? '1' : '0',
+      'age_min': ?ageMin,
+      'age_max': ?ageMax,
+      if (sort != ConsentSort.createdAt) 'sort': sort.code,
+      'cursor': ?cursor,
+    };
+  }
+
+  /// How many filters of the sheet are set (not the text, the patient or the sort).
+  int get filterCount => [
+    statuses.isNotEmpty,
+    kinds.isNotEmpty,
+    procedureId != null || specialtyId != null,
+    createdFrom != null || createdTo != null,
+    signedFrom != null || signedTo != null,
+    hasGa != null,
+    ageMin != null || ageMax != null,
+  ].where((b) => b).length;
+
+  bool get hasText => (q?.trim() ?? '').isNotEmpty;
+
+  /// Narrowed by anything at all (text or filters).
+  bool get isNarrowed => hasText || filterCount > 0;
+
+  static String? _day(DateTime? d) =>
+      d == null ? null : '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }
 
 /// Where a block comes from: the template version and section behind it.
@@ -549,4 +620,7 @@ abstract interface class ConsentRepository {
 
   /// `POST /dc/consents/{id}/preview`. A record that is no longer a draft is a 409 `consent_not_draft`.
   Future<ConsentDocument> preview(String id);
+
+  /// `GET /dc/patients/{patient}/consents` (§12.4): all of that patient's records, newest first.
+  Future<List<ConsentSummary>> patientConsents(String patientId);
 }

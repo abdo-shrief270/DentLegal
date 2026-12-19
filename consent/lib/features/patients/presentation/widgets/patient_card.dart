@@ -12,11 +12,14 @@ import '../../domain/patient.dart';
 /// A patient in a list: the name, the national ID as `•••• 1234`, the mobile as `05• ••• 4417`, the age when known,
 /// the file number and the number of consents.
 class PatientCard extends StatelessWidget {
-  const PatientCard({super.key, required this.patient, this.onTap, this.trailing});
+  const PatientCard({super.key, required this.patient, this.onTap, this.trailing, this.selected = false});
 
   final Patient patient;
   final VoidCallback? onTap;
   final Widget? trailing;
+
+  /// Shown beside the results (two panes).
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +27,11 @@ class PatientCard extends StatelessWidget {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Semantics(
       button: onTap != null,
+      selected: selected,
       child: AppCard(
         key: Key('patient-card-${patient.id}'),
+        color: selected ? BrandColors.soft : null,
+        borderColor: selected ? BrandColors.primary : null,
         onTap: onTap,
         child: Row(
           children: [

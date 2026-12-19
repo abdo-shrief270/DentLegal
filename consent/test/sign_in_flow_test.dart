@@ -48,10 +48,12 @@ void main() {
       expect(find.text(title), findsOneWidget);
     }
 
-    // Records lists the fake data's synthetic drafts.
+    // Records lists the fake data's synthetic records, with the search and its filters; no rail on a phone.
     await tester.tap(find.text('السجلات'));
     await waitFor(tester, find.byKey(const Key('records-list')));
-    expect(find.byKey(const Key('records-filter-draft')), findsOneWidget);
+    expect(find.byKey(const Key('records-search')), findsOneWidget);
+    expect(find.byKey(const Key('records-filters')), findsOneWidget);
+    expect(find.byKey(const Key('app-rail')), findsNothing);
   });
 
   testWidgets('the patients and templates cards open their screens', (tester) async {

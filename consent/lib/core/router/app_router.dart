@@ -12,6 +12,7 @@ import '../../features/staff/presentation/staff_activation_page.dart';
 import '../../features/entitlement/presentation/checking_page.dart';
 import '../../features/entitlement/presentation/entitlement_gate_page.dart';
 import '../../features/entitlement/presentation/entitlement_providers.dart';
+import '../../features/home/presentation/app_shell.dart';
 import '../../features/home/presentation/coming_soon_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/home/presentation/sections.dart';
@@ -74,23 +75,29 @@ GoRouter appRouter(Ref ref) {
       GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
       GoRoute(path: Routes.checking, builder: (_, _) => const CheckingPage()),
       GoRoute(path: Routes.gate, builder: (_, _) => const EntitlementGatePage()),
-      GoRoute(
-        path: Routes.home,
-        builder: (_, _) => const HomePage(),
+      // The signed-in screens, in the frame that adds the navigation rail on wide screens (C9.3).
+      ShellRoute(
+        builder: (_, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
-          PatientRoutes.route(),
-          LibraryRoutes.route(),
-          WizardRoutes.route(),
-          ConsentRoutes.route(),
-          for (final section in HomeSection.values)
-            if (!section.built)
-              GoRoute(
-                path: section.path,
-                builder: (_, _) => ComingSoonPage(section: section),
-              ),
+          GoRoute(
+            path: Routes.home,
+            builder: (_, _) => const HomePage(),
+            routes: [
+              PatientRoutes.route(),
+              LibraryRoutes.route(),
+              WizardRoutes.route(),
+              ConsentRoutes.route(),
+              for (final section in HomeSection.values)
+                if (!section.built)
+                  GoRoute(
+                    path: section.path,
+                    builder: (_, _) => ComingSoonPage(section: section),
+                  ),
+            ],
+          ),
+          GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
         ],
       ),
-      GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
       SigningRoutes.route(),
       GoRoute(path: Routes.staffActivate, builder: (_, _) => const StaffActivationPage()),
       ...clinicRoutes,

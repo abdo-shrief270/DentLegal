@@ -31,13 +31,20 @@ Future<List<CustomizationRevision>> customizationRevisions(Ref ref, String conse
 @Riverpod(retry: _noRetry)
 Future<CustomizationDiff> customizationDiff(Ref ref, String consentId) => ref.watch(customizationRepositoryProvider).diff(consentId);
 
-/// What the doctor is doing: mode A adds text, mode B edits and removes. Saving is mode C.
+/// What the doctor is doing: mode A adds text, mode B edits and removes. The mode the revision is saved in is chosen
+/// separately (`CustomizeState.saveMode`).
 enum EditorMode { additions, advanced }
 
 /// The editor's local work: the §10 changes made so far, in order, and the server's verdict on them after a refused
 /// save. Nothing reaches the server until it is saved as a revision.
 class CustomizeState {
-  const CustomizeState({this.changes = const [], this.errors = const [], this.mode = EditorMode.additions, this.saving = false});
+  const CustomizeState({
+    this.changes = const [],
+    this.errors = const [],
+    this.mode = EditorMode.additions,
+    this.saving = false,
+    this.saveMode = CustomizationMode.savedVersion,
+  });
 
   final List<ContentChange> changes;
 
@@ -46,10 +53,27 @@ class CustomizeState {
   final EditorMode mode;
   final bool saving;
 
+  /// The `mode` the doctor chose for the revision (§10): `additional_text`, `advanced` or `saved_version` (the
+  /// default, «نسخة خاصة بهذا المريض»).
+  final CustomizationMode saveMode;
+
   bool get hasChanges => changes.isNotEmpty;
 
-  CustomizeState copyWith({List<ContentChange>? changes, List<ChangeError>? errors, EditorMode? mode, bool? saving}) =>
-      CustomizeState(changes: changes ?? this.changes, errors: errors ?? this.errors, mode: mode ?? this.mode, saving: saving ?? this.saving);
+  /// Mode A is possible only while the changes are additions ([ChangeRules.additionsOnly]).
+  bool get additionsOnly => ChangeRules.additionsOnly(changes);
+
+  /// The mode sent: the chosen one, except that a choice of mode A no longer allowed by the changes is sent as
+  /// `advanced` (and shown so).
+  CustomizationMode get effectiveSaveMode => saveMode == CustomizationMode.additionalText && !additionsOnly ? CustomizationMode.advanced : saveMode;
+
+  CustomizeState copyWith({List<ContentChange>? changes, List<ChangeError>? errors, EditorMode? mode, bool? saving, CustomizationMode? saveMode}) =>
+      CustomizeState(
+        changes: changes ?? this.changes,
+        errors: errors ?? this.errors,
+        mode: mode ?? this.mode,
+        saving: saving ?? this.saving,
+        saveMode: saveMode ?? this.saveMode,
+      );
 }
 
 /// The editor of one record. It keeps the doctor's changes as a list of §10 operations: a pending change to the same
@@ -61,6 +85,9 @@ class CustomizeEditor extends _$CustomizeEditor {
   CustomizeState build(String consentId) => const CustomizeState();
 
   void setMode(EditorMode mode) => state = state.copyWith(mode: mode);
+
+  /// The `mode` the next save stores (§10).
+  void setSaveMode(CustomizationMode mode) => state = state.copyWith(saveMode: mode);
 
   void _set(List<ContentChange> changes) => state = state.copyWith(changes: changes, errors: const []);
 
@@ -117,16 +144,17 @@ class CustomizeEditor extends _$CustomizeEditor {
 
   void clear() => _set(const []);
 
-  /// Mode C: posts the changes on top of [baseRevisionNo] as the version saved for this patient. A 422 with
-  /// `details.changes` is kept on the matching changes, and rethrown, like every other failure.
+  /// Posts the changes on top of [baseRevisionNo] as a new revision in the mode the doctor chose
+  /// ([CustomizeState.effectiveSaveMode]). A 422 with `details.changes` is kept on the matching changes, and rethrown,
+  /// like every other failure.
   Future<CustomizationResult> save(int baseRevisionNo) async {
     state = state.copyWith(saving: true, errors: const []);
     try {
       final result = await ref
           .read(customizationRepositoryProvider)
-          .save(consentId, baseRevisionNo: baseRevisionNo, mode: CustomizationMode.savedVersion, changes: state.changes);
+          .save(consentId, baseRevisionNo: baseRevisionNo, mode: state.effectiveSaveMode, changes: state.changes);
       if (!ref.mounted) return result;
-      state = const CustomizeState().copyWith(mode: state.mode);
+      state = CustomizeState(mode: state.mode, saveMode: state.saveMode);
       return result;
     } on Object catch (e) {
       if (ref.mounted) state = state.copyWith(saving: false, errors: changeErrorsOf(e));

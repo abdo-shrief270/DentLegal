@@ -44,20 +44,20 @@ final class PatientRepositoryProvider extends $FunctionalProvider<PatientReposit
 
 String _$patientRepositoryHash() => r'4bd0215721dfa3112db321dd6824961a0737c786';
 
-/// Results for a normalised query (`PatientQuery.value`). Not kept once the search screen is gone (no patient data
-/// cached on the device, plan §9.4).
+/// Results for a normalised query (`PatientQuery.value`), optionally of one recorded [age] (§9.2). Not kept once the
+/// search screen is gone (no patient data cached on the device, plan §9.4).
 
 @ProviderFor(patientSearch)
 final patientSearchProvider = PatientSearchFamily._();
 
-/// Results for a normalised query (`PatientQuery.value`). Not kept once the search screen is gone (no patient data
-/// cached on the device, plan §9.4).
+/// Results for a normalised query (`PatientQuery.value`), optionally of one recorded [age] (§9.2). Not kept once the
+/// search screen is gone (no patient data cached on the device, plan §9.4).
 
 final class PatientSearchProvider extends $FunctionalProvider<AsyncValue<List<Patient>>, List<Patient>, FutureOr<List<Patient>>>
     with $FutureModifier<List<Patient>>, $FutureProvider<List<Patient>> {
-  /// Results for a normalised query (`PatientQuery.value`). Not kept once the search screen is gone (no patient data
-  /// cached on the device, plan §9.4).
-  PatientSearchProvider._({required PatientSearchFamily super.from, required String super.argument})
+  /// Results for a normalised query (`PatientQuery.value`), optionally of one recorded [age] (§9.2). Not kept once the
+  /// search screen is gone (no patient data cached on the device, plan §9.4).
+  PatientSearchProvider._({required PatientSearchFamily super.from, required (String, {int? age}) super.argument})
     : super(retry: _noRetry, name: r'patientSearchProvider', isAutoDispose: true, dependencies: null, $allTransitiveDependencies: null);
 
   @override
@@ -67,7 +67,7 @@ final class PatientSearchProvider extends $FunctionalProvider<AsyncValue<List<Pa
   String toString() {
     return r'patientSearchProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -76,8 +76,8 @@ final class PatientSearchProvider extends $FunctionalProvider<AsyncValue<List<Pa
 
   @override
   FutureOr<List<Patient>> create(Ref ref) {
-    final argument = this.argument as String;
-    return patientSearch(ref, argument);
+    final argument = this.argument as (String, {int? age});
+    return patientSearch(ref, argument.$1, age: argument.age);
   }
 
   @override
@@ -91,21 +91,85 @@ final class PatientSearchProvider extends $FunctionalProvider<AsyncValue<List<Pa
   }
 }
 
-String _$patientSearchHash() => r'd1468ddafa5b333766e38de81f848809a42c5300';
+String _$patientSearchHash() => r'aff65d77b6365ca6be9516366510464652a9a1f8';
 
-/// Results for a normalised query (`PatientQuery.value`). Not kept once the search screen is gone (no patient data
-/// cached on the device, plan §9.4).
+/// Results for a normalised query (`PatientQuery.value`), optionally of one recorded [age] (§9.2). Not kept once the
+/// search screen is gone (no patient data cached on the device, plan §9.4).
 
-final class PatientSearchFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<Patient>>, String> {
+final class PatientSearchFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<Patient>>, (String, {int? age})> {
   PatientSearchFamily._() : super(retry: _noRetry, name: r'patientSearchProvider', dependencies: null, $allTransitiveDependencies: null, isAutoDispose: true);
 
-  /// Results for a normalised query (`PatientQuery.value`). Not kept once the search screen is gone (no patient data
-  /// cached on the device, plan §9.4).
+  /// Results for a normalised query (`PatientQuery.value`), optionally of one recorded [age] (§9.2). Not kept once the
+  /// search screen is gone (no patient data cached on the device, plan §9.4).
 
-  PatientSearchProvider call(String query) => PatientSearchProvider._(argument: query, from: this);
+  PatientSearchProvider call(String query, {int? age}) => PatientSearchProvider._(argument: (query, age: age), from: this);
 
   @override
   String toString() => r'patientSearchProvider';
+}
+
+/// A patient's kept examination sheets (§9.4). The links last five minutes, so they are never kept: each visit to the
+/// patient page asks again.
+
+@ProviderFor(examSheets)
+final examSheetsProvider = ExamSheetsFamily._();
+
+/// A patient's kept examination sheets (§9.4). The links last five minutes, so they are never kept: each visit to the
+/// patient page asks again.
+
+final class ExamSheetsProvider extends $FunctionalProvider<AsyncValue<List<ExamSheet>>, List<ExamSheet>, FutureOr<List<ExamSheet>>>
+    with $FutureModifier<List<ExamSheet>>, $FutureProvider<List<ExamSheet>> {
+  /// A patient's kept examination sheets (§9.4). The links last five minutes, so they are never kept: each visit to the
+  /// patient page asks again.
+  ExamSheetsProvider._({required ExamSheetsFamily super.from, required String super.argument})
+    : super(retry: _noRetry, name: r'examSheetsProvider', isAutoDispose: true, dependencies: null, $allTransitiveDependencies: null);
+
+  @override
+  String debugGetCreateSourceHash() => _$examSheetsHash();
+
+  @override
+  String toString() {
+    return r'examSheetsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ExamSheet>> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ExamSheet>> create(Ref ref) {
+    final argument = this.argument as String;
+    return examSheets(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ExamSheetsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$examSheetsHash() => r'c8bbd6065489bbf0d795c7894dcc6e3971b47567';
+
+/// A patient's kept examination sheets (§9.4). The links last five minutes, so they are never kept: each visit to the
+/// patient page asks again.
+
+final class ExamSheetsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<ExamSheet>>, String> {
+  ExamSheetsFamily._() : super(retry: _noRetry, name: r'examSheetsProvider', dependencies: null, $allTransitiveDependencies: null, isAutoDispose: true);
+
+  /// A patient's kept examination sheets (§9.4). The links last five minutes, so they are never kept: each visit to the
+  /// patient page asks again.
+
+  ExamSheetsProvider call(String patientId) => ExamSheetsProvider._(argument: patientId, from: this);
+
+  @override
+  String toString() => r'examSheetsProvider';
 }
 
 @ProviderFor(patient)

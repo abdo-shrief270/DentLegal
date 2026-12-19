@@ -17,9 +17,10 @@ import '../../consents/presentation/patient_consents_section.dart';
 import '../../wizard/presentation/wizard_routes.dart';
 import '../domain/patient.dart';
 import 'patient_providers.dart';
+import 'widgets/exam_sheets_section.dart';
 import 'widgets/patient_card.dart';
 
-/// A patient's identifiers and consents, with «إقرار جديد لهذا المريض».
+/// A patient's identifiers, kept examination sheets (§9.4) and consents (§12.4), with «إقرار جديد لهذا المريض».
 class PatientPage extends ConsumerWidget {
   const PatientPage({super.key, required this.patientId});
 
@@ -57,64 +58,72 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              PatientAvatar(name: patient.fullName, radius: 28),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(patient.fullName, key: const Key('patient-name'), style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 4),
-                    Text(l10n.patientConsentsCount(patient.consentsCount), style: TextStyle(color: AppColors.muted)),
-                  ],
-                ),
+    // A readable column on a wide window; the page's own width when it sits in a pane.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = constraints.maxWidth <= 792 ? 16.0 : (constraints.maxWidth - 760) / 2;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, 8, side, 24),
+          children: [
+            AppCard(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  PatientAvatar(name: patient.fullName, radius: 28),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(patient.fullName, key: const Key('patient-name'), style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 4),
+                        Text(l10n.patientConsentsCount(patient.consentsCount), style: TextStyle(color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        SectionTitle(l10n.patientIdentifiers, icon: LucideIcons.idCard),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              _IdentifierRow(icon: LucideIcons.idCard, label: l10n.patientNationalIdLabel, value: patient.maskedNationalId),
-              Divider(height: 1, color: AppColors.line),
-              _IdentifierRow(
-                key: const Key('patient-mobile'),
-                icon: patient.mobileOwner == MobileOwner.guardian ? LucideIcons.shieldUser : LucideIcons.smartphone,
-                label: patient.mobileOwner == MobileOwner.guardian ? l10n.cr1PatientMobileGuardian : l10n.cr1PatientMobile,
-                value: patient.maskedMobile,
+            ),
+            SectionTitle(l10n.patientIdentifiers, icon: LucideIcons.idCard),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _IdentifierRow(icon: LucideIcons.idCard, label: l10n.patientNationalIdLabel, value: patient.maskedNationalId),
+                  Divider(height: 1, color: AppColors.line),
+                  _IdentifierRow(
+                    key: const Key('patient-mobile'),
+                    icon: patient.mobileOwner == MobileOwner.guardian ? LucideIcons.shieldUser : LucideIcons.smartphone,
+                    label: patient.mobileOwner == MobileOwner.guardian ? l10n.cr1PatientMobileGuardian : l10n.cr1PatientMobile,
+                    value: patient.maskedMobile,
+                  ),
+                  Divider(height: 1, color: AppColors.line),
+                  _IdentifierRow(
+                    key: const Key('patient-age'),
+                    icon: LucideIcons.cake,
+                    label: l10n.cr1PatientAge,
+                    value: patient.age == null ? null : l10n.cr1AgeYears(patient.age!),
+                    latin: false,
+                  ),
+                  Divider(height: 1, color: AppColors.line),
+                  _IdentifierRow(icon: LucideIcons.folderOpen, label: l10n.patientFileNoLabel, value: patient.fileNo),
+                ],
               ),
-              Divider(height: 1, color: AppColors.line),
-              _IdentifierRow(
-                key: const Key('patient-age'),
-                icon: LucideIcons.cake,
-                label: l10n.cr1PatientAge,
-                value: patient.age == null ? null : l10n.cr1AgeYears(patient.age!),
-                latin: false,
-              ),
-              Divider(height: 1, color: AppColors.line),
-              _IdentifierRow(icon: LucideIcons.folderOpen, label: l10n.patientFileNoLabel, value: patient.fileNo),
-            ],
-          ),
-        ),
-        SectionTitle(l10n.patientConsentsSection, icon: LucideIcons.fileCheck),
-        FilledButton.icon(
-          key: const Key('patient-new-consent'),
-          onPressed: () => context.push(WizardRoutes.forPatient(patient.id)),
-          icon: const Icon(LucideIcons.filePlus2, size: 18),
-          label: Text(l10n.wizardNewForPatient),
-        ),
-        const SizedBox(height: 12),
-        PatientConsentsSection(patientId: patient.id),
-      ],
+            ),
+            SectionTitle(l10n.searchExamSheets, icon: LucideIcons.fileImage),
+            ExamSheetsSection(patientId: patient.id),
+            SectionTitle(l10n.patientConsentsSection, icon: LucideIcons.fileCheck),
+            FilledButton.icon(
+              key: const Key('patient-new-consent'),
+              onPressed: () => context.push(WizardRoutes.forPatient(patient.id)),
+              icon: const Icon(LucideIcons.filePlus2, size: 18),
+              label: Text(l10n.wizardNewForPatient),
+            ),
+            const SizedBox(height: 12),
+            PatientConsentsSection(patientId: patient.id),
+          ],
+        );
+      },
     );
   }
 }

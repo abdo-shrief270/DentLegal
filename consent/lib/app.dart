@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
 import 'core/settings/locale_setting.dart';
+import 'core/widgets/adaptive_layout.dart';
 import 'core/theme/consent_theme.dart';
 import 'features/signing/presentation/signing_routes.dart';
 import 'l10n/app_localizations.dart';
@@ -80,8 +81,9 @@ class _DentalConsentAppState extends ConsumerState<DentalConsentApp> with Widget
       localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
       routerConfig: router,
       // Biometric lock over the whole app, and in the browser a sign-out after 30 idle minutes instead; a notice while
-      // offline; in a wide browser window, a centred phone-width column, except in patient mode, which uses the whole
-      // screen (a tablet in landscape puts the text and the signature side by side).
+      // offline; in a browser window between a phone's and a tablet's width, a centred phone-width column, except in
+      // patient mode, which uses the whole screen (a tablet in landscape puts the text and the signature side by side).
+      // From AppLayout.wide the window is the app's again: the rail and two-pane layouts take it (C9.3).
       builder: (context, child) => KeyedSubtree(
         key: ValueKey(brightness),
         child: Builder(
@@ -92,7 +94,7 @@ class _DentalConsentAppState extends ConsumerState<DentalConsentApp> with Widget
                 child: LockGate(child: OfflineBanner(child: child ?? const SizedBox.shrink())),
               ),
             );
-            return _patientMode ? content : WebFrame(child: content);
+            return _patientMode ? content : WebFrame(fullWindowFrom: AppLayout.wide, child: content);
           },
         ),
       ),

@@ -11,11 +11,20 @@ class HttpPatientRepository implements PatientRepository {
   final ApiClient _api;
 
   @override
-  Future<List<Patient>> search(String query) async {
-    final body = await _api.getPage('/dc/patients/search', query: {'q': query});
+  Future<List<Patient>> search(String query, {int? age}) async {
+    final body = await _api.getPage('/dc/patients/search', query: {'q': query, 'age': ?age});
     return [
       for (final p in (body['data'] as List?) ?? const [])
         if (p is Map) Patient.fromJson(p.cast<String, dynamic>()),
+    ];
+  }
+
+  @override
+  Future<List<ExamSheet>> examSheets(String patientId) async {
+    final body = await _api.getPage('/dc/patients/${Uri.encodeComponent(patientId)}/exam-sheets');
+    return [
+      for (final e in (body['data'] as List?) ?? const [])
+        if (e is Map) ExamSheet.fromJson(e.cast<String, dynamic>()),
     ];
   }
 

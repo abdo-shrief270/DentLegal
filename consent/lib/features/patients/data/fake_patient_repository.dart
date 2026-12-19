@@ -79,8 +79,37 @@ class FakePatientRepository implements PatientRepository {
   ];
 
   @override
-  Future<List<Patient>> search(String query) async {
+  Future<List<Patient>> search(String query, {int? age}) async {
     await _delay();
+    final found = _search(query);
+    return age == null
+        ? found
+        : [
+            for (final p in found)
+              if (p.age == age) p,
+          ];
+  }
+
+  /// The kept sheets of a few seeded patients (`fake:` links, drawn on the device), newest first.
+  @override
+  Future<List<ExamSheet>> examSheets(String patientId) async {
+    await _delay();
+    if (!_patients.any((p) => p.id == patientId)) throw const ApiError('not_found', 'غير موجود.', status: 404);
+    return [
+      for (final (i, at) in (_sheets[patientId] ?? const <String>[]).indexed)
+        ExamSheet(id: 'es-$patientId-$i', url: 'fake:sheet-$i', createdAt: DateTime.parse(at)),
+    ];
+  }
+
+  static const _sheets = {
+    'p-001': ['2026-12-16T09:58:00Z', '2026-10-02T08:12:00Z'],
+    'p-004': ['2026-12-14T08:11:00Z', '2026-12-09T10:02:00Z'],
+    'p-005': ['2026-12-07T06:47:00Z'],
+    'p-006': ['2026-12-17T12:31:00Z'],
+    'p-008': ['2026-12-11T11:52:00Z'],
+  };
+
+  List<Patient> _search(String query) {
     final q = PatientQuery.parse(query);
     switch (q.type) {
       case PatientQueryType.mobile:
