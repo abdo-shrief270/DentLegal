@@ -183,6 +183,16 @@ class AdminTemplateApiTest extends TestCase
         $this->patchJson(self::BASE."/templates/{$module}", ['selectable' => true])->assertUnprocessable()->assertJsonValidationErrors('selectable');
         $this->assertFalse(ConsentTemplate::query()->findOrFail($module)->selectable);
         $this->assertSame(0, ConsentTemplate::query()->where('code', 'MOD-X')->count());
+
+        // §12.3: withdrawal and addendum templates are picked by the server, never selectable.
+        foreach (['withdrawal', 'addendum'] as $kind) {
+            $code = 'TEST-'.strtoupper($kind);
+            $this->postJson(self::BASE.'/templates', [...$base, 'code' => $code.'-X', 'kind' => $kind, 'selectable' => true])
+                ->assertUnprocessable()->assertJsonPath('error.details.codes.selectable', ['kind_not_selectable']);
+            $id = $this->postJson(self::BASE.'/templates', [...$base, 'code' => $code, 'kind' => $kind])->assertCreated()
+                ->assertJsonPath('data.kind', $kind)->assertJsonPath('data.selectable', false)->json('data.id');
+            $this->patchJson(self::BASE."/templates/{$id}", ['selectable' => true])->assertUnprocessable()->assertJsonPath('error.details.codes.selectable', ['kind_not_selectable']);
+        }
     }
 
     public function test_replace_sections_of_a_draft_with_content_checks(): void

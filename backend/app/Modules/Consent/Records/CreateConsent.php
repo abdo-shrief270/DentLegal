@@ -107,7 +107,7 @@ final class CreateConsent
         $record = ConsentRecord::query()->create([
             ...$common, 'number' => $number, 'kind' => $new->kind, 'specialty_id' => $main->specialtyId,
             'local_anaesthesia' => $new->localAnaesthesia, 'radiography' => $new->radiography,
-            'uses_draft_content' => $main->usesDraftContent(),
+            'uses_draft_content' => $main->usesDraftContent(), 'supersedes_id' => $new->supersedesId,
         ]);
         foreach ($main->procedureVersions as $n => $resolved) {
             ConsentProcedure::query()->create([
@@ -121,6 +121,7 @@ final class CreateConsent
             'kind' => $record->kind->value, 'revision_no' => 1, 'procedures_count' => count($main->procedureVersions),
             'uses_draft_content' => $main->usesDraftContent(), 'identity_source' => $new->identitySource->value,
             'ocr_job_id' => $new->ocrJobId, 'idempotent' => $idempotencyKey !== null,
+            ...$new->supersedesId === null ? [] : ['supersedes_id' => $new->supersedesId],
         ]);
         $this->identityEvents($scope, $record, $new, $ocrJob, $sheetId, withReading: true);
 

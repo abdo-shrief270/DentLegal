@@ -9,7 +9,7 @@ use App\Modules\Consent\Enums\ConsentKind;
 use App\Modules\Consent\Enums\IdentitySource;
 use App\Modules\Consent\Enums\LanguageLayout;
 
-/** The validated body of `POST /dc/consents` (docs/dental-consent-api.md §8). */
+/** The validated body of `POST /dc/consents` (docs/dental-consent-api.md §8), or of a correction (§12.3). */
 final class NewConsent
 {
     /** @param list<ProcedureSelection> $procedures */
@@ -26,5 +26,7 @@ final class NewConsent
         public readonly IdentitySource $identitySource,
         public readonly ?string $ocrJobId,
         public readonly bool $idDocumentChecked = false,
+        // §12.3: a corrected consent names the signed record it replaces.
+        public readonly ?string $supersedesId = null,
     ) {}
 }

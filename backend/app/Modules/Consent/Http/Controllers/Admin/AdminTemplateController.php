@@ -81,7 +81,7 @@ final class AdminTemplateController
             'layout' => ['sometimes', Rule::enum(LanguageLayout::class)],
         ], ValidationMessages::with());
         $kind = TemplateKind::from($data['kind']);
-        $selectable = (bool) ($data['selectable'] ?? $kind !== TemplateKind::Module);
+        $selectable = (bool) ($data['selectable'] ?? ! $kind->neverSelectable());
         $procedure = isset($data['procedure_id']) ? Procedure::query()->findOrFail($data['procedure_id']) : null;
         $specialtyId = $data['specialty_id'] ?? $procedure?->specialty_id;
         $this->checkTemplate($kind, $data['code'], $data['title_ar'], $data['title_en'], $selectable, $procedure, $specialtyId);

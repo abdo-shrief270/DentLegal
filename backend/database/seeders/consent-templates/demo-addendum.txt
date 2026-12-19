@@ -1,0 +1,49 @@
+# SYNTHETIC DEMO TEMPLATE - DRAFT, NOT APPROVED. Placeholder wording for demos and tests only.
+# An addendum is a record of its own (kind addendum) that follows a signed consent and changes nothing in it; the
+# document header names that consent by number and signing date. The doctor's text is added as block x1.
+
+@template
+code: DEMO-ADDENDUM
+kind: addendum
+title_ar: ملحق إقرار الموافقة (نموذج تجريبي)
+title_en: Consent addendum (demo template)
+layout: side_by_side
+
+@section
+type: description
+edit_policy: locked
+mandatory: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.**
+
+يُضاف هذا الملحق إلى الإقرار المشار إليه أعلاه ويُقرأ معه، ولا يغيّر شيئًا مما وقّعه المريض فيه.
+
+[en]
+**Synthetic draft, not approved.**
+
+This addendum is added to the consent named above and is read with it; it changes nothing the patient signed there.
+
+@section
+type: guardian
+condition: minor
+edit_policy: locked
+mandatory: yes
+
+[ar]
+بصفتي ولي أمر المريض أو ممثله النظامي، أوافق على ما ورد في هذا الملحق.
+
+[en]
+As the patient's parent or legal representative, I agree to what this addendum states.
+
+@section
+type: patient_ack
+dedupe_key: general.patient_ack
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بأن الطبيب شرح لي ما ورد في هذا الملحق، وأُتيحت لي فرصة طرح الأسئلة.
+
+[en]
+I confirm that the dentist explained what this addendum states, and that I had the chance to ask questions.

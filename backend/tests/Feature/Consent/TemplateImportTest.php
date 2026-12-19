@@ -289,7 +289,7 @@ class TemplateImportTest extends TestCase
         $this->assertSame(0, ConsentTemplate::query()->where('code', 'like', 'DEMO-%')->count());
 
         $this->artisan('dc:templates:import', ['path' => $dir])->assertSuccessful();
-        $this->assertSame(4, ConsentTemplate::query()->where('code', 'like', 'DEMO-%')->count());
+        $this->assertSame(6, ConsentTemplate::query()->where('code', 'like', 'DEMO-%')->count());
 
         $bad = tempnam(sys_get_temp_dir(), 'dc-template-');
         file_put_contents($bad, "@template\ncode: BAD\nkind: nope\n");
@@ -321,8 +321,13 @@ class TemplateImportTest extends TestCase
 
         $this->seed(ConsentDemoTemplateSeeder::class);
         $demo = ConsentTemplate::query()->where('code', 'like', 'DEMO-%')->get()->keyBy('code');
-        $this->assertEqualsCanonicalizing(['DEMO-ENDO-RCT', 'DEMO-GEN-EXTRACTION', 'DEMO-PERIO-DEEP-CLEANING', 'DEMO-GA'], $demo->keys()->all());
+        $this->assertEqualsCanonicalizing(['DEMO-ENDO-RCT', 'DEMO-GEN-EXTRACTION', 'DEMO-PERIO-DEEP-CLEANING', 'DEMO-GA', 'DEMO-WITHDRAWAL', 'DEMO-ADDENDUM'], $demo->keys()->all());
         $this->assertSame(TemplateKind::Ga, $demo['DEMO-GA']->kind);
+        // §12.3: the server picks the withdrawal and addendum templates; they are never offered in the library.
+        $this->assertSame(TemplateKind::Withdrawal, $demo['DEMO-WITHDRAWAL']->kind);
+        $this->assertSame(TemplateKind::Addendum, $demo['DEMO-ADDENDUM']->kind);
+        $this->assertFalse($demo['DEMO-WITHDRAWAL']->selectable);
+        $this->assertFalse($demo['DEMO-ADDENDUM']->selectable);
         $this->assertTrue($demo->every(fn (ConsentTemplate $t) => $t->current_version_id === null));
 
         // Re-running adds nothing and never touches a module the admin has published meanwhile.
@@ -331,7 +336,7 @@ class TemplateImportTest extends TestCase
         $this->seed(ConsentDemoTemplateSeeder::class);
         $this->assertSame(14, DentalSpecialty::query()->count());
         $this->assertSame(90, Procedure::query()->count());
-        $this->assertSame(6, ConsentTemplate::query()->count());
+        $this->assertSame(8, ConsentTemplate::query()->count());
         $this->assertSame(1, $modules[0]->versions()->count());
         $this->assertSame('published', $published->refresh()->status->value);
     }

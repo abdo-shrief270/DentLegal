@@ -1,0 +1,60 @@
+# SYNTHETIC DEMO TEMPLATE - DRAFT, NOT APPROVED. Placeholder wording for demos and tests only.
+# A withdrawal is a record of its own (kind withdrawal) that follows a signed consent; the document header names
+# that consent by number and signing date. The doctor's reason, when given, is added as block x1.
+
+@template
+code: DEMO-WITHDRAWAL
+kind: withdrawal
+title_ar: سحب الموافقة على العلاج (نموذج تجريبي)
+title_en: Withdrawal of consent (demo template)
+layout: side_by_side
+
+@section
+type: description
+edit_policy: locked
+mandatory: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.**
+
+أنا {{patient_name}} أسحب موافقتي على العلاج المذكور في الإقرار المشار إليه أعلاه، ولا أرغب في إجرائه أو استكماله.
+
+[en]
+**Synthetic draft, not approved.**
+
+I, {{patient_name}}, withdraw my consent to the treatment in the consent named above, and do not wish it to be done or continued.
+
+@section
+type: refusal_consequences
+edit_policy: addition_only
+mandatory: yes
+
+[ar]
+شرح لي الطبيب ما قد يترتب على عدم إجراء العلاج أو إيقافه، والبدائل المتاحة.
+
+[en]
+The dentist explained what may follow from not having or stopping the treatment, and the alternatives available.
+
+@section
+type: guardian
+condition: minor
+edit_policy: locked
+mandatory: yes
+
+[ar]
+بصفتي ولي أمر المريض أو ممثله النظامي، أسحب الموافقة نيابة عنه.
+
+[en]
+As the patient's parent or legal representative, I withdraw the consent on the patient's behalf.
+
+@section
+type: patient_ack
+dedupe_key: general.patient_ack
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بأنني قرأت هذا النص وفهمته، وأُتيحت لي فرصة طرح الأسئلة.
+
+[en]
+I confirm that I have read and understood this text, and that I had the chance to ask questions.

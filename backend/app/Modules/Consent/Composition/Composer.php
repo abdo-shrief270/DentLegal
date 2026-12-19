@@ -7,6 +7,7 @@ namespace App\Modules\Consent\Composition;
 use App\Modules\Consent\Enums\ConsentKind;
 use App\Modules\Consent\Enums\SectionCondition;
 use App\Modules\Consent\Enums\SectionType;
+use App\Modules\Consent\Enums\TemplateKind;
 use App\Modules\Consent\Library\ContentRules;
 use App\Modules\Consent\Models\TemplateSection;
 
@@ -101,6 +102,20 @@ final class Composer
         $this->addMain($buckets, $main, $input);
 
         return new Composition($buckets->ordered(), self::watermark([$main]), [], $main, $main->template->specialty_id ?? ($specialties[0] ?? null));
+    }
+
+    /**
+     * A withdrawal or addendum record (docs/dental-consent-api.md §12.3): only its own template, as the body (`g.s<n>`),
+     * with no procedure, no module and no GA content. Guardian sections follow `is_minor` as everywhere.
+     */
+    public function linked(TemplateKind $kind, bool $isMinor, bool $demo): Composition
+    {
+        $input = new CompositionInput(ConsentKind::General, [], false, false, $isMinor, $demo);
+        $main = $this->resolver->linked($kind, $demo);
+        $buckets = new Buckets;
+        $this->addMain($buckets, $main, $input);
+
+        return new Composition($buckets->ordered(), self::watermark([$main]), [], $main, $main->template->specialty_id);
     }
 
     /** @return list<array{0: string, 1: ResolvedVersion}> */

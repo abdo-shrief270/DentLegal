@@ -36,8 +36,12 @@ enum ConsentEventType: string
     case PdfDownloaded = 'pdf_downloaded';
     case DocumentRetrieved = 'document_retrieved';
     case Withdrawn = 'withdrawn';
-    case AddendumCreated = 'addendum_created';
     case Superseded = 'superseded';
+    // Withdrawal, addendum and corrected consent (docs/dental-consent-api.md §12.3): on the parent, with the child's id.
+    case WithdrawalCreated = 'withdrawal_created';
+    case AddendumCreated = 'addendum_created';
+    case CorrectionCreated = 'correction_created';
+
     // Finalisation, evidence and lifecycle (docs/dental-consent-api.md §12.1, §12.6).
     case SignatureImageDeleted = 'signature_image_deleted';
     case SessionCancelled = 'session_cancelled';
