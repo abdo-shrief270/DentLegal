@@ -223,10 +223,11 @@ void main() {
       expect(find.byKey(const Key('patient-uncertain-pending')), findsNothing);
     });
 
-    testWidgets('the preview route opens the form with the national ID marked uncertain', (tester) async {
-      await open(tester, location: '${PatientRoutes.add}?${PatientRoutes.ocrPreviewParam}');
-      await pumpUntil(tester, find.byKey(const Key('patient-uncertain-nationalId')));
-      expect(enabled(tester), isFalse);
+    testWidgets('the old fake-data preview shortcut is gone: the add form opens empty (the sheet reading has its own flow)', (tester) async {
+      await open(tester, location: '${PatientRoutes.add}?ocr_preview');
+      await pumpUntil(tester, find.byKey(const Key('patient-submit')));
+      expect(find.byKey(const Key('patient-uncertain-nationalId')), findsNothing);
+      expect(find.text('1098765431'), findsNothing);
     });
   });
 }

@@ -12,6 +12,11 @@
 			<key>NSAllowsLocalNetworking</key>
 			<true/>
 		</dict>
+		<!-- The examination sheet (features/ocr): a photo with the camera, or one picked from the library. -->
+		<key>NSCameraUsageDescription</key>
+		<string>لتصوير ورقة الفحص وقراءة اسم المريض ورقم الهوية ورقم الملف.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>لاختيار صورة ورقة الفحص وقراءة بيانات المريض منها.</string>
 		<key>CFBundleDisplayName</key>
 		<string>Dental Consent</string>
 		<!-- HTTPS only, no own encryption: no export-compliance question on each TestFlight build. -->

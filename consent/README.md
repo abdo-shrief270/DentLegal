@@ -5,7 +5,8 @@ The informed-consent app for dental clinics on the DentLegal platform (plan: [`D
 doctors sign in with their DentLegal account. It has its own store listings, bundle IDs and logo. Without
 `MOCK_DATA=false` it runs on fake data (synthetic, no network), as the CI web preview does.
 
-**Status: app foundation (plan step C1), patients (C2.1, app side) and the read-only template library.** Sign-in with
+**Status: app foundation (plan step C1), patients (C2.1, app side), the examination-sheet reading (C2.4) and the
+read-only template library.** Sign-in with
 the DentLegal account, the subscription (entitlement) gate, the app shell and settings; clinics with their members,
 grants and branding; patient search, the patient page and adding a patient with the duplicate check; browsing
 templates. New consent and records come next.
@@ -47,8 +48,22 @@ templates. New consent and records come next.
   number and name words apart (`patient_query.dart`). File numbers are normalised as the server does (no spaces or
   dashes, upper case), so `F-20931` comes back as `F20931`. A 403 (`clinic_membership_required`, `grant_required`,
   `entitlement_required`) shows a plain message (`core/l10n/access_errors.dart`). `PatientIdentityForm` takes initial values and «uncertain»
-  fields that block submit until touched, for the examination-sheet reading later; in fake data,
-  `/home/patients/new?ocr_preview` shows it. Patient screens block screenshots (dl_core `ScreenGuard`).
+  fields that block submit until touched; the examination-sheet reading uses it with the duplicate review
+  (`widgets/duplicate_review.dart`). Patient screens block screenshots (dl_core `ScreenGuard`).
+- `lib/features/ocr/` (§7, plan §7): the examination sheet. **Entry point: `captureIdentity(context)`**
+  (`presentation/ocr_flow_page.dart`) → `IdentityResult {patientId, ocrJobId, identitySource: ocr|manual}` or null if
+  closed; `manual: true` opens the manual form directly. Steps on one screen: camera or gallery (`image_picker`,
+  Android/iOS) or the file chooser (`file_picker`, web and desktop) → crop with corner handles and quarter turns (our
+  own `SheetCropEditor`, no package: same Dart on every platform, nothing native outside the screen guard) and
+  «تحسين» (greyscale + contrast) → upload (`POST /dc/ocr/jobs`) and a GET every second for at most 60 s → review: the
+  image with the three source boxes (normalised, `domain/box_geometry.dart`; tap a box to zoom onto it) beside (≥ 720
+  px) or above the pre-filled form, uncertain or unread fields marked and gating «continue» → the patients duplicate
+  check and create/link → `POST /dc/ocr/jobs/{id}/confirm` with `corrected_fields`. «Enter manually instead» is on
+  every step. The image work (`domain/image_prep.dart`, the `image` package) runs in `compute`: orientation applied,
+  EXIF dropped, long edge ≤ 2,400 px, JPEG 85 (stepping down if over 10 MB). Images stay in memory; the picker's
+  temporary file is deleted at once. Fake data (`FakeOcrRepository`) reads every sheet as a synthetic patient after
+  2.5 s (name certain, national ID uncertain, file number unread); `tool/gen_exam_sheet.py` draws a matching demo
+  sheet. The patients screen's «قراءة ورقة الفحص» runs the flow and opens the patient.
 - `lib/features/library/` (§5, read-only): specialties → procedures → template, plus the general forms. The template
   page shows both languages (side by side from 720 px wide, with a toggle; stacked on phones), renders the body subset
   (`template_body.dart`: paragraphs, `- ` bullets, `**bold**`, `{{tooth}}`/`{{area}}` chips), the version, the
