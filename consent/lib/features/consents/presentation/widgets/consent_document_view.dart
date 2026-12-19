@@ -29,23 +29,33 @@ class BlockSection {
 enum BlockSectionKind { procedure, la, radiography, general, closing }
 
 /// The blocks in reading order, grouped: each procedure in turn, then the modules (LA, radiography), the general
-/// statements, then the acknowledgements. The server's order is kept inside each group.
+/// statements, then the acknowledgements. The server's order is kept inside each group; an additions block goes with
+/// the block before it.
 List<BlockSection> groupBlocks(List<ConsentBlock> blocks) {
   final byProcedure = <int, List<ConsentBlock>>{};
   final la = <ConsentBlock>[];
   final rad = <ConsentBlock>[];
   final general = <ConsentBlock>[];
   final closing = <ConsentBlock>[];
+  // A doctor's additions block (§10) follows the block it was inserted after, in that block's part.
+  List<ConsentBlock>? last;
   for (final b in blocks) {
-    if (b.isClosing) {
-      closing.add(b);
-    } else if (b.group == BlockGroup.procedure && b.procedureIndex != null) {
-      byProcedure.putIfAbsent(b.procedureIndex!, () => []).add(b);
-    } else if (b.group == BlockGroup.module) {
-      (b.module == 'rad' ? rad : la).add(b);
-    } else {
-      general.add(b);
+    if (b.group == BlockGroup.additions) {
+      (last ?? general).add(b);
+      continue;
     }
+    final List<ConsentBlock> part;
+    if (b.isClosing) {
+      part = closing;
+    } else if (b.group == BlockGroup.procedure && b.procedureIndex != null) {
+      part = byProcedure.putIfAbsent(b.procedureIndex!, () => []);
+    } else if (b.group == BlockGroup.module) {
+      part = b.module == 'rad' ? rad : la;
+    } else {
+      part = general;
+    }
+    part.add(b);
+    last = part;
   }
   final indexes = byProcedure.keys.toList()..sort();
   return [

@@ -356,5 +356,7 @@ String sectionTypeLabel(AppLocalizations l10n, String type) => switch (type) {
   'doctor_ack' => l10n.librarySectionDoctorAck,
   'guardian' => l10n.librarySectionGuardian,
   'general' => l10n.librarySectionGeneral,
+  // A doctor's additions block in a customised consent (docs/dental-consent-api.md §10).
+  'additions' => l10n.customSectionAdditions,
   _ => type.replaceAll('_', ' '),
 };

@@ -94,6 +94,14 @@ to the patient come next.
   both languages, policy/mandatory/condition badges, the draft watermark and banner, the linked GA card. Records:
   status chips, search by patient name, paging, empty/error/offline states, the record page; the patient page lists
   that patient's consents.
+- `lib/features/customize/` (§10): «تخصيص النص» from a draft's preview. The editor shows every block with its
+  policy badges and explains locked ones; mode A adds additions blocks (`x<n>`) or appends to blocks that accept it,
+  mode B replaces editable text and removes non-mandatory blocks (a reason where deletion is restricted). Changes
+  collect locally and «حفظ النسخة المخصصة لهذا المريض» posts them with `base_revision_no`; a `revision_conflict`
+  offers to reload, per-change errors show on their block. Also the server diff (per language) and change log,
+  reset, submit for review, the revisions list, a markup toolbar (`- ` bullets, `**bold**`, 4,000 characters), and
+  on tablets (900 px) a live preview beside the editor. `HttpCustomizationRepository`; offline, `FakeConsentRepository`
+  applies the same rules (`domain/change_rules.dart`) and word diff (`domain/word_diff.dart`).
 - The `/dc` requests carry no clinic headers themselves; the API client adds `X-Clinic-Id` / `X-Doctor-Id` centrally.
 - `lib/features/home/`: the dashboard (new consent, records, patients, templates, settings). `lib/features/settings/`: language (Arabic/English, kept on the device as `consent.locale`;
   the direction follows it), theme (dl_core, `consent.theme_mode`), biometric lock, sign-out.

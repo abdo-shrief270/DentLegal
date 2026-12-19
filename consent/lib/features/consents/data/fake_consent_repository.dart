@@ -1,6 +1,8 @@
 import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/fake/fake_latency.dart';
 
+import '../../customize/domain/change_rules.dart';
+import '../../customize/domain/customization_models.dart';
 import '../../library/data/fake_library_data.dart';
 import '../../patients/domain/patient.dart';
 import '../domain/consent_models.dart';
@@ -20,7 +22,11 @@ typedef FakeConsentScope = ({
 /// Fake mode (`MOCK_DATA`): consent records kept in memory for the run, composed locally by [FakeComposer] from the
 /// fake library data, and served like docs/dental-consent-api.md §8 (numbering `DC-<year>-<6 digits>`, the GA record
 /// with `-GA`, newest first, cursor pages, `Idempotency-Key` replay). A few synthetic drafts are there from the start.
-class FakeConsentRepository implements ConsentRepository {
+///
+/// It also serves customisation (§10) offline: revisions per record (revision 1 is the composed text), the changes
+/// applied by [FakeComposer.customize] with the edit policies enforced, `revision_conflict`, the word diff, reset and
+/// review proposals.
+class FakeConsentRepository implements ConsentRepository, CustomizationRepository {
   FakeConsentRepository({
     required this.patient,
     this.nationalIdOf,
@@ -53,6 +59,9 @@ class FakeConsentRepository implements ConsentRepository {
 
   /// Every request that reached [create], for the tests.
   final List<NewConsent> created = [];
+
+  /// The proposals sent for review, for the tests: (consent id, block keys, note).
+  final List<(String, List<String>, String)> proposals = [];
 
   Future<void> _delay() => latencyMs == 0 ? Future.value() : fakeLatency(latencyMs);
 
@@ -100,6 +109,178 @@ class FakeConsentRepository implements ConsentRepository {
     final r = _find(id);
     if (!r.consent.isDraft) throw const ApiError('consent_not_draft', 'لم يعد هذا الإقرار مسودة.', status: 409);
     return r.document;
+  }
+
+  // ---- Customisation (§10) ----
+
+  ({String id, String name}) _author() {
+    final s = scope();
+    return (id: s.doctorId, name: s.doctorName.isEmpty ? 'الطبيب' : s.doctorName);
+  }
+
+  @override
+  Future<List<CustomizationRevision>> revisions(String consentId) async {
+    await _delay();
+    final r = _find(consentId);
+    return [
+      for (final v in r.revisions)
+        CustomizationRevision(
+          revisionNo: v.no,
+          mode: v.mode,
+          authorId: v.authorId,
+          authorName: v.authorName,
+          createdAt: v.at,
+          isCurrent: v.no == r.current.no,
+          changesCount: v.rows.length,
+        ),
+    ];
+  }
+
+  @override
+  Future<CustomizationResult> save(
+    String consentId, {
+    required int baseRevisionNo,
+    CustomizationMode mode = CustomizationMode.savedVersion,
+    required List<ContentChange> changes,
+  }) async {
+    await _delay();
+    final r = _find(consentId);
+    _checkWritable(r, baseRevisionNo);
+    final invalid = ChangeRules.validate(changes);
+    if (invalid.isNotEmpty) throw _validation(invalid);
+    final applied = composer.customize(r.document.blocks, changes, firstAdditionNo: r.additions + 1, mode: mode);
+    if (applied.errors.isNotEmpty) {
+      throw ApiError(
+        applied.errors.first.code,
+        'تعذّر تطبيق بعض التغييرات.',
+        status: 422,
+        details: {
+          'changes': [
+            for (final e in applied.errors) {'index': e.index, 'code': e.code, 'message': 'تعذّر تطبيق هذا التغيير.'},
+          ],
+        },
+      );
+    }
+    for (final key in applied.changeKeys) {
+      final n = key == null ? null : ChangeRules.additionNo(key);
+      if (n != null && n > r.additions) r.additions = n;
+    }
+    final author = _author();
+    final at = _now().toUtc();
+    final no = r.current.no + 1;
+    final rows = [
+      for (final a in applied.rows)
+        ChangeRow(
+          revisionNo: no,
+          op: a.type,
+          key: a.key,
+          lang: a.lang,
+          before: a.before,
+          after: a.after,
+          reason: a.reason,
+          authorName: author.name,
+          createdAt: at,
+          reviewFlag: a.reviewFlag,
+        ),
+    ];
+    _addRevision(r, mode, applied.blocks, rows, at);
+    return CustomizationResult(
+      revisionNo: no,
+      document: r.document,
+      warnings: [for (final key in applied.warnings) CustomizationWarning(key: key)],
+    );
+  }
+
+  /// Draft only (409 `consent_not_draft`), and [baseRevisionNo] must be current (409 `revision_conflict`).
+  void _checkWritable(_Record r, int? baseRevisionNo) {
+    if (!r.consent.isDraft) throw ApiError('consent_not_draft', 'لم يعد هذا الإقرار مسودة.', status: 409, details: {'status': r.consent.summary.status.code});
+    if (baseRevisionNo != null && baseRevisionNo != r.current.no) {
+      throw ApiError('revision_conflict', 'تغيّر نص الإقرار منذ فتحه. أعد تحميله.', status: 409, details: {'current_revision_no': r.current.no});
+    }
+  }
+
+  static ApiError _validation(Map<String, List<String>> codes) => ApiError(
+    'validation_failed',
+    'تحقق من البيانات المدخلة.',
+    status: 422,
+    details: {
+      'fields': {
+        for (final f in codes.keys) f: ['قيمة غير مقبولة.'],
+      },
+      'codes': codes,
+    },
+  );
+
+  @override
+  Future<CustomizationDiff> diff(String consentId, {int? from, int? to}) async {
+    await _delay();
+    final r = _find(consentId);
+    _Revision revision(int no, String field) => r.revisions.where((v) => v.no == no).firstOrNull ?? (throw FakeComposer.validation(field, 'not_found'));
+    var a = revision(from ?? 1, 'from');
+    var b = revision(to ?? r.current.no, 'to');
+    // Either order works.
+    if (a.no > b.no) (a, b) = (b, a);
+    return CustomizationDiff(
+      blocks: composer.diff(a.blocks, b.blocks),
+      changes: [
+        for (final v in r.revisions)
+          if (v.no > a.no && v.no <= b.no) ...v.rows,
+      ],
+    );
+  }
+
+  @override
+  Future<CustomizationResult> reset(String consentId, {int? baseRevisionNo}) async {
+    await _delay();
+    final r = _find(consentId);
+    _checkWritable(r, baseRevisionNo);
+    final at = _now().toUtc();
+    final no = r.current.no + 1;
+    // Stored as a saved version; the additions numbers stay taken.
+    _addRevision(r, CustomizationMode.savedVersion, r.revisions.first.blocks, const [], at);
+    return CustomizationResult(revisionNo: no, document: r.document);
+  }
+
+  @override
+  Future<String> submitForReview(String consentId, {required List<String> blockKeys, String? note}) async {
+    await _delay();
+    final r = _find(consentId);
+    final codes = <String, List<String>>{};
+    if (blockKeys.isEmpty) codes['block_keys'] = ['required'];
+    if (blockKeys.length > 30) codes['block_keys'] = ['max'];
+    if ((note?.trim().length ?? 0) > 500) codes['note'] = ['max'];
+    final changed = {for (final d in composer.diff(r.revisions.first.blocks, r.document.blocks)) d.key};
+    final templates = <String?>{};
+    for (final (i, key) in blockKeys.indexed) {
+      final block = r.document.blocks.where((b) => b.key == key).firstOrNull;
+      final code = block == null
+          ? 'not_found'
+          : ChangeRules.isAddition(key)
+          ? 'not_proposable'
+          : !changed.contains(key)
+          ? 'unchanged'
+          : null;
+      if (code != null) {
+        codes['block_keys.$i'] = [code];
+      } else {
+        templates.add(block!.source.templateId);
+      }
+    }
+    if (templates.length > 1) codes['block_keys'] = ['mixed_templates'];
+    if (codes.isNotEmpty) throw _validation(codes);
+    proposals.add((consentId, blockKeys, note?.trim() ?? ''));
+    return 'prop-${proposals.length}';
+  }
+
+  void _addRevision(_Record r, CustomizationMode mode, List<ConsentBlock> blocks, List<ChangeRow> rows, DateTime at) {
+    final author = _author();
+    final no = r.current.no + 1;
+    r.revisions.add(_Revision(no: no, mode: mode, authorId: author.id, authorName: author.name, at: at, blocks: blocks, rows: rows));
+    r.document = r.document.copyWith(revisionNo: no, blocks: blocks);
+    r.consent = r.consent.copyWith(
+      currentRevisionNo: no,
+      summary: r.consent.summary.copyWith(updatedAt: at),
+    );
   }
 
   _Record _find(String id) =>
@@ -247,8 +428,40 @@ class FakeConsentRepository implements ConsentRepository {
 }
 
 class _Record {
-  _Record(this.consent, this.document);
+  _Record(this.consent, this.document)
+    : revisions = [
+        _Revision(
+          no: 1,
+          mode: CustomizationMode.composed,
+          authorId: consent.doctorId,
+          authorName: consent.doctorName,
+          at: consent.summary.createdAt,
+          blocks: document.blocks,
+        ),
+      ];
 
-  final Consent consent;
-  final ConsentDocument document;
+  Consent consent;
+
+  /// The current revision, composed for display.
+  ConsentDocument document;
+
+  /// Revision 1 (the composed text) and every saved or reset revision after it; the last is current.
+  final List<_Revision> revisions;
+
+  /// The highest `x<n>` given to an additions block so far: numbers are never reused, even after a removal.
+  int additions = 0;
+
+  _Revision get current => revisions.last;
+}
+
+class _Revision {
+  _Revision({required this.no, required this.mode, this.authorId, required this.authorName, this.at, required this.blocks, this.rows = const []});
+
+  final int no;
+  final CustomizationMode mode;
+  final String? authorId;
+  final String authorName;
+  final DateTime? at;
+  final List<ConsentBlock> blocks;
+  final List<ChangeRow> rows;
 }

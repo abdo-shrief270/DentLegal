@@ -13,12 +13,14 @@ import '../../../l10n/app_localizations.dart';
 import '../domain/consent_models.dart';
 import 'consent_errors.dart';
 import 'consent_providers.dart';
+import '../../customize/presentation/customize_routes.dart';
 import 'consent_routes.dart';
 import 'widgets/consent_document_view.dart';
 
 /// The generated document of a draft (`POST /dc/consents/{id}/preview`), in both languages, with the linked GA
-/// consent when there is one. Customising and the patient mode come in the next phase. Screenshots are blocked:
-/// it shows patient data.
+/// consent when there is one. «تخصيص النص» opens the editor for a draft; after a customised revision is saved the
+/// preview is loaded again, so the server records `preview_opened` for that revision before it can be presented.
+/// The patient mode comes in the next phase. Screenshots are blocked: it shows patient data.
 class ConsentPreviewPage extends ConsumerWidget {
   const ConsentPreviewPage({super.key, required this.consentId});
 
@@ -57,7 +59,7 @@ class ConsentPreviewPage extends ConsumerWidget {
             _ => const Center(child: CircularProgressIndicator()),
           },
         ),
-        bottomNavigationBar: document.value == null ? null : const _Actions(),
+        bottomNavigationBar: document.value == null ? null : _Actions(consentId: consentId, canCustomize: consent?.isDraft ?? false),
       ),
     );
   }
@@ -81,6 +83,7 @@ class _Body extends StatelessWidget {
           document: document,
           leading: [
             if (document.isDraft) const DraftBanner(),
+            if (document.revisionNo > 1) CustomRevisionBanner(revisionNo: document.revisionNo),
             if (gaId != null) ...[
               LinkedConsentCard(
                 key: const Key('consent-ga-card'),
@@ -162,9 +165,54 @@ class LinkedConsentCard extends StatelessWidget {
   }
 }
 
-/// Customise and present come in the next phase; save returns home (the draft is already saved on the server).
+/// The revision shown is a version customised for this patient (revision 2 or later).
+class CustomRevisionBanner extends StatelessWidget {
+  const CustomRevisionBanner({super.key, required this.revisionNo});
+
+  final int revisionNo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      key: const Key('custom-preview-revision'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.blue50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.blueLine, width: 1.4),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.filePen, color: AppColors.blue600),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.customPreviewRevision(revisionNo),
+                  style: TextStyle(color: AppColors.blue600, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(l10n.customPreviewRevisionBody, style: TextStyle(color: AppColors.ink2, fontSize: 12.5)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Customise opens the editor (drafts only); present comes in the next phase; save returns home (the draft is
+/// already saved on the server).
 class _Actions extends StatelessWidget {
-  const _Actions();
+  const _Actions({required this.consentId, required this.canCustomize});
+
+  final String consentId;
+  final bool canCustomize;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +233,7 @@ class _Actions extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       key: const Key('consent-customize'),
-                      onPressed: null,
+                      onPressed: canCustomize ? () => context.push(CustomizeRoutes.editor(consentId)) : null,
                       icon: const Icon(LucideIcons.pencilLine, size: 18),
                       label: Text(l10n.consentCustomize, overflow: TextOverflow.ellipsis),
                     ),
@@ -210,7 +258,7 @@ class _Actions extends StatelessWidget {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        l10n.consentNextPhase,
+                        l10n.customPresentNextPhase,
                         key: const Key('consent-next-phase'),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: AppColors.muted),

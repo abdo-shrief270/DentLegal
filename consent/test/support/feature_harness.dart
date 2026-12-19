@@ -1,8 +1,10 @@
 import 'package:dental_consent/core/theme/consent_theme.dart';
+import 'package:dental_consent/features/consents/data/fake_composer.dart';
 import 'package:dental_consent/features/consents/data/fake_consent_repository.dart';
 import 'package:dental_consent/features/consents/domain/consent_models.dart';
 import 'package:dental_consent/features/consents/presentation/consent_providers.dart';
 import 'package:dental_consent/features/consents/presentation/consent_routes.dart';
+import 'package:dental_consent/features/library/domain/library_models.dart';
 import 'package:dental_consent/features/library/presentation/library_routes.dart';
 import 'package:dental_consent/features/patients/presentation/patient_providers.dart';
 import 'package:dental_consent/features/patients/presentation/patient_routes.dart';
@@ -30,6 +32,10 @@ FakeConsentScope testConsentScope() => (
   doctorName: 'د. اختبار',
   licenceNo: null,
 );
+
+/// The fake composer with the deep-cleaning risks block (`DEMO-PERIO-DEEP-CLEANING`, section 2) made deletion
+/// restricted and not mandatory: the demo templates have no block that can be removed only with a reason.
+const restrictedComposer = FakeComposer(policies: {'DEMO-PERIO-DEEP-CLEANING#2': (EditPolicy.deletionRestricted, false)});
 
 /// The patient, library, wizard and records screens alone (no sign-in), opened at [location], in [locale], on a
 /// [size] surface. Unless [consents] is given, records come from an instant fake with no seeded records. Returns the
