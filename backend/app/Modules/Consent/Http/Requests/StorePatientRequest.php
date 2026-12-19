@@ -29,7 +29,11 @@ final class StorePatientRequest extends FormRequest
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
-        return PatientRules::rules(nameRequired: true) + ['confirm_file_no_duplicate' => ['sometimes', 'boolean']];
+        return PatientRules::rules(creating: true) + [
+            'confirm_file_no_duplicate' => ['sometimes', 'boolean'],
+            // Staff looked at an identity document (§9.2); recorded as who and when, never as a government check.
+            'id_document_checked' => ['sometimes', 'boolean'],
+        ];
     }
 
     /** @return array<string, string|array<string, string>> */
@@ -42,6 +46,9 @@ final class StorePatientRequest extends FormRequest
     {
         $data = $this->validated();
 
-        return PatientInput::from($data['full_name'] ?? null, $data['national_id'] ?? null, $data['medical_file_no'] ?? null);
+        return PatientInput::from(
+            $data['full_name'] ?? null, $data['national_id'] ?? null, $data['medical_file_no'] ?? null,
+            $data['mobile'] ?? null, $data['mobile_owner'] ?? null, isset($data['age']) ? (int) $data['age'] : null,
+        );
     }
 }

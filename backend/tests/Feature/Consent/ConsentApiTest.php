@@ -189,7 +189,7 @@ class ConsentApiTest extends TestCase
         $this->templateWith(TemplateKind::Ga, [[SectionType::Description]]);
         $first = $this->createConsent()->json('data.id');
         $this->travel(1)->seconds();
-        $other = $this->postJson('/api/v1/dc/patients', ['full_name' => 'مريض آخر تجريبي'], $this->headers())->json('data.id');
+        $other = $this->postJson('/api/v1/dc/patients', ['full_name' => 'مريض آخر تجريبي', 'national_id' => '1000000025', 'mobile' => '0500000102'], $this->headers())->json('data.id');
         $second = $this->createConsent(['patient_id' => $other, 'ga_planned' => true])->json('data.id');
         DB::table('consent_records')->where('id', $first)->update(['status' => 'awaiting_patient_review']);
         $gaId = ConsentRecord::query()->where('parent_id', $second)->value('id');
@@ -245,7 +245,7 @@ class ConsentApiTest extends TestCase
         $this->assertStringContainsString('expires=', $header['clinic']['logo']['url']);
         $this->assertSame(20, $header['clinic']['logo']['height_mm']);
         $this->assertSame(['name' => 'د. طبيب تجريبي', 'licence_no' => 'TEST-LIC-0001'], $header['doctor']);
-        $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id_last4' => '0017', 'medical_file_no' => 'F-7781'], $header['patient']);
+        $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781', 'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => null], $header['patient']);
         $this->assertSame('إقرار موافقة مستنيرة', $header['title_ar']);
         $this->assertSame('Informed consent', $header['title_en']);
         $this->assertSame([['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '36']], ['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '48']]], $header['procedures']);
@@ -335,7 +335,11 @@ class ConsentApiTest extends TestCase
 
         $data = $this->createConsent(['identity_source' => 'ocr', 'ocr_job_id' => $confirmed])->assertCreated()->json('data');
         $this->assertSame('ocr', $data['identity_source']);
-        $this->assertSame($confirmed, ConsentEvent::query()->where('consent_id', $data['id'])->sole()->metadata['ocr_job_id']);
+        // The created event names the job; the reading is recorded after it, with no sheet left to link (none stored).
+        $events = ConsentEvent::query()->where('consent_id', $data['id'])->orderBy('id')->get();
+        $this->assertSame(['created', 'exam_sheet_captured', 'patient_data_confirmed'], $events->pluck('event')->all());
+        $this->assertSame($confirmed, $events[0]->metadata['ocr_job_id']);
+        $this->assertSame(['file_id' => null, 'ocr_job_id' => $confirmed], array_intersect_key($events[1]->metadata, ['ocr_job_id' => 1, 'file_id' => 1]));
     }
 
     public function test_a_doctor_without_entitlement_cannot_create_but_still_lists_and_reads(): void
@@ -374,7 +378,7 @@ class ConsentApiTest extends TestCase
         $draftOnly = $this->procedureWithTemplate(publish: false);
 
         $this->createConsent(['procedures' => [['procedure_id' => $draftOnly->id]]])->assertStatus(422)->assertJsonPath('error.code', 'template_not_published');
-        $patient = $this->postJson('/api/v1/dc/patients', ['full_name' => 'مريض تجريبي ثالث'], $this->headers($demo))->json('data.id');
+        $patient = $this->postJson('/api/v1/dc/patients', ['full_name' => 'مريض تجريبي ثالث', 'national_id' => '1000000033', 'mobile' => '0500000103'], $this->headers($demo))->json('data.id');
         $this->postJson('/api/v1/dc/consents', $this->body(['patient_id' => $patient, 'procedures' => [['procedure_id' => $draftOnly->id]]]), $this->headers($demo))
             ->assertCreated()->assertJsonPath('data.uses_draft_content', true);
     }

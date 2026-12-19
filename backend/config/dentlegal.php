@@ -87,9 +87,11 @@ return [
     // Dental Consent: the librsvg binary that rasterises SVG clinic logos (Debian package librsvg2-bin).
     'consent' => [
         'rsvg_convert' => env('DC_RSVG_CONVERT', 'rsvg-convert'),
-        // Days an examination-sheet image is kept after the patient is confirmed (DC-D10). 0 deletes it on confirmation;
-        // a kept image is deleted by `dc:ocr-cleanup` once the period is over.
-        'exam_image_retention_days' => (int) env('DC_EXAM_IMAGE_RETENTION_DAYS', 0),
+        // Days an examination-sheet image is kept after the patient is confirmed (docs/dental-consent-api.md §9.4).
+        // Unset (null) keeps it for good, with the patient and the consent (owner decision Q-C6). A number deletes it
+        // that many days after confirmation (`dc:ocr-cleanup`); 0 deletes it on confirmation. A sheet a consent links
+        // to is never deleted.
+        'exam_image_retention_days' => is_numeric(env('DC_EXAM_IMAGE_RETENTION_DAYS')) ? (int) env('DC_EXAM_IMAGE_RETENTION_DAYS') : null,
         // How long the values read from a sheet stay (encrypted) in the cache for the user to review (§7).
         'ocr_result_ttl_minutes' => 15,
         // An unconfirmed job's image is deleted, and the job expired, after this many hours.

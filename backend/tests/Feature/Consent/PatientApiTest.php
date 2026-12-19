@@ -31,9 +31,21 @@ class PatientApiTest extends TestCase
         $this->clinic = $this->clinic($this->doctor);
     }
 
-    /** @param array<string, mixed> $body */
-    private function create(array $body): TestResponse
+    private int $seq = 0;
+
+    /**
+     * Creating needs a national ID and a mobile (§9.2); unless `$defaults` is off, a test that is about something else
+     * gets fresh synthetic ones (19000000NN, 0500000NNN).
+     *
+     * @param  array<string, mixed>  $body
+     */
+    private function create(array $body, bool $defaults = true): TestResponse
     {
+        if ($defaults) {
+            $this->seq++;
+            $body += ['national_id' => sprintf('19%08d', $this->seq), 'mobile' => sprintf('0500000%03d', $this->seq)];
+        }
+
         return $this->postJson('/api/v1/dc/patients', $body, ['X-Clinic-Id' => $this->clinic->id]);
     }
 
@@ -61,13 +73,19 @@ class PatientApiTest extends TestCase
 
     public function test_a_doctor_creates_a_patient_with_encrypted_values_and_keyed_hashes(): void
     {
-        $response = $this->create(['full_name' => '  سارة   خالد التجريبية ', 'national_id' => '1000000017', 'medical_file_no' => 'f-209 31'])->assertCreated();
+        $response = $this->create([
+            'full_name' => '  سارة   خالد التجريبية ', 'national_id' => '1000000017', 'medical_file_no' => 'f-209 31', 'mobile' => '٠٥٠ ٠٠٠ ٠٤٤١',
+        ])->assertCreated();
 
         $response->assertExactJson(['data' => [
             'id' => $response->json('data.id'),
             'full_name' => 'سارة خالد التجريبية',
             // The file number comes back as typed (trimmed); only its keyed hash uses the normalised form.
             'identifiers' => [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'f-209 31']],
+            // The mobile is never listed in full, and not among the identifiers.
+            'mobile_last4' => '0441',
+            'mobile_owner' => 'patient',
+            'age' => null,
             'consents_count' => 0,
             'created_at' => $response->json('data.created_at'),
         ]]);
@@ -81,6 +99,11 @@ class PatientApiTest extends TestCase
         $rawIdentifiers = DB::table('patient_identifiers')->where('patient_id', $patient->id)->get()->toJson(JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('1000000017', $rawIdentifiers);
         $this->assertStringNotContainsString('20931', $rawIdentifiers);
+        $this->assertStringNotContainsString('0500000441', $rawIdentifiers);
+        $this->assertStringNotContainsString('500000441', $response->getContent());
+        $mobile = PatientIdentifier::query()->where('patient_id', $patient->id)->where('type', 'mobile')->firstOrFail();
+        $this->assertSame(['+966500000441', '0441'], [$mobile->value, $mobile->last4]);
+        $this->assertSame(app(BlindIndex::class)->identifierHash(IdentifierType::Mobile, '+966500000441'), $mobile->value_hash);
 
         $nationalId = PatientIdentifier::query()->where('patient_id', $patient->id)->where('type', 'national_id')->firstOrFail();
         $this->assertSame('1000000017', $nationalId->value);
@@ -97,12 +120,91 @@ class PatientApiTest extends TestCase
 
         $audit = AuditLog::query()->where('action', 'dc.patient.created')->sole();
         $this->assertSame($patient->id, $audit->subject_id);
-        $this->assertSame(['national_id', 'medical_file_no'], $audit->metadata['identifiers']);
+        $this->assertSame(['national_id', 'medical_file_no', 'mobile'], $audit->metadata['identifiers']);
+        $this->assertFalse($audit->metadata['id_document_checked']);
     }
 
-    public function test_a_name_alone_is_enough(): void
+    public function test_the_national_id_and_the_mobile_are_required(): void
     {
-        $this->create(['full_name' => 'Test Patient'])->assertCreated()->assertJsonPath('data.identifiers', []);
+        $this->create(['full_name' => 'Test Patient'], defaults: false)->assertUnprocessable()
+            ->assertJsonPath('error.details.codes', ['national_id' => ['required'], 'mobile' => ['required']]);
+        $this->create(['full_name' => 'Test Patient', 'national_id' => '1000000017', 'mobile' => ''], defaults: false)->assertUnprocessable()
+            ->assertJsonPath('error.details.codes', ['mobile' => ['required']]);
+        $this->assertSame(0, Patient::query()->count());
+    }
+
+    public function test_the_mobile_is_a_saudi_mobile_in_any_usual_form(): void
+    {
+        foreach (['0500000201', '500000201', '966500000201', '+966 50 000 0201', '٠٥٠٠٠٠٠٢٠١', '00966500000201'] as $i => $mobile) {
+            $id = $this->create(['full_name' => 'Test Patient', 'national_id' => sprintf('11%08d', $i), 'mobile' => $mobile])->assertCreated()->json('data.id');
+            $this->assertSame('+966500000201', PatientIdentifier::query()->where('patient_id', $id)->where('type', 'mobile')->firstOrFail()->value, $mobile);
+        }
+        // Family members may share a number: never unique.
+        $this->assertSame(1, PatientIdentifier::query()->where('type', 'mobile')->distinct()->count('value_hash'));
+
+        foreach (['0400000201', '05000002', '+971500000201', 'phone', '05000002011'] as $mobile) {
+            $this->create(['full_name' => 'Test Patient', 'national_id' => '1200000001', 'mobile' => $mobile])->assertUnprocessable()
+                ->assertJsonPath('error.details.codes.mobile', ['invalid_format']);
+        }
+    }
+
+    public function test_the_mobile_owner_and_the_age(): void
+    {
+        $response = $this->create(['full_name' => 'Minor Patient', 'mobile_owner' => 'guardian', 'age' => '٧'])->assertCreated()
+            ->assertJsonPath('data.mobile_owner', 'guardian')->assertJsonPath('data.age', 7);
+        $patient = Patient::query()->findOrFail($response->json('data.id'));
+        $this->assertSame('7', $patient->age);
+        $this->assertNotNull($patient->age_recorded_at);
+        $raw = (array) DB::table('patients')->where('id', $patient->id)->first();
+        $this->assertNotSame('7', $raw['age']);
+        $this->assertSame(app(BlindIndex::class)->ageHash(7), $raw['age_hash']);
+        $this->assertTrue(AuditLog::query()->where('subject_id', $patient->id)->sole()->metadata['age_recorded']);
+
+        $this->create(['full_name' => 'Adult Patient', 'age' => 0])->assertCreated()->assertJsonPath('data.age', 0)->assertJsonPath('data.mobile_owner', 'patient');
+        $this->create(['full_name' => 'Adult Patient', 'age' => 121])->assertUnprocessable()->assertJsonPath('error.details.codes.age', ['between']);
+        $this->create(['full_name' => 'Adult Patient', 'age' => 'thirty'])->assertUnprocessable()->assertJsonPath('error.details.codes.age', ['integer']);
+        $this->create(['full_name' => 'Adult Patient', 'age' => '-3'])->assertUnprocessable()->assertJsonPath('error.details.codes.age', ['between']);
+        $this->create(['full_name' => 'Adult Patient', 'mobile_owner' => 'neighbour'])->assertUnprocessable()->assertJsonPath('error.details.codes.mobile_owner', ['in']);
+    }
+
+    public function test_an_identity_document_check_is_recorded_as_who_and_when(): void
+    {
+        $id = $this->create(['full_name' => 'Checked Patient', 'id_document_checked' => true])->assertCreated()->json('data.id');
+
+        $audit = AuditLog::query()->where('subject_id', $id)->sole();
+        $this->assertTrue($audit->metadata['id_document_checked']);
+        $this->assertSame($this->doctor->id, $audit->actor_id);
+        $this->create(['full_name' => 'Checked Patient', 'id_document_checked' => 'maybe'])->assertUnprocessable()
+            ->assertJsonPath('error.details.codes.id_document_checked', ['boolean']);
+    }
+
+    public function test_search_by_mobile_comes_first_and_age_filters_every_tier(): void
+    {
+        $mother = $this->create(['full_name' => 'Family Mother', 'mobile' => '0500000301', 'age' => 41])->assertCreated()->json('data.id');
+        $child = $this->create(['full_name' => 'Family Child', 'mobile' => '0500000301', 'mobile_owner' => 'guardian', 'age' => 7])->assertCreated()->json('data.id');
+        $this->create(['full_name' => 'Other Person', 'mobile' => '0500000302'])->assertCreated();
+
+        foreach (['0500000301', '+966500000301', '966 50 000 0301', '٠٥٠٠٠٠٠٣٠١'] as $q) {
+            $this->assertEqualsCanonicalizing([$mother, $child], $this->ids($this->search($q)), $q);
+        }
+        $this->assertSame([], $this->ids($this->search('0500000399')));   // a mobile nobody has never searches names
+        $found = $this->getJson('/api/v1/dc/patients/search?'.http_build_query(['q' => '0500000301', 'age' => 7]), ['X-Clinic-Id' => $this->clinic->id]);
+        $this->assertSame([$child], $this->ids($found));
+        $found = $this->getJson('/api/v1/dc/patients/search?'.http_build_query(['q' => 'family', 'age' => 41]), ['X-Clinic-Id' => $this->clinic->id]);
+        $this->assertSame([$mother], $this->ids($found));
+        // The list never carries the full mobile.
+        $this->assertStringNotContainsString('500000301', (string) $this->search('family')->getContent());
+        $this->getJson('/api/v1/dc/patients/search?q=family&age=old', ['X-Clinic-Id' => $this->clinic->id])->assertUnprocessable();
+    }
+
+    public function test_match_lists_patients_sharing_the_mobile(): void
+    {
+        $mother = $this->create(['full_name' => 'Family Mother', 'mobile' => '0500000401'])->assertCreated()->json('data.id');
+
+        $this->match(['mobile' => '+966500000401'])->assertOk()->assertJsonPath('data.mobile_matches.0.id', $mother)
+            ->assertJsonPath('data.mobile_matches.0.mobile_last4', '0401');
+        $this->match(['mobile' => '0500000402'])->assertOk()->assertJsonCount(0, 'data.mobile_matches');
+        $this->match(['mobile' => '0400000401'])->assertUnprocessable()->assertJsonPath('error.details.codes.mobile', ['invalid_format']);
     }
 
     public function test_the_national_id_is_ten_digits_starting_with_1_or_2_without_a_checksum(): void
@@ -167,10 +269,10 @@ class PatientApiTest extends TestCase
         $this->assertSame(1, Patient::query()->count());
 
         $second = $this->create(['full_name' => 'خالد التجريبي', 'medical_file_no' => 'f20931', 'confirm_file_no_duplicate' => true])->assertCreated();
-        $second->assertJsonPath('data.identifiers.0', ['type' => 'medical_file_no', 'value' => 'f20931']);
+        $second->assertJsonPath('data.identifiers.1', ['type' => 'medical_file_no', 'value' => 'f20931']);
         // Search matches every spelling of the number, and each patient shows the number as it was typed.
         foreach (['F-20931', 'F20931', 'f 20931'] as $q) {
-            $found = collect($this->search($q)->assertOk()->json('data'))->mapWithKeys(fn (array $p): array => [$p['id'] => $p['identifiers'][0]['value']]);
+            $found = collect($this->search($q)->assertOk()->json('data'))->mapWithKeys(fn (array $p): array => [$p['id'] => collect($p['identifiers'])->firstWhere('type', 'medical_file_no')['value']]);
             $this->assertEquals([$first => 'F-20931', $second->json('data.id') => 'f20931'], $found->all(), $q);
         }
         $this->assertTrue(AuditLog::query()->where('subject_id', $second->json('data.id'))->sole()->metadata['file_no_duplicate_confirmed']);
@@ -299,7 +401,8 @@ class PatientApiTest extends TestCase
 
         $this->getJson("/api/v1/dc/patients/{$id}", ['X-Clinic-Id' => $this->clinic->id])->assertOk()
             ->assertJsonPath('data.full_name', 'Shown Patient')->assertJsonPath('data.consents_count', 2)
-            ->assertJsonPath('data.identifiers', [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'F-1']]);
+            ->assertJsonPath('data.identifiers', [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'F-1']])
+            ->assertJsonPath('data.mobile_masked', '05• ••• 0001')->assertJsonPath('data.mobile_last4', '0001');
         $this->getJson('/api/v1/dc/patients/00000000-0000-7000-8000-000000000000', ['X-Clinic-Id' => $this->clinic->id])->assertNotFound()->assertJsonPath('error.code', 'not_found');
         $this->getJson('/api/v1/dc/patients/not-a-uuid', ['X-Clinic-Id' => $this->clinic->id])->assertNotFound();
     }

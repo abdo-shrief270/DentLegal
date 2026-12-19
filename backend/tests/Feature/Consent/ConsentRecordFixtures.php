@@ -41,7 +41,7 @@ trait ConsentRecordFixtures
         $this->doctor->dentistProfile?->update(['scfhs_license_no' => 'TEST-LIC-0001']);
         $this->clinicA = $this->clinic($this->doctor);
         $this->actAs($this->doctor);
-        $this->patientId = $this->postJson('/api/v1/dc/patients', ['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781'], $this->headers())
+        $this->patientId = $this->postJson('/api/v1/dc/patients', ['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781', 'mobile' => '0500000101'], $this->headers())
             ->assertCreated()->json('data.id');
     }
 

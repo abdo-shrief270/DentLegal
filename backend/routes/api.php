@@ -11,17 +11,21 @@ use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminCatalogueController;
+use App\Modules\Consent\Http\Controllers\Admin\AdminProposalController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminTemplateController;
 use App\Modules\Consent\Http\Controllers\BrandingController;
 use App\Modules\Consent\Http\Controllers\ClinicController;
 use App\Modules\Consent\Http\Controllers\ConsentController;
 use App\Modules\Consent\Http\Controllers\ContextController;
+use App\Modules\Consent\Http\Controllers\CustomizationController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
+use App\Modules\Consent\Http\Controllers\ExamSheetFileController;
 use App\Modules\Consent\Http\Controllers\GrantController;
 use App\Modules\Consent\Http\Controllers\LibraryController;
 use App\Modules\Consent\Http\Controllers\MemberController;
 use App\Modules\Consent\Http\Controllers\OcrJobController;
 use App\Modules\Consent\Http\Controllers\PatientController;
+use App\Modules\Consent\Http\Controllers\SigningController;
 use App\Modules\Consent\Http\Controllers\StaffActivationController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
 use App\Modules\Credits\Http\Controllers\AdminAddonPackController;
@@ -135,6 +139,7 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::get('search', [PatientController::class, 'search'])->name('dc.patients.search');
         Route::post('/', [PatientController::class, 'store'])->middleware('dc.entitled')->name('dc.patients.store');
         Route::get('{patient}', [PatientController::class, 'show'])->whereUuid('patient')->name('dc.patients.show');
+        Route::get('{patient}/exam-sheets', [PatientController::class, 'examSheets'])->whereUuid('patient')->name('dc.patients.exam-sheets');
     });
     // Dental Consent records, composer and preview (docs/dental-consent-api.md §8): one doctor in one clinic.
     // `{consent}` is a plain id looked up through ConsentDirectory, never route-model bound.
@@ -143,6 +148,20 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('/', [ConsentController::class, 'store'])->middleware('dc.entitled')->name('dc.consents.store');
         Route::get('{consent}', [ConsentController::class, 'show'])->whereUuid('consent')->name('dc.consents.show');
         Route::post('{consent}/preview', [ConsentController::class, 'preview'])->whereUuid('consent')->name('dc.consents.preview');
+        // The patient signing session (§11).
+        Route::post('{consent}/present', [SigningController::class, 'present'])->whereUuid('consent')->name('dc.consents.present');
+        Route::post('{consent}/review-complete', [SigningController::class, 'reviewComplete'])->whereUuid('consent')->name('dc.consents.review-complete');
+        Route::post('{consent}/signature', [SigningController::class, 'signature'])->whereUuid('consent')->middleware('throttle:uploads')->name('dc.consents.signature');
+        Route::post('{consent}/confirm', [SigningController::class, 'confirm'])->whereUuid('consent')->name('dc.consents.confirm');
+        Route::post('{consent}/decline', [SigningController::class, 'decline'])->whereUuid('consent')->name('dc.consents.decline');
+        Route::post('{consent}/send-back', [SigningController::class, 'sendBack'])->whereUuid('consent')->name('dc.consents.send-back');
+        Route::get('{consent}/signing-evidence', [SigningController::class, 'evidence'])->whereUuid('consent')->name('dc.consents.signing-evidence');
+        // Customisation (docs/dental-consent-api.md §10): writing a revision needs `dc.entitled`, reading does not.
+        Route::get('{consent}/customizations', [CustomizationController::class, 'index'])->whereUuid('consent')->name('dc.consents.customizations.index');
+        Route::post('{consent}/customizations', [CustomizationController::class, 'store'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.customizations.store');
+        Route::get('{consent}/customizations/diff', [CustomizationController::class, 'diff'])->whereUuid('consent')->name('dc.consents.customizations.diff');
+        Route::post('{consent}/customizations/reset', [CustomizationController::class, 'reset'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.customizations.reset');
+        Route::post('{consent}/customizations/submit-for-review', [CustomizationController::class, 'submitForReview'])->whereUuid('consent')->name('dc.consents.customizations.submit');
     });
     // A clinic employee's first sign-in with the clinic's access code; throttled like /auth/activate.
     Route::post('dc/staff/activate', StaffActivationController::class)->middleware('throttle:otp')->name('dc.staff.activate');
@@ -159,6 +178,13 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
 // A clinic logo behind a 5-minute signed link (issued with every Clinic and Logo in /dc).
 Route::get('v1/dc/logos/{logo}/file', [BrandingController::class, 'file'])->whereUuid('logo')
     ->middleware(['signed', 'throttle:api'])->name('dc.logos.file');
+
+// A temporary signature behind a 5-minute signed link bound to the viewer (issued by signing-evidence, §11).
+Route::get('v1/dc/signatures/{file}/file', [SigningController::class, 'file'])->whereUuid('file')
+    ->middleware(['signed', 'throttle:api'])->name('dc.signatures.file');
+// A confirmed examination sheet behind a 5-minute signed link (issued and audited by /dc/patients/{patient}/exam-sheets).
+Route::get('v1/dc/exam-sheets/{file}/file', ExamSheetFileController::class)->whereUuid('file')
+    ->middleware(['signed', 'throttle:api'])->name('dc.exam-sheets.file');
 
 // Dental Consent examination-sheet OCR (docs/dental-consent-api.md §7): one doctor in one clinic (`dc.scope:clinic`);
 // employees need `patients.manage` (checked in the controller). Uploads are throttled like other uploads.
@@ -257,6 +283,10 @@ Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:ad
     Route::patch('templates/{template}', [AdminTemplateController::class, 'update'])->whereUuid('template')->name('admin.dc.templates.update');
     Route::post('templates/{template}/retire', [AdminTemplateController::class, 'retire'])->whereUuid('template')->name('admin.dc.templates.retire');
     Route::post('templates/{template}/versions', [AdminTemplateController::class, 'newVersion'])->whereUuid('template')->name('admin.dc.templates.versions.store');
+    Route::get('proposals', [AdminProposalController::class, 'index'])->name('admin.dc.proposals.index');
+    Route::get('proposals/{proposal}', [AdminProposalController::class, 'show'])->whereUuid('proposal')->name('admin.dc.proposals.show');
+    Route::post('proposals/{proposal}/accept', [AdminProposalController::class, 'accept'])->whereUuid('proposal')->name('admin.dc.proposals.accept');
+    Route::post('proposals/{proposal}/reject', [AdminProposalController::class, 'reject'])->whereUuid('proposal')->name('admin.dc.proposals.reject');
     Route::get('versions/{templateVersion}', [AdminTemplateController::class, 'showVersion'])->whereUuid('templateVersion')->name('admin.dc.versions.show');
     Route::put('versions/{templateVersion}/sections', [AdminTemplateController::class, 'replaceSections'])->whereUuid('templateVersion')->name('admin.dc.versions.sections');
     Route::post('versions/{templateVersion}/publish', [AdminTemplateController::class, 'publish'])->whereUuid('templateVersion')->name('admin.dc.versions.publish');

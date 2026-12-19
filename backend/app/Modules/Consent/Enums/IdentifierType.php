@@ -8,4 +8,5 @@ enum IdentifierType: string
 {
     case NationalId = 'national_id';
     case MedicalFileNo = 'medical_file_no';
+    case Mobile = 'mobile';
 }

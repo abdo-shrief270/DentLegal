@@ -1,13 +1,17 @@
-"""Read the patient's name, national ID and file number from an examination sheet (DENTAL_CONSENT_PLAN.md §7, C2.2).
+"""Read the patient's name, national ID, mobile, age and file number from an examination sheet (DENTAL_CONSENT_PLAN.md
+§7, C2.2; docs/dental-consent-api.md §9.3).
 
 Tesseract (`ara+eng`, TSV with word boxes and confidences) on the cleaned image, then the label-anchor rules in
 `ocr_rules`. Nothing is guessed: a field without a label, or a label without words beside or below it, comes back
 empty; a doubtful read comes back as read with `uncertain: true`. No value is corrected and no model is involved.
+The only rewriting is of form, never of content: Arabic-Indic digits become Western ones, and a valid Saudi mobile in
+any of its written forms becomes `05XXXXXXXX`. A birth date is never read and an age is never computed.
 """
 
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from statistics import median
@@ -76,7 +80,7 @@ class Anchor:
 
 @dataclass(frozen=True)
 class FieldResult:
-    value: str | None
+    value: str | int | None  # `age` is an int when it reads as whole years; otherwise as read
     confidence: float
     uncertain: bool
     box: dict[str, float] | None
@@ -123,10 +127,12 @@ def lines_from_tsv(data: dict[str, list[Any]]) -> list[Line]:
     return lines
 
 
-def _token_matches(token: str, anchor_word: str) -> bool:
+def _token_matches(token: str, anchor_word: str, exact: bool = False, article: bool = False) -> bool:
     if not token:
         return False
-    if len(anchor_word) <= R.EXACT_MATCH_MAX_LEN or len(token) <= R.EXACT_MATCH_MAX_LEN:
+    if article and anchor_word.startswith("ال") and not token.startswith("ال"):
+        return False
+    if exact or len(anchor_word) <= R.EXACT_MATCH_MAX_LEN or len(token) <= R.EXACT_MATCH_MAX_LEN:
         return token == anchor_word
     return fuzz.ratio(token, anchor_word) >= R.ANCHOR_WORD_SIMILARITY
 
@@ -148,17 +154,21 @@ def find_anchors(lines: list[Line]) -> list[Anchor]:
                 variants = [list(reversed(parts)) if rtl else parts]
                 if len(parts) > 1:
                     variants.append(["".join(parts)])
+                exact = fname in R.EXACT_MATCH_FIELDS
+                article = fname in R.ARTICLE_REQUIRED_FIELDS
                 for seq in variants:
                     n = len(seq)
                     joined = n == 1 and len(parts) > 1
                     for start in range(len(norms) - n + 1):
                         if joined:
-                            if fuzz.ratio(norms[start], seq[0]) < R.JOINED_ANCHOR_SIMILARITY:
+                            if fuzz.ratio(norms[start], seq[0]) < (100 if exact else R.JOINED_ANCHOR_SIMILARITY):
                                 continue
-                        elif not all(_token_matches(norms[start + k], seq[k]) for k in range(n)):
+                        elif not all(_token_matches(norms[start + k], seq[k], exact, article) for k in range(n)):
                             continue
                         end = start + n - 1
                         if _blocked(fname, norms, start, end, rtl):
+                            continue
+                        if anchor in R.AGE_NEEDS_LABEL_END and not _has_label_end(line.words, start, end, rtl):
                             continue
                         candidates.append((len(parts), n, Anchor(fname, li, start, end, rtl)))
     taken: set[tuple[int, int]] = set()
@@ -181,7 +191,26 @@ def _blocked(fname: str, norms: list[str], start: int, end: int, rtl: bool) -> b
 
     # Left to right on the page: an Arabic label's preceding word is on its right, its following word on its left.
     before, after = (at(end + 1), at(start - 1)) if rtl else (at(start - 1), at(end + 1))
-    return before in R.BLOCKERS_BEFORE[fname] or after in R.BLOCKERS_AFTER[fname]
+    return _is_blocker(before, R.BLOCKERS_BEFORE[fname]) or _is_blocker(after, R.BLOCKERS_AFTER[fname])
+
+
+def _is_blocker(word: str, blockers: set[str]) -> bool:
+    if not word:
+        return False
+    if word in blockers:
+        return True
+    return len(word) >= R.BLOCKER_FUZZY_MIN_LEN and any(
+        len(b) >= R.BLOCKER_FUZZY_MIN_LEN and fuzz.ratio(word, b) >= R.BLOCKER_SIMILARITY for b in blockers
+    )
+
+
+def _has_label_end(words: list[Word], start: int, end: int, rtl: bool) -> bool:
+    """The label is written as one: a colon on one of its words, or read as a word of its own on its value side."""
+    colon = (":", "：")
+    if any(c in w.text for w in words[start : end + 1] for c in colon):
+        return True
+    beside = start - 1 if rtl else end + 1
+    return 0 <= beside < len(words) and bool(R.PUNCTUATION_ONLY.match(words[beside].text)) and any(c in words[beside].text for c in colon)
 
 
 def _is_label_word(w: Word) -> bool:
@@ -254,7 +283,7 @@ def _ordered_text(words: list[Word]) -> str:
     return " ".join(w.text.strip(":：؛") for w in ordered).strip()
 
 
-def _result(words: list[Word], value: str, uncertain: bool, prepared: Prepared, threshold: float) -> FieldResult:
+def _result(words: list[Word], value: str | int, uncertain: bool, prepared: Prepared, threshold: float) -> FieldResult:
     confidence = round(sum(w.conf for w in words) / len(words) / 100.0, 2)
     x, y, bw, bh = prepared.to_oriented_box(
         min(w.left for w in words), min(w.top for w in words), max(w.right for w in words), max(w.bottom for w in words)
@@ -304,9 +333,59 @@ def read_file_no(words: list[Word], prepared: Prepared, threshold: float) -> Fie
     return _result(taken, value, not R.FILE_NO.match(value), prepared, threshold)
 
 
-READERS = {
+def _digit_run(words: list[Word], allowed: Callable[[str], bool]) -> tuple[list[Word], bool]:
+    """Words left to right with leading and trailing words that are not `allowed` dropped. → (words, clean): `clean` is
+    False when such a word sits between two that are, so the value is not one run."""
+    ordered = sorted(words, key=lambda w: w.left)
+    keep = [i for i, w in enumerate(ordered) if allowed(w.text)]
+    if not keep:
+        return [], False
+    run = ordered[keep[0] : keep[-1] + 1]
+    return run, len(run) == len(keep)
+
+
+def _plain(text: str) -> str:
+    return text.strip(":：؛").translate(R.ARABIC_INDIC)
+
+
+def read_mobile(words: list[Word], prepared: Prepared, threshold: float) -> FieldResult:
+    """A Saudi mobile in any written form → `05XXXXXXXX`; anything else as read (Western digits), uncertain."""
+    taken, clean = _digit_run(words, lambda t: any(c.isdigit() for c in t) or t.strip() in ("+", "-", "–"))
+    taken = taken[: R.MOBILE_MAX_TOKENS]
+    if not taken or not any(c.isdigit() for w in taken for c in w.text):
+        return EMPTY
+    # In an Arabic line Tesseract can put the plus after the country code («966+»): only its place is fixed.
+    raw = " ".join(R.TRAILING_PLUS.sub(r"+\1", _plain(w.text)) for w in taken)
+    match = R.SAUDI_MOBILE.match(R.MOBILE_SEPARATORS.sub("", raw))
+    if match and clean:
+        return _result(taken, "0" + match.group(1), False, prepared, threshold)
+    return _result(taken, raw, True, prepared, threshold)
+
+
+def read_age(words: list[Word], prepared: Prepared, threshold: float) -> FieldResult:
+    """Whole years written beside an age label, with an optional unit («سنة», "years"). A date there is a birth date
+    and is not read at all: the age stays empty and is never worked out from it."""
+    raw = " ".join(_plain(w.text) for w in sorted(words, key=lambda w: w.left))
+    if not raw:
+        return EMPTY
+    if R.DATE_LIKE.search(raw):
+        return EMPTY
+    tokens = [t for w in words for t in re.findall(r"\d+|[^\d\s]+", _plain(w.text))]
+    numbers = [t for t in tokens if t.isdigit()]
+    others = [R.normalise_token(t) for t in tokens if not t.isdigit()]
+    if len(numbers) == 1 and R.AGE_NUMBER.match(numbers[0]) and all(o in R.AGE_UNITS for o in others if o):
+        years = int(numbers[0])
+        return _result(words, years, not R.AGE_MIN <= years <= R.AGE_MAX, prepared, threshold)
+    return _result(words, raw, True, prepared, threshold)
+
+
+Reader = Callable[[list[Word], Prepared, float], FieldResult]
+
+READERS: dict[str, tuple[Reader, int]] = {
     "full_name": (read_name, R.NAME_MAX_TOKENS),
     "national_id": (read_national_id, R.ID_MAX_TOKENS),
+    "mobile": (read_mobile, R.MOBILE_MAX_TOKENS),
+    "age": (read_age, R.AGE_MAX_TOKENS),
     "medical_file_no": (read_file_no, R.FILE_NO_MAX_TOKENS),
 }
 
@@ -346,6 +425,15 @@ def make_rereader(binary: Image.Image, timeout: float) -> Rereader:
     return reread
 
 
+def _not_worse(reader: Reader, again: list[Word], words: list[Word], prepared: Prepared, threshold: float) -> bool:
+    """A re-read replaces the first read only if it does not lose what the first read had: a value, or a value that
+    passes its check (a Saudi mobile form, an ID checksum). A misread digit must not undo a good read."""
+    first, second = reader(words, prepared, threshold), reader(again, prepared, threshold)
+    if first.value is not None and second.value is None:
+        return False
+    return not (first.value is not None and not first.uncertain and second.uncertain)
+
+
 def _mean_conf(words: list[Word]) -> float:
     return sum(w.conf for w in words) / len(words) if words else 0.0
 
@@ -363,7 +451,7 @@ def extract_fields(lines: list[Line], prepared: Prepared, threshold: float, rere
             if reread is not None:
                 for lang in reread_languages(fname, words):
                     again = reread(words, lang)[:max_tokens]
-                    if again and _mean_conf(again) >= _mean_conf(words):
+                    if again and _mean_conf(again) >= _mean_conf(words) and _not_worse(reader, again, words, prepared, threshold):
                         words = again
             if max(w.conf for w in words) < R.MIN_WORD_CONF:
                 continue  # nothing on it Tesseract would stand behind: left empty rather than guessed

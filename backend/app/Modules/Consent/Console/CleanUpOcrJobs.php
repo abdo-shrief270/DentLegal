@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - a job nobody confirmed within a day loses its image and reads `expired` (a failed job keeps `failed` and its
  *   error code, and loses its image too);
- * - a confirmed job's image kept by the retention setting is deleted once that period is over.
+ * - a confirmed job's image is kept for good (docs/dental-consent-api.md §9.4), unless a retention period is
+ *   configured: then it is deleted once that period is over, except when a consent links to it.
  *
  * It writes ids and counts only.
  */
@@ -24,7 +25,7 @@ final class CleanUpOcrJobs extends Command
 {
     protected $signature = 'dc:ocr-cleanup';
 
-    protected $description = 'Delete examination-sheet images of unconfirmed OCR jobs after a day, and of confirmed ones after the retention period';
+    protected $description = 'Delete examination-sheet images of unconfirmed OCR jobs after a day (confirmed ones are kept unless a retention period is set)';
 
     public function handle(ExamSheetImages $images, OcrResultCache $results): int
     {
@@ -53,18 +54,21 @@ final class CleanUpOcrJobs extends Command
             }
         });
 
-        // With no retention (0), an image a confirmation left behind (the setting was lowered since) goes now.
+        // Confirmed sheets are kept for good by default (§9.4). Only when a number of days is configured do they go
+        // once that period is over; a sheet a consent links to stays whatever the setting.
         $kept = 0;
-        $days = (int) config('dentlegal.consent.exam_image_retention_days', 0);
-        OcrJob::query()->where('status', OcrJobStatus::Confirmed->value)->whereNotNull('image_file_id')
-            ->where('completed_at', '<=', now()->subDays($days))
-            ->chunkById(200, function ($jobs) use ($images, &$kept): void {
+        $days = ExamSheetImages::retentionDays();
+        $confirmed = OcrJob::query()->where('status', OcrJobStatus::Confirmed->value)->whereNotNull('image_file_id')
+            ->whereNotIn('image_file_id', fn ($q) => $q->select('exam_sheet_file_id')->from('consent_records')->whereNotNull('exam_sheet_file_id'));
+        if ($days !== null) {
+            $confirmed->where('completed_at', '<=', now()->subDays($days))->chunkById(200, function ($jobs) use ($images, &$kept): void {
                 foreach ($jobs as $job) {
                     DB::transaction(function () use ($job, $images, &$kept): void {
                         $kept += $images->delete($job) ? 1 : 0;
                     });
                 }
             });
+        }
 
         $this->info("OCR clean-up: {$expired} jobs expired, {$deleted} unconfirmed images deleted, {$kept} retained images deleted.");
 

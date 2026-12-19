@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Consent\Docgen;
 
 /**
- * One field read from an examination sheet (docs/dental-consent-api.md §7). A field docgen could not read has no
- * value and is uncertain; the box is normalised to the image (0–1, origin top-left).
+ * One field read from an examination sheet (docs/dental-consent-api.md §7, §9.3). A field docgen could not read has no
+ * value and is uncertain; the box is normalised to the image (0–1, origin top-left). The value is text, except `age`,
+ * which is whole years (see OcrFields).
  *
  * @phpstan-type Box array{x: float, y: float, w: float, h: float}
  */
@@ -16,7 +17,7 @@ final class OcrField
 
     /** @param Box|null $box */
     public function __construct(
-        public readonly ?string $value,
+        public readonly string|int|null $value,
         public readonly float $confidence,
         public readonly bool $uncertain,
         public readonly ?array $box,
@@ -33,7 +34,9 @@ final class OcrField
         if (! is_array($raw)) {
             return self::unread();
         }
-        $value = is_string($raw['value'] ?? null) ? trim($raw['value']) : null;
+        $value = $raw['value'] ?? null;
+        // An integer (an age) is taken as its digits; OcrFields turns it back into a number.
+        $value = is_string($value) ? trim($value) : (is_int($value) ? (string) $value : null);
         if ($value === '' || ($value !== null && mb_strlen($value) > self::VALUE_MAX)) {
             $value = null;
         }
@@ -49,7 +52,13 @@ final class OcrField
         );
     }
 
-    /** @return array{value: string|null, confidence: float, uncertain: bool, box: Box|null} */
+    /** The same reading with another value; no value makes it unread. */
+    public function withValue(string|int|null $value, bool $uncertain): self
+    {
+        return $value === null ? self::unread() : new self($value, $this->confidence, $this->uncertain || $uncertain, $this->box);
+    }
+
+    /** @return array{value: string|int|null, confidence: float, uncertain: bool, box: Box|null} */
     public function toArray(): array
     {
         return ['value' => $this->value, 'confidence' => $this->confidence, 'uncertain' => $this->uncertain, 'box' => $this->box];

@@ -1,6 +1,6 @@
 """docgen: the `APP_MODE=docgen` mode of the ai-svc image (DENTAL_CONSENT_PLAN.md §3.2, §11; contract §7).
 
-Two stateless routes for Laravel on an internal-only network: read three fields from an examination sheet, and render
+Two stateless routes for Laravel on an internal-only network: read five fields from an examination sheet, and render
 self-contained HTML to PDF. No database, no models, no Anthropic key. Heavy libraries (Pillow, numpy, Tesseract,
 WeasyPrint) are imported on first use, never at start-up. Nothing is stored, and logs hold no request bodies and no
 extracted values.

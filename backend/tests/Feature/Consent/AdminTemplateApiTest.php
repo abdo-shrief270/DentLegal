@@ -205,7 +205,7 @@ class AdminTemplateApiTest extends TestCase
             ->assertJsonPath('error.details.codes', ['sections.1.body_en' => ['percentage_not_allowed']]);
         $bad($this->section(['body_ar' => 'يحدث الألم في ٥ ٪ من الحالات.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_ar');
         $bad($this->section(['body_en' => 'Nerve injury happens in 1 in 1000 cases.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
-        $bad($this->section(['body_en' => 'Fill in {{patient_name}}.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
+        $bad($this->section(['body_en' => 'Fill in {{patient_birthdate}}.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
         $bad($this->section(['body_ar' => 'Only English here.']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_ar');
         $bad($this->section(['body_en' => '']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.body_en');
         $bad($this->section(['section_type' => 'local_anaesthesia', 'condition' => 'always']))->assertUnprocessable()->assertJsonValidationErrors('sections.1.condition');

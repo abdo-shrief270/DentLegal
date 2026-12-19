@@ -31,12 +31,14 @@ final class UpdateClinicRequest extends FormRequest
             ...StoreClinicRequest::detailRules(false),
             'logo_max_height_mm' => ['sometimes', 'integer', 'between:12,30'],
             'status' => ['sometimes', Rule::enum(ClinicStatus::class)],
+            // An IANA zone name (`Asia/Riyadh`); event times are stored in UTC and shown in this zone (§9.6).
+            'timezone' => ['sometimes', 'string', 'max:64', 'timezone:all'],
         ];
     }
 
     /** @return array<string, string|array<string, string>> */
     public function messages(): array
     {
-        return ValidationMessages::with();
+        return ValidationMessages::with(['timezone.timezone' => 'المنطقة الزمنية غير معروفة.']);
     }
 }

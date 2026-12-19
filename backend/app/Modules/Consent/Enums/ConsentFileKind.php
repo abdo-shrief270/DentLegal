@@ -8,7 +8,6 @@ enum ConsentFileKind: string
 {
     case FinalPdf = 'final_pdf';
     case Signature = 'signature';
-    case Fingerprint = 'fingerprint';
     case JsonExport = 'json_export';
     case Logo = 'logo';
     case LogoSnapshot = 'logo_snapshot';

@@ -25,5 +25,6 @@ final class NewConsent
         public readonly LanguageLayout $layout,
         public readonly IdentitySource $identitySource,
         public readonly ?string $ocrJobId,
+        public readonly bool $idDocumentChecked = false,
     ) {}
 }

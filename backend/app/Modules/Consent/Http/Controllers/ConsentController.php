@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Consent\Http\Controllers;
 
+use App\Modules\Consent\Enums\ConsentStatus;
 use App\Modules\Consent\Enums\StaffPermission;
 use App\Modules\Consent\Http\Requests\StoreConsentRequest;
 use App\Modules\Consent\Models\ConsentRecord;
@@ -17,6 +18,7 @@ use App\Modules\Consent\Support\ValidationMessages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Consent records of the acting doctor in the selected clinic (docs/dental-consent-api.md §8, plan stories
@@ -36,7 +38,7 @@ final class ConsentController
     {
         $consents = ConsentDirectory::forAnyOf(ConsentScope::from($request), StaffPermission::ConsentsView);
         $filters = $request->validate([
-            'status' => ['sometimes', 'nullable', 'in:draft,awaiting_patient_review,awaiting_fingerprint,awaiting_signature,awaiting_doctor_finalization,declined,signed,withdrawn,superseded'],
+            'status' => ['sometimes', 'nullable', Rule::enum(ConsentStatus::class)],
             'patient_id' => ['sometimes', 'nullable', 'uuid'],
             'kind' => ['sometimes', 'nullable', 'in:treatment,general,ga,withdrawal,addendum'],
             'per_page' => ['sometimes', 'integer', 'between:1,50'],

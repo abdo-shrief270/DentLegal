@@ -16,8 +16,14 @@ use App\Modules\Consent\Enums\TemplateKind;
  */
 final class ContentRules
 {
-    /** The placeholders the wizard knows how to fill. */
-    public const PLACEHOLDERS = ['tooth', 'area'];
+    /** Typed by the doctor for each procedure in the wizard. */
+    public const PROCEDURE_PLACEHOLDERS = ['tooth', 'area'];
+
+    /** Filled from the patient record when the document is shown (docs/dental-consent-api.md §9.5). */
+    public const PATIENT_PLACEHOLDERS = ['patient_name', 'patient_national_id', 'patient_mobile', 'patient_age', 'medical_record_number'];
+
+    /** Every placeholder a template may use. */
+    public const PLACEHOLDERS = [...self::PROCEDURE_PLACEHOLDERS, ...self::PATIENT_PLACEHOLDERS];
 
     private const DIGIT = '[0-9\x{0660}-\x{0669}\x{06F0}-\x{06F9}]';
 
@@ -126,11 +132,8 @@ final class ContentRules
             if (str_contains($rest, '{{') || str_contains($rest, '}}')) {
                 $errors[] = ['line' => $i, 'code' => 'unclosed_placeholder', 'message' => 'حقل غير مغلق: اكتبه هكذا {{name}}.'];
             }
-            if (substr_count($line, '**') % 2 !== 0) {
-                $errors[] = ['line' => $i, 'code' => 'unclosed_bold', 'message' => 'النص الغامق غير مغلق: ضعه بين زوج من ** في السطر نفسه.'];
-            }
-            if (preg_match('/<\/?[a-z][^>]*>/i', $line) === 1) {
-                $errors[] = ['line' => $i, 'code' => 'html_not_allowed', 'message' => 'وسوم HTML غير مسموحة؛ استخدم الفقرات والنقاط «- » و**الغامق**.'];
+            foreach (self::markupErrors($line) as $e) {
+                $errors[] = ['line' => $i, ...$e];
             }
             if (preg_match('/^\s*(\*|•|·)\s/u', $line) === 1) {
                 $warnings[] = ['line' => $i, 'message' => 'اكتب النقاط بالصيغة «- ».'];
@@ -138,6 +141,46 @@ final class ContentRules
         }
 
         return ['errors' => $errors, 'warnings' => $warnings];
+    }
+
+    /**
+     * The doctor's own text in a consent (docs/dental-consent-api.md §10): the same safe subset as a template body
+     * (paragraphs, «- » bullets, **bold**, no HTML), without the library's clinical checks (no percentage or risk-rate
+     * check) and without placeholders, which nothing would fill.
+     *
+     * @return list<array{code: string, message: string}> One entry per problem, in line order, each code once.
+     */
+    public static function freeText(string $text): array
+    {
+        $errors = [];
+        foreach (explode("\n", $text) as $line) {
+            foreach (self::markupErrors($line) as $e) {
+                $errors[$e['code']] ??= $e;
+            }
+            if (str_contains($line, '{{') || str_contains($line, '}}')) {
+                $errors['placeholder_not_allowed'] ??= ['code' => 'placeholder_not_allowed', 'message' => 'لا تُكتب الحقول {{…}} في النص المضاف؛ اكتب القيمة نفسها.'];
+            }
+        }
+
+        return array_values($errors);
+    }
+
+    /**
+     * Unclosed bold and HTML on one line: shared by template bodies and the doctor's own text.
+     *
+     * @return list<array{code: string, message: string}>
+     */
+    private static function markupErrors(string $line): array
+    {
+        $errors = [];
+        if (substr_count($line, '**') % 2 !== 0) {
+            $errors[] = ['code' => 'unclosed_bold', 'message' => 'النص الغامق غير مغلق: ضعه بين زوج من ** في السطر نفسه.'];
+        }
+        if (preg_match('/<\/?[a-z][^>]*>/i', $line) === 1) {
+            $errors[] = ['code' => 'html_not_allowed', 'message' => 'وسوم HTML غير مسموحة؛ استخدم الفقرات والنقاط «- » و**الغامق**.'];
+        }
+
+        return $errors;
     }
 
     /** @return list<string> The placeholders a text uses, sorted. */
