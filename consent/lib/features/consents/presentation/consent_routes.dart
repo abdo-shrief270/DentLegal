@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../customize/presentation/customize_routes.dart';
 import 'consent_detail_page.dart';
 import 'consent_preview_page.dart';
 import 'records_page.dart';
@@ -21,6 +22,7 @@ abstract final class ConsentRoutes {
           GoRoute(
             path: 'preview',
             builder: (_, state) => ConsentPreviewPage(consentId: state.pathParameters['consentId']!),
+            routes: [CustomizeRoutes.route()],
           ),
         ],
       ),

@@ -1,5 +1,8 @@
 import 'package:dl_core/api/api_error.dart';
 
+import '../../customize/domain/change_rules.dart';
+import '../../customize/domain/customization_models.dart';
+import '../../customize/domain/word_diff.dart';
 import '../../library/data/fake_library_data.dart';
 import '../../library/domain/library_models.dart';
 import '../domain/consent_models.dart';
@@ -31,11 +34,13 @@ class FakeComposition {
 /// `m.rad.s<ordinal>`, `g.s<ordinal>` for the record's own general or GA template.
 ///
 /// The demo templates are drafts (as on a demo clinic), which sets the draft watermark; [published] lists template
-/// codes to treat as published instead, for the tests.
+/// codes to treat as published instead, for the tests. [policies] changes a section's edit policy and mandatory flag,
+/// keyed `<template code>#<ordinal>`, for the tests of policies the demo templates don't use.
 class FakeComposer {
-  const FakeComposer({this.published = const {}});
+  const FakeComposer({this.published = const {}, this.policies = const {}});
 
   final Set<String> published;
+  final Map<String, (EditPolicy, bool)> policies;
 
   static const laModuleCode = 'MOD-LA-GENERAL';
   static const radModuleCode = 'MOD-RAD-GENERAL';
@@ -164,7 +169,7 @@ class FakeComposer {
   static bool _isGeneral(FakeSection s) => s.$6 != null || s.$1 == 'general' || ConsentBlock.closingTypes.contains(s.$1);
 
   /// General blocks in the order met, then the closing ones by type (questions, patient, doctor, guardian).
-  static List<ConsentBlock> _ordered(List<_Pending> general) {
+  List<ConsentBlock> _ordered(List<_Pending> general) {
     final statements = general.where((g) => !ConsentBlock.closingTypes.contains(g.section.$1)).toList();
     final closing = [for (final type in ConsentBlock.closingTypes) ...general.where((g) => g.section.$1 == type)];
     return [
@@ -173,7 +178,7 @@ class FakeComposer {
     ];
   }
 
-  static ConsentBlock _block(
+  ConsentBlock _block(
     FakeTemplate t,
     int ordinal,
     FakeSection s,
@@ -182,7 +187,8 @@ class FakeComposer {
     required BlockGroup group,
     int? procedureIndex,
   }) {
-    final (type, condition, policy, mandatory, review, dedupe, ar, en) = s;
+    final (type, condition, policyCode, mandatoryFlag, review, dedupe, ar, en) = s;
+    final (policy, mandatory) = policies['${t.$2}#$ordinal'] ?? (EditPolicy.parse(policyCode), mandatoryFlag);
     return ConsentBlock(
       key: key,
       group: group,
@@ -190,7 +196,7 @@ class FakeComposer {
       sectionType: type,
       condition: SectionCondition.parse(condition),
       dedupeKey: dedupe,
-      editPolicy: EditPolicy.parse(policy),
+      editPolicy: policy,
       mandatory: mandatory,
       reviewOnChange: review,
       bodyAr: fillPlaceholders(ar, values),
@@ -198,6 +204,16 @@ class FakeComposer {
       source: BlockSource(templateId: t.$1, versionId: '${t.$1}-v1', sectionId: '${t.$1}-s$ordinal'),
     );
   }
+
+  /// Customisation (§10): [changes] applied to a revision's [blocks] in [mode] as the server does, all or nothing,
+  /// with each block's edit policy enforced (`block_not_found`, `block_locked`, `advanced_mode_required`,
+  /// `addition_only`, `block_mandatory`, `reason_required`, `text_too_long`, `no_change`). New additions blocks are
+  /// keyed from `x<firstAdditionNo>`.
+  ChangeApplication customize(List<ConsentBlock> blocks, List<ContentChange> changes, {required int firstAdditionNo, required CustomizationMode mode}) =>
+      ChangeRules.apply(blocks, changes, mode: mode, firstAdditionNo: firstAdditionNo);
+
+  /// The word-level diff of two revisions, per block and language.
+  List<BlockDiff> diff(List<ConsentBlock> from, List<ConsentBlock> to) => diffBlocks(from, to);
 
   /// `{{tooth}}` and `{{area}}` replaced by their values; an unfilled one stays as it is.
   static String fillPlaceholders(String text, ProcedurePlaceholders values) {

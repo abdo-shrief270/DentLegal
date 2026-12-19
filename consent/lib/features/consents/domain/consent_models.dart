@@ -273,15 +273,18 @@ abstract class BlockSource with _$BlockSource {
       : const BlockSource();
 }
 
-/// Where a block sits in the document: under a procedure, in the LA or radiography module, or in the general part.
+/// Where a block sits in the document: under a procedure, in the LA or radiography module, in the general part, or
+/// one of the doctor's own additions blocks (`x<n>`, §10), which stays where it was inserted.
 enum BlockGroup {
   procedure,
   module,
-  general;
+  general,
+  additions;
 
   static BlockGroup parse(String? v) => switch (v) {
     'module' => module,
     'general' => general,
+    'additions' => additions,
     _ => procedure,
   };
 }
