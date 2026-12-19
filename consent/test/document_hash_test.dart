@@ -78,6 +78,8 @@ void main() {
   test('the fake builds the same JSON from the app model as the server sends: both sides hash alike', () {
     final json = jsonDecode(File('test/fixtures/document_hash_vector.json').readAsStringSync()) as Map<String, Object?>;
     json.remove('extra');
+    // Since §12.3 every document carries `header.parent` (null unless a withdrawal or addendum); the fixture predates it.
+    (json['header'] as Map<String, Object?>).putIfAbsent('parent', () => null);
     final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
     expect(DocumentHash.documentJson(model), json);
     expect(DocumentHash.of(model), DocumentHash.ofJson(json));

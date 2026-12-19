@@ -173,4 +173,17 @@ abstract interface class SigningRepository {
   Future<void> sendBack(String consentId);
 
   Future<SigningEvidence> evidence(String consentId);
+
+  /// `POST …/finalize` (§12.1), the doctor only, with the confirmed revision and hash and an `Idempotency-Key`. The
+  /// record comes back `signed`. 502 `pdf_failed` / 500 `finalize_failed` leave it as it was (the signature is kept);
+  /// 409 `ga_not_signed`, `revision_conflict`, `document_changed`; 403 `doctor_required`.
+  Future<Consent> finalize(String consentId, {required int revisionNo, required String documentSha256, required String idempotencyKey});
+
+  /// `POST …/cancel-session` (§12.1): staff left patient mode before the patient confirmed. Back to `draft`; the
+  /// temporary signature and the signing party are deleted. Other statuses: 409 `invalid_transition`.
+  Future<void> cancelSession(String consentId);
+
+  /// `POST /dc/me/verify-password` (§12.1): the staff lock's fallback when biometrics are unavailable. Issues no
+  /// token. A wrong password is 422 `password_incorrect`.
+  Future<void> verifyPassword(String password);
 }

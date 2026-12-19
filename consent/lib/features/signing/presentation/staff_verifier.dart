@@ -1,11 +1,13 @@
+import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/security/app_lock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/auth_controller.dart';
+import 'signing_errors.dart';
+import 'signing_providers.dart';
 
 /// Leaving patient mode is for the clinic user only (plan §8.2): it asks for their app lock.
 abstract interface class StaffVerifier {
@@ -14,8 +16,8 @@ abstract interface class StaffVerifier {
 }
 
 /// The staff app lock of dl_core: the device biometric (or passcode) when the lock is on and available; otherwise the
-/// user's password, checked against the sign-in. The app lock protects the device and is not part of the consent
-/// (contract §9.1).
+/// user's password, checked with `POST /dc/me/verify-password` (§12.1), which issues no new token. The app lock
+/// protects the device and is not part of the consent (contract §9.1).
 class AppLockStaffVerifier implements StaffVerifier {
   AppLockStaffVerifier(this._ref);
 
@@ -34,7 +36,7 @@ class AppLockStaffVerifier implements StaffVerifier {
     final ok = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _PasswordDialog(check: (password) => _ref.read(authRepositoryProvider).login(session.phone, password)),
+      builder: (_) => _PasswordDialog(check: (password) => _ref.read(signingRepositoryProvider).verifyPassword(password)),
     );
     return ok ?? false;
   }
@@ -43,7 +45,7 @@ class AppLockStaffVerifier implements StaffVerifier {
 class _PasswordDialog extends StatefulWidget {
   const _PasswordDialog({required this.check});
 
-  final Future<Object?> Function(String password) check;
+  final Future<void> Function(String password) check;
 
   @override
   State<_PasswordDialog> createState() => _PasswordDialogState();
@@ -54,6 +56,9 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   bool _busy = false;
   bool _wrong = false;
 
+  /// Not a wrong password: no connection, too many tries, …
+  String? _failure;
+
   @override
   void dispose() {
     _password.dispose();
@@ -62,17 +67,27 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   Future<void> _submit() async {
     if (_password.text.isEmpty || _busy) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _wrong = false;
+      _failure = null;
     });
     try {
       await widget.check(_password.text);
       if (mounted) Navigator.of(context).pop(true);
-    } on AuthException {
-      if (mounted) setState(() => _wrong = true);
-    } on Object {
-      if (mounted) setState(() => _wrong = true);
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.code == 'password_incorrect') {
+          _wrong = true;
+          _password.clear();
+        } else {
+          _failure = e.status == 429 ? l10n.finalPasswordTooMany : signingErrorMessage(l10n, e);
+        }
+      });
+    } on Object catch (e) {
+      if (mounted) setState(() => _failure = signingErrorMessage(l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -99,6 +114,15 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(labelText: l10n.signStaffPassword, errorText: _wrong ? l10n.signStaffPasswordWrong : null),
           ),
+          if (_failure != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _failure!,
+                key: const Key('staff-verify-failure'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5),
+              ),
+            ),
         ],
       ),
       actions: [

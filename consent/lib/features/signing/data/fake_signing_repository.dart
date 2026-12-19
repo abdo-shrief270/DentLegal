@@ -7,7 +7,9 @@ import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/fake/fake_latency.dart';
 import 'package:image/image.dart' as img;
 
+import '../../auth/data/fake_auth_repository.dart';
 import '../../consents/data/fake_consent_repository.dart';
+import '../../lifecycle/data/fake_pdf.dart';
 import '../../consents/domain/consent_models.dart';
 import '../domain/document_hash.dart';
 import '../domain/ink.dart';
@@ -20,15 +22,37 @@ import '../domain/signing_models.dart';
 /// `guardian_required`).
 ///
 /// The signature is kept in memory only, until a decline or a send-back deletes it.
+///
+/// Phase 5 (§12.1): `finalize` (the doctor only; `ga_not_signed`, `revision_conflict`, `document_changed`, and
+/// `pdf_failed` on demand through [failFinalize]), which stores a synthetic PDF and JSON export, sets the verification
+/// code, deletes the signature and applies the parent effects of a withdrawal or a corrected consent;
+/// `cancel-session`; and `verify-password` against [passwordOk].
 class FakeSigningRepository implements SigningRepository {
-  FakeSigningRepository({required this.consents, this.latencyMs = 400, DateTime Function()? now, bool Function()? isDoctor})
-    : _now = now ?? DateTime.now,
-      _isDoctor = isDoctor ?? (() => true);
+  FakeSigningRepository({
+    required this.consents,
+    this.latencyMs = 400,
+    this.finalizeLatencyMs,
+    DateTime Function()? now,
+    bool Function()? isDoctor,
+    bool Function(String password)? passwordOk,
+  }) : _now = now ?? DateTime.now,
+       _isDoctor = isDoctor ?? (() => true),
+       _passwordOk = passwordOk ?? ((p) => p == FakeAuthRepository.demoPassword);
 
   final FakeConsentRepository consents;
   final int latencyMs;
+
+  /// The PDF takes a few seconds on the server; the fake waits this long (default: twice [latencyMs]).
+  final int? finalizeLatencyMs;
   final DateTime Function() _now;
   final bool Function() _isDoctor;
+  final bool Function(String password) _passwordOk;
+
+  /// The next this many finalisations fail with 502 `pdf_failed` (docgen down), changing nothing.
+  int failFinalize = 0;
+
+  final Map<String, Consent> _finalized = {};
+  int _codes = 0;
 
   final Map<String, _Session> _sessions = {};
 
@@ -169,6 +193,127 @@ class FakeSigningRepository implements SigningRepository {
       revisionNo: s.revisionNo,
       documentSha256: s.documentSha256,
     );
+  }
+
+  @override
+  Future<Consent> finalize(String consentId, {required int revisionNo, required String documentSha256, required String idempotencyKey}) async {
+    final wait = finalizeLatencyMs ?? latencyMs * 2;
+    if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
+    calls.add('finalize');
+    if (_finalized[idempotencyKey] case final replay?) return replay;
+    if (!_isDoctor()) throw const ApiError('doctor_required', 'هذا الإجراء للطبيب فقط.', status: 403);
+    final r = consents.record(consentId);
+    _transition(r, ConsentStatus.awaitingDoctorFinalization, ConsentStatus.signed);
+    final session = _sessions[consentId];
+    if (session == null || session.confirmedAt == null) {
+      throw const ApiError('confirmation_required', 'لم يؤكّد المريض موافقته بعد.', status: 409);
+    }
+    if (session.signature == null) throw const ApiError('signature_required', 'لا يوجد توقيع لهذه الجلسة.', status: 409);
+    // The confirmed revision and hash, and still the current ones.
+    if (revisionNo != session.revisionNo || revisionNo != r.consent.currentRevisionNo) {
+      throw ApiError('revision_conflict', 'تغيّر نص الإقرار بعد تأكيد المريض.', status: 409, details: {'current_revision_no': r.consent.currentRevisionNo});
+    }
+    if (documentSha256.toLowerCase() != session.documentSha256 || documentSha256.toLowerCase() != DocumentHash.of(r.document)) {
+      throw ApiError('document_changed', 'النص لا يطابق ما أكّده المريض.', status: 409, details: {'revision_no': revisionNo});
+    }
+    final gaId = r.consent.summary.gaConsentId;
+    if (r.consent.gaPlanned && gaId != null && consents.record(gaId).consent.summary.status != ConsentStatus.signed) {
+      throw ApiError('ga_not_signed', 'يجب اعتماد إقرار التخدير العام أولاً.', status: 409, details: {'ga_consent_id': gaId});
+    }
+    if (failFinalize > 0) {
+      failFinalize--;
+      throw const ApiError('pdf_failed', 'تعذّر إنشاء ملف PDF. لم يُعتمد الإقرار بعد.', status: 502);
+    }
+    final at = _at;
+    final code = _verificationCode(consentId);
+    final number = r.consent.summary.number;
+    final pdf = FakePdf.build([
+      'Dental Consent - demo file (synthetic data)',
+      'Number: $number',
+      'Revision: $revisionNo',
+      'Signed at (UTC): ${at.toIso8601String()}',
+      'Verification code: $code',
+    ]);
+    final pdfSha = sha256.convert(pdf).toString();
+    final snapshot = r.document;
+    final export = Uint8List.fromList(
+      utf8.encode(
+        jsonEncode({
+          'number': number,
+          'revision_no': revisionNo,
+          'document_sha256': documentSha256.toLowerCase(),
+          'signed_at': at.toIso8601String(),
+          'verification_code': code,
+          'pdf_sha256': pdfSha,
+          'document': DocumentHash.documentJson(snapshot),
+        }),
+      ),
+    );
+    r.signed = FakeSigned(snapshot: snapshot, pdf: pdf, json: export, pdfSha256: pdfSha, verificationCode: code, signedAt: at);
+    consents.update(
+      consentId,
+      (c) => c.copyWith(
+        summary: c.summary.copyWith(status: ConsentStatus.signed),
+        signedAt: at,
+        verificationCode: code,
+        pdfSha256: pdfSha,
+        finalizedById: c.doctorId,
+        finalizedByName: c.doctorName,
+      ),
+    );
+    // After commit: the temporary signature is deleted; only the PDF keeps it.
+    session
+      ..signature = null
+      ..signatureSha256 = null;
+    // A signed withdrawal withdraws its parent; a signed corrected consent supersedes the one it replaces.
+    final parentId = r.consent.summary.parentId;
+    if (r.consent.summary.kind == ConsentKind.withdrawal && parentId != null) {
+      consents.update(
+        parentId,
+        (c) => c.copyWith(
+          summary: c.summary.copyWith(status: ConsentStatus.withdrawn),
+          withdrawnAt: at,
+        ),
+      );
+    }
+    if (r.consent.supersedesId case final old?) {
+      consents.update(
+        old,
+        (c) => c.copyWith(
+          summary: c.summary.copyWith(status: ConsentStatus.superseded),
+          supersededAt: at,
+          supersededById: consentId,
+        ),
+      );
+    }
+    final result = consents.withChildren(consents.record(consentId).consent);
+    _finalized[idempotencyKey] = result;
+    return result;
+  }
+
+  /// `DCV-` and 10 Crockford base-32 characters.
+  String _verificationCode(String consentId) {
+    const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    final bytes = sha256.convert(utf8.encode('$consentId#${++_codes}#${_at.microsecondsSinceEpoch}')).bytes;
+    return 'DCV-${[for (var i = 0; i < 10; i++) alphabet[bytes[i] % 32]].join()}';
+  }
+
+  @override
+  Future<void> cancelSession(String consentId) async {
+    await _delay();
+    calls.add('cancel-session');
+    final r = consents.record(consentId);
+    final from = r.consent.summary.status;
+    if (from != ConsentStatus.awaitingPatientReview && from != ConsentStatus.awaitingSignature) throw _invalidTransition(from, ConsentStatus.draft);
+    _sessions.remove(consentId);
+    consents.setStatus(consentId, ConsentStatus.draft);
+  }
+
+  @override
+  Future<void> verifyPassword(String password) async {
+    await _delay();
+    calls.add('verify-password');
+    if (!_passwordOk(password)) throw const ApiError('password_incorrect', 'كلمة المرور غير صحيحة.', status: 422);
   }
 
   /// The server's check of the uploaded image (`SignatureImage`): a PNG by its signature bytes, ≤ 2 MB, 1,600–4,000 px

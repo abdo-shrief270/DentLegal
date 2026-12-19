@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../customize/presentation/customize_routes.dart';
+import '../../lifecycle/presentation/lifecycle_routes.dart';
 import '../../signing/presentation/doctor_review_page.dart';
 import 'consent_detail_page.dart';
 import 'consent_preview_page.dart';
@@ -30,6 +31,7 @@ abstract final class ConsentRoutes {
             path: 'review',
             builder: (_, state) => DoctorReviewPage(consentId: state.pathParameters['consentId']!),
           ),
+          ...LifecycleRoutes.routes(),
         ],
       ),
     ],

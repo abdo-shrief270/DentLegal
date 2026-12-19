@@ -8,13 +8,16 @@ abstract final class WizardRoutes {
   static const start = '/home/new-consent';
   static String forPatient(String patientId) => '$start?patient_id=${Uri.encodeQueryComponent(patientId)}';
 
+  /// «إقرار مُصحّح» of a signed consent (§12.3): the wizard prefilled from it.
+  static String correction(String consentId) => '$start?correction_of=${Uri.encodeQueryComponent(consentId)}';
+
   /// Adding a patient from the wizard: the add-patient screen, which hands back `(patientId, idDocumentChecked)` instead
   /// of opening the patient.
   static const addPatient = '/home/new-consent/patient';
 
   static GoRoute route() => GoRoute(
     path: 'new-consent',
-    builder: (_, state) => NewConsentWizardPage(patientId: state.uri.queryParameters['patient_id']),
+    builder: (_, state) => NewConsentWizardPage(patientId: state.uri.queryParameters['patient_id'], correctionOf: state.uri.queryParameters['correction_of']),
     routes: [
       GoRoute(
         path: 'patient',

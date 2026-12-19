@@ -18,6 +18,8 @@ SigningRepository signingRepository(Ref ref) {
   if (ApiConfig.useRealApi) return HttpSigningRepository(ref.watch(dcApiClientProvider));
   return FakeSigningRepository(
     consents: ref.watch(consentRepositoryProvider) as FakeConsentRepository,
+    // The server renders the PDF during finalisation: a few seconds.
+    finalizeLatencyMs: 2500,
     isDoctor: () => !(ref.read(authControllerProvider)?.isStaff ?? false),
   );
 }

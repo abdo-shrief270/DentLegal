@@ -103,7 +103,7 @@ class _PatientStepState extends ConsumerState<PatientStep> {
           ),
         if (_loading) const LinearProgressIndicator(),
         if (patient != null) ...[
-          SelectedPatientCard(patient: patient, identitySource: state.identitySource, onChange: wizard.clearPatient),
+          SelectedPatientCard(patient: patient, identitySource: state.identitySource, onChange: state.correctionOf == null ? wizard.clearPatient : null),
           const SizedBox(height: 8),
           CheckboxListTile(
             key: const Key('wizard-id-document-checked'),

@@ -8,18 +8,26 @@ part 'consent_models.freezed.dart';
 /// Consent records as the app reads and creates them (docs/dental-consent-api.md §8). Document texts always come in
 /// pairs, Arabic and English, whatever the app's language.
 
-/// `kind`: a treatment consent, a general consent (from a `kind=general` template), or the linked general
-/// anaesthesia consent the server creates when GA is planned.
+/// `kind`: a treatment consent, a general consent (from a `kind=general` template), the linked general
+/// anaesthesia consent the server creates when GA is planned, or, after signing (§12.3), a withdrawal of a signed
+/// consent or an addendum to it.
 enum ConsentKind {
   treatment,
   general,
-  ga;
+  ga,
+  withdrawal,
+  addendum;
 
   static ConsentKind parse(String? v) => switch (v) {
     'general' => general,
     'ga' => ga,
+    'withdrawal' => withdrawal,
+    'addendum' => addendum,
     _ => treatment,
   };
+
+  /// A record that hangs off a signed one (§12.3): it shows its parent's number and signing date.
+  bool get isFollowUp => this == withdrawal || this == addendum;
 }
 
 /// The statuses of docs/dental-consent-api.md §9.1 (CR-1). Only `draft` is created in this phase; the rest are listed so
@@ -217,6 +225,28 @@ abstract class Consent with _$Consent {
     @Default(1) int currentRevisionNo,
     @Default(false) bool usesDraftContent,
     DateTime? signedAt,
+
+    /// `DCV-` and 10 characters, once signed (§12.1).
+    String? verificationCode,
+    String? pdfSha256,
+
+    /// The doctor who gave the final approval.
+    String? finalizedById,
+    String? finalizedByName,
+    DateTime? withdrawnAt,
+    DateTime? supersededAt,
+
+    /// The corrected consent that replaced this one.
+    String? supersededById,
+
+    /// The signed consent this corrected one replaces (§12.3).
+    String? supersedesId,
+
+    /// The GA, withdrawal and addendum records hanging off this one.
+    @Default(<ConsentChild>[]) List<ConsentChild> children,
+
+    /// IANA name; times are shown in it (§9.6).
+    @Default(Consent.defaultTimezone) String clinicTimezone,
   }) = _Consent;
 
   const Consent._();
@@ -244,12 +274,45 @@ abstract class Consent with _$Consent {
       currentRevisionNo: (j['current_revision_no'] as num?)?.toInt() ?? 1,
       usesDraftContent: j['uses_draft_content'] == true,
       signedAt: _date(j['signed_at']),
+      verificationCode: j['verification_code'] as String?,
+      pdfSha256: j['pdf_sha256'] as String?,
+      finalizedById: j['finalized_by'] is Map ? (j['finalized_by'] as Map)['id'] as String? : null,
+      finalizedByName: j['finalized_by'] is Map ? (j['finalized_by'] as Map)['name'] as String? : null,
+      withdrawnAt: _date(j['withdrawn_at']),
+      supersededAt: _date(j['superseded_at']),
+      supersededById: j['superseded_by_id'] as String?,
+      supersedesId: j['supersedes_id'] as String?,
+      children: [
+        for (final c in (j['children'] as List?) ?? const [])
+          if (c is Map) ConsentChild.fromJson(c.cast<String, dynamic>()),
+      ],
+      clinicTimezone: switch (clinic['timezone']) {
+        final String tz when tz.isNotEmpty => tz,
+        _ => defaultTimezone,
+      },
     );
   }
 
+  static const defaultTimezone = 'Asia/Riyadh';
+
   String get id => summary.id;
 
+  bool get isSigned => summary.status == ConsentStatus.signed;
+
   bool get isDraft => summary.status == ConsentStatus.draft;
+}
+
+/// A record hanging off a consent (`children` of §12.1): its GA record, withdrawals and addenda.
+@freezed
+abstract class ConsentChild with _$ConsentChild {
+  const factory ConsentChild({required String id, required String number, required ConsentKind kind, required ConsentStatus status}) = _ConsentChild;
+
+  static ConsentChild fromJson(Map<String, dynamic> j) => ConsentChild(
+    id: j['id'] as String? ?? '',
+    number: j['number'] as String? ?? '',
+    kind: ConsentKind.parse(j['kind'] as String?),
+    status: ConsentStatus.parse(j['status'] as String?),
+  );
 }
 
 /// A page of `GET /dc/consents`.
@@ -382,6 +445,10 @@ abstract class DocumentHeader with _$DocumentHeader {
     required String titleAr,
     required String titleEn,
     @Default(<HeaderProcedure>[]) List<HeaderProcedure> procedures,
+
+    /// A withdrawal or addendum names the signed consent it refers to (`header.parent`, §12.3).
+    String? parentNumber,
+    DateTime? parentSignedAt,
   }) = _DocumentHeader;
 
   static DocumentHeader fromJson(Map<String, dynamic> j) {
@@ -390,6 +457,7 @@ abstract class DocumentHeader with _$DocumentHeader {
     final logo = clinic['logo'] is Map ? map(clinic['logo']) : null;
     final doctor = map(j['doctor']);
     final patient = map(j['patient']);
+    final parent = j['parent'] is Map ? map(j['parent']) : null;
     return DocumentHeader(
       clinicNameAr: clinic['name_ar'] as String? ?? '',
       clinicNameEn: clinic['name_en'] as String?,
@@ -415,8 +483,20 @@ abstract class DocumentHeader with _$DocumentHeader {
               placeholders: ProcedurePlaceholders.fromJson(p['placeholders']),
             ),
       ],
+      parentNumber: parent?['number'] as String?,
+      parentSignedAt: _date(parent?['signed_at']),
     );
   }
+}
+
+/// `signed` of `GET /dc/consents/{id}/document` (§12.1): set once the record is signed.
+@freezed
+abstract class DocumentSigned with _$DocumentSigned {
+  const factory DocumentSigned({DateTime? signedAt, String? verificationCode, String? pdfSha256}) = _DocumentSigned;
+
+  static DocumentSigned? fromJson(Object? j) => j is Map
+      ? DocumentSigned(signedAt: _date(j['signed_at']), verificationCode: j['verification_code'] as String?, pdfSha256: j['pdf_sha256'] as String?)
+      : null;
 }
 
 /// `POST /dc/consents/{id}/preview`: the current revision composed for display.
@@ -430,6 +510,9 @@ abstract class ConsentDocument with _$ConsentDocument {
     String? watermark,
     required DocumentHeader header,
     @Default(<ConsentBlock>[]) List<ConsentBlock> blocks,
+
+    /// Only from `GET …/document` of a signed record: the snapshot's signing details.
+    DocumentSigned? signed,
   }) = _ConsentDocument;
 
   const ConsentDocument._();
@@ -445,6 +528,7 @@ abstract class ConsentDocument with _$ConsentDocument {
       for (final b in (j['blocks'] as List?) ?? const [])
         if (b is Map) ConsentBlock.fromJson(b.cast<String, dynamic>()),
     ],
+    signed: DocumentSigned.fromJson(j['signed']),
   );
 
   bool get isDraft => watermark == 'draft';
