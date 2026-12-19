@@ -215,6 +215,22 @@ abstract final class SignatureImageRules {
   static const gridRows = 4;
   static const minCells = 3;
 
+  /// How a pad of [pad] logical size is drawn into the exported PNG [width] px wide: the pad is scaled to that width,
+  /// and the image height kept within [minHeight]–[maxHeight] so the server accepts it. A very flat pad gets white
+  /// space above and below; a tall one is scaled down to [maxHeight] and centred across the width. Returns the image
+  /// size, the scale applied to the strokes and their offset in pixels.
+  static ({int width, int height, double scale, double dx, double dy}) exportGeometry(double padWidth, double padHeight, {int width = minWidth}) {
+    final w = padWidth <= 0 ? 400.0 : padWidth;
+    final h = padHeight <= 0 ? 200.0 : padHeight;
+    var scale = width / w;
+    final natural = (h * scale).round();
+    final height = natural.clamp(minHeight, maxHeight);
+    if (natural > maxHeight) scale = maxHeight / h;
+    final dx = (width - w * scale) / 2;
+    final dy = (height - h * scale) / 2;
+    return (width: width, height: height, scale: scale, dx: dx, dy: dy);
+  }
+
   /// [luminance] of each pixel of the working copy ([width] × [height]). Null when it passes, else the
   /// `details.reason`: `bad_image` (more than half dark: not on white), `blank`, `too_small`.
   static String? check({required int width, required int height, required double Function(int x, int y) luminance}) {

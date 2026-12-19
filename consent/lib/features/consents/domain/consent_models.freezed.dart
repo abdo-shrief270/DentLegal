@@ -1472,7 +1472,13 @@ $ProcedurePlaceholdersCopyWith<$Res> get placeholders {
 /// @nodoc
 mixin _$Consent {
 
- ConsentSummary get summary; String? get doctorId; String get doctorName; String? get clinicId; String get clinicNameAr; String? get clinicNameEn; List<ConsentProcedure> get procedures; bool get localAnaesthesia; bool get radiography; bool get gaPlanned; bool get isMinor; LanguageLayout get languageLayout; String get identitySource; int get currentRevisionNo; bool get usesDraftContent; DateTime? get signedAt;
+ ConsentSummary get summary; String? get doctorId; String get doctorName; String? get clinicId; String get clinicNameAr; String? get clinicNameEn; List<ConsentProcedure> get procedures; bool get localAnaesthesia; bool get radiography; bool get gaPlanned; bool get isMinor; LanguageLayout get languageLayout; String get identitySource; int get currentRevisionNo; bool get usesDraftContent; DateTime? get signedAt;/// `DCV-` and 10 characters, once signed (§12.1).
+ String? get verificationCode; String? get pdfSha256;/// The doctor who gave the final approval.
+ String? get finalizedById; String? get finalizedByName; DateTime? get withdrawnAt; DateTime? get supersededAt;/// The corrected consent that replaced this one.
+ String? get supersededById;/// The signed consent this corrected one replaces (§12.3).
+ String? get supersedesId;/// The GA, withdrawal and addendum records hanging off this one.
+ List<ConsentChild> get children;/// IANA name; times are shown in it (§9.6).
+ String get clinicTimezone;
 /// Create a copy of Consent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1484,20 +1490,20 @@ $ConsentCopyWith<Consent> get copyWith => _$ConsentCopyWithImpl<Consent>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Consent;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Consent&&(identical(other.summary, _this.summary) || other.summary == _this.summary)&&(identical(other.doctorId, _this.doctorId) || other.doctorId == _this.doctorId)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.clinicId, _this.clinicId) || other.clinicId == _this.clinicId)&&(identical(other.clinicNameAr, _this.clinicNameAr) || other.clinicNameAr == _this.clinicNameAr)&&(identical(other.clinicNameEn, _this.clinicNameEn) || other.clinicNameEn == _this.clinicNameEn)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures)&&(identical(other.localAnaesthesia, _this.localAnaesthesia) || other.localAnaesthesia == _this.localAnaesthesia)&&(identical(other.radiography, _this.radiography) || other.radiography == _this.radiography)&&(identical(other.gaPlanned, _this.gaPlanned) || other.gaPlanned == _this.gaPlanned)&&(identical(other.isMinor, _this.isMinor) || other.isMinor == _this.isMinor)&&(identical(other.languageLayout, _this.languageLayout) || other.languageLayout == _this.languageLayout)&&(identical(other.identitySource, _this.identitySource) || other.identitySource == _this.identitySource)&&(identical(other.currentRevisionNo, _this.currentRevisionNo) || other.currentRevisionNo == _this.currentRevisionNo)&&(identical(other.usesDraftContent, _this.usesDraftContent) || other.usesDraftContent == _this.usesDraftContent)&&(identical(other.signedAt, _this.signedAt) || other.signedAt == _this.signedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Consent&&(identical(other.summary, _this.summary) || other.summary == _this.summary)&&(identical(other.doctorId, _this.doctorId) || other.doctorId == _this.doctorId)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.clinicId, _this.clinicId) || other.clinicId == _this.clinicId)&&(identical(other.clinicNameAr, _this.clinicNameAr) || other.clinicNameAr == _this.clinicNameAr)&&(identical(other.clinicNameEn, _this.clinicNameEn) || other.clinicNameEn == _this.clinicNameEn)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures)&&(identical(other.localAnaesthesia, _this.localAnaesthesia) || other.localAnaesthesia == _this.localAnaesthesia)&&(identical(other.radiography, _this.radiography) || other.radiography == _this.radiography)&&(identical(other.gaPlanned, _this.gaPlanned) || other.gaPlanned == _this.gaPlanned)&&(identical(other.isMinor, _this.isMinor) || other.isMinor == _this.isMinor)&&(identical(other.languageLayout, _this.languageLayout) || other.languageLayout == _this.languageLayout)&&(identical(other.identitySource, _this.identitySource) || other.identitySource == _this.identitySource)&&(identical(other.currentRevisionNo, _this.currentRevisionNo) || other.currentRevisionNo == _this.currentRevisionNo)&&(identical(other.usesDraftContent, _this.usesDraftContent) || other.usesDraftContent == _this.usesDraftContent)&&(identical(other.signedAt, _this.signedAt) || other.signedAt == _this.signedAt)&&(identical(other.verificationCode, _this.verificationCode) || other.verificationCode == _this.verificationCode)&&(identical(other.pdfSha256, _this.pdfSha256) || other.pdfSha256 == _this.pdfSha256)&&(identical(other.finalizedById, _this.finalizedById) || other.finalizedById == _this.finalizedById)&&(identical(other.finalizedByName, _this.finalizedByName) || other.finalizedByName == _this.finalizedByName)&&(identical(other.withdrawnAt, _this.withdrawnAt) || other.withdrawnAt == _this.withdrawnAt)&&(identical(other.supersededAt, _this.supersededAt) || other.supersededAt == _this.supersededAt)&&(identical(other.supersededById, _this.supersededById) || other.supersededById == _this.supersededById)&&(identical(other.supersedesId, _this.supersedesId) || other.supersedesId == _this.supersedesId)&&const DeepCollectionEquality().equals(other.children, _this.children)&&(identical(other.clinicTimezone, _this.clinicTimezone) || other.clinicTimezone == _this.clinicTimezone));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Consent;
-  return Object.hash(runtimeType,_this.summary,_this.doctorId,_this.doctorName,_this.clinicId,_this.clinicNameAr,_this.clinicNameEn,const DeepCollectionEquality().hash(_this.procedures),_this.localAnaesthesia,_this.radiography,_this.gaPlanned,_this.isMinor,_this.languageLayout,_this.identitySource,_this.currentRevisionNo,_this.usesDraftContent,_this.signedAt);
+  return Object.hashAll([runtimeType,_this.summary,_this.doctorId,_this.doctorName,_this.clinicId,_this.clinicNameAr,_this.clinicNameEn,const DeepCollectionEquality().hash(_this.procedures),_this.localAnaesthesia,_this.radiography,_this.gaPlanned,_this.isMinor,_this.languageLayout,_this.identitySource,_this.currentRevisionNo,_this.usesDraftContent,_this.signedAt,_this.verificationCode,_this.pdfSha256,_this.finalizedById,_this.finalizedByName,_this.withdrawnAt,_this.supersededAt,_this.supersededById,_this.supersedesId,const DeepCollectionEquality().hash(_this.children),_this.clinicTimezone]);
 }
 
 @override
 String toString() {
   final _this = this as Consent;
-  return 'Consent(summary: ${_this.summary}, doctorId: ${_this.doctorId}, doctorName: ${_this.doctorName}, clinicId: ${_this.clinicId}, clinicNameAr: ${_this.clinicNameAr}, clinicNameEn: ${_this.clinicNameEn}, procedures: ${_this.procedures}, localAnaesthesia: ${_this.localAnaesthesia}, radiography: ${_this.radiography}, gaPlanned: ${_this.gaPlanned}, isMinor: ${_this.isMinor}, languageLayout: ${_this.languageLayout}, identitySource: ${_this.identitySource}, currentRevisionNo: ${_this.currentRevisionNo}, usesDraftContent: ${_this.usesDraftContent}, signedAt: ${_this.signedAt})';
+  return 'Consent(summary: ${_this.summary}, doctorId: ${_this.doctorId}, doctorName: ${_this.doctorName}, clinicId: ${_this.clinicId}, clinicNameAr: ${_this.clinicNameAr}, clinicNameEn: ${_this.clinicNameEn}, procedures: ${_this.procedures}, localAnaesthesia: ${_this.localAnaesthesia}, radiography: ${_this.radiography}, gaPlanned: ${_this.gaPlanned}, isMinor: ${_this.isMinor}, languageLayout: ${_this.languageLayout}, identitySource: ${_this.identitySource}, currentRevisionNo: ${_this.currentRevisionNo}, usesDraftContent: ${_this.usesDraftContent}, signedAt: ${_this.signedAt}, verificationCode: ${_this.verificationCode}, pdfSha256: ${_this.pdfSha256}, finalizedById: ${_this.finalizedById}, finalizedByName: ${_this.finalizedByName}, withdrawnAt: ${_this.withdrawnAt}, supersededAt: ${_this.supersededAt}, supersededById: ${_this.supersededById}, supersedesId: ${_this.supersedesId}, children: ${_this.children}, clinicTimezone: ${_this.clinicTimezone})';
 }
 
 
@@ -1508,7 +1514,7 @@ abstract mixin class $ConsentCopyWith<$Res>  {
   factory $ConsentCopyWith(Consent value, $Res Function(Consent) _then) = _$ConsentCopyWithImpl;
 @useResult
 $Res call({
- ConsentSummary summary, String? doctorId, String doctorName, String? clinicId, String clinicNameAr, String? clinicNameEn, List<ConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, int currentRevisionNo, bool usesDraftContent, DateTime? signedAt
+ ConsentSummary summary, String? doctorId, String doctorName, String? clinicId, String clinicNameAr, String? clinicNameEn, List<ConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, int currentRevisionNo, bool usesDraftContent, DateTime? signedAt, String? verificationCode, String? pdfSha256, String? finalizedById, String? finalizedByName, DateTime? withdrawnAt, DateTime? supersededAt, String? supersededById, String? supersedesId, List<ConsentChild> children, String clinicTimezone
 });
 
 
@@ -1525,7 +1531,7 @@ class _$ConsentCopyWithImpl<$Res>
 
 /// Create a copy of Consent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? summary = null,Object? doctorId = freezed,Object? doctorName = null,Object? clinicId = freezed,Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? currentRevisionNo = null,Object? usesDraftContent = null,Object? signedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? summary = null,Object? doctorId = freezed,Object? doctorName = null,Object? clinicId = freezed,Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? currentRevisionNo = null,Object? usesDraftContent = null,Object? signedAt = freezed,Object? verificationCode = freezed,Object? pdfSha256 = freezed,Object? finalizedById = freezed,Object? finalizedByName = freezed,Object? withdrawnAt = freezed,Object? supersededAt = freezed,Object? supersededById = freezed,Object? supersedesId = freezed,Object? children = null,Object? clinicTimezone = null,}) {
   return _then(Consent(
 summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
 as ConsentSummary,doctorId: freezed == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
@@ -1543,7 +1549,17 @@ as LanguageLayout,identitySource: null == identitySource ? _self.identitySource 
 as String,currentRevisionNo: null == currentRevisionNo ? _self.currentRevisionNo : currentRevisionNo // ignore: cast_nullable_to_non_nullable
 as int,usesDraftContent: null == usesDraftContent ? _self.usesDraftContent : usesDraftContent // ignore: cast_nullable_to_non_nullable
 as bool,signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,verificationCode: freezed == verificationCode ? _self.verificationCode : verificationCode // ignore: cast_nullable_to_non_nullable
+as String?,pdfSha256: freezed == pdfSha256 ? _self.pdfSha256 : pdfSha256 // ignore: cast_nullable_to_non_nullable
+as String?,finalizedById: freezed == finalizedById ? _self.finalizedById : finalizedById // ignore: cast_nullable_to_non_nullable
+as String?,finalizedByName: freezed == finalizedByName ? _self.finalizedByName : finalizedByName // ignore: cast_nullable_to_non_nullable
+as String?,withdrawnAt: freezed == withdrawnAt ? _self.withdrawnAt : withdrawnAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,supersededAt: freezed == supersededAt ? _self.supersededAt : supersededAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,supersededById: freezed == supersededById ? _self.supersededById : supersededById // ignore: cast_nullable_to_non_nullable
+as String?,supersedesId: freezed == supersedesId ? _self.supersedesId : supersedesId // ignore: cast_nullable_to_non_nullable
+as String?,children: null == children ? _self.children : children // ignore: cast_nullable_to_non_nullable
+as List<ConsentChild>,clinicTimezone: null == clinicTimezone ? _self.clinicTimezone : clinicTimezone // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 /// Create a copy of Consent
@@ -1637,10 +1653,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt,  String? verificationCode,  String? pdfSha256,  String? finalizedById,  String? finalizedByName,  DateTime? withdrawnAt,  DateTime? supersededAt,  String? supersededById,  String? supersedesId,  List<ConsentChild> children,  String clinicTimezone)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Consent() when $default != null:
-return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt);case _:
+return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt,_that.verificationCode,_that.pdfSha256,_that.finalizedById,_that.finalizedByName,_that.withdrawnAt,_that.supersededAt,_that.supersededById,_that.supersedesId,_that.children,_that.clinicTimezone);case _:
   return orElse();
 
 }
@@ -1658,10 +1674,10 @@ return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt,  String? verificationCode,  String? pdfSha256,  String? finalizedById,  String? finalizedByName,  DateTime? withdrawnAt,  DateTime? supersededAt,  String? supersededById,  String? supersedesId,  List<ConsentChild> children,  String clinicTimezone)  $default,) {final _that = this;
 switch (_that) {
 case _Consent():
-return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt);case _:
+return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt,_that.verificationCode,_that.pdfSha256,_that.finalizedById,_that.finalizedByName,_that.withdrawnAt,_that.supersededAt,_that.supersededById,_that.supersedesId,_that.children,_that.clinicTimezone);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1678,10 +1694,10 @@ return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ConsentSummary summary,  String? doctorId,  String doctorName,  String? clinicId,  String clinicNameAr,  String? clinicNameEn,  List<ConsentProcedure> procedures,  bool localAnaesthesia,  bool radiography,  bool gaPlanned,  bool isMinor,  LanguageLayout languageLayout,  String identitySource,  int currentRevisionNo,  bool usesDraftContent,  DateTime? signedAt,  String? verificationCode,  String? pdfSha256,  String? finalizedById,  String? finalizedByName,  DateTime? withdrawnAt,  DateTime? supersededAt,  String? supersededById,  String? supersedesId,  List<ConsentChild> children,  String clinicTimezone)?  $default,) {final _that = this;
 switch (_that) {
 case _Consent() when $default != null:
-return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt);case _:
+return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_that.clinicNameAr,_that.clinicNameEn,_that.procedures,_that.localAnaesthesia,_that.radiography,_that.gaPlanned,_that.isMinor,_that.languageLayout,_that.identitySource,_that.currentRevisionNo,_that.usesDraftContent,_that.signedAt,_that.verificationCode,_that.pdfSha256,_that.finalizedById,_that.finalizedByName,_that.withdrawnAt,_that.supersededAt,_that.supersededById,_that.supersedesId,_that.children,_that.clinicTimezone);case _:
   return null;
 
 }
@@ -1693,7 +1709,7 @@ return $default(_that.summary,_that.doctorId,_that.doctorName,_that.clinicId,_th
 
 
 class _Consent extends Consent {
-  const _Consent({required this.summary, this.doctorId, this.doctorName = '', this.clinicId, this.clinicNameAr = '', this.clinicNameEn,  List<ConsentProcedure> procedures = const <ConsentProcedure>[], this.localAnaesthesia = false, this.radiography = false, this.gaPlanned = false, this.isMinor = false, this.languageLayout = LanguageLayout.sideBySide, this.identitySource = 'manual', this.currentRevisionNo = 1, this.usesDraftContent = false, this.signedAt}): _procedures = procedures,super._();
+  const _Consent({required this.summary, this.doctorId, this.doctorName = '', this.clinicId, this.clinicNameAr = '', this.clinicNameEn,  List<ConsentProcedure> procedures = const <ConsentProcedure>[], this.localAnaesthesia = false, this.radiography = false, this.gaPlanned = false, this.isMinor = false, this.languageLayout = LanguageLayout.sideBySide, this.identitySource = 'manual', this.currentRevisionNo = 1, this.usesDraftContent = false, this.signedAt, this.verificationCode, this.pdfSha256, this.finalizedById, this.finalizedByName, this.withdrawnAt, this.supersededAt, this.supersededById, this.supersedesId,  List<ConsentChild> children = const <ConsentChild>[], this.clinicTimezone = Consent.defaultTimezone}): _procedures = procedures,_children = children,super._();
   
 
 @override final  ConsentSummary summary;
@@ -1718,6 +1734,29 @@ class _Consent extends Consent {
 @override@JsonKey() final  int currentRevisionNo;
 @override@JsonKey() final  bool usesDraftContent;
 @override final  DateTime? signedAt;
+/// `DCV-` and 10 characters, once signed (§12.1).
+@override final  String? verificationCode;
+@override final  String? pdfSha256;
+/// The doctor who gave the final approval.
+@override final  String? finalizedById;
+@override final  String? finalizedByName;
+@override final  DateTime? withdrawnAt;
+@override final  DateTime? supersededAt;
+/// The corrected consent that replaced this one.
+@override final  String? supersededById;
+/// The signed consent this corrected one replaces (§12.3).
+@override final  String? supersedesId;
+/// The GA, withdrawal and addendum records hanging off this one.
+ final  List<ConsentChild> _children;
+/// The GA, withdrawal and addendum records hanging off this one.
+@override@JsonKey() List<ConsentChild> get children {
+  if (_children is EqualUnmodifiableListView) return _children;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_children);
+}
+
+/// IANA name; times are shown in it (§9.6).
+@override@JsonKey() final  String clinicTimezone;
 
 /// Create a copy of Consent
 /// with the given fields replaced by the non-null parameter values.
@@ -1729,18 +1768,18 @@ _$ConsentCopyWith<_Consent> get copyWith => __$ConsentCopyWithImpl<_Consent>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Consent&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.doctorId, doctorId) || other.doctorId == doctorId)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.clinicId, clinicId) || other.clinicId == clinicId)&&(identical(other.clinicNameAr, clinicNameAr) || other.clinicNameAr == clinicNameAr)&&(identical(other.clinicNameEn, clinicNameEn) || other.clinicNameEn == clinicNameEn)&&const DeepCollectionEquality().equals(other.procedures, _procedures)&&(identical(other.localAnaesthesia, localAnaesthesia) || other.localAnaesthesia == localAnaesthesia)&&(identical(other.radiography, radiography) || other.radiography == radiography)&&(identical(other.gaPlanned, gaPlanned) || other.gaPlanned == gaPlanned)&&(identical(other.isMinor, isMinor) || other.isMinor == isMinor)&&(identical(other.languageLayout, languageLayout) || other.languageLayout == languageLayout)&&(identical(other.identitySource, identitySource) || other.identitySource == identitySource)&&(identical(other.currentRevisionNo, currentRevisionNo) || other.currentRevisionNo == currentRevisionNo)&&(identical(other.usesDraftContent, usesDraftContent) || other.usesDraftContent == usesDraftContent)&&(identical(other.signedAt, signedAt) || other.signedAt == signedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Consent&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.doctorId, doctorId) || other.doctorId == doctorId)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.clinicId, clinicId) || other.clinicId == clinicId)&&(identical(other.clinicNameAr, clinicNameAr) || other.clinicNameAr == clinicNameAr)&&(identical(other.clinicNameEn, clinicNameEn) || other.clinicNameEn == clinicNameEn)&&const DeepCollectionEquality().equals(other.procedures, _procedures)&&(identical(other.localAnaesthesia, localAnaesthesia) || other.localAnaesthesia == localAnaesthesia)&&(identical(other.radiography, radiography) || other.radiography == radiography)&&(identical(other.gaPlanned, gaPlanned) || other.gaPlanned == gaPlanned)&&(identical(other.isMinor, isMinor) || other.isMinor == isMinor)&&(identical(other.languageLayout, languageLayout) || other.languageLayout == languageLayout)&&(identical(other.identitySource, identitySource) || other.identitySource == identitySource)&&(identical(other.currentRevisionNo, currentRevisionNo) || other.currentRevisionNo == currentRevisionNo)&&(identical(other.usesDraftContent, usesDraftContent) || other.usesDraftContent == usesDraftContent)&&(identical(other.signedAt, signedAt) || other.signedAt == signedAt)&&(identical(other.verificationCode, verificationCode) || other.verificationCode == verificationCode)&&(identical(other.pdfSha256, pdfSha256) || other.pdfSha256 == pdfSha256)&&(identical(other.finalizedById, finalizedById) || other.finalizedById == finalizedById)&&(identical(other.finalizedByName, finalizedByName) || other.finalizedByName == finalizedByName)&&(identical(other.withdrawnAt, withdrawnAt) || other.withdrawnAt == withdrawnAt)&&(identical(other.supersededAt, supersededAt) || other.supersededAt == supersededAt)&&(identical(other.supersededById, supersededById) || other.supersededById == supersededById)&&(identical(other.supersedesId, supersedesId) || other.supersedesId == supersedesId)&&const DeepCollectionEquality().equals(other.children, _children)&&(identical(other.clinicTimezone, clinicTimezone) || other.clinicTimezone == clinicTimezone));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,summary,doctorId,doctorName,clinicId,clinicNameAr,clinicNameEn,const DeepCollectionEquality().hash(_procedures),localAnaesthesia,radiography,gaPlanned,isMinor,languageLayout,identitySource,currentRevisionNo,usesDraftContent,signedAt);
+    return Object.hashAll([runtimeType,summary,doctorId,doctorName,clinicId,clinicNameAr,clinicNameEn,const DeepCollectionEquality().hash(_procedures),localAnaesthesia,radiography,gaPlanned,isMinor,languageLayout,identitySource,currentRevisionNo,usesDraftContent,signedAt,verificationCode,pdfSha256,finalizedById,finalizedByName,withdrawnAt,supersededAt,supersededById,supersedesId,const DeepCollectionEquality().hash(_children),clinicTimezone]);
 }
 
 @override
 String toString() {
-    return 'Consent(summary: $summary, doctorId: $doctorId, doctorName: $doctorName, clinicId: $clinicId, clinicNameAr: $clinicNameAr, clinicNameEn: $clinicNameEn, procedures: $procedures, localAnaesthesia: $localAnaesthesia, radiography: $radiography, gaPlanned: $gaPlanned, isMinor: $isMinor, languageLayout: $languageLayout, identitySource: $identitySource, currentRevisionNo: $currentRevisionNo, usesDraftContent: $usesDraftContent, signedAt: $signedAt)';
+    return 'Consent(summary: $summary, doctorId: $doctorId, doctorName: $doctorName, clinicId: $clinicId, clinicNameAr: $clinicNameAr, clinicNameEn: $clinicNameEn, procedures: $procedures, localAnaesthesia: $localAnaesthesia, radiography: $radiography, gaPlanned: $gaPlanned, isMinor: $isMinor, languageLayout: $languageLayout, identitySource: $identitySource, currentRevisionNo: $currentRevisionNo, usesDraftContent: $usesDraftContent, signedAt: $signedAt, verificationCode: $verificationCode, pdfSha256: $pdfSha256, finalizedById: $finalizedById, finalizedByName: $finalizedByName, withdrawnAt: $withdrawnAt, supersededAt: $supersededAt, supersededById: $supersededById, supersedesId: $supersedesId, children: $children, clinicTimezone: $clinicTimezone)';
 }
 
 
@@ -1751,7 +1790,7 @@ abstract mixin class _$ConsentCopyWith<$Res> implements $ConsentCopyWith<$Res> {
   factory _$ConsentCopyWith(_Consent value, $Res Function(_Consent) _then) = __$ConsentCopyWithImpl;
 @override @useResult
 $Res call({
- ConsentSummary summary, String? doctorId, String doctorName, String? clinicId, String clinicNameAr, String? clinicNameEn, List<ConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, int currentRevisionNo, bool usesDraftContent, DateTime? signedAt
+ ConsentSummary summary, String? doctorId, String doctorName, String? clinicId, String clinicNameAr, String? clinicNameEn, List<ConsentProcedure> procedures, bool localAnaesthesia, bool radiography, bool gaPlanned, bool isMinor, LanguageLayout languageLayout, String identitySource, int currentRevisionNo, bool usesDraftContent, DateTime? signedAt, String? verificationCode, String? pdfSha256, String? finalizedById, String? finalizedByName, DateTime? withdrawnAt, DateTime? supersededAt, String? supersededById, String? supersedesId, List<ConsentChild> children, String clinicTimezone
 });
 
 
@@ -1768,7 +1807,7 @@ class __$ConsentCopyWithImpl<$Res>
 
 /// Create a copy of Consent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? summary = null,Object? doctorId = freezed,Object? doctorName = null,Object? clinicId = freezed,Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? currentRevisionNo = null,Object? usesDraftContent = null,Object? signedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? summary = null,Object? doctorId = freezed,Object? doctorName = null,Object? clinicId = freezed,Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? procedures = null,Object? localAnaesthesia = null,Object? radiography = null,Object? gaPlanned = null,Object? isMinor = null,Object? languageLayout = null,Object? identitySource = null,Object? currentRevisionNo = null,Object? usesDraftContent = null,Object? signedAt = freezed,Object? verificationCode = freezed,Object? pdfSha256 = freezed,Object? finalizedById = freezed,Object? finalizedByName = freezed,Object? withdrawnAt = freezed,Object? supersededAt = freezed,Object? supersededById = freezed,Object? supersedesId = freezed,Object? children = null,Object? clinicTimezone = null,}) {
   return _then(_Consent(
 summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
 as ConsentSummary,doctorId: freezed == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
@@ -1786,7 +1825,17 @@ as LanguageLayout,identitySource: null == identitySource ? _self.identitySource 
 as String,currentRevisionNo: null == currentRevisionNo ? _self.currentRevisionNo : currentRevisionNo // ignore: cast_nullable_to_non_nullable
 as int,usesDraftContent: null == usesDraftContent ? _self.usesDraftContent : usesDraftContent // ignore: cast_nullable_to_non_nullable
 as bool,signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,verificationCode: freezed == verificationCode ? _self.verificationCode : verificationCode // ignore: cast_nullable_to_non_nullable
+as String?,pdfSha256: freezed == pdfSha256 ? _self.pdfSha256 : pdfSha256 // ignore: cast_nullable_to_non_nullable
+as String?,finalizedById: freezed == finalizedById ? _self.finalizedById : finalizedById // ignore: cast_nullable_to_non_nullable
+as String?,finalizedByName: freezed == finalizedByName ? _self.finalizedByName : finalizedByName // ignore: cast_nullable_to_non_nullable
+as String?,withdrawnAt: freezed == withdrawnAt ? _self.withdrawnAt : withdrawnAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,supersededAt: freezed == supersededAt ? _self.supersededAt : supersededAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,supersededById: freezed == supersededById ? _self.supersededById : supersededById // ignore: cast_nullable_to_non_nullable
+as String?,supersedesId: freezed == supersedesId ? _self.supersedesId : supersedesId // ignore: cast_nullable_to_non_nullable
+as String?,children: null == children ? _self._children : children // ignore: cast_nullable_to_non_nullable
+as List<ConsentChild>,clinicTimezone: null == clinicTimezone ? _self.clinicTimezone : clinicTimezone // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -1800,6 +1849,279 @@ $ConsentSummaryCopyWith<$Res> get summary {
     return _then(_self.copyWith(summary: value));
   });
 }
+}
+
+/// @nodoc
+mixin _$ConsentChild {
+
+ String get id; String get number; ConsentKind get kind; ConsentStatus get status;
+/// Create a copy of ConsentChild
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConsentChildCopyWith<ConsentChild> get copyWith => _$ConsentChildCopyWithImpl<ConsentChild>(this as ConsentChild, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ConsentChild;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentChild&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.status, _this.status) || other.status == _this.status));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ConsentChild;
+  return Object.hash(runtimeType,_this.id,_this.number,_this.kind,_this.status);
+}
+
+@override
+String toString() {
+  final _this = this as ConsentChild;
+  return 'ConsentChild(id: ${_this.id}, number: ${_this.number}, kind: ${_this.kind}, status: ${_this.status})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConsentChildCopyWith<$Res>  {
+  factory $ConsentChildCopyWith(ConsentChild value, $Res Function(ConsentChild) _then) = _$ConsentChildCopyWithImpl;
+@useResult
+$Res call({
+ String id, String number, ConsentKind kind, ConsentStatus status
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConsentChildCopyWithImpl<$Res>
+    implements $ConsentChildCopyWith<$Res> {
+  _$ConsentChildCopyWithImpl(this._self, this._then);
+
+  final ConsentChild _self;
+  final $Res Function(ConsentChild) _then;
+
+/// Create a copy of ConsentChild
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,}) {
+  return _then(ConsentChild(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ConsentStatus,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ConsentChild].
+extension ConsentChildPatterns on ConsentChild {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ConsentChild value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ConsentChild() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ConsentChild value)  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentChild():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ConsentChild value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ConsentChild() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ConsentChild() when $default != null:
+return $default(_that.id,_that.number,_that.kind,_that.status);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status)  $default,) {final _that = this;
+switch (_that) {
+case _ConsentChild():
+return $default(_that.id,_that.number,_that.kind,_that.status);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String number,  ConsentKind kind,  ConsentStatus status)?  $default,) {final _that = this;
+switch (_that) {
+case _ConsentChild() when $default != null:
+return $default(_that.id,_that.number,_that.kind,_that.status);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _ConsentChild implements ConsentChild {
+  const _ConsentChild({required this.id, required this.number, required this.kind, required this.status});
+  
+
+@override final  String id;
+@override final  String number;
+@override final  ConsentKind kind;
+@override final  ConsentStatus status;
+
+/// Create a copy of ConsentChild
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ConsentChildCopyWith<_ConsentChild> get copyWith => __$ConsentChildCopyWithImpl<_ConsentChild>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentChild&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.status, status) || other.status == status));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,number,kind,status);
+}
+
+@override
+String toString() {
+    return 'ConsentChild(id: $id, number: $number, kind: $kind, status: $status)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ConsentChildCopyWith<$Res> implements $ConsentChildCopyWith<$Res> {
+  factory _$ConsentChildCopyWith(_ConsentChild value, $Res Function(_ConsentChild) _then) = __$ConsentChildCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String number, ConsentKind kind, ConsentStatus status
+});
+
+
+
+
+}
+/// @nodoc
+class __$ConsentChildCopyWithImpl<$Res>
+    implements _$ConsentChildCopyWith<$Res> {
+  __$ConsentChildCopyWithImpl(this._self, this._then);
+
+  final _ConsentChild _self;
+  final $Res Function(_ConsentChild) _then;
+
+/// Create a copy of ConsentChild
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,}) {
+  return _then(_ConsentChild(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as ConsentKind,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ConsentStatus,
+  ));
+}
+
+
 }
 
 /// @nodoc
@@ -3492,7 +3814,8 @@ mixin _$DocumentHeader {
  String? get patientNationalId;/// The last four digits, from servers before §9.5.
  String? get patientNationalIdLast4; String? get patientFileNo;/// `05• ••• 4417`.
  String? get patientMobileMasked; MobileOwner get patientMobileOwner;/// Null when unknown; never calculated.
- int? get patientAge; String? get date; String get titleAr; String get titleEn; List<HeaderProcedure> get procedures;
+ int? get patientAge; String? get date; String get titleAr; String get titleEn; List<HeaderProcedure> get procedures;/// A withdrawal or addendum names the signed consent it refers to (`header.parent`, §12.3).
+ String? get parentNumber; DateTime? get parentSignedAt;
 /// Create a copy of DocumentHeader
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3504,20 +3827,20 @@ $DocumentHeaderCopyWith<DocumentHeader> get copyWith => _$DocumentHeaderCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as DocumentHeader;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentHeader&&(identical(other.clinicNameAr, _this.clinicNameAr) || other.clinicNameAr == _this.clinicNameAr)&&(identical(other.clinicNameEn, _this.clinicNameEn) || other.clinicNameEn == _this.clinicNameEn)&&(identical(other.logo, _this.logo) || other.logo == _this.logo)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.doctorLicenceNo, _this.doctorLicenceNo) || other.doctorLicenceNo == _this.doctorLicenceNo)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.patientNationalId, _this.patientNationalId) || other.patientNationalId == _this.patientNationalId)&&(identical(other.patientNationalIdLast4, _this.patientNationalIdLast4) || other.patientNationalIdLast4 == _this.patientNationalIdLast4)&&(identical(other.patientFileNo, _this.patientFileNo) || other.patientFileNo == _this.patientFileNo)&&(identical(other.patientMobileMasked, _this.patientMobileMasked) || other.patientMobileMasked == _this.patientMobileMasked)&&(identical(other.patientMobileOwner, _this.patientMobileOwner) || other.patientMobileOwner == _this.patientMobileOwner)&&(identical(other.patientAge, _this.patientAge) || other.patientAge == _this.patientAge)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.titleAr, _this.titleAr) || other.titleAr == _this.titleAr)&&(identical(other.titleEn, _this.titleEn) || other.titleEn == _this.titleEn)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentHeader&&(identical(other.clinicNameAr, _this.clinicNameAr) || other.clinicNameAr == _this.clinicNameAr)&&(identical(other.clinicNameEn, _this.clinicNameEn) || other.clinicNameEn == _this.clinicNameEn)&&(identical(other.logo, _this.logo) || other.logo == _this.logo)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.doctorLicenceNo, _this.doctorLicenceNo) || other.doctorLicenceNo == _this.doctorLicenceNo)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.patientNationalId, _this.patientNationalId) || other.patientNationalId == _this.patientNationalId)&&(identical(other.patientNationalIdLast4, _this.patientNationalIdLast4) || other.patientNationalIdLast4 == _this.patientNationalIdLast4)&&(identical(other.patientFileNo, _this.patientFileNo) || other.patientFileNo == _this.patientFileNo)&&(identical(other.patientMobileMasked, _this.patientMobileMasked) || other.patientMobileMasked == _this.patientMobileMasked)&&(identical(other.patientMobileOwner, _this.patientMobileOwner) || other.patientMobileOwner == _this.patientMobileOwner)&&(identical(other.patientAge, _this.patientAge) || other.patientAge == _this.patientAge)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.titleAr, _this.titleAr) || other.titleAr == _this.titleAr)&&(identical(other.titleEn, _this.titleEn) || other.titleEn == _this.titleEn)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures)&&(identical(other.parentNumber, _this.parentNumber) || other.parentNumber == _this.parentNumber)&&(identical(other.parentSignedAt, _this.parentSignedAt) || other.parentSignedAt == _this.parentSignedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DocumentHeader;
-  return Object.hash(runtimeType,_this.clinicNameAr,_this.clinicNameEn,_this.logo,_this.doctorName,_this.doctorLicenceNo,_this.patientName,_this.patientNationalId,_this.patientNationalIdLast4,_this.patientFileNo,_this.patientMobileMasked,_this.patientMobileOwner,_this.patientAge,_this.date,_this.titleAr,_this.titleEn,const DeepCollectionEquality().hash(_this.procedures));
+  return Object.hash(runtimeType,_this.clinicNameAr,_this.clinicNameEn,_this.logo,_this.doctorName,_this.doctorLicenceNo,_this.patientName,_this.patientNationalId,_this.patientNationalIdLast4,_this.patientFileNo,_this.patientMobileMasked,_this.patientMobileOwner,_this.patientAge,_this.date,_this.titleAr,_this.titleEn,const DeepCollectionEquality().hash(_this.procedures),_this.parentNumber,_this.parentSignedAt);
 }
 
 @override
 String toString() {
   final _this = this as DocumentHeader;
-  return 'DocumentHeader(clinicNameAr: ${_this.clinicNameAr}, clinicNameEn: ${_this.clinicNameEn}, logo: ${_this.logo}, doctorName: ${_this.doctorName}, doctorLicenceNo: ${_this.doctorLicenceNo}, patientName: ${_this.patientName}, patientNationalId: ${_this.patientNationalId}, patientNationalIdLast4: ${_this.patientNationalIdLast4}, patientFileNo: ${_this.patientFileNo}, patientMobileMasked: ${_this.patientMobileMasked}, patientMobileOwner: ${_this.patientMobileOwner}, patientAge: ${_this.patientAge}, date: ${_this.date}, titleAr: ${_this.titleAr}, titleEn: ${_this.titleEn}, procedures: ${_this.procedures})';
+  return 'DocumentHeader(clinicNameAr: ${_this.clinicNameAr}, clinicNameEn: ${_this.clinicNameEn}, logo: ${_this.logo}, doctorName: ${_this.doctorName}, doctorLicenceNo: ${_this.doctorLicenceNo}, patientName: ${_this.patientName}, patientNationalId: ${_this.patientNationalId}, patientNationalIdLast4: ${_this.patientNationalIdLast4}, patientFileNo: ${_this.patientFileNo}, patientMobileMasked: ${_this.patientMobileMasked}, patientMobileOwner: ${_this.patientMobileOwner}, patientAge: ${_this.patientAge}, date: ${_this.date}, titleAr: ${_this.titleAr}, titleEn: ${_this.titleEn}, procedures: ${_this.procedures}, parentNumber: ${_this.parentNumber}, parentSignedAt: ${_this.parentSignedAt})';
 }
 
 
@@ -3528,7 +3851,7 @@ abstract mixin class $DocumentHeaderCopyWith<$Res>  {
   factory $DocumentHeaderCopyWith(DocumentHeader value, $Res Function(DocumentHeader) _then) = _$DocumentHeaderCopyWithImpl;
 @useResult
 $Res call({
- String clinicNameAr, String? clinicNameEn, HeaderLogo? logo, String doctorName, String? doctorLicenceNo, String patientName, String? patientNationalId, String? patientNationalIdLast4, String? patientFileNo, String? patientMobileMasked, MobileOwner patientMobileOwner, int? patientAge, String? date, String titleAr, String titleEn, List<HeaderProcedure> procedures
+ String clinicNameAr, String? clinicNameEn, HeaderLogo? logo, String doctorName, String? doctorLicenceNo, String patientName, String? patientNationalId, String? patientNationalIdLast4, String? patientFileNo, String? patientMobileMasked, MobileOwner patientMobileOwner, int? patientAge, String? date, String titleAr, String titleEn, List<HeaderProcedure> procedures, String? parentNumber, DateTime? parentSignedAt
 });
 
 
@@ -3545,7 +3868,7 @@ class _$DocumentHeaderCopyWithImpl<$Res>
 
 /// Create a copy of DocumentHeader
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? logo = freezed,Object? doctorName = null,Object? doctorLicenceNo = freezed,Object? patientName = null,Object? patientNationalId = freezed,Object? patientNationalIdLast4 = freezed,Object? patientFileNo = freezed,Object? patientMobileMasked = freezed,Object? patientMobileOwner = null,Object? patientAge = freezed,Object? date = freezed,Object? titleAr = null,Object? titleEn = null,Object? procedures = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? logo = freezed,Object? doctorName = null,Object? doctorLicenceNo = freezed,Object? patientName = null,Object? patientNationalId = freezed,Object? patientNationalIdLast4 = freezed,Object? patientFileNo = freezed,Object? patientMobileMasked = freezed,Object? patientMobileOwner = null,Object? patientAge = freezed,Object? date = freezed,Object? titleAr = null,Object? titleEn = null,Object? procedures = null,Object? parentNumber = freezed,Object? parentSignedAt = freezed,}) {
   return _then(DocumentHeader(
 clinicNameAr: null == clinicNameAr ? _self.clinicNameAr : clinicNameAr // ignore: cast_nullable_to_non_nullable
 as String,clinicNameEn: freezed == clinicNameEn ? _self.clinicNameEn : clinicNameEn // ignore: cast_nullable_to_non_nullable
@@ -3563,7 +3886,9 @@ as int?,date: freezed == date ? _self.date : date // ignore: cast_nullable_to_no
 as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nullable_to_non_nullable
 as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
 as String,procedures: null == procedures ? _self.procedures : procedures // ignore: cast_nullable_to_non_nullable
-as List<HeaderProcedure>,
+as List<HeaderProcedure>,parentNumber: freezed == parentNumber ? _self.parentNumber : parentNumber // ignore: cast_nullable_to_non_nullable
+as String?,parentSignedAt: freezed == parentSignedAt ? _self.parentSignedAt : parentSignedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 /// Create a copy of DocumentHeader
@@ -3660,10 +3985,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalId,  String? patientNationalIdLast4,  String? patientFileNo,  String? patientMobileMasked,  MobileOwner patientMobileOwner,  int? patientAge,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalId,  String? patientNationalIdLast4,  String? patientFileNo,  String? patientMobileMasked,  MobileOwner patientMobileOwner,  int? patientAge,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures,  String? parentNumber,  DateTime? parentSignedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DocumentHeader() when $default != null:
-return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalId,_that.patientNationalIdLast4,_that.patientFileNo,_that.patientMobileMasked,_that.patientMobileOwner,_that.patientAge,_that.date,_that.titleAr,_that.titleEn,_that.procedures);case _:
+return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalId,_that.patientNationalIdLast4,_that.patientFileNo,_that.patientMobileMasked,_that.patientMobileOwner,_that.patientAge,_that.date,_that.titleAr,_that.titleEn,_that.procedures,_that.parentNumber,_that.parentSignedAt);case _:
   return orElse();
 
 }
@@ -3681,10 +4006,10 @@ return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorNam
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalId,  String? patientNationalIdLast4,  String? patientFileNo,  String? patientMobileMasked,  MobileOwner patientMobileOwner,  int? patientAge,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalId,  String? patientNationalIdLast4,  String? patientFileNo,  String? patientMobileMasked,  MobileOwner patientMobileOwner,  int? patientAge,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures,  String? parentNumber,  DateTime? parentSignedAt)  $default,) {final _that = this;
 switch (_that) {
 case _DocumentHeader():
-return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalId,_that.patientNationalIdLast4,_that.patientFileNo,_that.patientMobileMasked,_that.patientMobileOwner,_that.patientAge,_that.date,_that.titleAr,_that.titleEn,_that.procedures);case _:
+return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalId,_that.patientNationalIdLast4,_that.patientFileNo,_that.patientMobileMasked,_that.patientMobileOwner,_that.patientAge,_that.date,_that.titleAr,_that.titleEn,_that.procedures,_that.parentNumber,_that.parentSignedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3701,10 +4026,10 @@ return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorNam
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalId,  String? patientNationalIdLast4,  String? patientFileNo,  String? patientMobileMasked,  MobileOwner patientMobileOwner,  int? patientAge,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String clinicNameAr,  String? clinicNameEn,  HeaderLogo? logo,  String doctorName,  String? doctorLicenceNo,  String patientName,  String? patientNationalId,  String? patientNationalIdLast4,  String? patientFileNo,  String? patientMobileMasked,  MobileOwner patientMobileOwner,  int? patientAge,  String? date,  String titleAr,  String titleEn,  List<HeaderProcedure> procedures,  String? parentNumber,  DateTime? parentSignedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _DocumentHeader() when $default != null:
-return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalId,_that.patientNationalIdLast4,_that.patientFileNo,_that.patientMobileMasked,_that.patientMobileOwner,_that.patientAge,_that.date,_that.titleAr,_that.titleEn,_that.procedures);case _:
+return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorName,_that.doctorLicenceNo,_that.patientName,_that.patientNationalId,_that.patientNationalIdLast4,_that.patientFileNo,_that.patientMobileMasked,_that.patientMobileOwner,_that.patientAge,_that.date,_that.titleAr,_that.titleEn,_that.procedures,_that.parentNumber,_that.parentSignedAt);case _:
   return null;
 
 }
@@ -3716,7 +4041,7 @@ return $default(_that.clinicNameAr,_that.clinicNameEn,_that.logo,_that.doctorNam
 
 
 class _DocumentHeader implements DocumentHeader {
-  const _DocumentHeader({required this.clinicNameAr, this.clinicNameEn, this.logo, required this.doctorName, this.doctorLicenceNo, required this.patientName, this.patientNationalId, this.patientNationalIdLast4, this.patientFileNo, this.patientMobileMasked, this.patientMobileOwner = MobileOwner.patient, this.patientAge, this.date, required this.titleAr, required this.titleEn,  List<HeaderProcedure> procedures = const <HeaderProcedure>[]}): _procedures = procedures;
+  const _DocumentHeader({required this.clinicNameAr, this.clinicNameEn, this.logo, required this.doctorName, this.doctorLicenceNo, required this.patientName, this.patientNationalId, this.patientNationalIdLast4, this.patientFileNo, this.patientMobileMasked, this.patientMobileOwner = MobileOwner.patient, this.patientAge, this.date, required this.titleAr, required this.titleEn,  List<HeaderProcedure> procedures = const <HeaderProcedure>[], this.parentNumber, this.parentSignedAt}): _procedures = procedures;
   
 
 @override final  String clinicNameAr;
@@ -3745,6 +4070,9 @@ class _DocumentHeader implements DocumentHeader {
   return EqualUnmodifiableListView(_procedures);
 }
 
+/// A withdrawal or addendum names the signed consent it refers to (`header.parent`, §12.3).
+@override final  String? parentNumber;
+@override final  DateTime? parentSignedAt;
 
 /// Create a copy of DocumentHeader
 /// with the given fields replaced by the non-null parameter values.
@@ -3756,18 +4084,18 @@ _$DocumentHeaderCopyWith<_DocumentHeader> get copyWith => __$DocumentHeaderCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentHeader&&(identical(other.clinicNameAr, clinicNameAr) || other.clinicNameAr == clinicNameAr)&&(identical(other.clinicNameEn, clinicNameEn) || other.clinicNameEn == clinicNameEn)&&(identical(other.logo, logo) || other.logo == logo)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.doctorLicenceNo, doctorLicenceNo) || other.doctorLicenceNo == doctorLicenceNo)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.patientNationalId, patientNationalId) || other.patientNationalId == patientNationalId)&&(identical(other.patientNationalIdLast4, patientNationalIdLast4) || other.patientNationalIdLast4 == patientNationalIdLast4)&&(identical(other.patientFileNo, patientFileNo) || other.patientFileNo == patientFileNo)&&(identical(other.patientMobileMasked, patientMobileMasked) || other.patientMobileMasked == patientMobileMasked)&&(identical(other.patientMobileOwner, patientMobileOwner) || other.patientMobileOwner == patientMobileOwner)&&(identical(other.patientAge, patientAge) || other.patientAge == patientAge)&&(identical(other.date, date) || other.date == date)&&(identical(other.titleAr, titleAr) || other.titleAr == titleAr)&&(identical(other.titleEn, titleEn) || other.titleEn == titleEn)&&const DeepCollectionEquality().equals(other.procedures, _procedures));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentHeader&&(identical(other.clinicNameAr, clinicNameAr) || other.clinicNameAr == clinicNameAr)&&(identical(other.clinicNameEn, clinicNameEn) || other.clinicNameEn == clinicNameEn)&&(identical(other.logo, logo) || other.logo == logo)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.doctorLicenceNo, doctorLicenceNo) || other.doctorLicenceNo == doctorLicenceNo)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.patientNationalId, patientNationalId) || other.patientNationalId == patientNationalId)&&(identical(other.patientNationalIdLast4, patientNationalIdLast4) || other.patientNationalIdLast4 == patientNationalIdLast4)&&(identical(other.patientFileNo, patientFileNo) || other.patientFileNo == patientFileNo)&&(identical(other.patientMobileMasked, patientMobileMasked) || other.patientMobileMasked == patientMobileMasked)&&(identical(other.patientMobileOwner, patientMobileOwner) || other.patientMobileOwner == patientMobileOwner)&&(identical(other.patientAge, patientAge) || other.patientAge == patientAge)&&(identical(other.date, date) || other.date == date)&&(identical(other.titleAr, titleAr) || other.titleAr == titleAr)&&(identical(other.titleEn, titleEn) || other.titleEn == titleEn)&&const DeepCollectionEquality().equals(other.procedures, _procedures)&&(identical(other.parentNumber, parentNumber) || other.parentNumber == parentNumber)&&(identical(other.parentSignedAt, parentSignedAt) || other.parentSignedAt == parentSignedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,clinicNameAr,clinicNameEn,logo,doctorName,doctorLicenceNo,patientName,patientNationalId,patientNationalIdLast4,patientFileNo,patientMobileMasked,patientMobileOwner,patientAge,date,titleAr,titleEn,const DeepCollectionEquality().hash(_procedures));
+    return Object.hash(runtimeType,clinicNameAr,clinicNameEn,logo,doctorName,doctorLicenceNo,patientName,patientNationalId,patientNationalIdLast4,patientFileNo,patientMobileMasked,patientMobileOwner,patientAge,date,titleAr,titleEn,const DeepCollectionEquality().hash(_procedures),parentNumber,parentSignedAt);
 }
 
 @override
 String toString() {
-    return 'DocumentHeader(clinicNameAr: $clinicNameAr, clinicNameEn: $clinicNameEn, logo: $logo, doctorName: $doctorName, doctorLicenceNo: $doctorLicenceNo, patientName: $patientName, patientNationalId: $patientNationalId, patientNationalIdLast4: $patientNationalIdLast4, patientFileNo: $patientFileNo, patientMobileMasked: $patientMobileMasked, patientMobileOwner: $patientMobileOwner, patientAge: $patientAge, date: $date, titleAr: $titleAr, titleEn: $titleEn, procedures: $procedures)';
+    return 'DocumentHeader(clinicNameAr: $clinicNameAr, clinicNameEn: $clinicNameEn, logo: $logo, doctorName: $doctorName, doctorLicenceNo: $doctorLicenceNo, patientName: $patientName, patientNationalId: $patientNationalId, patientNationalIdLast4: $patientNationalIdLast4, patientFileNo: $patientFileNo, patientMobileMasked: $patientMobileMasked, patientMobileOwner: $patientMobileOwner, patientAge: $patientAge, date: $date, titleAr: $titleAr, titleEn: $titleEn, procedures: $procedures, parentNumber: $parentNumber, parentSignedAt: $parentSignedAt)';
 }
 
 
@@ -3778,7 +4106,7 @@ abstract mixin class _$DocumentHeaderCopyWith<$Res> implements $DocumentHeaderCo
   factory _$DocumentHeaderCopyWith(_DocumentHeader value, $Res Function(_DocumentHeader) _then) = __$DocumentHeaderCopyWithImpl;
 @override @useResult
 $Res call({
- String clinicNameAr, String? clinicNameEn, HeaderLogo? logo, String doctorName, String? doctorLicenceNo, String patientName, String? patientNationalId, String? patientNationalIdLast4, String? patientFileNo, String? patientMobileMasked, MobileOwner patientMobileOwner, int? patientAge, String? date, String titleAr, String titleEn, List<HeaderProcedure> procedures
+ String clinicNameAr, String? clinicNameEn, HeaderLogo? logo, String doctorName, String? doctorLicenceNo, String patientName, String? patientNationalId, String? patientNationalIdLast4, String? patientFileNo, String? patientMobileMasked, MobileOwner patientMobileOwner, int? patientAge, String? date, String titleAr, String titleEn, List<HeaderProcedure> procedures, String? parentNumber, DateTime? parentSignedAt
 });
 
 
@@ -3795,7 +4123,7 @@ class __$DocumentHeaderCopyWithImpl<$Res>
 
 /// Create a copy of DocumentHeader
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? logo = freezed,Object? doctorName = null,Object? doctorLicenceNo = freezed,Object? patientName = null,Object? patientNationalId = freezed,Object? patientNationalIdLast4 = freezed,Object? patientFileNo = freezed,Object? patientMobileMasked = freezed,Object? patientMobileOwner = null,Object? patientAge = freezed,Object? date = freezed,Object? titleAr = null,Object? titleEn = null,Object? procedures = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? clinicNameAr = null,Object? clinicNameEn = freezed,Object? logo = freezed,Object? doctorName = null,Object? doctorLicenceNo = freezed,Object? patientName = null,Object? patientNationalId = freezed,Object? patientNationalIdLast4 = freezed,Object? patientFileNo = freezed,Object? patientMobileMasked = freezed,Object? patientMobileOwner = null,Object? patientAge = freezed,Object? date = freezed,Object? titleAr = null,Object? titleEn = null,Object? procedures = null,Object? parentNumber = freezed,Object? parentSignedAt = freezed,}) {
   return _then(_DocumentHeader(
 clinicNameAr: null == clinicNameAr ? _self.clinicNameAr : clinicNameAr // ignore: cast_nullable_to_non_nullable
 as String,clinicNameEn: freezed == clinicNameEn ? _self.clinicNameEn : clinicNameEn // ignore: cast_nullable_to_non_nullable
@@ -3813,7 +4141,9 @@ as int?,date: freezed == date ? _self.date : date // ignore: cast_nullable_to_no
 as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nullable_to_non_nullable
 as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
 as String,procedures: null == procedures ? _self._procedures : procedures // ignore: cast_nullable_to_non_nullable
-as List<HeaderProcedure>,
+as List<HeaderProcedure>,parentNumber: freezed == parentNumber ? _self.parentNumber : parentNumber // ignore: cast_nullable_to_non_nullable
+as String?,parentSignedAt: freezed == parentSignedAt ? _self.parentSignedAt : parentSignedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -3833,9 +4163,280 @@ $HeaderLogoCopyWith<$Res>? get logo {
 }
 
 /// @nodoc
+mixin _$DocumentSigned {
+
+ DateTime? get signedAt; String? get verificationCode; String? get pdfSha256;
+/// Create a copy of DocumentSigned
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DocumentSignedCopyWith<DocumentSigned> get copyWith => _$DocumentSignedCopyWithImpl<DocumentSigned>(this as DocumentSigned, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as DocumentSigned;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentSigned&&(identical(other.signedAt, _this.signedAt) || other.signedAt == _this.signedAt)&&(identical(other.verificationCode, _this.verificationCode) || other.verificationCode == _this.verificationCode)&&(identical(other.pdfSha256, _this.pdfSha256) || other.pdfSha256 == _this.pdfSha256));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as DocumentSigned;
+  return Object.hash(runtimeType,_this.signedAt,_this.verificationCode,_this.pdfSha256);
+}
+
+@override
+String toString() {
+  final _this = this as DocumentSigned;
+  return 'DocumentSigned(signedAt: ${_this.signedAt}, verificationCode: ${_this.verificationCode}, pdfSha256: ${_this.pdfSha256})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $DocumentSignedCopyWith<$Res>  {
+  factory $DocumentSignedCopyWith(DocumentSigned value, $Res Function(DocumentSigned) _then) = _$DocumentSignedCopyWithImpl;
+@useResult
+$Res call({
+ DateTime? signedAt, String? verificationCode, String? pdfSha256
+});
+
+
+
+
+}
+/// @nodoc
+class _$DocumentSignedCopyWithImpl<$Res>
+    implements $DocumentSignedCopyWith<$Res> {
+  _$DocumentSignedCopyWithImpl(this._self, this._then);
+
+  final DocumentSigned _self;
+  final $Res Function(DocumentSigned) _then;
+
+/// Create a copy of DocumentSigned
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? signedAt = freezed,Object? verificationCode = freezed,Object? pdfSha256 = freezed,}) {
+  return _then(DocumentSigned(
+signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,verificationCode: freezed == verificationCode ? _self.verificationCode : verificationCode // ignore: cast_nullable_to_non_nullable
+as String?,pdfSha256: freezed == pdfSha256 ? _self.pdfSha256 : pdfSha256 // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [DocumentSigned].
+extension DocumentSignedPatterns on DocumentSigned {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _DocumentSigned value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _DocumentSigned() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _DocumentSigned value)  $default,){
+final _that = this;
+switch (_that) {
+case _DocumentSigned():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _DocumentSigned value)?  $default,){
+final _that = this;
+switch (_that) {
+case _DocumentSigned() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime? signedAt,  String? verificationCode,  String? pdfSha256)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _DocumentSigned() when $default != null:
+return $default(_that.signedAt,_that.verificationCode,_that.pdfSha256);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime? signedAt,  String? verificationCode,  String? pdfSha256)  $default,) {final _that = this;
+switch (_that) {
+case _DocumentSigned():
+return $default(_that.signedAt,_that.verificationCode,_that.pdfSha256);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime? signedAt,  String? verificationCode,  String? pdfSha256)?  $default,) {final _that = this;
+switch (_that) {
+case _DocumentSigned() when $default != null:
+return $default(_that.signedAt,_that.verificationCode,_that.pdfSha256);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _DocumentSigned implements DocumentSigned {
+  const _DocumentSigned({this.signedAt, this.verificationCode, this.pdfSha256});
+  
+
+@override final  DateTime? signedAt;
+@override final  String? verificationCode;
+@override final  String? pdfSha256;
+
+/// Create a copy of DocumentSigned
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$DocumentSignedCopyWith<_DocumentSigned> get copyWith => __$DocumentSignedCopyWithImpl<_DocumentSigned>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentSigned&&(identical(other.signedAt, signedAt) || other.signedAt == signedAt)&&(identical(other.verificationCode, verificationCode) || other.verificationCode == verificationCode)&&(identical(other.pdfSha256, pdfSha256) || other.pdfSha256 == pdfSha256));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,signedAt,verificationCode,pdfSha256);
+}
+
+@override
+String toString() {
+    return 'DocumentSigned(signedAt: $signedAt, verificationCode: $verificationCode, pdfSha256: $pdfSha256)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$DocumentSignedCopyWith<$Res> implements $DocumentSignedCopyWith<$Res> {
+  factory _$DocumentSignedCopyWith(_DocumentSigned value, $Res Function(_DocumentSigned) _then) = __$DocumentSignedCopyWithImpl;
+@override @useResult
+$Res call({
+ DateTime? signedAt, String? verificationCode, String? pdfSha256
+});
+
+
+
+
+}
+/// @nodoc
+class __$DocumentSignedCopyWithImpl<$Res>
+    implements _$DocumentSignedCopyWith<$Res> {
+  __$DocumentSignedCopyWithImpl(this._self, this._then);
+
+  final _DocumentSigned _self;
+  final $Res Function(_DocumentSigned) _then;
+
+/// Create a copy of DocumentSigned
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? signedAt = freezed,Object? verificationCode = freezed,Object? pdfSha256 = freezed,}) {
+  return _then(_DocumentSigned(
+signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,verificationCode: freezed == verificationCode ? _self.verificationCode : verificationCode // ignore: cast_nullable_to_non_nullable
+as String?,pdfSha256: freezed == pdfSha256 ? _self.pdfSha256 : pdfSha256 // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$ConsentDocument {
 
- String get consentId; String get number; int get revisionNo; LanguageLayout get layout; String? get watermark; DocumentHeader get header; List<ConsentBlock> get blocks;
+ String get consentId; String get number; int get revisionNo; LanguageLayout get layout; String? get watermark; DocumentHeader get header; List<ConsentBlock> get blocks;/// Only from `GET …/document` of a signed record: the snapshot's signing details.
+ DocumentSigned? get signed;
 /// Create a copy of ConsentDocument
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3847,20 +4448,20 @@ $ConsentDocumentCopyWith<ConsentDocument> get copyWith => _$ConsentDocumentCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as ConsentDocument;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentDocument&&(identical(other.consentId, _this.consentId) || other.consentId == _this.consentId)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.revisionNo, _this.revisionNo) || other.revisionNo == _this.revisionNo)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.watermark, _this.watermark) || other.watermark == _this.watermark)&&(identical(other.header, _this.header) || other.header == _this.header)&&const DeepCollectionEquality().equals(other.blocks, _this.blocks));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentDocument&&(identical(other.consentId, _this.consentId) || other.consentId == _this.consentId)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.revisionNo, _this.revisionNo) || other.revisionNo == _this.revisionNo)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.watermark, _this.watermark) || other.watermark == _this.watermark)&&(identical(other.header, _this.header) || other.header == _this.header)&&const DeepCollectionEquality().equals(other.blocks, _this.blocks)&&(identical(other.signed, _this.signed) || other.signed == _this.signed));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ConsentDocument;
-  return Object.hash(runtimeType,_this.consentId,_this.number,_this.revisionNo,_this.layout,_this.watermark,_this.header,const DeepCollectionEquality().hash(_this.blocks));
+  return Object.hash(runtimeType,_this.consentId,_this.number,_this.revisionNo,_this.layout,_this.watermark,_this.header,const DeepCollectionEquality().hash(_this.blocks),_this.signed);
 }
 
 @override
 String toString() {
   final _this = this as ConsentDocument;
-  return 'ConsentDocument(consentId: ${_this.consentId}, number: ${_this.number}, revisionNo: ${_this.revisionNo}, layout: ${_this.layout}, watermark: ${_this.watermark}, header: ${_this.header}, blocks: ${_this.blocks})';
+  return 'ConsentDocument(consentId: ${_this.consentId}, number: ${_this.number}, revisionNo: ${_this.revisionNo}, layout: ${_this.layout}, watermark: ${_this.watermark}, header: ${_this.header}, blocks: ${_this.blocks}, signed: ${_this.signed})';
 }
 
 
@@ -3871,11 +4472,11 @@ abstract mixin class $ConsentDocumentCopyWith<$Res>  {
   factory $ConsentDocumentCopyWith(ConsentDocument value, $Res Function(ConsentDocument) _then) = _$ConsentDocumentCopyWithImpl;
 @useResult
 $Res call({
- String consentId, String number, int revisionNo, LanguageLayout layout, String? watermark, DocumentHeader header, List<ConsentBlock> blocks
+ String consentId, String number, int revisionNo, LanguageLayout layout, String? watermark, DocumentHeader header, List<ConsentBlock> blocks, DocumentSigned? signed
 });
 
 
-$DocumentHeaderCopyWith<$Res> get header;
+$DocumentHeaderCopyWith<$Res> get header;$DocumentSignedCopyWith<$Res>? get signed;
 
 }
 /// @nodoc
@@ -3888,7 +4489,7 @@ class _$ConsentDocumentCopyWithImpl<$Res>
 
 /// Create a copy of ConsentDocument
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? consentId = null,Object? number = null,Object? revisionNo = null,Object? layout = null,Object? watermark = freezed,Object? header = null,Object? blocks = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? consentId = null,Object? number = null,Object? revisionNo = null,Object? layout = null,Object? watermark = freezed,Object? header = null,Object? blocks = null,Object? signed = freezed,}) {
   return _then(ConsentDocument(
 consentId: null == consentId ? _self.consentId : consentId // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -3897,7 +4498,8 @@ as int,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_t
 as LanguageLayout,watermark: freezed == watermark ? _self.watermark : watermark // ignore: cast_nullable_to_non_nullable
 as String?,header: null == header ? _self.header : header // ignore: cast_nullable_to_non_nullable
 as DocumentHeader,blocks: null == blocks ? _self.blocks : blocks // ignore: cast_nullable_to_non_nullable
-as List<ConsentBlock>,
+as List<ConsentBlock>,signed: freezed == signed ? _self.signed : signed // ignore: cast_nullable_to_non_nullable
+as DocumentSigned?,
   ));
 }
 /// Create a copy of ConsentDocument
@@ -3908,6 +4510,18 @@ $DocumentHeaderCopyWith<$Res> get header {
   
   return $DocumentHeaderCopyWith<$Res>(_self.header, (value) {
     return _then(_self.copyWith(header: value));
+  });
+}/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$DocumentSignedCopyWith<$Res>? get signed {
+    if (_self.signed == null) {
+    return null;
+  }
+
+  return $DocumentSignedCopyWith<$Res>(_self.signed!, (value) {
+    return _then(_self.copyWith(signed: value));
   });
 }
 }
@@ -3991,10 +4605,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks,  DocumentSigned? signed)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ConsentDocument() when $default != null:
-return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks);case _:
+return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks,_that.signed);case _:
   return orElse();
 
 }
@@ -4012,10 +4626,10 @@ return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks,  DocumentSigned? signed)  $default,) {final _that = this;
 switch (_that) {
 case _ConsentDocument():
-return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks);case _:
+return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks,_that.signed);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4032,10 +4646,10 @@ return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String consentId,  String number,  int revisionNo,  LanguageLayout layout,  String? watermark,  DocumentHeader header,  List<ConsentBlock> blocks,  DocumentSigned? signed)?  $default,) {final _that = this;
 switch (_that) {
 case _ConsentDocument() when $default != null:
-return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks);case _:
+return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that.watermark,_that.header,_that.blocks,_that.signed);case _:
   return null;
 
 }
@@ -4047,7 +4661,7 @@ return $default(_that.consentId,_that.number,_that.revisionNo,_that.layout,_that
 
 
 class _ConsentDocument extends ConsentDocument {
-  const _ConsentDocument({required this.consentId, required this.number, this.revisionNo = 1, this.layout = LanguageLayout.sideBySide, this.watermark, required this.header,  List<ConsentBlock> blocks = const <ConsentBlock>[]}): _blocks = blocks,super._();
+  const _ConsentDocument({required this.consentId, required this.number, this.revisionNo = 1, this.layout = LanguageLayout.sideBySide, this.watermark, required this.header,  List<ConsentBlock> blocks = const <ConsentBlock>[], this.signed}): _blocks = blocks,super._();
   
 
 @override final  String consentId;
@@ -4063,6 +4677,8 @@ class _ConsentDocument extends ConsentDocument {
   return EqualUnmodifiableListView(_blocks);
 }
 
+/// Only from `GET …/document` of a signed record: the snapshot's signing details.
+@override final  DocumentSigned? signed;
 
 /// Create a copy of ConsentDocument
 /// with the given fields replaced by the non-null parameter values.
@@ -4074,18 +4690,18 @@ _$ConsentDocumentCopyWith<_ConsentDocument> get copyWith => __$ConsentDocumentCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentDocument&&(identical(other.consentId, consentId) || other.consentId == consentId)&&(identical(other.number, number) || other.number == number)&&(identical(other.revisionNo, revisionNo) || other.revisionNo == revisionNo)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.watermark, watermark) || other.watermark == watermark)&&(identical(other.header, header) || other.header == header)&&const DeepCollectionEquality().equals(other.blocks, _blocks));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentDocument&&(identical(other.consentId, consentId) || other.consentId == consentId)&&(identical(other.number, number) || other.number == number)&&(identical(other.revisionNo, revisionNo) || other.revisionNo == revisionNo)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.watermark, watermark) || other.watermark == watermark)&&(identical(other.header, header) || other.header == header)&&const DeepCollectionEquality().equals(other.blocks, _blocks)&&(identical(other.signed, signed) || other.signed == signed));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,consentId,number,revisionNo,layout,watermark,header,const DeepCollectionEquality().hash(_blocks));
+    return Object.hash(runtimeType,consentId,number,revisionNo,layout,watermark,header,const DeepCollectionEquality().hash(_blocks),signed);
 }
 
 @override
 String toString() {
-    return 'ConsentDocument(consentId: $consentId, number: $number, revisionNo: $revisionNo, layout: $layout, watermark: $watermark, header: $header, blocks: $blocks)';
+    return 'ConsentDocument(consentId: $consentId, number: $number, revisionNo: $revisionNo, layout: $layout, watermark: $watermark, header: $header, blocks: $blocks, signed: $signed)';
 }
 
 
@@ -4096,11 +4712,11 @@ abstract mixin class _$ConsentDocumentCopyWith<$Res> implements $ConsentDocument
   factory _$ConsentDocumentCopyWith(_ConsentDocument value, $Res Function(_ConsentDocument) _then) = __$ConsentDocumentCopyWithImpl;
 @override @useResult
 $Res call({
- String consentId, String number, int revisionNo, LanguageLayout layout, String? watermark, DocumentHeader header, List<ConsentBlock> blocks
+ String consentId, String number, int revisionNo, LanguageLayout layout, String? watermark, DocumentHeader header, List<ConsentBlock> blocks, DocumentSigned? signed
 });
 
 
-@override $DocumentHeaderCopyWith<$Res> get header;
+@override $DocumentHeaderCopyWith<$Res> get header;@override $DocumentSignedCopyWith<$Res>? get signed;
 
 }
 /// @nodoc
@@ -4113,7 +4729,7 @@ class __$ConsentDocumentCopyWithImpl<$Res>
 
 /// Create a copy of ConsentDocument
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? consentId = null,Object? number = null,Object? revisionNo = null,Object? layout = null,Object? watermark = freezed,Object? header = null,Object? blocks = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? consentId = null,Object? number = null,Object? revisionNo = null,Object? layout = null,Object? watermark = freezed,Object? header = null,Object? blocks = null,Object? signed = freezed,}) {
   return _then(_ConsentDocument(
 consentId: null == consentId ? _self.consentId : consentId // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -4122,7 +4738,8 @@ as int,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_t
 as LanguageLayout,watermark: freezed == watermark ? _self.watermark : watermark // ignore: cast_nullable_to_non_nullable
 as String?,header: null == header ? _self.header : header // ignore: cast_nullable_to_non_nullable
 as DocumentHeader,blocks: null == blocks ? _self._blocks : blocks // ignore: cast_nullable_to_non_nullable
-as List<ConsentBlock>,
+as List<ConsentBlock>,signed: freezed == signed ? _self.signed : signed // ignore: cast_nullable_to_non_nullable
+as DocumentSigned?,
   ));
 }
 
@@ -4134,6 +4751,18 @@ $DocumentHeaderCopyWith<$Res> get header {
   
   return $DocumentHeaderCopyWith<$Res>(_self.header, (value) {
     return _then(_self.copyWith(header: value));
+  });
+}/// Create a copy of ConsentDocument
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$DocumentSignedCopyWith<$Res>? get signed {
+    if (_self.signed == null) {
+    return null;
+  }
+
+  return $DocumentSignedCopyWith<$Res>(_self.signed!, (value) {
+    return _then(_self.copyWith(signed: value));
   });
 }
 }

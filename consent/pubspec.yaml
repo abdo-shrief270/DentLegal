@@ -29,6 +29,8 @@ dependencies:
   screen_protector: ^1.5.3
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
+  # Opening a signed PDF in a new browser tab on the web (already in the build through Flutter's web plugins).
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:

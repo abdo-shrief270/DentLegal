@@ -54,4 +54,20 @@ class HttpSigningRepository implements SigningRepository {
   @override
   Future<SigningEvidence> evidence(String consentId) async =>
       SigningEvidence.fromJson(await _api.get<Json>('/dc/consents/${Uri.encodeComponent(consentId)}/signing-evidence'));
+
+  @override
+  Future<Consent> finalize(String consentId, {required int revisionNo, required String documentSha256, required String idempotencyKey}) async =>
+      Consent.fromJson(
+        await _api.post<Json>(
+          _path(consentId, 'finalize'),
+          body: {'revision_no': revisionNo, 'document_sha256': documentSha256},
+          headers: {'Idempotency-Key': idempotencyKey},
+        ),
+      );
+
+  @override
+  Future<void> cancelSession(String consentId) => _api.post<Object?>(_path(consentId, 'cancel-session'));
+
+  @override
+  Future<void> verifyPassword(String password) => _api.post<Object?>('/dc/me/verify-password', body: {'password': password});
 }

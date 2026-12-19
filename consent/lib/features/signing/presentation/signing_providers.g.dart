@@ -46,7 +46,7 @@ final class SigningRepositoryProvider extends $FunctionalProvider<SigningReposit
   }
 }
 
-String _$signingRepositoryHash() => r'56e6d36e02135bbcc903ec708a0be8ce3ee32856';
+String _$signingRepositoryHash() => r'259ee1088aa876e688aa0fab1f5b5205ab8bb87e';
 
 /// What leaving patient mode asks of the clinic user: the app lock (biometric), or their password.
 

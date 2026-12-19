@@ -1,5 +1,6 @@
 import 'package:dl_core/security/screen_guard.dart';
 import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/utils/bidi.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,6 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/consent_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../consents/domain/consent_models.dart';
+import '../../../core/widgets/state_message.dart';
+import '../../consents/presentation/consent_errors.dart';
+import '../../consents/presentation/consent_providers.dart';
 import '../../consents/presentation/consent_routes.dart';
 import '../../patients/presentation/patient_providers.dart';
 import '../domain/wizard_state.dart';
@@ -23,10 +27,13 @@ import 'wizard_controller.dart';
 /// preview opens. One step at a time on a phone (back goes to the previous step); on a tablet the steps are listed
 /// beside the content. Screenshots are blocked: it shows patient data.
 class NewConsentWizardPage extends ConsumerStatefulWidget {
-  const NewConsentWizardPage({super.key, this.patientId});
+  const NewConsentWizardPage({super.key, this.patientId, this.correctionOf});
 
   /// Starts with this patient chosen (from the patient page).
   final String? patientId;
+
+  /// «إقرار مُصحّح» (§12.3): prefilled from this signed consent, created with `…/correction`.
+  final String? correctionOf;
 
   /// The width from which the steps are listed beside the content and both languages default to side by side.
   static const wideMinWidth = 720.0;
@@ -38,10 +45,47 @@ class NewConsentWizardPage extends ConsumerStatefulWidget {
 class _NewConsentWizardPageState extends ConsumerState<NewConsentWizardPage> {
   final _scroll = ScrollController();
 
+  /// A correction: the consent it corrects is loading (or failed to).
+  bool _loadingCorrection = false;
+  Object? _correctionError;
+  String? _correctionNumber;
+
   @override
   void initState() {
     super.initState();
-    if (widget.patientId case final id?) _preselect(id);
+    if (widget.correctionOf case final id?) {
+      _loadingCorrection = true;
+      _prefillCorrection(id);
+    } else if (widget.patientId case final id?) {
+      _preselect(id);
+    }
+  }
+
+  void _retryCorrection() {
+    setState(() {
+      _loadingCorrection = true;
+      _correctionError = null;
+    });
+    _prefillCorrection(widget.correctionOf!);
+  }
+
+  Future<void> _prefillCorrection(String id) async {
+    try {
+      final consent = await ref.read(consentRepositoryProvider).get(id);
+      final patient = await ref.read(patientRepositoryProvider).get(consent.summary.patientId);
+      if (!mounted) return;
+      ref.read(newConsentWizardProvider.notifier).startCorrection(consent, patient);
+      setState(() {
+        _loadingCorrection = false;
+        _correctionNumber = consent.summary.number;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCorrection = false;
+        _correctionError = e;
+      });
+    }
   }
 
   @override
@@ -96,6 +140,21 @@ class _NewConsentWizardPageState extends ConsumerState<NewConsentWizardPage> {
 
     ref.listen(newConsentWizardProvider.select((s) => s.step), (_, _) => _toTop());
 
+    if (widget.correctionOf != null && (_loadingCorrection || _correctionError != null)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.finalCorrectionTitle)),
+        body: _correctionError == null
+            ? const Center(child: CircularProgressIndicator())
+            : StateMessage(
+                key: const Key('wizard-correction-error'),
+                icon: LucideIcons.triangleAlert,
+                color: AppColors.amber600,
+                title: consentErrorMessage(l10n, _correctionError!),
+                action: OutlinedButton(onPressed: _retryCorrection, child: Text(l10n.retry)),
+              ),
+      );
+    }
+
     final content = SingleChildScrollView(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -103,16 +162,22 @@ class _NewConsentWizardPageState extends ConsumerState<NewConsentWizardPage> {
       child: Center(
         child: SizedBox(
           width: 720,
-          child: KeyedSubtree(
-            key: Key('wizard-step-${state.step.name}'),
-            child: switch (state.step) {
-              WizardStep.patient => const PatientStep(),
-              WizardStep.type => const TypeStep(),
-              WizardStep.procedures => const ProceduresStep(),
-              WizardStep.questions => const QuestionsStep(),
-              WizardStep.layout => const LayoutStep(),
-              WizardStep.review => const ReviewStep(),
-            },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.correctionOf != null) _CorrectionBanner(number: _correctionNumber),
+              KeyedSubtree(
+                key: Key('wizard-step-${state.step.name}'),
+                child: switch (state.step) {
+                  WizardStep.patient => const PatientStep(),
+                  WizardStep.type => const TypeStep(),
+                  WizardStep.procedures => const ProceduresStep(),
+                  WizardStep.questions => const QuestionsStep(),
+                  WizardStep.layout => const LayoutStep(),
+                  WizardStep.review => const ReviewStep(),
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -126,7 +191,7 @@ class _NewConsentWizardPageState extends ConsumerState<NewConsentWizardPage> {
       child: ScreenGuard(
         child: Scaffold(
           appBar: AppBar(
-            title: Text(l10n.wizardTitle),
+            title: Text(state.correctionOf != null ? l10n.finalCorrectionTitle : l10n.wizardTitle),
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(34),
               child: _Progress(state: state),
@@ -151,6 +216,38 @@ class _NewConsentWizardPageState extends ConsumerState<NewConsentWizardPage> {
           ),
           bottomNavigationBar: _NavBar(state: state, onBack: wizard.back, onPrimary: _primary),
         ),
+      ),
+    );
+  }
+}
+
+/// A corrected consent: which signed consent it replaces once signed.
+class _CorrectionBanner extends StatelessWidget {
+  const _CorrectionBanner({required this.number});
+
+  final String? number;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      key: const Key('wizard-correction-banner'),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.violet50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.violetLine, width: 1.2),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(LucideIcons.fileDiff, color: AppColors.violet600),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(l10n.finalCorrectionBanner(ltr(number ?? '')), style: TextStyle(color: AppColors.ink2, fontSize: 13, height: 1.45)),
+          ),
+        ],
       ),
     );
   }

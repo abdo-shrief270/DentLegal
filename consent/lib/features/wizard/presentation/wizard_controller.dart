@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../consents/domain/consent_models.dart';
 import '../../consents/presentation/consent_errors.dart';
 import '../../consents/presentation/consent_providers.dart';
+import '../../lifecycle/presentation/lifecycle_providers.dart';
 import '../../library/domain/library_models.dart';
 import '../../patients/domain/patient.dart';
 import '../domain/wizard_state.dart';
@@ -27,7 +28,40 @@ class NewConsentWizard extends _$NewConsentWizard {
         s.copyWith(patient: patient, identitySource: identitySource, ocrJobId: identitySource == 'ocr' ? ocrJobId : null, idDocumentChecked: idDocumentChecked),
   );
 
-  void clearPatient() => _edit((s) => s.copyWith(patient: null, identitySource: 'manual', ocrJobId: null, idDocumentChecked: false));
+  /// A corrected consent (§12.3) of [consent]: the same patient, kind, procedures (with their teeth and areas),
+  /// answers and layout, ready to change. A general consent's template is chosen again (the record doesn't say which
+  /// it was). Opens on the type step.
+  void startCorrection(Consent consent, Patient patient) {
+    final general = consent.summary.kind == ConsentKind.general;
+    state = WizardState(
+      idempotencyKey: newIdempotencyKey(),
+      correctionOf: consent.id,
+      patient: patient,
+      identitySource: 'manual',
+      kind: general ? ConsentKind.general : ConsentKind.treatment,
+      procedures: [
+        if (!general)
+          for (final p in consent.procedures)
+            WizardProcedure(
+              procedure: Procedure(id: p.procedureId, specialtyId: '', code: p.code, nameAr: p.nameAr, nameEn: p.nameEn, templateId: p.templateId),
+              tooth: p.placeholders.tooth ?? '',
+              area: p.placeholders.area ?? '',
+            ),
+      ],
+      localAnaesthesiaChoice: consent.localAnaesthesia,
+      radiographyChoice: consent.radiography,
+      gaPlanned: consent.gaPlanned,
+      isMinor: consent.isMinor,
+      layout: consent.languageLayout,
+      step: WizardStep.type,
+    );
+  }
+
+  /// A corrected consent keeps its patient.
+  void clearPatient() {
+    if (state.correctionOf != null) return;
+    _edit((s) => s.copyWith(patient: null, identitySource: 'manual', ocrJobId: null, idDocumentChecked: false));
+  }
 
   /// «تم التحقق من وثيقة الهوية» in the patient step.
   void setIdDocumentChecked(bool value) => _edit((s) => s.copyWith(idDocumentChecked: value));
@@ -131,9 +165,13 @@ class NewConsentWizard extends _$NewConsentWizard {
     }
     state = s.copyWith(submitting: true, error: null);
     try {
-      final created = await ref.read(consentRepositoryProvider).create(s.toRequest(), idempotencyKey: s.idempotencyKey);
+      final correctionOf = s.correctionOf;
+      final created = correctionOf == null
+          ? await ref.read(consentRepositoryProvider).create(s.toRequest(), idempotencyKey: s.idempotencyKey)
+          : await ref.read(lifecycleRepositoryProvider).correction(correctionOf, s.toRequest(), idempotencyKey: s.idempotencyKey);
       if (!ref.mounted) return created;
       ref.invalidate(consentListProvider);
+      if (correctionOf != null) ref.invalidate(consentDetailProvider(correctionOf));
       state = state.copyWith(submitting: false);
       return created;
     } on Object catch (e) {

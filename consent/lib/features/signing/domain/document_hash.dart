@@ -101,6 +101,8 @@ abstract final class DocumentHash {
         'procedures': [
           for (final p in h.procedures) {'name_ar': p.nameAr, 'name_en': p.nameEn, 'placeholders': placeholders(p.placeholders)},
         ],
+        // On every document (§12.3): the parent of a withdrawal or addendum, null otherwise.
+        'parent': h.parentNumber == null ? null : {'number': h.parentNumber, 'signed_at': h.parentSignedAt?.toUtc().toIso8601String()},
       },
       'blocks': [
         for (final b in d.blocks)

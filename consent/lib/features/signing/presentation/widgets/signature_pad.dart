@@ -57,14 +57,16 @@ class SignatureController extends ChangeNotifier {
   void cancel(int pointer) => up(pointer);
 
   /// The signature as a PNG on white, [width] pixels wide (at least 1,600, the server's minimum), scaled from the pad.
-  Future<Uint8List> toPng({int width = 1600}) async {
+  /// Its height stays within the server's 300–2,000 px ([SignatureImageRules.exportGeometry]).
+  Future<Uint8List> toPng({int width = SignatureImageRules.minWidth}) async {
     final size = padSize.isEmpty ? const Size(400, 200) : padSize;
-    final scale = width / size.width;
-    final height = (size.height * scale).round();
+    final g = SignatureImageRules.exportGeometry(size.width, size.height, width: width);
+    final height = g.height;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)
       ..drawRect(Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()), Paint()..color = const Color(0xFFFFFFFF))
-      ..scale(scale);
+      ..translate(g.dx, g.dy)
+      ..scale(g.scale);
     paintInk(canvas, strokes, const Color(0xFF000000));
     final picture = recorder.endRecording();
     final image = await picture.toImage(width, height);

@@ -79,6 +79,10 @@ abstract class WizardState with _$WizardState {
 
     /// Sent as `Idempotency-Key`; renewed whenever the content changes, so a retry of the same request is replayed.
     required String idempotencyKey,
+
+    /// «إقرار مُصحّح» (§12.3): the signed consent this one corrects. The patient is that consent's and can't change;
+    /// the record is created with `POST /dc/consents/{id}/correction`.
+    String? correctionOf,
   }) = _WizardState;
 
   const WizardState._();

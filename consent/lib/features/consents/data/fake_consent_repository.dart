@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/fake/fake_latency.dart';
 
@@ -100,7 +102,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
   @override
   Future<Consent> get(String id) async {
     await _delay();
-    return _find(id).consent;
+    return withChildren(_find(id).consent);
   }
 
   @override
@@ -296,6 +298,88 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
     );
   }
 
+  // ---- After signing (§12): used by the fake signing and lifecycle repositories ----
+
+  /// Every record, oldest first.
+  Iterable<FakeConsentRecord> get records => _records;
+
+  /// [c] as `GET` returns it: with the GA, withdrawal and addendum records hanging off it (`children`, §12.1).
+  Consent withChildren(Consent c) => c.copyWith(
+    children: [
+      for (final r in _records)
+        if (r.consent.summary.parentId == c.id)
+          ConsentChild(id: r.consent.id, number: r.consent.summary.number, kind: r.consent.summary.kind, status: r.consent.summary.status),
+    ],
+  );
+
+  /// Changes a record as the server's finalisation and lifecycle routes do.
+  void update(String id, Consent Function(Consent c) change) {
+    final r = _find(id);
+    final changed = change(r.consent);
+    r.consent = changed.copyWith(summary: changed.summary.copyWith(updatedAt: _now().toUtc()));
+  }
+
+  /// A new record composed from [input] like `POST /dc/consents` (for a corrected consent).
+  Future<FakeConsentRecord> composeRecord(NewConsent input) async {
+    final Patient p;
+    try {
+      p = await patient(input.patientId);
+    } on ApiError catch (e) {
+      if (e.status == 404) throw FakeComposer.validation('patient_id', 'not_found');
+      rethrow;
+    }
+    return _make(input, p, _now().toUtc());
+  }
+
+  /// A withdrawal or addendum of the signed [parent] (§12.3): same patient, doctor and clinic, a new number, status
+  /// `draft`, revision 1 made of [blocks], and the parent's number and signing date in the header.
+  FakeConsentRecord addFollowUp(FakeConsentRecord parent, {required ConsentKind kind, required (String, String) title, required List<ConsentBlock> blocks}) {
+    final at = _now().toUtc();
+    final id = 'cs-${++_ids}';
+    final number = 'DC-${at.year}-${(++_sequence).toString().padLeft(6, '0')}';
+    final p = parent.consent;
+    final consent = Consent(
+      summary: ConsentSummary(
+        id: id,
+        number: number,
+        kind: kind,
+        patientId: p.summary.patientId,
+        patientName: p.summary.patientName,
+        parentId: p.id,
+        createdAt: at,
+        updatedAt: at,
+      ),
+      doctorId: p.doctorId,
+      doctorName: p.doctorName,
+      clinicId: p.clinicId,
+      clinicNameAr: p.clinicNameAr,
+      clinicNameEn: p.clinicNameEn,
+      isMinor: p.isMinor,
+      languageLayout: p.languageLayout,
+      // As the server (§12.3): no procedures, no identity source, no GA record of their own.
+      clinicTimezone: p.clinicTimezone,
+    );
+    final h = parent.document.header;
+    final document = ConsentDocument(
+      consentId: id,
+      number: number,
+      layout: p.languageLayout,
+      header: h.copyWith(
+        titleAr: title.$1,
+        titleEn: title.$2,
+        date: '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}',
+        procedures: const [],
+        parentNumber: p.summary.number,
+        parentSignedAt: p.signedAt,
+      ),
+      blocks: blocks,
+    );
+    final record = FakeConsentRecord(consent, document);
+    if (blocks.any((b) => b.key == 'x1')) record.additions = 1;
+    _records.add(record);
+    return record;
+  }
+
   /// A new current revision, as a customisation from another device would make (for the stale-revision tests).
   void bumpRevision(String id) {
     final r = _find(id);
@@ -474,7 +558,28 @@ class FakeConsentRecord {
 
   final Set<int> previewedRevisions = {};
 
+  /// Set by finalisation (§12.1): the snapshot, the stored files and the verification code.
+  FakeSigned? signed;
+
+  /// For the tests: the record's event chain no longer checks out.
+  bool chainBroken = false;
+
   FakeRevision get current => revisions.last;
+}
+
+/// What finalisation stored for a fake record: the document as signed (never recomposed), the PDF and the JSON
+/// export, with the hash taken when the PDF was stored.
+class FakeSigned {
+  FakeSigned({required this.snapshot, required this.pdf, required this.json, required this.pdfSha256, required this.verificationCode, required this.signedAt});
+
+  final ConsentDocument snapshot;
+
+  /// The stored bytes; a test may replace them to see the verification fail.
+  Uint8List pdf;
+  final Uint8List json;
+  final String pdfSha256;
+  final String verificationCode;
+  final DateTime signedAt;
 }
 
 /// One stored revision of a fake record.

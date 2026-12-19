@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:dental_consent/features/consents/data/fake_consent_repository.dart';
 import 'package:dental_consent/features/consents/domain/consent_models.dart';
 import 'package:dental_consent/features/consents/presentation/consent_routes.dart';
+import 'package:dental_consent/features/lifecycle/data/fake_lifecycle_repository.dart';
+import 'package:dental_consent/features/lifecycle/presentation/lifecycle_providers.dart';
 import 'package:dental_consent/features/patients/domain/patient.dart';
 import 'package:dental_consent/features/signing/data/fake_signing_repository.dart';
 import 'package:dental_consent/features/signing/domain/document_hash.dart';
@@ -44,7 +46,11 @@ void main() {
     location: location,
     consents: consents,
     size: size,
-    overrides: [signingRepositoryProvider.overrideWithValue(signing), staffVerifierProvider.overrideWithValue(verifier)],
+    overrides: [
+      signingRepositoryProvider.overrideWithValue(signing),
+      staffVerifierProvider.overrideWithValue(verifier),
+      lifecycleRepositoryProvider.overrideWithValue(FakeLifecycleRepository(consents: consents, latencyMs: 0)),
+    ],
   );
 
   /// From the preview (which records `preview_opened`), «عرض على المريض», the patient as signatory, start.
@@ -233,8 +239,8 @@ void main() {
     expect(router.routerDelegate.currentConfiguration.uri.path, ConsentRoutes.review('cs-1'));
     expect(find.byKey(const Key('review-revision')), findsOneWidget);
     expect(find.byKey(const Key('consent-status-awaiting_doctor_finalization')), findsOneWidget);
-    expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('review-finalise'))).onPressed, isNull, reason: 'phase 5');
-    expect(find.byKey(const Key('review-phase5')), findsOneWidget);
+    expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('review-finalise'))).onPressed, isNotNull, reason: 'final approval is live (§12.1)');
+    expect(find.byKey(const Key('review-hint')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('review-send-back')));
     await pumpUntil(tester, find.byKey(const Key('send-back-confirm')));

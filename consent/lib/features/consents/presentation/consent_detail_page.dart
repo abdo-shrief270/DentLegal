@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../lifecycle/presentation/widgets/record_lifecycle_section.dart';
 import '../domain/consent_models.dart';
 import 'consent_errors.dart';
 import 'consent_preview_page.dart' show LinkedConsentCard;
@@ -19,8 +20,9 @@ import 'consent_providers.dart';
 import 'consent_routes.dart';
 import 'widgets/consent_ui.dart';
 
-/// One record: the summary, its procedures, the answers, the linked GA record, «معاينة» while it is a draft, and the
-/// doctor's review once the patient signed.
+/// One record: the summary, its procedures, the answers, the linked GA record, «معاينة» while it is a draft, the
+/// doctor's review once the patient signed, and after the final approval the signed file, its verification, the
+/// follow-up records and the actions on a signed consent (§12, [RecordLifecycleSection]).
 class ConsentDetailPage extends ConsumerWidget {
   const ConsentDetailPage({super.key, required this.consentId});
 
@@ -114,6 +116,7 @@ class _Body extends StatelessWidget {
                 ],
               ),
             ),
+            RecordLifecycleSection(consent: consent),
             if (s.gaConsentId != null) ...[
               const SizedBox(height: 12),
               LinkedConsentCard(

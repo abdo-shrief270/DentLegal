@@ -1,3 +1,4 @@
+import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/security/screen_guard.dart';
 import 'package:dl_core/theme/app_colors.dart';
 import 'package:dl_core/utils/bidi.dart';
@@ -41,14 +42,33 @@ class _PatientModePageState extends ConsumerState<PatientModePage> {
 
   String get _id => widget.consentId;
 
-  /// Asks for the staff lock, then leaves patient mode for [location].
+  /// Asks for the staff lock, then leaves patient mode for [location]. Leaving before the patient confirmed (while
+  /// reading or signing, or after the session was interrupted) cancels the session (§12.1): the record goes back to
+  /// draft and any temporary signature is deleted. A session that already moved on (`invalid_transition`) is left as
+  /// it is; any other failure is said on the record's page, which offers the cancellation again.
   Future<void> _leave(String location) async {
     if (_verifying) return;
     setState(() => _verifying = true);
     final ok = await ref.read(staffVerifierProvider).verify(context);
     if (!mounted) return;
+    if (!ok) {
+      setState(() => _verifying = false);
+      return;
+    }
+    final step = ref.read(patientModeProvider(_id)).step;
+    if (step == PatientStep.reading || step == PatientStep.signing || step == PatientStep.interrupted) {
+      try {
+        await ref.read(signingRepositoryProvider).cancelSession(_id);
+      } on ApiError catch (e) {
+        if (mounted && e.code != 'invalid_transition') {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).finalCancelSessionFailed)));
+        }
+      } on Object {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).finalCancelSessionFailed)));
+      }
+      if (!mounted) return;
+    }
     setState(() => _verifying = false);
-    if (!ok) return;
     ref
       ..invalidate(consentDetailProvider(_id))
       ..invalidate(consentListProvider);

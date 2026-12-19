@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/consent_theme.dart';
+import '../../../../core/time/clinic_time.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../clinics/domain/clinic_models.dart';
 import '../../../clinics/presentation/clinic_ui.dart';
@@ -214,6 +215,15 @@ class _HeaderPage extends StatelessWidget {
                   ),
                   if (h.date != null) _Meta(icon: LucideIcons.calendar, label: l10n.consentHeaderDate, value: ltr(h.date!)),
                   _Meta(icon: LucideIcons.hash, label: l10n.consentHeaderNumber, value: ltr(document.number)),
+                  // A withdrawal or addendum: the signed consent it refers to (§12.3).
+                  if (h.parentNumber != null)
+                    _Meta(
+                      key: const Key('consent-header-parent'),
+                      icon: LucideIcons.fileSignature,
+                      label: l10n.finalHeaderParent,
+                      value: ltr(h.parentNumber!),
+                      extra: h.parentSignedAt == null ? null : l10n.finalHeaderParentSigned(ltr(ClinicTime.date(h.parentSignedAt, null))),
+                    ),
                 ],
               ),
               if (h.procedures.isNotEmpty) ...[
