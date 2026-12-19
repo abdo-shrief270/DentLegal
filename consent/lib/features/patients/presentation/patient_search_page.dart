@@ -12,11 +12,19 @@ import '../../../core/l10n/access_errors.dart';
 import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../ocr/presentation/ocr_flow_page.dart';
 import '../domain/patient.dart';
 import '../domain/patient_query.dart';
 import 'patient_providers.dart';
 import 'patient_routes.dart';
 import 'widgets/patient_card.dart';
+
+/// «قراءة ورقة الفحص»: the examination-sheet flow, then the patient it created or linked.
+Future<void> readExamSheet(BuildContext context) async {
+  final result = await captureIdentity(context);
+  if (result == null || !context.mounted) return;
+  context.push(PatientRoutes.patient(result.patientId));
+}
 
 /// Patient records: one search field that tells a national ID (10 digits), a file number and name words apart.
 class PatientSearchPage extends ConsumerStatefulWidget {
@@ -67,7 +75,17 @@ class _PatientSearchPageState extends ConsumerState<PatientSearchPage> {
     final l10n = AppLocalizations.of(context);
     return ScreenGuard(
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.sectionPatients)),
+        appBar: AppBar(
+          title: Text(l10n.sectionPatients),
+          actions: [
+            IconButton(
+              key: const Key('patient-ocr'),
+              tooltip: l10n.ocrScanAction,
+              onPressed: () => readExamSheet(context),
+              icon: const Icon(LucideIcons.scanText),
+            ),
+          ],
+        ),
         floatingActionButton: FloatingActionButton.extended(
           key: const Key('patient-add'),
           onPressed: () => context.push(PatientRoutes.add),
@@ -164,6 +182,12 @@ class _Results extends ConsumerWidget {
           icon: LucideIcons.search,
           title: l10n.patientSearchIdleTitle,
           body: l10n.patientSearchIdleBody,
+          action: OutlinedButton.icon(
+            key: const Key('patient-ocr-idle'),
+            onPressed: () => readExamSheet(context),
+            icon: const Icon(LucideIcons.scanText, size: 18),
+            label: Text(l10n.ocrScanAction),
+          ),
         );
       case PatientQueryType.tooShort:
         return StateMessage(key: const Key('patient-search-too-short'), icon: LucideIcons.type, title: l10n.patientSearchTooShort);
