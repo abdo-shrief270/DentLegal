@@ -227,14 +227,14 @@ class StaffAccessTest extends TestCase
         $this->putJson($url, $body($otherDoctor))->assertForbidden()->assertJsonPath('error.code', 'clinic_role_required');
         $this->actAs($admin);
         $this->putJson($url, $body($otherDoctor))->assertOk();
-        // An admin is not a doctor: nothing to grant on themselves.
-        $this->putJson($url, $body($admin))->assertUnprocessable()->assertJsonValidationErrors('doctor_user_id');
+        // An admin dentist works as a doctor too, so an employee can be granted their consents.
+        $this->putJson($url, $body($admin))->assertOk();
 
         // The doctor sees only grants on themselves; managers see all.
         $this->actAs($doctor);
         $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.doctor_user_id', $doctor->id);
         $this->actAs($owner);
-        $this->getJson($url)->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson($url)->assertOk()->assertJsonCount(3, 'data');
 
         // Replacing keeps one grant in force; an empty list revokes it.
         $this->actAs($doctor);
@@ -275,8 +275,8 @@ class StaffAccessTest extends TestCase
             ->assertJsonPath('data.role', 'dentist')->assertJsonCount(2, 'data.clinics')->json('data.clinics');
         $byId = collect($clinics)->keyBy('clinic.id');
         $this->assertSame([['id' => $me->id, 'name' => $me->name, 'permissions' => array_map(fn ($p) => $p->value, StaffPermission::cases())]], $byId[$own->id]['doctors']);
-        // An admin manages the clinic but is not a doctor there.
-        $this->assertSame([], $byId[$managed->id]['doctors']);
+        // An admin manages the clinic and works there as a doctor too.
+        $this->assertSame([['id' => $me->id, 'name' => $me->name, 'permissions' => array_map(fn ($p) => $p->value, StaffPermission::cases())]], $byId[$managed->id]['doctors']);
         $this->assertSame('admin', $byId[$managed->id]['clinic']['my_role']);
 
         // An employee sees a doctor only while the grant is in force and the doctor still acts as one.

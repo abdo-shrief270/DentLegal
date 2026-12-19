@@ -203,7 +203,7 @@
   "@clinicRoleDoctor": {},
   "clinicRoleStaff": "موظف",
   "@clinicRoleStaff": {},
-  "clinicRoleAdminHint": "المدير يعدّل بيانات العيادة وشعارها ويدير الأعضاء.",
+  "clinicRoleAdminHint": "المدير يعدّل بيانات العيادة وشعارها ويدير الأعضاء، ويعمل على إقراراته كأي طبيب.",
   "@clinicRoleAdminHint": {},
   "clinicMemberActive": "نشط",
   "@clinicMemberActive": {},
@@ -1374,7 +1374,7 @@
       }
     }
   },
-  "signSignatoryMinorNote": "المريض قاصر: يوقّع وليّ الأمر (أو ممثل عنه)، بعد إدخال اسمه وصلته بالمريض ورقم هويته.",
+  "signSignatoryMinorNote": "المريض قاصر: يوقّع وليّ الأمر فقط، بعد إدخال اسمه وصلته بالمريض ورقم هويته.",
   "@signSignatoryMinorNote": {},
   "signRolePatient": "المريض نفسه",
   "@signRolePatient": {},
@@ -1544,7 +1544,7 @@
   "@signErrorSignatureReused": {},
   "signErrorSignatureMissing": "اعتمد التوقيع أولاً.",
   "@signErrorSignatureMissing": {},
-  "signErrorGuardianRequired": "المريض قاصر: يوقّع وليّ الأمر أو ممثل عنه، لا المريض.",
+  "signErrorGuardianRequired": "المريض قاصر: يوقّع وليّ الأمر فقط.",
   "@signErrorGuardianRequired": {},
   "signErrorSignatory": "تحقق من بيانات الموقّع.",
   "@signErrorSignatory": {},

@@ -110,16 +110,15 @@ class PatientIsolationTest extends TestCase
         $this->api('POST', '', $headers, ['full_name' => 'Isolated Patient', 'national_id' => '1000000017', 'mobile' => '0500000104'])->assertCreated();
     }
 
-    public function test_a_clinic_admin_who_is_not_a_doctor_there_is_refused(): void
+    public function test_a_clinic_admin_works_as_a_doctor_but_never_sees_another_doctors_patients(): void
     {
         $admin = User::factory()->dentist()->create();
         $this->member($this->clinic, $admin, MembershipRole::Admin);
         $this->actingAsDentist($admin);
+        $headers = ['X-Clinic-Id' => $this->clinic->id];
 
-        $this->assertSame(
-            ['show' => 403, 'search' => ['clinic_membership_required'], 'by_id' => ['clinic_membership_required'], 'match' => 'clinic_membership_required'],
-            $this->visibility(['X-Clinic-Id' => $this->clinic->id]),
-        );
+        $this->assertSame(['show' => 404, 'search' => [], 'by_id' => [], 'match' => null], $this->visibility($headers));
+        $this->api('POST', '', $headers, ['full_name' => 'Admin Doctor Patient', 'national_id' => '1000000017', 'mobile' => '0500000106'])->assertCreated();
     }
 
     public function test_staff_with_patients_manage_work_for_the_doctor(): void

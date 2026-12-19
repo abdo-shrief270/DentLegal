@@ -19,8 +19,9 @@ enum ClinicRole {
   /// Owners and admins are doctors too (only dentists hold those roles); `staff` are employees.
   bool get isDoctor => this != staff;
 
-  /// Works on consents as a doctor in this clinic (the API's `actsAsDoctor`): owners and doctors, not admin-only members.
-  bool get actsAsDoctor => this == owner || this == doctor;
+  /// Works on consents as a doctor in this clinic (the API's `actsAsDoctor`): owners, admins and doctors (an admin is
+  /// always a dentist account), never employees.
+  bool get actsAsDoctor => this != staff;
 }
 
 enum MemberStatus {

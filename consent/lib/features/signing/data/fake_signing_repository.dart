@@ -38,6 +38,9 @@ class FakeSigningRepository implements SigningRepository {
   /// Every call, for the tests: `present`, `review-complete`, …
   final List<String> calls = [];
 
+  /// The signatory of the last `present` call, for tests.
+  SignatoryInput? lastSignatory;
+
   Future<void> _delay() => latencyMs == 0 ? Future.value() : fakeLatency(latencyMs);
 
   DateTime get _at => _now().toUtc();
@@ -46,6 +49,7 @@ class FakeSigningRepository implements SigningRepository {
   Future<PresentedConsent> present(String consentId, SignatoryInput signatory) async {
     await _delay();
     calls.add('present');
+    lastSignatory = signatory;
     final r = consents.record(consentId);
     _transition(r, ConsentStatus.draft, ConsentStatus.awaitingPatientReview);
     if (!r.previewedRevisions.contains(r.consent.currentRevisionNo)) {
@@ -251,6 +255,8 @@ class FakeSigningRepository implements SigningRepository {
     if (text(s.relation) == null) throw _validation('signatory.relation', 'required');
     if (text(s.idNumber) == null) throw _validation('signatory.id_number', 'required');
     if (!RegExp(r'^[12]\d{9}$').hasMatch(s.idNumber!.trim())) throw _validation('signatory.id_number', 'invalid_format');
+    // A minor's record is signed by the guardian only.
+    if (isMinor && s.role != SignatoryRole.guardian) throw _validation('signatory.role', 'guardian_required');
   }
 
   static ApiError _validation(String field, String code) => ApiError(

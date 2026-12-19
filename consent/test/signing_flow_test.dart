@@ -152,7 +152,7 @@ void main() {
       expect(FakeSigningRepository.checkSignatureImage(Uint8List.fromList(img.encodePng(dark))), 'bad_image', reason: 'not on white');
     });
 
-    test('a minor needs a guardian or representative with name, relation and a valid ID; the ID comes back as its last four digits', () async {
+    test('a minor needs the guardian (never a representative) with name, relation and a valid ID; the ID comes back as its last four digits', () async {
       final c = await consents.create(
         const NewConsent(
           patientId: 'p-minor',
@@ -171,6 +171,11 @@ void main() {
         const SignatoryInput(role: SignatoryRole.guardian, fullName: 'سعد', relation: 'الأب', idNumber: '3000'),
         'signatory.id_number',
         'invalid_format',
+      );
+      await refused(
+        const SignatoryInput(role: SignatoryRole.representative, fullName: 'ممثل تجريبي', relation: 'وكيل', idNumber: '2000000019'),
+        'signatory.role',
+        'guardian_required',
       );
       final p = await signing.present(
         c.id,
@@ -324,10 +329,12 @@ void main() {
     await open(tester, SigningRoutes.patientMode(c.id));
     await pumpUntil(tester, find.byKey(const Key('signatory-minor-note')));
     await tester.pump(const Duration(milliseconds: 600));
-    // The patient can't be chosen; the guardian is preselected.
+    // Neither the patient nor a representative can be chosen; the guardian is preselected.
     await tester.tap(find.byKey(const Key('signatory-role-patient')));
     await tester.pump();
     expect(find.byKey(const Key('signatory-name')), findsOneWidget, reason: 'still the guardian');
+    await tester.tap(find.byKey(const Key('signatory-role-representative')), warnIfMissed: false);
+    await tester.pump();
 
     await tester.ensureVisible(find.byKey(const Key('signatory-start')));
     await tester.pump();
@@ -350,6 +357,7 @@ void main() {
     await tester.tap(find.byKey(const Key('signatory-start')));
     await pumpUntil(tester, find.byKey(const Key('reading-continue')));
     expect(signing.calls, ['present']);
+    expect(signing.lastSignatory?.role, SignatoryRole.guardian, reason: 'the representative tile is disabled for a minor');
     await readToEnd(tester);
     expect(find.byKey(const Key('signing-summary-signatory')), findsOneWidget);
     expect(find.textContaining('•••• 4417'), findsWidgets);

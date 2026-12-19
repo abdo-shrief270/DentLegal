@@ -61,8 +61,9 @@ final class SigningSessions
             if (! $previewed) {
                 throw new ApiException(409, 'preview_required', 'افتح معاينة الإقرار بنصه الحالي قبل عرضه على المريض.', ['revision_no' => $revision->revision_no]);
             }
-            if ($record->is_minor && $role === SignatoryRole::Patient) {
-                FieldErrors::fail('signatory.role', 'guardian_required', 'الإقرار لقاصر: يوقّعه وليّ الأمر أو الممثل النظامي.');
+            // A minor's record is signed by the guardian only, never the patient or a representative (DC-D14).
+            if ($record->is_minor && $role !== SignatoryRole::Guardian) {
+                FieldErrors::fail('signatory.role', 'guardian_required', 'الإقرار لقاصر: يوقّعه وليّ الأمر.');
             }
             // An earlier session of this record (sent back to draft) leaves no signing party behind.
             foreach ($this->parties($record) as $old) {

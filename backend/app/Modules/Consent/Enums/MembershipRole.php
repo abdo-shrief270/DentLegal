@@ -12,10 +12,13 @@ enum MembershipRole: string
     case Doctor = 'doctor';
     case Staff = 'staff';
 
-    /** Only these may act as a doctor in the clinic (create and finalise consents there). */
+    /**
+     * Only these may act as a doctor in the clinic (create and finalise consents there). An admin is always a dentist
+     * account (added by login like a doctor), so an admin dentist works on their own consents too (DC-D14).
+     */
     public function actsAsDoctor(): bool
     {
-        return $this === self::Owner || $this === self::Doctor;
+        return $this !== self::Staff;
     }
 
     /** Only these manage the clinic: its details, logo, members and every doctor's grants. */

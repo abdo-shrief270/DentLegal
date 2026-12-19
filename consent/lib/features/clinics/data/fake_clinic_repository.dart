@@ -47,7 +47,7 @@ class FakeClinicRepository implements ClinicRepository {
                       if (_store.membership(m.clinicId, g.doctorUserId) case final d? when d.status == MemberStatus.active && d.role.actsAsDoctor)
                         ContextDoctor(id: g.doctorUserId, name: _store.users[g.doctorUserId]!.name, permissions: g.permissions),
                   ]
-                // A dentist acts for themselves only where they work as a doctor; an admin-only membership gives none.
+                // A dentist (owner, admin or doctor) acts for themselves.
                 : [if (m.role.actsAsDoctor) ContextDoctor(id: me.id, name: me.name, permissions: StaffPermission.values.toSet())],
           ),
       ],

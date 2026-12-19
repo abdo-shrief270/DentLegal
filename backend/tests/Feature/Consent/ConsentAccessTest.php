@@ -132,11 +132,12 @@ class ConsentAccessTest extends TestCase
         $me = $this->actingAsDentist();
         $other = $this->clinic(User::factory()->dentist()->create());
         $asAdmin = $this->clinic(User::factory()->dentist()->create());
-        $this->member($asAdmin, $me, MembershipRole::Admin); // manages the clinic, but is not a doctor there
+        $this->member($asAdmin, $me, MembershipRole::Admin); // an admin dentist works as a doctor there too
 
-        foreach ([$other->id, $asAdmin->id, '00000000-0000-7000-8000-000000000000', 'not-a-uuid'] as $i => $clinicId) {
+        $this->getJson('/api/v1/dc/_test/clinic-scope', ['X-Clinic-Id' => $asAdmin->id])->assertOk()->assertJsonPath('data.doctor', $me->id);
+        foreach ([$other->id, '00000000-0000-7000-8000-000000000000', 'not-a-uuid'] as $i => $clinicId) {
             $this->getJson('/api/v1/dc/_test/clinic-scope', ['X-Clinic-Id' => $clinicId])->assertForbidden()->assertJsonPath('error.code', 'clinic_membership_required');
-            if ($i < 3) {
+            if ($i < 2) {
                 $this->getJson('/api/v1/dc/_test/scope', ['X-Clinic-Id' => $clinicId])->assertForbidden()->assertJsonPath('error.code', 'clinic_membership_required');
             }
         }

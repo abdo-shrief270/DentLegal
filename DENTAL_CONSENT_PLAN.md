@@ -910,6 +910,7 @@ Production release of the back end, portal and web app; store listings and submi
 | DC-D11 | Who creates clinics | Doctors themselves, plus the platform admin | Client | D2 |
 | DC-D12 | Public verification page | Build only if time allows; authenticated verification is always there | Abdelrahman | D8 |
 | DC-D13 | Revised brief (CR-1): two open points | **Decided by the owner:** (1) for a minor or a patient without a phone, the guardian's mobile is entered and marked `mobile_owner = guardian` (K13); (2) the examination-sheet image is kept indefinitely with the patient and the consent (K14). This resolves Q-C6 for the sheet; retention of signed consents (DC-D9) stays open. Same commercial terms, scope otherwise and 2 weeks. | Owner | Decided 19 Dec 2026 |
+| DC-D14 | Who signs for a minor; whether an admin dentist prepares consents | **Decided by the owner:** (1) a minor's consent is signed by the guardian only, never the patient or a representative (`guardian_required`); a representative may still sign for an adult; (2) a dentist whose clinic role is admin also works there as a doctor (creates, presents and finalises their own consents, and can grant staff access to them). Same commercial terms, scope and 2 weeks. | Owner | Decided 19 Dec 2026 |
 
 ## Appendix B: Proposed template catalogue (to confirm with the client's dentist, B3)
 

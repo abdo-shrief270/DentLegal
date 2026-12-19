@@ -9,8 +9,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/signing_models.dart';
 
 /// Staff choose who signs before the device goes to the patient: the patient, or a guardian or representative with
-/// their name, relation and ID number. A minor's record needs a guardian or representative, never the patient
-/// (contract §11: `signatory.role: guardian_required`). For the patient, only the role is sent.
+/// their name, relation and ID number. A minor's record is signed by the guardian only, never the patient or a
+/// representative (contract §11: `signatory.role: guardian_required`). For the patient, only the role is sent.
 class SignatoryForm extends StatefulWidget {
   const SignatoryForm({super.key, required this.patientName, required this.isMinor, required this.busy, required this.onStart, this.error});
 
@@ -39,7 +39,7 @@ class _SignatoryFormState extends State<SignatoryForm> {
     super.dispose();
   }
 
-  bool _allowed(SignatoryRole role) => !widget.isMinor || role != SignatoryRole.patient;
+  bool _allowed(SignatoryRole role) => !widget.isMinor || role == SignatoryRole.guardian;
 
   /// Arabic-Indic digits typed on an Arabic keyboard count as digits.
   static String _digits(String v) => v.trim().replaceAllMapped(RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x0660}');

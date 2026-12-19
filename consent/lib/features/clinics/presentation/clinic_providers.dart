@@ -129,9 +129,8 @@ class ClinicScope {
 
   final ClinicAccess access;
 
-  /// Whom the user acts for: an employee's chosen doctor, or the dentist themselves. Null for a dentist whose
-  /// membership here is admin-only (`/dc/me/context` lists no doctors): they manage the clinic but don't work on
-  /// consents in it.
+  /// Whom the user acts for: an employee's chosen doctor, or the dentist themselves. Null when `/dc/me/context` lists
+  /// no doctors for this clinic (an employee with no grant there).
   final ContextDoctor? doctor;
   final bool isStaff;
 
@@ -142,8 +141,7 @@ class ClinicScope {
 
   ClinicRole get role => clinic.myRole;
 
-  /// The `/dc/*` request headers: `X-Clinic-Id`, and `X-Doctor-Id` for an employee. None for an admin-only
-  /// membership: the API refuses that clinic in `X-Clinic-Id` (`clinic_membership_required`).
+  /// The `/dc/*` request headers: `X-Clinic-Id`, and `X-Doctor-Id` for an employee. None when no doctor is listed.
   ScopeHeaders? get headers => doctor == null ? null : ScopeHeaders(clinicId: clinic.id, doctorId: isStaff ? doctor!.id : null);
 
   @override
@@ -157,7 +155,7 @@ class ClinicScope {
 ClinicScope? resolveScope(ClinicContext context, SelectedClinic selection) {
   final access = context.access(selection.clinicId) ?? (context.clinics.length == 1 ? context.clinics.single : null);
   if (access == null) return null;
-  // A dentist acts for themselves where the context lists them, and manages an admin-only clinic with no doctor.
+  // A dentist acts for themselves where the context lists them (owner, admin or doctor).
   if (!context.isStaff) return ClinicScope(access: access, doctor: access.doctors.firstOrNull, isStaff: false);
   final doctor = access.doctors.where((d) => d.id == selection.doctorId).firstOrNull ?? (access.doctors.length == 1 ? access.doctors.single : null);
   if (doctor == null) return null;

@@ -429,7 +429,7 @@ class SigningSessionTest extends TestCase
         $this->assertTrue(app(ConsentEvents::class)->verify($id)->ok);
     }
 
-    public function test_a_minors_record_is_signed_by_a_guardian_or_representative(): void
+    public function test_a_minors_record_is_signed_by_the_guardian_only(): void
     {
         $id = $this->previewedConsent(['is_minor' => true]);
 
@@ -440,6 +440,8 @@ class SigningSessionTest extends TestCase
         $this->present($id, ['role' => 'guardian', 'full_name' => '- . -', 'relation' => 'الأب', 'id_number' => '3000000001'])
             ->assertStatus(422)->assertJsonPath('error.details.codes', ['signatory.full_name' => ['invalid'], 'signatory.id_number' => ['invalid_format']]);
         $this->present($id, ['role' => 'doctor'])->assertStatus(422)->assertJsonPath('error.details.codes', ['signatory.role' => ['in']]);
+        $this->present($id, ['role' => 'representative', 'full_name' => 'ممثل نظامي تجريبي', 'relation' => 'وكيل', 'id_number' => '2000000019'])
+            ->assertStatus(422)->assertJsonPath('error.details.codes', ['signatory.role' => ['guardian_required']]);
         $this->assertSame(ConsentStatus::Draft, $this->record($id)->status);
 
         $this->present($id, ['role' => 'guardian', 'full_name' => 'وليّ أمر تجريبي', 'relation' => 'الأب', 'id_number' => '١٠٠٠٠٠٠٠٤٢'])->assertOk()
