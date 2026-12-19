@@ -44,6 +44,7 @@ final class ConfirmOcrJob
 
             $job->forceFill([
                 'status' => OcrJobStatus::Confirmed, 'corrected_fields' => $correctedFields, 'completed_at' => now(),
+                'patient_id' => $patient->id,
             ])->save();
             $this->results->forget($job->id);
             $keep = (int) config('dentlegal.consent.exam_image_retention_days', 0) > 0;

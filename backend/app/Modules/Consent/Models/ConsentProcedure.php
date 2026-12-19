@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $procedure_id
  * @property string $template_version_id
  * @property int $ordinal
+ * @property array<string, string|null> $placeholders
  */
 class ConsentProcedure extends Model
 {
@@ -27,6 +28,7 @@ class ConsentProcedure extends Model
     {
         return [
             'ordinal' => 'integer',
+            'placeholders' => 'array',
         ];
     }
 

@@ -14,6 +14,7 @@ use App\Modules\Consent\Http\Controllers\Admin\AdminCatalogueController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminTemplateController;
 use App\Modules\Consent\Http\Controllers\BrandingController;
 use App\Modules\Consent\Http\Controllers\ClinicController;
+use App\Modules\Consent\Http\Controllers\ConsentController;
 use App\Modules\Consent\Http\Controllers\ContextController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
 use App\Modules\Consent\Http\Controllers\GrantController;
@@ -134,6 +135,14 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::get('search', [PatientController::class, 'search'])->name('dc.patients.search');
         Route::post('/', [PatientController::class, 'store'])->middleware('dc.entitled')->name('dc.patients.store');
         Route::get('{patient}', [PatientController::class, 'show'])->whereUuid('patient')->name('dc.patients.show');
+    });
+    // Dental Consent records, composer and preview (docs/dental-consent-api.md §8): one doctor in one clinic.
+    // `{consent}` is a plain id looked up through ConsentDirectory, never route-model bound.
+    Route::prefix('dc/consents')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
+        Route::get('/', [ConsentController::class, 'index'])->name('dc.consents.index');
+        Route::post('/', [ConsentController::class, 'store'])->middleware('dc.entitled')->name('dc.consents.store');
+        Route::get('{consent}', [ConsentController::class, 'show'])->whereUuid('consent')->name('dc.consents.show');
+        Route::post('{consent}/preview', [ConsentController::class, 'preview'])->whereUuid('consent')->name('dc.consents.preview');
     });
     // A clinic employee's first sign-in with the clinic's access code; throttled like /auth/activate.
     Route::post('dc/staff/activate', StaffActivationController::class)->middleware('throttle:otp')->name('dc.staff.activate');

@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $clinic_id
  * @property string $doctor_id
  * @property string $created_by
+ * @property string|null $patient_id
  * @property OcrJobStatus $status
  * @property array<string, float>|null $field_confidences
  * @property list<string> $corrected_fields

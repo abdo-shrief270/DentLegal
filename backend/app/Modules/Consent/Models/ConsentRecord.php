@@ -32,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property ConsentStatus $status
  * @property bool $local_anaesthesia
  * @property bool $radiography
+ * @property bool $is_minor
+ * @property bool $uses_draft_content
  * @property LanguageLayout $language_layout
  * @property IdentitySource|null $identity_source
  * @property string|null $identity_confirmed_by
@@ -47,6 +49,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $withdrawn_at
  * @property Carbon|null $superseded_at
  * @property Carbon $created_at
+ * @property Carbon $updated_at
  */
 class ConsentRecord extends Model
 {
@@ -61,6 +64,8 @@ class ConsentRecord extends Model
             'status' => ConsentStatus::class,
             'local_anaesthesia' => 'boolean',
             'radiography' => 'boolean',
+            'is_minor' => 'boolean',
+            'uses_draft_content' => 'boolean',
             'language_layout' => LanguageLayout::class,
             'identity_source' => IdentitySource::class,
             'identity_confirmed_at' => 'datetime',
@@ -130,6 +135,18 @@ class ConsentRecord extends Model
     public function customizations(): HasMany
     {
         return $this->hasMany(ConsentCustomization::class, 'consent_id');
+    }
+
+    /** @return HasOne<ConsentCustomization, $this> */
+    public function currentRevision(): HasOne
+    {
+        return $this->hasOne(ConsentCustomization::class, 'consent_id')->where('is_current', true);
+    }
+
+    /** @return HasOne<ConsentRecord, $this> The linked general-anaesthesia record of a treatment record. */
+    public function gaConsent(): HasOne
+    {
+        return $this->hasOne(ConsentRecord::class, 'parent_id')->where('kind', ConsentKind::Ga->value);
     }
 
     /** @return HasMany<ConsentSignatory, $this> */

@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Consent\Http\Requests;
+
+use App\Modules\Consent\Composition\ProcedureSelection;
+use App\Modules\Consent\Enums\ConsentKind;
+use App\Modules\Consent\Enums\IdentitySource;
+use App\Modules\Consent\Enums\LanguageLayout;
+use App\Modules\Consent\Enums\StaffPermission;
+use App\Modules\Consent\Library\ContentRules;
+use App\Modules\Consent\Records\ConsentDirectory;
+use App\Modules\Consent\Records\NewConsent;
+use App\Modules\Consent\Support\ConsentScope;
+use App\Modules\Consent\Support\ValidationMessages;
+use Illuminate\Foundation\Http\FormRequest;
+
+/** The body of `POST /dc/consents` (docs/dental-consent-api.md §8). */
+final class StoreConsentRequest extends FormRequest
+{
+    public const PROCEDURES_MAX = 10;
+
+    public const PLACEHOLDER_MAX = 40;
+
+    /** Checked before validation, so a caller without the grant learns nothing from validation errors. */
+    public function authorize(): bool
+    {
+        ConsentDirectory::forAnyOf(ConsentScope::from($this), StaffPermission::ConsentsPrepare);
+
+        return true;
+    }
+
+    /** @return array<string, list<mixed>> */
+    public function rules(): array
+    {
+        return [
+            'patient_id' => ['required', 'uuid'],
+            'kind' => ['required', 'in:treatment,general'],
+            'general_template_id' => ['nullable', 'required_if:kind,general', 'prohibited_unless:kind,general', 'uuid'],
+            'procedures' => ['nullable', 'required_if:kind,treatment', 'prohibited_unless:kind,treatment', 'array', 'max:'.self::PROCEDURES_MAX],
+            'procedures.*' => ['required', 'array:procedure_id,placeholders'],
+            'procedures.*.procedure_id' => ['required', 'uuid'],
+            'procedures.*.placeholders' => ['nullable', 'array:'.implode(',', ContentRules::PLACEHOLDERS)],
+            'procedures.*.placeholders.*' => ['nullable', 'string', 'max:'.self::PLACEHOLDER_MAX],
+            'local_anaesthesia' => ['required', 'boolean'],
+            'radiography' => ['required', 'boolean'],
+            // A GA record hangs off a treatment record (plan §4.4), so GA is planned only with a treatment consent.
+            'ga_planned' => ['sometimes', 'boolean', 'declined_if:kind,general'],
+            'is_minor' => ['sometimes', 'boolean'],
+            'language_layout' => ['required', 'in:side_by_side,sequential'],
+            'identity_source' => ['required', 'in:ocr,manual'],
+            'ocr_job_id' => ['nullable', 'required_if:identity_source,ocr', 'prohibited_unless:identity_source,ocr', 'uuid'],
+        ];
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return ValidationMessages::with([
+            'patient_id.required' => 'اختر المريض.',
+            'general_template_id.required_if' => 'اختر نموذج الإقرار العام.',
+            'procedures.required_if' => 'اختر إجراءً واحدًا على الأقل.',
+            'procedures.max' => 'يمكن اختيار '.self::PROCEDURES_MAX.' إجراءات كحد أقصى في الإقرار الواحد.',
+            'ga_planned.declined_if' => 'يُخطط للتخدير العام مع إقرار علاج فقط.',
+            'ocr_job_id.required_if' => 'أكّد قراءة ورقة الفحص أولًا أو أدخل بيانات المريض يدويًا.',
+            'ocr_job_id.prohibited_unless' => 'رقم قراءة ورقة الفحص يُرسل فقط عند اختيار القراءة الآلية.',
+            'general_template_id.prohibited_unless' => 'نموذج الإقرار العام يُرسل مع الإقرار العام فقط.',
+            'procedures.prohibited_unless' => 'الإجراءات تُرسل مع إقرار العلاج فقط.',
+            'procedures.*.array' => 'بيانات الإجراء غير صالحة.',
+            'procedures.*.placeholders.array' => 'الحقول المتاحة هي رقم السن والمنطقة فقط.',
+        ]);
+    }
+
+    public function newConsent(): NewConsent
+    {
+        $kind = ConsentKind::from($this->string('kind')->toString());
+        $procedures = [];
+        if ($kind === ConsentKind::Treatment) {
+            foreach ((array) $this->validated('procedures', []) as $p) {
+                $placeholders = [];
+                foreach ((array) ($p['placeholders'] ?? []) as $name => $value) {
+                    $placeholders[(string) $name] = is_string($value) ? $value : null;
+                }
+                $procedures[] = new ProcedureSelection((string) $p['procedure_id'], $placeholders);
+            }
+        }
+        $ocrJobId = $this->validated('ocr_job_id');
+
+        return new NewConsent(
+            patientId: strtolower($this->string('patient_id')->toString()),
+            kind: $kind,
+            generalTemplateId: $kind === ConsentKind::General ? strtolower($this->string('general_template_id')->toString()) : null,
+            procedures: $procedures,
+            localAnaesthesia: $this->boolean('local_anaesthesia'),
+            radiography: $this->boolean('radiography'),
+            gaPlanned: $this->boolean('ga_planned'),
+            isMinor: $this->boolean('is_minor'),
+            layout: LanguageLayout::from($this->string('language_layout')->toString()),
+            identitySource: IdentitySource::from($this->string('identity_source')->toString()),
+            ocrJobId: is_string($ocrJobId) ? strtolower($ocrJobId) : null,
+        );
+    }
+
+    public function idempotencyKey(): ?string
+    {
+        $key = $this->header('Idempotency-Key');
+
+        return is_string($key) && $key !== '' ? mb_substr($key, 0, 100) : null;
+    }
+}

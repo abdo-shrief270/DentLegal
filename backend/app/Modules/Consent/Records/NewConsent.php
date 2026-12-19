@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Consent\Records;
+
+use App\Modules\Consent\Composition\ProcedureSelection;
+use App\Modules\Consent\Enums\ConsentKind;
+use App\Modules\Consent\Enums\IdentitySource;
+use App\Modules\Consent\Enums\LanguageLayout;
+
+/** The validated body of `POST /dc/consents` (docs/dental-consent-api.md §8). */
+final class NewConsent
+{
+    /** @param list<ProcedureSelection> $procedures */
+    public function __construct(
+        public readonly string $patientId,
+        public readonly ConsentKind $kind,
+        public readonly ?string $generalTemplateId,
+        public readonly array $procedures,
+        public readonly bool $localAnaesthesia,
+        public readonly bool $radiography,
+        public readonly bool $gaPlanned,
+        public readonly bool $isMinor,
+        public readonly LanguageLayout $layout,
+        public readonly IdentitySource $identitySource,
+        public readonly ?string $ocrJobId,
+    ) {}
+}

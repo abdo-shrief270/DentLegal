@@ -192,6 +192,7 @@ class OcrJobTest extends TestCase
         $job->refresh();
         $this->assertSame(OcrJobStatus::Confirmed, $job->status);
         $this->assertSame(['full_name', 'national_id'], $job->corrected_fields);
+        $this->assertSame($patient->id, $job->patient_id);   // what a consent with identity_source = ocr checks
         $this->assertNotNull($job->completed_at);
         $this->assertNull($job->image_file_id);
         $this->assertNull(ConsentFile::query()->find($file->id));

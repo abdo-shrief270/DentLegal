@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $clinic_id
  * @property string $patient_id
  * @property bool $ga_planned
+ * @property string|null $idempotency_key
  */
 class TreatmentEpisode extends Model
 {
