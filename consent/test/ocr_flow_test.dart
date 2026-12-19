@@ -103,6 +103,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
+  Future<void> tapField(WidgetTester tester, String name) async {
+    await tester.ensureVisible(find.byKey(Key('patient-field-$name')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('patient-field-$name')));
+    await tester.pump();
+  }
+
+  Future<void> enterField(WidgetTester tester, String name, String text) async {
+    await tester.ensureVisible(find.byKey(Key('patient-field-$name')));
+    await tester.enterText(find.byKey(Key('patient-field-$name')), text);
+    await tester.pump();
+  }
+
+  Finder inField(String name, String text) => find.descendant(of: find.byKey(Key('patient-field-$name')), matching: find.text(text));
+
   Future<void> submit(WidgetTester tester) async {
     await tester.ensureVisible(find.byKey(const Key('patient-submit')));
     await tester.tap(find.byKey(const Key('patient-submit')));
@@ -123,35 +138,96 @@ void main() {
 
     // The upload is a JPEG within the limits.
     expect(img.JpegDecoder().isValidFile(ocr.submitted.single), isTrue);
-    expect(find.byKey(const Key('ocr-box-fullName')), findsOneWidget);
-    expect(find.byKey(const Key('ocr-box-fileNo')), findsOneWidget);
-    expect(find.text('سلمى فهد العتيبي'), findsOneWidget);
-    expect(find.text('1098765431'), findsOneWidget);
+    // Five boxes and five fields (§9.3).
+    for (final f in ['fullName', 'nationalId', 'mobile', 'age', 'fileNo']) {
+      expect(find.byKey(Key('ocr-box-$f')), findsOneWidget, reason: f);
+      expect(find.byKey(Key('patient-field-$f')), findsOneWidget, reason: f);
+    }
+    expect(inField('fullName', 'سلمى فهد العتيبي'), findsOneWidget);
+    expect(inField('nationalId', '1098765431'), findsOneWidget);
+    expect(inField('mobile', '050 000 0123'), findsOneWidget);
+    expect(inField('age', '34'), findsOneWidget);
+
+    // "Uncertain read" and "not read" are different marks with different words.
     expect(find.byKey(const Key('patient-uncertain-nationalId')), findsOneWidget);
-    expect(find.byKey(const Key('patient-uncertain-fileNo')), findsOneWidget);
-    expect(find.byKey(const Key('patient-uncertain-fullName')), findsNothing);
+    expect(find.byKey(const Key('patient-unread-fileNo')), findsOneWidget);
+    expect(find.byKey(const Key('patient-uncertain-fileNo')), findsNothing);
+    for (final f in ['fullName', 'mobile', 'age']) {
+      expect(find.byKey(Key('patient-uncertain-$f')), findsNothing, reason: f);
+      expect(find.byKey(Key('patient-unread-$f')), findsNothing, reason: f);
+    }
+    expect(find.text('قراءة غير مؤكدة: راجع هذا الحقل.'), findsOneWidget);
+    expect(find.text('لم يُقرأ من الورقة: اكتبه إن كان مكتوبًا، أو اتركه فارغًا.'), findsOneWidget);
+    expect(find.byKey(const Key('ocr-legend-uncertain')), findsOneWidget);
+    expect(find.byKey(const Key('ocr-legend-unread')), findsOneWidget);
     expect(submitEnabled(tester), isFalse);
 
-    await tester.tap(find.byKey(const Key('patient-field-nationalId')));
-    await tester.pump();
-    expect(submitEnabled(tester), isFalse, reason: 'the unread file number is still untouched');
-    await tester.tap(find.byKey(const Key('patient-field-fileNo')));
-    await tester.pump();
-    expect(submitEnabled(tester), isTrue);
+    await tapField(tester, 'nationalId');
+    expect(submitEnabled(tester), isTrue, reason: 'the unread file number is optional and may stay empty');
     expect(find.byKey(const Key('ocr-manual')), findsOneWidget);
+  });
+
+  testWidgets('five fields: an unread name, ID or mobile must be typed before continuing; an unread age may stay empty', (tester) async {
+    ocr.polls
+      ..clear()
+      ..addAll([
+        ScriptedOcr.processing(),
+        ScriptedOcr.completed(ScriptedOcr.jobId, const {
+          OcrField.fullName: OcrFieldValue(value: 'سلمى فهد العتيبي', confidence: 0.93, uncertain: false, box: NormBox(0.1, 0.1, 0.5, 0.06)),
+          OcrField.nationalId: OcrFieldValue(box: NormBox(0.1, 0.2, 0.4, 0.06)),
+          OcrField.mobile: OcrFieldValue(value: '0500000123', confidence: 0.4, uncertain: true, box: NormBox(0.1, 0.3, 0.4, 0.06)),
+          OcrField.age: OcrFieldValue(),
+          OcrField.fileNo: OcrFieldValue(value: 'F-30117', confidence: 0.9, uncertain: false, box: NormBox(0.1, 0.4, 0.3, 0.06)),
+        }),
+      ]);
+    final results = await pumpCapture(tester);
+    await toReview(tester);
+    expect(find.byKey(const Key('ocr-box-age')), findsNothing, reason: 'no box for a field without one');
+    expect(find.byKey(const Key('patient-unread-nationalId')), findsOneWidget);
+    expect(find.byKey(const Key('patient-uncertain-mobile')), findsOneWidget);
+    expect(find.byKey(const Key('patient-unread-age')), findsOneWidget);
+    expect(find.text('لم يُقرأ من الورقة: اكتبه.'), findsOneWidget, reason: 'the required national ID');
+    expect(find.byKey(const Key('patient-unread-pending')), findsOneWidget);
+
+    await tapField(tester, 'mobile');
+    expect(submitEnabled(tester), isTrue);
+    await submit(tester);
+    expect(find.text('رقم الهوية مطلوب.'), findsOneWidget, reason: 'not read, so it has to be typed');
+    expect(patients.creates, isEmpty);
+
+    await enterField(tester, 'nationalId', '1098765431');
+    expect(find.byKey(const Key('patient-unread-nationalId')), findsNothing);
+    expect(find.byKey(const Key('patient-unread-pending')), findsNothing);
+    await submit(tester);
+    await tester.pumpAndSettle();
+    expect(patients.creates.single.$1.age, isNull);
+    expect(ocr.confirms.single.$3, ['national_id']);
+    expect(results.single!.identitySource, IdentitySource.ocr);
+  });
+
+  testWidgets('the identity document tick travels with the result', (tester) async {
+    final results = await pumpCapture(tester);
+    await toReview(tester);
+    await tapField(tester, 'nationalId');
+    await tester.ensureVisible(find.byKey(const Key('patient-id-document-checked')));
+    await tester.tap(find.byKey(const Key('patient-id-document-checked')));
+    await tester.pump();
+    await submit(tester);
+    await tester.pumpAndSettle();
+    expect(patients.creates.single.$1.idDocumentChecked, isTrue);
+    expect(results.single!.idDocumentChecked, isTrue);
   });
 
   testWidgets('create: confirm is called with the patient and only the fields that differ; the result comes back', (tester) async {
     final results = await pumpCapture(tester);
     await toReview(tester);
-    await tester.tap(find.byKey(const Key('patient-field-nationalId')));
-    await tester.enterText(find.byKey(const Key('patient-field-fileNo')), 'F-30117');
-    await tester.pump();
+    await tapField(tester, 'nationalId');
+    await enterField(tester, 'fileNo', 'F-30117');
     await submit(tester);
     await tester.pumpAndSettle();
 
     final created = patients.creates.single.$1;
-    expect(created, const NewPatient(fullName: 'سلمى فهد العتيبي', nationalId: '1098765431', fileNo: 'F-30117'));
+    expect(created, const NewPatient(fullName: 'سلمى فهد العتيبي', nationalId: '1098765431', mobile: '+966500000123', age: 34, fileNo: 'F-30117'));
     final (jobId, patientId, corrected) = ocr.confirms.single;
     expect(jobId, ScriptedOcr.jobId);
     expect(corrected, ['medical_file_no']);
@@ -162,9 +238,8 @@ void main() {
     patients.matchAnswer = null; // The fake's duplicate rules: F-20931 belongs to p-002.
     final results = await pumpCapture(tester);
     await toReview(tester);
-    await tester.enterText(find.byKey(const Key('patient-field-nationalId')), '1098765439');
-    await tester.enterText(find.byKey(const Key('patient-field-fileNo')), 'F-20931');
-    await tester.pump();
+    await enterField(tester, 'nationalId', '1098765439');
+    await enterField(tester, 'fileNo', 'F-20931');
     await submit(tester);
     await pumpUntil(tester, find.byKey(const Key('patient-outcome-file-no')));
     expect(find.text('التحقق من التكرار'), findsWidgets);
@@ -183,9 +258,7 @@ void main() {
     ocr.confirmErrors.add(ApiError.network);
     final results = await pumpCapture(tester);
     await toReview(tester);
-    await tester.tap(find.byKey(const Key('patient-field-nationalId')));
-    await tester.tap(find.byKey(const Key('patient-field-fileNo')));
-    await tester.pump();
+    await tapField(tester, 'nationalId');
     await submit(tester);
     await pumpUntil(tester, find.byKey(const Key('ocr-confirm-failed')));
     expect(results, isEmpty);
@@ -276,8 +349,9 @@ void main() {
     expect(find.byKey(const Key('ocr-manual-form')), findsOneWidget);
     expect(find.text('سلمى فهد العتيبي'), findsNothing);
     expect(find.byKey(const Key('patient-uncertain-nationalId')), findsNothing);
-    await tester.enterText(find.byKey(const Key('patient-field-fullName')), 'ليلى سامي التجريبية');
-    await tester.pump();
+    await enterField(tester, 'fullName', 'ليلى سامي التجريبية');
+    await enterField(tester, 'nationalId', '1098700001');
+    await enterField(tester, 'mobile', '0500000125');
     await submit(tester);
     await tester.pumpAndSettle();
     expect(ocr.confirms, isEmpty);
@@ -310,9 +384,7 @@ void main() {
     await tester.tap(find.byKey(const Key('patient-ocr')));
     await tester.pumpAndSettle();
     await toReview(tester);
-    await tester.tap(find.byKey(const Key('patient-field-nationalId')));
-    await tester.tap(find.byKey(const Key('patient-field-fileNo')));
-    await tester.pump();
+    await tapField(tester, 'nationalId');
     await submit(tester);
     await tester.pumpAndSettle();
     expect(router.state.uri.path, PatientRoutes.patient(ocr.confirms.single.$2));

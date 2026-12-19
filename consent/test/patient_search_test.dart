@@ -1,3 +1,4 @@
+import 'package:dental_consent/features/patients/data/fake_patient_repository.dart';
 import 'package:dental_consent/features/patients/domain/patient.dart';
 import 'package:dental_consent/features/patients/presentation/patient_providers.dart';
 import 'package:dental_consent/features/patients/presentation/patient_routes.dart';
@@ -64,6 +65,26 @@ void main() {
     expect(repo.searches.last, 'F-20931');
   });
 
+  testWidgets('a mobile number (any Saudi form, Arabic-Indic digits) is searched by mobile, sent as 05…; a shared number finds both', (tester) async {
+    await open(tester);
+    await type(tester, '+966 50 000 0201');
+    expect(find.byKey(const Key('patient-detected-mobile')), findsOneWidget);
+    expect(find.text('بحث برقم الجوال'), findsOneWidget);
+    await pumpUntil(tester, find.byKey(const Key('patient-search-results')));
+    expect(repo.searches.last, FakePatientRepository.demoSharedMobile);
+    expect(find.text('محمد عبدالله الشهري'), findsOneWidget);
+    expect(find.text('محمد عبدالرحمن القحطاني'), findsOneWidget);
+    expect(find.text('\u206605• ••• 0201\u2069'), findsNWidgets(2), reason: 'cards show the mobile masked');
+
+    await type(tester, '٠٥٠٠٠٠٠٩٩٩');
+    expect(find.byKey(const Key('patient-detected-mobile')), findsOneWidget, reason: 'a 10-digit 05… is a mobile, not a national ID');
+    await pumpUntil(tester, find.byKey(const Key('patient-search-empty')));
+    expect(repo.searches.last, '0500000999');
+    await tester.tap(find.descendant(of: find.byKey(const Key('patient-search-empty')), matching: find.text('مريض جديد')));
+    await pumpUntil(tester, find.byKey(const Key('patient-field-mobile')));
+    expect(find.descendant(of: find.byKey(const Key('patient-field-mobile')), matching: find.text('050 000 0999')), findsOneWidget);
+  });
+
   testWidgets('no match: the empty state offers to add the patient, pre-filled', (tester) async {
     await open(tester);
     await type(tester, 'F-99999');
@@ -109,6 +130,9 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('patient-name')));
     await pumpUntil(tester, find.text('لا توجد إقرارات بعد'));
     expect(find.byKey(const Key('patient-new-consent')), findsOneWidget);
-    expect(find.text('غير مسجّل'), findsOneWidget, reason: 'p-007 has no file number');
+    expect(find.text('غير مسجّل'), findsNWidgets(2), reason: 'p-007 has no file number and no recorded age');
+    // The patient page shows the mobile masked, never in full (§9.2).
+    expect(find.descendant(of: find.byKey(const Key('patient-mobile')), matching: find.textContaining('05• ••• 0206')), findsOneWidget);
+    expect(find.textContaining('0500000206'), findsNothing);
   });
 }

@@ -42,7 +42,7 @@ final class ConsentRepositoryProvider extends $FunctionalProvider<ConsentReposit
   }
 }
 
-String _$consentRepositoryHash() => r'6756530009aa42a51f1de377fe6e6902d6f90394';
+String _$consentRepositoryHash() => r'f5a40782f0fd77e60e407c26f2373208f256485f';
 
 /// One record. Not kept once its screens are gone (no patient data cached on the device, plan §9.4).
 

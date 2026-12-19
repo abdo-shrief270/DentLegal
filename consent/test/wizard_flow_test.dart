@@ -17,8 +17,8 @@ import 'support/feature_harness.dart';
 void main() {
   testWidgets('phone: sheet reading → procedure with tooth → pre-ticked LA and radiography → review → preview', (tester) async {
     final patients = FakePatientRepository(latency: Duration.zero);
-    final consents = FakeConsentRepository(patient: patients.get, scope: testConsentScope, latencyMs: 0, seed: false);
-    final capture = _ScriptedCapture(const IdentityResult(patientId: 'p-004', ocrJobId: 'ocr-7', identitySource: IdentitySource.ocr));
+    final consents = FakeConsentRepository(patient: patients.get, nationalIdOf: patients.nationalIdOf, scope: testConsentScope, latencyMs: 0, seed: false);
+    final capture = _ScriptedCapture(const IdentityResult(patientId: 'p-004', ocrJobId: 'ocr-7', identitySource: IdentitySource.ocr, idDocumentChecked: true));
     await pumpFeature(
       tester,
       location: WizardRoutes.start,
@@ -36,6 +36,10 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('wizard-patient-selected')));
     expect(capture.calls, 1);
     expect(find.text('نورة سعد العتيبي'), findsOneWidget);
+    // The chosen patient: masked mobile and the recorded age; the identity-document tick carried from the reading.
+    expect(find.descendant(of: find.byKey(const Key('wizard-patient-mobile')), matching: find.text('\u206605• ••• 0203\u2069')), findsOneWidget);
+    expect(find.text('29 سنة'), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(find.byKey(const Key('wizard-id-document-checked'))).value, isTrue);
 
     // Type: treatment by default.
     await tester.tap(find.byKey(const Key('wizard-next')));
@@ -70,7 +74,15 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('consent-header')));
     expect(find.byKey(const Key('consent-watermark')), findsOneWidget);
 
+    // The preview header (§9.5): the national ID in full, the mobile masked, the age.
+    final header = find.byKey(const Key('consent-header-patient'));
+    expect(find.descendant(of: header, matching: find.textContaining('1045678123')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.textContaining('الجوال \u206605• ••• 0203\u2069')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.textContaining('العمر 29 سنة')), findsOneWidget);
+
     final created = consents.created.single;
+    expect(created.idDocumentChecked, isTrue);
+    expect(created.toJson()['id_document_checked'], isTrue);
     expect(created.patientId, 'p-004');
     expect(created.identitySource, 'ocr');
     expect(created.ocrJobId, 'ocr-7');

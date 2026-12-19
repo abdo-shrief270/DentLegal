@@ -46,7 +46,7 @@ final class NewConsentWizardProvider extends $NotifierProvider<NewConsentWizard,
   }
 }
 
-String _$newConsentWizardHash() => r'bc80557538bc543b5eb1016398ae02c3a542a37f';
+String _$newConsentWizardHash() => r'f7bd8b3b3e367a7f0662290949b618fcbfdc40b1';
 
 /// The «إقرار جديد» wizard: its answers survive going back and forth between steps (and to the add-patient screen),
 /// each step is checked before the next opens, and the last one creates the record (`POST /dc/consents`). Gone

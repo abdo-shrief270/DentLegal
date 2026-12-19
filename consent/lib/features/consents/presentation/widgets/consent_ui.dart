@@ -10,7 +10,6 @@ import '../../domain/consent_models.dart';
 String consentStatusLabel(AppLocalizations l10n, ConsentStatus status) => switch (status) {
   ConsentStatus.draft => l10n.consentStatusDraft,
   ConsentStatus.awaitingPatientReview => l10n.consentStatusAwaitingPatientReview,
-  ConsentStatus.awaitingFingerprint => l10n.consentStatusAwaitingFingerprint,
   ConsentStatus.awaitingSignature => l10n.consentStatusAwaitingSignature,
   ConsentStatus.awaitingDoctorFinalization => l10n.consentStatusAwaitingDoctorFinalization,
   ConsentStatus.signed => l10n.consentStatusSigned,
@@ -39,7 +38,7 @@ class ConsentStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (tone, icon) = switch (status) {
       ConsentStatus.draft => (Tone.amber, LucideIcons.filePen),
-      ConsentStatus.awaitingPatientReview || ConsentStatus.awaitingFingerprint || ConsentStatus.awaitingSignature => (Tone.blue, LucideIcons.hourglass),
+      ConsentStatus.awaitingPatientReview || ConsentStatus.awaitingSignature => (Tone.blue, LucideIcons.hourglass),
       ConsentStatus.awaitingDoctorFinalization => (Tone.violet, LucideIcons.stamp),
       ConsentStatus.signed => (Tone.green, LucideIcons.badgeCheck),
       ConsentStatus.declined || ConsentStatus.withdrawn => (Tone.red, LucideIcons.ban),

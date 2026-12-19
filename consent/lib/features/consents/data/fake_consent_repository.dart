@@ -23,6 +23,7 @@ typedef FakeConsentScope = ({
 class FakeConsentRepository implements ConsentRepository {
   FakeConsentRepository({
     required this.patient,
+    this.nationalIdOf,
     required this.scope,
     this.latencyMs = 400,
     this.composer = const FakeComposer(),
@@ -35,6 +36,10 @@ class FakeConsentRepository implements ConsentRepository {
 
   /// Looks a patient up (the fake patient repository), for the header.
   final Future<Patient> Function(String id) patient;
+
+  /// The full national ID for the document header (§9.5: shown in full there); the patient API only returns the
+  /// last four, so the fake patient repository answers this directly.
+  final String? Function(String patientId)? nationalIdOf;
   final FakeConsentScope Function() scope;
   final int latencyMs;
   final FakeComposer composer;
@@ -150,8 +155,11 @@ class FakeConsentRepository implements ConsentRepository {
         doctorName: s.doctorName,
         doctorLicenceNo: s.licenceNo,
         patientName: p.fullName,
-        patientNationalIdLast4: p.nationalIdLast4,
+        patientNationalId: nationalIdOf?.call(p.id),
         patientFileNo: p.fileNo,
+        patientMobileMasked: p.maskedMobile,
+        patientMobileOwner: p.mobileOwner,
+        patientAge: p.age,
         date: '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}',
         titleAr: title.$1,
         titleEn: title.$2,
@@ -178,7 +186,7 @@ class FakeConsentRepository implements ConsentRepository {
   void _seed() {
     const seeds = <(Patient, NewConsent, String)>[
       (
-        Patient(id: 'p-004', fullName: 'نورة سعد العتيبي', nationalIdLast4: '8123', fileNo: 'F11203'),
+        Patient(id: 'p-004', fullName: 'نورة سعد العتيبي', nationalIdLast4: '8123', fileNo: 'F11203', mobileLast4: '0203', age: 29),
         NewConsent(
           patientId: 'p-004',
           procedures: [
@@ -193,7 +201,7 @@ class FakeConsentRepository implements ConsentRepository {
         '2026-12-14T08:20:00Z',
       ),
       (
-        Patient(id: 'p-001', fullName: 'محمد عبدالله القحطاني', nationalIdLast4: '5678', fileNo: 'F10442'),
+        Patient(id: 'p-001', fullName: 'محمد عبدالله القحطاني', nationalIdLast4: '5678', fileNo: 'F10442', mobileLast4: '0200', age: 42),
         NewConsent(
           patientId: 'p-001',
           procedures: [
@@ -210,7 +218,15 @@ class FakeConsentRepository implements ConsentRepository {
         '2026-12-16T10:05:00Z',
       ),
       (
-        Patient(id: 'p-006', fullName: 'سارة خالد الغامدي', nationalIdLast4: '2345', fileNo: 'F11455'),
+        Patient(
+          id: 'p-006',
+          fullName: 'سارة خالد الغامدي',
+          nationalIdLast4: '2345',
+          fileNo: 'F11455',
+          mobileLast4: '0205',
+          mobileOwner: MobileOwner.guardian,
+          age: 9,
+        ),
         NewConsent(
           patientId: 'p-006',
           procedures: [

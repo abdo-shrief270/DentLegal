@@ -13,6 +13,7 @@ import '../../../clinics/presentation/clinic_ui.dart';
 import '../../../library/domain/library_models.dart';
 import '../../../library/presentation/template_page.dart' show sectionTypeLabel;
 import '../../../library/presentation/widgets/template_body_view.dart';
+import '../../../patients/domain/patient.dart' show MobileOwner;
 import '../../domain/consent_models.dart';
 
 /// A part of the document: one procedure, the LA module, the radiography module, the general statements, or the
@@ -183,10 +184,13 @@ class _HeaderPage extends StatelessWidget {
                     icon: LucideIcons.user,
                     label: l10n.consentHeaderPatient,
                     value: h.patientName,
+                    // §9.5: the national ID in full, the mobile masked, labelled as the guardian's when it is theirs.
                     extra: [
-                      if (h.patientNationalIdLast4 != null) ltr('•••• ${h.patientNationalIdLast4}'),
-                      if (h.patientFileNo != null) ltr(h.patientFileNo!),
-                    ].join('  ·  '),
+                      [if (h.patientNationalId != null) ltr(h.patientNationalId!), if (h.patientFileNo != null) ltr(h.patientFileNo!)].join('  ·  '),
+                      if (h.patientMobileMasked != null)
+                        '${h.patientMobileOwner == MobileOwner.guardian ? l10n.cr1PatientMobileGuardian : l10n.cr1PatientMobile} ${ltr(h.patientMobileMasked!)}',
+                      if (h.patientAge != null) '${l10n.cr1PatientAge} ${l10n.cr1AgeYears(h.patientAge!)}',
+                    ].where((l) => l.isNotEmpty).join('\n'),
                   ),
                   if (h.date != null) _Meta(icon: LucideIcons.calendar, label: l10n.consentHeaderDate, value: ltr(h.date!)),
                   _Meta(icon: LucideIcons.hash, label: l10n.consentHeaderNumber, value: ltr(document.number)),

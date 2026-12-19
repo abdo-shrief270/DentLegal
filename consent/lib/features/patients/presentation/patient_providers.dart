@@ -43,10 +43,16 @@ class FileNoDuplicate extends DuplicateOutcome {
   final Patient? patient;
 }
 
-/// Similar names only: shown as possible matches, never linked automatically.
+/// Similar names, or patients with the same mobile (not unique: families may share one): shown as possible matches,
+/// never linked automatically.
 class PossibleMatches extends DuplicateOutcome {
-  const PossibleMatches(this.patients);
+  const PossibleMatches(this.patients, {this.sameMobile = const []});
+
+  /// By name.
   final List<Patient> patients;
+
+  /// With the same mobile, not already listed by name.
+  final List<Patient> sameMobile;
 }
 
 sealed class AddPatientState {
@@ -99,7 +105,13 @@ class AddPatientFlow extends _$AddPatientFlow {
     final outcome = switch (match) {
       PatientMatch(nationalIdMatch: final p?) => NationalIdDuplicate(p.id, p),
       PatientMatch(fileNoMatch: final p?) => FileNoDuplicate(p.id, p),
-      PatientMatch(nameMatches: final list) when list.isNotEmpty => PossibleMatches(list),
+      PatientMatch(:final nameMatches, :final mobileMatches) when nameMatches.isNotEmpty || mobileMatches.isNotEmpty => PossibleMatches(
+        nameMatches,
+        sameMobile: [
+          for (final p in mobileMatches)
+            if (!nameMatches.any((n) => n.id == p.id)) p,
+        ],
+      ),
       _ => null,
     };
     if (outcome != null) {

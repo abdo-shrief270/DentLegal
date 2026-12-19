@@ -8,7 +8,8 @@ abstract final class WizardRoutes {
   static const start = '/home/new-consent';
   static String forPatient(String patientId) => '$start?patient_id=${Uri.encodeQueryComponent(patientId)}';
 
-  /// Adding a patient from the wizard: the add-patient screen, which hands the patient back instead of opening them.
+  /// Adding a patient from the wizard: the add-patient screen, which hands back `(patientId, idDocumentChecked)` instead
+  /// of opening the patient.
   static const addPatient = '/home/new-consent/patient';
 
   static GoRoute route() => GoRoute(
@@ -17,7 +18,7 @@ abstract final class WizardRoutes {
     routes: [
       GoRoute(
         path: 'patient',
-        builder: (context, state) => AddPatientPage(onPicked: (patientId) => GoRouter.of(context).pop(patientId)),
+        builder: (context, state) => AddPatientPage(onPicked: (patientId, idChecked) => GoRouter.of(context).pop((patientId, idChecked))),
       ),
     ],
   );

@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../library/domain/library_models.dart';
+import '../../patients/domain/patient.dart' show MobileOwner;
 
 part 'consent_models.freezed.dart';
 
@@ -21,11 +22,11 @@ enum ConsentKind {
   };
 }
 
-/// The statuses of plan §6.5. Only `draft` exists in this phase; the rest are listed so the filters are ready.
+/// The statuses of docs/dental-consent-api.md §9.1 (CR-1). Only `draft` is created in this phase; the rest are listed so
+/// the filters are ready. An unknown value (one this build does not know) is [other].
 enum ConsentStatus {
   draft('draft'),
   awaitingPatientReview('awaiting_patient_review'),
-  awaitingFingerprint('awaiting_fingerprint'),
   awaitingSignature('awaiting_signature'),
   awaitingDoctorFinalization('awaiting_doctor_finalization'),
   signed('signed'),
@@ -99,12 +100,15 @@ abstract class NewConsent with _$NewConsent {
     @Default(LanguageLayout.sideBySide) LanguageLayout languageLayout,
     @Default('manual') String identitySource,
     String? ocrJobId,
+
+    /// «تم التحقق من وثيقة الهوية» was ticked in the patient step (§9.2): sent only when true.
+    @Default(false) bool idDocumentChecked,
   }) = _NewConsent;
 
   const NewConsent._();
 
   /// Exactly the contract's keys. A general consent sends no procedures (an empty list) and a treatment consent no
-  /// general template (null).
+  /// general template (null). `id_document_checked` only when ticked.
   Map<String, Object?> toJson() => {
     'patient_id': patientId,
     'kind': kind.name,
@@ -117,6 +121,7 @@ abstract class NewConsent with _$NewConsent {
     'language_layout': languageLayout.code,
     'identity_source': identitySource,
     'ocr_job_id': identitySource == 'ocr' ? ocrJobId : null,
+    if (idDocumentChecked) 'id_document_checked': true,
   };
 }
 
@@ -356,8 +361,17 @@ abstract class DocumentHeader with _$DocumentHeader {
     required String doctorName,
     String? doctorLicenceNo,
     required String patientName,
-    String? patientNationalIdLast4,
+
+    /// In full: the document shows the national ID whole and the mobile masked (§9.5).
+    String? patientNationalId,
     String? patientFileNo,
+
+    /// `05• ••• 4417`.
+    String? patientMobileMasked,
+    @Default(MobileOwner.patient) MobileOwner patientMobileOwner,
+
+    /// Null when unknown; never calculated.
+    int? patientAge,
     String? date,
     required String titleAr,
     required String titleEn,
@@ -377,8 +391,11 @@ abstract class DocumentHeader with _$DocumentHeader {
       doctorName: doctor['name'] as String? ?? '',
       doctorLicenceNo: doctor['licence_no'] as String?,
       patientName: patient['full_name'] as String? ?? '',
-      patientNationalIdLast4: patient['national_id_last4'] as String?,
+      patientNationalId: patient['national_id'] as String?,
       patientFileNo: patient['medical_file_no'] as String?,
+      patientMobileMasked: patient['mobile_masked'] as String?,
+      patientMobileOwner: MobileOwner.parse(patient['mobile_owner']),
+      patientAge: (patient['age'] as num?)?.toInt(),
       date: j['date'] as String?,
       titleAr: j['title_ar'] as String? ?? '',
       titleEn: j['title_en'] as String? ?? '',

@@ -21,10 +21,20 @@ void main() {
   Future<GoRouter> open(WidgetTester tester, {String location = PatientRoutes.add}) =>
       pumpFeature(tester, location: location, overrides: [patientRepositoryProvider.overrideWithValue(repo)]);
 
-  Future<void> fill(WidgetTester tester, {String name = '', String nationalId = '', String fileNo = ''}) async {
+  /// A new, unused national ID and a synthetic mobile unless a test gives its own.
+  Future<void> fill(
+    WidgetTester tester, {
+    String name = '',
+    String nationalId = '1199000001',
+    String mobile = '0500000123',
+    String age = '',
+    String fileNo = '',
+  }) async {
     await pumpUntil(tester, find.byKey(const Key('patient-submit')));
     await tester.enterText(find.byKey(const Key('patient-field-fullName')), name);
     await tester.enterText(find.byKey(const Key('patient-field-nationalId')), nationalId);
+    await tester.enterText(find.byKey(const Key('patient-field-age')), age);
+    await tester.enterText(find.byKey(const Key('patient-field-mobile')), mobile);
     await tester.enterText(find.byKey(const Key('patient-field-fileNo')), fileNo);
     await tester.pump();
   }
@@ -51,7 +61,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('patient-field-fullName')), 'ليان مازن الحربي');
     await submit(tester);
     await pumpUntil(tester, find.byKey(const Key('patient-name')));
-    expect(repo.creates.single.$1, const NewPatient(fullName: 'ليان مازن الحربي', nationalId: '2044556677'));
+    expect(repo.creates.single.$1, const NewPatient(fullName: 'ليان مازن الحربي', nationalId: '2044556677', mobile: '+966500000123'));
   });
 
   testWidgets('national ID match: the existing patient, only «open this patient»', (tester) async {
@@ -112,12 +122,28 @@ void main() {
     expect(repo.creates.single.$2, isFalse);
   });
 
+  testWidgets('same mobile (a shared family number): listed, never linked; creating a new patient is allowed', (tester) async {
+    final router = await open(tester);
+    await fill(tester, name: 'جود عادل التجريبية', mobile: FakePatientRepository.demoSharedMobile);
+    await submit(tester);
+    await pumpUntil(tester, find.byKey(const Key('patient-outcome-mobile')));
+    expect(find.byKey(const Key('patient-outcome-names')), findsNothing);
+    expect(find.text('رقم الجوال مسجّل لمريض آخر'), findsOneWidget);
+    expect(find.byKey(const Key('patient-card-p-002')), findsOneWidget);
+    expect(find.byKey(const Key('patient-card-p-003')), findsOneWidget);
+    expect(location(router), PatientRoutes.add);
+    await tester.ensureVisible(find.byKey(const Key('patient-create-new')));
+    await tester.tap(find.byKey(const Key('patient-create-new')));
+    await pumpUntil(tester, find.byKey(const Key('patient-name')));
+    expect(repo.creates.single.$1.mobile, '+966500000201');
+  });
+
   testWidgets('no match: created at once', (tester) async {
     await open(tester);
     await fill(tester, name: 'وعد فارس الكثيري', nationalId: '1199887766', fileNo: 'f-55001');
     await submit(tester);
     await pumpUntil(tester, find.byKey(const Key('patient-name')));
-    expect(repo.creates.single.$1, const NewPatient(fullName: 'وعد فارس الكثيري', nationalId: '1199887766', fileNo: 'F-55001'));
+    expect(repo.creates.single.$1, const NewPatient(fullName: 'وعد فارس الكثيري', nationalId: '1199887766', mobile: '+966500000123', fileNo: 'F-55001'));
     expect(tester.widget<Text>(find.byKey(const Key('patient-name'))).data, 'وعد فارس الكثيري');
     await pumpUntil(tester, find.text('لا توجد إقرارات بعد'));
   });
@@ -171,7 +197,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: PatientIdentityForm(
-                initial: const NewPatient(fullName: 'سلمى فهد العتيبي', nationalId: '١٠٩٨٧٦٥٤٣١', fileNo: 'F-30117'),
+                initial: const NewPatient(fullName: 'سلمى فهد العتيبي', nationalId: '١٠٩٨٧٦٥٤٣١', mobile: '0500000123', fileNo: 'F-30117'),
                 uncertain: uncertain,
                 onSubmit: submitted.add,
               ),
@@ -212,9 +238,10 @@ void main() {
       expect(find.byKey(const Key('patient-uncertain-pending')), findsNothing);
       expect(enabled(tester), isTrue);
 
+      await tester.ensureVisible(find.byKey(const Key('patient-submit')));
       await tester.tap(find.byKey(const Key('patient-submit')));
       await tester.pump();
-      expect(submitted.single, const NewPatient(fullName: 'سلمى فهد العتيبي', nationalId: '1098765432', fileNo: 'F-30117'));
+      expect(submitted.single, const NewPatient(fullName: 'سلمى فهد العتيبي', nationalId: '1098765432', mobile: '+966500000123', fileNo: 'F-30117'));
     });
 
     testWidgets('without uncertain fields, submit is open from the start', (tester) async {

@@ -4,21 +4,41 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/mobile.dart';
 import '../../domain/patient.dart';
 import '../../domain/patient_query.dart';
 
-enum PatientField { fullName, nationalId, fileNo }
+enum PatientField {
+  fullName('full_name'),
+  nationalId('national_id'),
+  mobile('mobile'),
+  age('age'),
+  fileNo('medical_file_no');
 
-/// The three identity fields of a patient: full name, national ID (optional) and file number (optional).
+  const PatientField(this.key);
+
+  /// The API's field name (request body, `details.codes`, `corrected_fields`).
+  final String key;
+
+  /// The name, the national ID and the mobile are required (§9.2); the age and the file number are not.
+  bool get required => this == fullName || this == nationalId || this == mobile;
+}
+
+/// The identity fields of a patient (docs/dental-consent-api.md §9.2): full name, national ID and mobile (required),
+/// whose number the mobile is, age and file number (optional), and «تم التحقق من وثيقة الهوية».
 ///
-/// Built to be reused by the examination-sheet reading: [initial] pre-fills the fields, and every field in [uncertain]
-/// is highlighted and blocks [onSubmit] until the user has touched it (focused or edited it). Arabic-Indic digits are
-/// turned into Latin ones as they are typed.
+/// Reused by the examination-sheet reading: [initial] pre-fills the fields. A field in [uncertain] was read but not
+/// surely: it is highlighted (amber) and blocks [onSubmit] until the user has touched it (focused or edited it). A
+/// field in [unread] was not read at all: it is marked (violet) while empty; a required one has to be typed, an
+/// optional one may stay empty. [fieldErrors] are the server's messages per field (a 422), shown until the field is
+/// edited. Arabic-Indic digits are turned into Latin ones as they are typed.
 class PatientIdentityForm extends StatefulWidget {
   const PatientIdentityForm({
     super.key,
     this.initial = const NewPatient(fullName: ''),
     this.uncertain = const {},
+    this.unread = const {},
+    this.fieldErrors = const {},
     required this.onSubmit,
     this.busy = false,
     this.submitLabel,
@@ -26,6 +46,8 @@ class PatientIdentityForm extends StatefulWidget {
 
   final NewPatient initial;
   final Set<PatientField> uncertain;
+  final Set<PatientField> unread;
+  final Map<PatientField, String> fieldErrors;
   final ValueChanged<NewPatient> onSubmit;
   final bool busy;
   final String? submitLabel;
@@ -36,15 +58,27 @@ class PatientIdentityForm extends StatefulWidget {
 
 class _PatientIdentityFormState extends State<PatientIdentityForm> {
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.initial.fullName);
-  late final _nationalId = TextEditingController(text: latinDigits(widget.initial.nationalId ?? ''));
-  late final _fileNo = TextEditingController(text: latinDigits(widget.initial.fileNo ?? ''));
+  late final Map<PatientField, TextEditingController> _text = {
+    PatientField.fullName: TextEditingController(text: widget.initial.fullName),
+    PatientField.nationalId: TextEditingController(text: latinDigits(widget.initial.nationalId ?? '')),
+    PatientField.mobile: TextEditingController(text: widget.initial.mobile == null ? '' : SaudiMobile.display(latinDigits(widget.initial.mobile!))),
+    PatientField.age: TextEditingController(text: widget.initial.age?.toString() ?? ''),
+    PatientField.fileNo: TextEditingController(text: latinDigits(widget.initial.fileNo ?? '')),
+  };
   late final Map<PatientField, FocusNode> _focus = {for (final f in PatientField.values) f: FocusNode()..addListener(() => _onFocus(f))};
   final Set<PatientField> _touched = {};
+  final Set<PatientField> _edited = {};
+
+  /// «ليس لدى المريض جوال»: the guardian's number is entered instead.
+  late bool _noPhone = widget.initial.mobileOwner == MobileOwner.guardian && !widget.initial.isMinor;
+
+  /// The guardian switch as the user left it; null until touched, so it follows its default (on).
+  late bool? _guardianChoice = widget.initial.mobileOwner == MobileOwner.guardian ? true : null;
+  late bool _idChecked = widget.initial.idDocumentChecked;
 
   @override
   void dispose() {
-    for (final c in [_name, _nationalId, _fileNo]) {
+    for (final c in _text.values) {
       c.dispose();
     }
     for (final f in _focus.values) {
@@ -54,16 +88,44 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
   }
 
   void _onFocus(PatientField field) {
-    if (_focus[field]!.hasFocus) _touch(field);
+    final node = _focus[field]!;
+    if (node.hasFocus) {
+      _touch(field);
+    } else if (field == PatientField.mobile) {
+      // Leaving the field shows a valid number in one form: `050 000 0123`.
+      final c = _text[field]!;
+      final shown = SaudiMobile.display(c.text.trim());
+      if (shown != c.text && SaudiMobile.isValid(c.text)) c.text = shown;
+    }
   }
 
   void _touch(PatientField field) {
     if (widget.uncertain.contains(field) && !_touched.contains(field)) setState(() => _touched.add(field));
   }
 
+  void _changed(PatientField field) {
+    _touch(field);
+    setState(() => _edited.add(field));
+  }
+
   bool _pending(PatientField field) => widget.uncertain.contains(field) && !_touched.contains(field);
 
+  bool _unreadShown(PatientField field) => widget.unread.contains(field) && _text[field]!.text.trim().isEmpty;
+
   bool get _blocked => widget.uncertain.any(_pending);
+
+  int? get _age {
+    final t = latinDigits(_text[PatientField.age]!.text).trim();
+    final v = int.tryParse(t);
+    return v == null || v < 0 || v > NewPatient.maxAge ? null : v;
+  }
+
+  bool get _minor => (_age ?? NewPatient.adultAge) < NewPatient.adultAge;
+
+  /// The guardian switch is offered for a minor or a patient without a phone, and is on by default there.
+  bool get _guardianShown => _minor || _noPhone;
+
+  bool get _guardian => _guardianShown && (_guardianChoice ?? true);
 
   void _submit() {
     if (_blocked || widget.busy) return;
@@ -71,9 +133,13 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
     String? optional(String v) => v.trim().isEmpty ? null : v.trim();
     widget.onSubmit(
       NewPatient(
-        fullName: _name.text.trim().replaceAll(RegExp(r'\s+'), ' '),
-        nationalId: normaliseNationalId(_nationalId.text),
-        fileNo: optional(latinDigits(_fileNo.text))?.toUpperCase(),
+        fullName: _text[PatientField.fullName]!.text.trim().replaceAll(RegExp(r'\s+'), ' '),
+        nationalId: normaliseNationalId(_text[PatientField.nationalId]!.text),
+        mobile: SaudiMobile.normalise(_text[PatientField.mobile]!.text),
+        mobileOwner: _guardian ? MobileOwner.guardian : MobileOwner.patient,
+        age: _age,
+        fileNo: optional(latinDigits(_text[PatientField.fileNo]!.text))?.toUpperCase(),
+        idDocumentChecked: _idChecked,
       ),
     );
   }
@@ -81,6 +147,7 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final unreadRequired = widget.unread.where((f) => f.required && _unreadShown(f)).isNotEmpty;
     return Form(
       key: _form,
       child: Column(
@@ -88,7 +155,6 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
         children: [
           _field(
             PatientField.fullName,
-            controller: _name,
             label: l10n.patientFullNameLabel,
             hint: l10n.patientFullNameHint,
             icon: LucideIcons.user,
@@ -98,7 +164,6 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
           const SizedBox(height: 14),
           _field(
             PatientField.nationalId,
-            controller: _nationalId,
             label: l10n.patientNationalIdLabel,
             hint: l10n.patientNationalIdHint,
             icon: LucideIcons.idCard,
@@ -108,13 +173,70 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
             action: TextInputAction.next,
             validator: (v) {
               final id = normaliseNationalId(v ?? '');
-              return id == null || isValidNationalId(id) ? null : l10n.patientNationalIdInvalid;
+              if (id == null) return l10n.cr1NationalIdRequired;
+              return isValidNationalId(id) ? null : l10n.patientNationalIdInvalid;
             },
           ),
           const SizedBox(height: 14),
           _field(
+            PatientField.age,
+            label: l10n.cr1AgeLabel,
+            hint: l10n.cr1AgeHint,
+            helper: l10n.cr1AgeHelper,
+            icon: LucideIcons.cake,
+            keyboard: TextInputType.number,
+            ltrValue: true,
+            formatters: [const LatinDigitsFormatter(), FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+            action: TextInputAction.next,
+            validator: (v) => (v ?? '').trim().isEmpty || _age != null ? null : l10n.cr1AgeInvalid,
+          ),
+          const SizedBox(height: 14),
+          _field(
+            PatientField.mobile,
+            label: _guardian ? l10n.cr1MobileGuardianLabel : l10n.cr1MobileLabel,
+            hint: l10n.cr1MobileHint,
+            icon: LucideIcons.smartphone,
+            keyboard: TextInputType.phone,
+            ltrValue: true,
+            formatters: [const LatinDigitsFormatter(), FilteringTextInputFormatter.allow(RegExp(r'[\d+ \-]')), LengthLimitingTextInputFormatter(17)],
+            action: TextInputAction.next,
+            validator: (v) {
+              if ((v ?? '').trim().isEmpty) return l10n.cr1MobileRequired;
+              return SaudiMobile.isValid(v!) ? null : l10n.cr1MobileInvalid;
+            },
+          ),
+          const SizedBox(height: 4),
+          CheckboxListTile(
+            key: const Key('patient-no-phone'),
+            value: _noPhone,
+            onChanged: widget.busy ? null : (v) => setState(() => _noPhone = v ?? false),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l10n.cr1NoPhone, style: const TextStyle(fontSize: 14)),
+          ),
+          if (_guardianShown)
+            Material(
+              key: const Key('patient-guardian-box'),
+              color: AppColors.blue50,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: AppColors.blueLine),
+              ),
+              child: SwitchListTile(
+                key: const Key('patient-mobile-guardian'),
+                value: _guardian,
+                onChanged: widget.busy ? null : (v) => setState(() => _guardianChoice = v),
+                contentPadding: const EdgeInsetsDirectional.only(start: 12, end: 6),
+                secondary: Icon(LucideIcons.shieldUser, color: AppColors.blue600),
+                title: Text(l10n.cr1MobileGuardianSwitch, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                subtitle: Text(_minor ? l10n.cr1MobileGuardianMinor : l10n.cr1MobileGuardianNoPhone, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              ),
+            ),
+          const SizedBox(height: 14),
+          _field(
             PatientField.fileNo,
-            controller: _fileNo,
             label: l10n.patientFileNoLabel,
             hint: l10n.patientFileNoHint,
             icon: LucideIcons.folderOpen,
@@ -123,21 +245,23 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
             action: TextInputAction.done,
             validator: (v) => (v ?? '').trim().isEmpty || isValidFileNo(v!) ? null : l10n.patientFileNoInvalid,
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 10),
+          CheckboxListTile(
+            key: const Key('patient-id-document-checked'),
+            value: _idChecked,
+            onChanged: widget.busy ? null : (v) => setState(() => _idChecked = v ?? false),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l10n.cr1IdDocumentChecked, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+            subtitle: Text(l10n.cr1IdDocumentCheckedHint, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+          ),
+          const SizedBox(height: 14),
+          if (unreadRequired) ...[
+            _Note(key: const Key('patient-unread-pending'), icon: LucideIcons.eyeOff, color: AppColors.violet600, text: l10n.cr1UnreadPending),
+            const SizedBox(height: 8),
+          ],
           if (_blocked) ...[
-            Row(
-              children: [
-                Icon(LucideIcons.eye, size: 16, color: AppColors.amberInk),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    l10n.patientUncertainPending,
-                    key: const Key('patient-uncertain-pending'),
-                    style: TextStyle(color: AppColors.amberInk, fontSize: 13),
-                  ),
-                ),
-              ],
-            ),
+            _Note(key: const Key('patient-uncertain-pending'), icon: LucideIcons.eye, color: AppColors.amberInk, text: l10n.patientUncertainPending),
             const SizedBox(height: 10),
           ],
           FilledButton(
@@ -154,10 +278,10 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
 
   Widget _field(
     PatientField field, {
-    required TextEditingController controller,
     required String label,
     required String hint,
     required IconData icon,
+    String? helper,
     TextInputType? keyboard,
     List<TextInputFormatter>? formatters,
     TextInputAction? action,
@@ -166,14 +290,22 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
   }) {
     final l10n = AppLocalizations.of(context);
     final pending = _pending(field);
-    final amber = AppColors.amber600;
+    final unread = !pending && _unreadShown(field);
+    final color = pending ? AppColors.amber600 : AppColors.violet600;
+    final marked = pending || unread;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: amber, width: 1.8),
+      borderSide: BorderSide(color: color, width: 1.8),
     );
+    final note = pending
+        ? l10n.patientUncertainField
+        : unread
+        ? (field.required ? l10n.cr1UnreadRequired : l10n.cr1UnreadOptional)
+        : helper;
+    final serverError = _edited.contains(field) ? null : widget.fieldErrors[field];
     return TextFormField(
       key: Key('patient-field-${field.name}'),
-      controller: controller,
+      controller: _text[field],
       focusNode: _focus[field],
       enabled: !widget.busy,
       keyboardType: keyboard,
@@ -182,22 +314,51 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
       textDirection: ltrValue ? TextDirection.ltr : null,
       textAlign: ltrValue && Directionality.of(context) == TextDirection.rtl ? TextAlign.right : TextAlign.start,
       validator: validator,
-      onChanged: (_) => _touch(field),
+      forceErrorText: serverError,
+      onChanged: (_) => _changed(field),
       onFieldSubmitted: (_) => action == TextInputAction.done ? _submit() : null,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: field.required ? '$label *' : label,
         hintText: hint,
         prefixIcon: Icon(icon, size: 20),
-        suffixIcon: pending ? Icon(LucideIcons.triangleAlert, color: amber, key: Key('patient-uncertain-${field.name}')) : null,
-        helperText: pending ? l10n.patientUncertainField : null,
-        helperStyle: TextStyle(color: AppColors.amberInk, fontWeight: FontWeight.w600),
-        filled: pending ? true : null,
-        fillColor: pending ? AppColors.amber50 : null,
-        enabledBorder: pending ? border : null,
-        focusedBorder: pending ? border : null,
+        suffixIcon: pending
+            ? Icon(LucideIcons.triangleAlert, color: color, key: Key('patient-uncertain-${field.name}'))
+            : unread
+            ? Icon(LucideIcons.eyeOff, color: color, key: Key('patient-unread-${field.name}'))
+            : null,
+        helperText: note,
+        helperMaxLines: 3,
+        helperStyle: marked ? TextStyle(color: pending ? AppColors.amberInk : AppColors.violet600, fontWeight: FontWeight.w600) : null,
+        filled: marked ? true : null,
+        fillColor: pending
+            ? AppColors.amber50
+            : unread
+            ? AppColors.violet50
+            : null,
+        enabledBorder: marked ? border : null,
+        focusedBorder: marked ? border : null,
       ),
     );
   }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({super.key, required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 16, color: color),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(text, style: TextStyle(color: color, fontSize: 13)),
+      ),
+    ],
+  );
 }
 
 /// Arabic-Indic and Eastern Arabic-Indic digits become Latin digits as they are typed.

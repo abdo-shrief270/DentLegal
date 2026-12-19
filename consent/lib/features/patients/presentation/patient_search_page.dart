@@ -26,7 +26,8 @@ Future<void> readExamSheet(BuildContext context) async {
   context.push(PatientRoutes.patient(result.patientId));
 }
 
-/// Patient records: one search field that tells a national ID (10 digits), a file number and name words apart.
+/// Patient records: one search field that tells a mobile number (`05…`), a national ID (10 digits), a file number and
+/// name words apart.
 class PatientSearchPage extends ConsumerStatefulWidget {
   const PatientSearchPage({super.key});
 
@@ -130,6 +131,7 @@ class _DetectedType extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final (icon, label) = switch (query.type) {
+      PatientQueryType.mobile => (LucideIcons.smartphone, l10n.cr1SearchByMobile),
       PatientQueryType.nationalId => (LucideIcons.idCard, l10n.patientSearchByNationalId),
       PatientQueryType.fileNo => (LucideIcons.folderOpen, l10n.patientSearchByFileNo),
       PatientQueryType.name || PatientQueryType.tooShort => (LucideIcons.user, l10n.patientSearchByName),
@@ -191,7 +193,7 @@ class _Results extends ConsumerWidget {
         );
       case PatientQueryType.tooShort:
         return StateMessage(key: const Key('patient-search-too-short'), icon: LucideIcons.type, title: l10n.patientSearchTooShort);
-      case PatientQueryType.nationalId || PatientQueryType.fileNo || PatientQueryType.name:
+      case PatientQueryType.mobile || PatientQueryType.nationalId || PatientQueryType.fileNo || PatientQueryType.name:
         break;
     }
     if (!online) return offline();
@@ -226,6 +228,7 @@ class _Results extends ConsumerWidget {
 
   /// What was searched, carried into the add form.
   static NewPatient _prefill(PatientQuery q) => switch (q.type) {
+    PatientQueryType.mobile => NewPatient(fullName: '', mobile: q.value),
     PatientQueryType.nationalId => NewPatient(fullName: '', nationalId: q.value),
     PatientQueryType.fileNo => NewPatient(fullName: '', fileNo: q.value),
     _ => NewPatient(fullName: q.value),

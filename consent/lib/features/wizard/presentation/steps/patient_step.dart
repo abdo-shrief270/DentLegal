@@ -21,7 +21,8 @@ import '../wizard_routes.dart';
 import '../widgets/wizard_widgets.dart';
 
 /// Step 1: search and pick a patient, add one, or read the examination sheet. Once chosen: the name, the last four
-/// of the ID and the file number, with «تغيير».
+/// of the ID, the masked mobile, the age when known and the file number, with «تغيير», and «تم التحقق من وثيقة
+/// الهوية» (sent as `id_document_checked` on create).
 class PatientStep extends ConsumerStatefulWidget {
   const PatientStep({super.key});
 
@@ -56,7 +57,7 @@ class _PatientStepState extends ConsumerState<PatientStep> {
   }
 
   /// Loads [patientId] and chooses them.
-  Future<void> _pick(String patientId, {String identitySource = 'manual', String? ocrJobId}) async {
+  Future<void> _pick(String patientId, {String identitySource = 'manual', String? ocrJobId, bool idDocumentChecked = false}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -64,7 +65,7 @@ class _PatientStepState extends ConsumerState<PatientStep> {
     try {
       final p = await ref.read(patientRepositoryProvider).get(patientId);
       if (!mounted) return;
-      ref.read(newConsentWizardProvider.notifier).selectPatient(p, identitySource: identitySource, ocrJobId: ocrJobId);
+      ref.read(newConsentWizardProvider.notifier).selectPatient(p, identitySource: identitySource, ocrJobId: ocrJobId, idDocumentChecked: idDocumentChecked);
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -73,13 +74,15 @@ class _PatientStepState extends ConsumerState<PatientStep> {
   }
 
   Future<void> _addNew() async {
-    final id = await context.push<String>(WizardRoutes.addPatient);
-    if (id != null && mounted) await _pick(id);
+    final picked = await context.push<(String, bool)>(WizardRoutes.addPatient);
+    if (picked != null && mounted) await _pick(picked.$1, idDocumentChecked: picked.$2);
   }
 
   Future<void> _readSheet() async {
     final result = await ref.read(identityCaptureProvider).capture(context);
-    if (result != null && mounted) await _pick(result.patientId, identitySource: result.identitySource.name, ocrJobId: result.ocrJobId);
+    if (result != null && mounted) {
+      await _pick(result.patientId, identitySource: result.identitySource.name, ocrJobId: result.ocrJobId, idDocumentChecked: result.idDocumentChecked);
+    }
   }
 
   @override
@@ -99,9 +102,19 @@ class _PatientStepState extends ConsumerState<PatientStep> {
             child: Text(errorMessage(l10n, _error!), style: TextStyle(color: AppColors.red600)),
           ),
         if (_loading) const LinearProgressIndicator(),
-        if (patient != null)
-          SelectedPatientCard(patient: patient, identitySource: state.identitySource, onChange: wizard.clearPatient)
-        else ...[
+        if (patient != null) ...[
+          SelectedPatientCard(patient: patient, identitySource: state.identitySource, onChange: wizard.clearPatient),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            key: const Key('wizard-id-document-checked'),
+            value: state.idDocumentChecked,
+            onChanged: (v) => wizard.setIdDocumentChecked(v ?? false),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l10n.cr1IdDocumentChecked, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+            subtitle: Text(l10n.cr1WizardIdDocumentCheckedHint, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+          ),
+        ] else ...[
           Row(
             children: [
               Expanded(
@@ -191,7 +204,8 @@ class _Results extends ConsumerWidget {
   }
 }
 
-/// The chosen patient: name, ID last four, file number, how the identity was captured, and «تغيير».
+/// The chosen patient: name, ID last four, masked mobile, age, file number, how the identity was captured, and
+/// «تغيير».
 class SelectedPatientCard extends StatelessWidget {
   const SelectedPatientCard({super.key, required this.patient, required this.identitySource, this.onChange});
 
@@ -221,6 +235,13 @@ class SelectedPatientCard extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     if (patient.maskedNationalId != null) IdentifierChip(icon: LucideIcons.idCard, value: patient.maskedNationalId!),
+                    if (patient.maskedMobile != null)
+                      IdentifierChip(
+                        key: const Key('wizard-patient-mobile'),
+                        icon: patient.mobileOwner == MobileOwner.guardian ? LucideIcons.shieldUser : LucideIcons.smartphone,
+                        value: patient.maskedMobile!,
+                      ),
+                    if (patient.age != null) AgeChip(age: patient.age!),
                     if (patient.fileNo != null) IdentifierChip(icon: LucideIcons.folderOpen, value: patient.fileNo!),
                   ],
                 ),
