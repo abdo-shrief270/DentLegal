@@ -40,7 +40,8 @@ class HomePage extends ConsumerWidget {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+          // On a wide screen the cards keep a readable width in the middle (C9.3).
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding(MediaQuery.sizeOf(context).width), vertical: 8).copyWith(bottom: 24),
           children: [
             Text(l10n.homeGreeting(session?.displayName ?? ''), style: text.headlineSmall),
             const SizedBox(height: 4),
@@ -58,6 +59,9 @@ class HomePage extends ConsumerWidget {
     );
   }
 }
+
+/// 18 on a phone; on a wider screen, enough to keep the content about 760 wide.
+double horizontalPadding(double width) => width <= 796 ? 18 : (width - 760) / 2;
 
 class _SectionCard extends StatelessWidget {
   const _SectionCard({required this.section, this.primary = false});

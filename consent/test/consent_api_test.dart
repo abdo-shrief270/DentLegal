@@ -116,7 +116,7 @@ void main() {
         },
       },
     });
-    final first = await r.list(const ConsentQuery(status: ConsentStatus.draft, patientId: 'p-1'));
+    final first = await r.list(const ConsentQuery(statuses: [ConsentStatus.draft], patientId: 'p-1'));
     expect(adapter.sent.last.uri.queryParameters, {'status': 'draft', 'patient_id': 'p-1'});
     expect(first.nextCursor, 'eyJjIjoxfQ');
     expect(first.items.first.patientName, 'سارة خالد التجريبية');
@@ -124,7 +124,7 @@ void main() {
     expect(first.items.last.status, ConsentStatus.signed);
     expect(first.items.last.hasGaLink, isFalse);
 
-    final second = await r.list(const ConsentQuery(kind: ConsentKind.ga), cursor: 'eyJjIjoxfQ');
+    final second = await r.list(const ConsentQuery(kinds: [ConsentKind.ga]), cursor: 'eyJjIjoxfQ');
     expect(adapter.sent.last.uri.queryParameters, {'kind': 'ga', 'cursor': 'eyJjIjoxfQ'});
     expect(second.nextCursor, isNull);
   });

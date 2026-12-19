@@ -20,6 +20,7 @@ import 'customize_providers.dart';
 import 'customize_routes.dart';
 import 'widgets/block_editor_card.dart';
 import 'widgets/revisions_sheet.dart';
+import 'widgets/save_mode.dart';
 import 'widgets/text_edit_sheet.dart';
 
 /// Width from which the editor and a live preview sit side by side.
@@ -28,7 +29,8 @@ const customizeWideBreakpoint = 900.0;
 /// «تخصيص النص» of a draft (docs/dental-consent-api.md §10, plan §6.4). The document as blocks with their policy
 /// badges; mode A adds text (an additions block after any block, or appended to `addition_only` and `editable`
 /// blocks), mode B replaces the text of `editable` blocks and removes blocks that are not mandatory. Changes stay on
-/// the device as §10 operations until «حفظ النسخة المخصصة لهذا المريض» saves them as a new revision (mode C). On a
+/// the device as §10 operations until «حفظ النسخة المخصصة لهذا المريض» saves them as a new revision, in the mode the
+/// doctor chooses in the save bar (additional text, advanced, or the version for this patient, the default). On a
 /// tablet the live result is shown beside the editor. Screenshots are blocked: it shows patient data.
 class CustomizePage extends ConsumerWidget {
   const CustomizePage({super.key, required this.consentId});
@@ -652,6 +654,7 @@ class _SaveBar extends ConsumerWidget {
                     ),
                 ],
               ),
+              if (count > 0) SaveModeField(consentId: consentId),
               const SizedBox(height: 4),
               FilledButton.icon(
                 key: const Key('custom-save'),

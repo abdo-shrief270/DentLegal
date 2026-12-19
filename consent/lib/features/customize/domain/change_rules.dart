@@ -60,6 +60,16 @@ abstract final class ChangeRules {
 
   static bool isAddition(String key) => RegExp(r'^x\d+$').hasMatch(key);
 
+  /// Whether [changes] can be saved in mode A (`additional_text`, §10): only additions blocks and appended text; a
+  /// `replace` or `remove_block` of a template block needs `advanced` or `saved_version` (the doctor's own `x<n>`
+  /// blocks may be changed in any mode).
+  static bool additionsOnly(List<ContentChange> changes) => changes.every(
+    (c) => switch (c) {
+      AddBlockChange() || AppendChange() => true,
+      ReplaceChange(:final key) || RemoveBlockChange(:final key) => isAddition(key),
+    },
+  );
+
   /// What a block allows (the policy table of §10). The doctor's additions blocks are editable and removable.
   static bool canAppend(ConsentBlock b) =>
       b.editPolicy == EditPolicy.editable || b.editPolicy == EditPolicy.additionOnly || b.editPolicy == EditPolicy.deletionRestricted;

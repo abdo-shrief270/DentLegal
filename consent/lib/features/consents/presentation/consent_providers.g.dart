@@ -42,7 +42,7 @@ final class ConsentRepositoryProvider extends $FunctionalProvider<ConsentReposit
   }
 }
 
-String _$consentRepositoryHash() => r'f5a40782f0fd77e60e407c26f2373208f256485f';
+String _$consentRepositoryHash() => r'991b9407b335daef502099a2b613d17e8992067f';
 
 /// One record. Not kept once its screens are gone (no patient data cached on the device, plan §9.4).
 
@@ -160,6 +160,66 @@ final class ConsentPreviewFamily extends $Family with $FunctionalFamilyOverride<
 
   @override
   String toString() => r'consentPreviewProvider';
+}
+
+/// A patient's records on the patient page (`GET /dc/patients/{patient}/consents`), newest first.
+
+@ProviderFor(patientConsents)
+final patientConsentsProvider = PatientConsentsFamily._();
+
+/// A patient's records on the patient page (`GET /dc/patients/{patient}/consents`), newest first.
+
+final class PatientConsentsProvider extends $FunctionalProvider<AsyncValue<List<ConsentSummary>>, List<ConsentSummary>, FutureOr<List<ConsentSummary>>>
+    with $FutureModifier<List<ConsentSummary>>, $FutureProvider<List<ConsentSummary>> {
+  /// A patient's records on the patient page (`GET /dc/patients/{patient}/consents`), newest first.
+  PatientConsentsProvider._({required PatientConsentsFamily super.from, required String super.argument})
+    : super(retry: _noRetry, name: r'patientConsentsProvider', isAutoDispose: true, dependencies: null, $allTransitiveDependencies: null);
+
+  @override
+  String debugGetCreateSourceHash() => _$patientConsentsHash();
+
+  @override
+  String toString() {
+    return r'patientConsentsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ConsentSummary>> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ConsentSummary>> create(Ref ref) {
+    final argument = this.argument as String;
+    return patientConsents(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PatientConsentsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$patientConsentsHash() => r'bf76e6aca6a8ee8768df88e29b58b047392cd7fd';
+
+/// A patient's records on the patient page (`GET /dc/patients/{patient}/consents`), newest first.
+
+final class PatientConsentsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<ConsentSummary>>, String> {
+  PatientConsentsFamily._()
+    : super(retry: _noRetry, name: r'patientConsentsProvider', dependencies: null, $allTransitiveDependencies: null, isAutoDispose: true);
+
+  /// A patient's records on the patient page (`GET /dc/patients/{patient}/consents`), newest first.
+
+  PatientConsentsProvider call(String patientId) => PatientConsentsProvider._(argument: patientId, from: this);
+
+  @override
+  String toString() => r'patientConsentsProvider';
 }
 
 /// `GET /dc/consents` for [query], following `meta.next_cursor` one page at a time.

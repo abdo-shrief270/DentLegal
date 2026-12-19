@@ -6,12 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/consent_theme.dart';
 import '../../../l10n/app_localizations.dart';
-import '../domain/consent_models.dart';
 import 'consent_errors.dart';
 import 'consent_providers.dart';
 import 'records_page.dart';
 
-/// A patient's consents on the patient page (`GET /dc/consents?patient_id=`), newest first.
+/// A patient's consents on the patient page (`GET /dc/patients/{patient}/consents`, §12.4), newest first.
 class PatientConsentsSection extends ConsumerWidget {
   const PatientConsentsSection({super.key, required this.patientId});
 
@@ -20,10 +19,9 @@ class PatientConsentsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final query = ConsentQuery(patientId: patientId);
-    final value = ref.watch(consentListProvider(query));
+    final value = ref.watch(patientConsentsProvider(patientId));
     return switch (value) {
-      AsyncValue(value: final data?, isLoading: false) when data.items.isEmpty => AppCard(
+      AsyncValue(value: final items?, isLoading: false) when items.isEmpty => AppCard(
         key: const Key('patient-consents'),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 26),
         child: Column(
@@ -44,21 +42,11 @@ class PatientConsentsSection extends ConsumerWidget {
           ],
         ),
       ),
-      AsyncValue(value: final data?, isLoading: false) => Column(
+      AsyncValue(value: final items?, isLoading: false) => Column(
         key: const Key('patient-consents-list'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final c in data.items) ...[ConsentRow(consent: c, showPatient: false), const SizedBox(height: 10)],
-          if (data.hasMore)
-            Center(
-              child: data.loadingMore
-                  ? const CircularProgressIndicator()
-                  : TextButton.icon(
-                      onPressed: () => ref.read(consentListProvider(query).notifier).loadMore(),
-                      icon: const Icon(LucideIcons.chevronsDown, size: 18),
-                      label: Text(l10n.recordsLoadMore),
-                    ),
-            ),
+          for (final c in items) ...[ConsentRow(consent: c, showPatient: false), const SizedBox(height: 10)],
         ],
       ),
       AsyncValue(:final error?, isLoading: false) => AppCard(
@@ -68,7 +56,7 @@ class PatientConsentsSection extends ConsumerWidget {
             Icon(LucideIcons.triangleAlert, color: AppColors.amber600),
             const SizedBox(width: 10),
             Expanded(child: Text(consentErrorMessage(l10n, error))),
-            TextButton(onPressed: () => ref.invalidate(consentListProvider(query)), child: Text(l10n.retry)),
+            TextButton(onPressed: () => ref.invalidate(patientConsentsProvider(patientId)), child: Text(l10n.retry)),
           ],
         ),
       ),

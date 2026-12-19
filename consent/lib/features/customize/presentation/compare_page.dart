@@ -282,8 +282,8 @@ class _ChangeTile extends StatelessWidget {
           ],
           if (text != null && text.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              text.trim(),
+            Text.rich(
+              TextSpan(children: markupSpans(text.trim())),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               textDirection: row.lang == BlockLanguage.en ? TextDirection.ltr : null,

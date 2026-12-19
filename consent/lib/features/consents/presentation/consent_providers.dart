@@ -15,6 +15,8 @@ ConsentRepository consentRepository(Ref ref) {
   if (ApiConfig.useRealApi) return HttpConsentRepository(ref.watch(dcApiClientProvider));
   return FakeConsentRepository(
     patient: (id) => ref.read(patientRepositoryProvider).get(id),
+    history: true,
+    patientIdsFor: (q) async => {for (final p in await ref.read(patientRepositoryProvider).search(q)) p.id},
     nationalIdOf: (id) => switch (ref.read(patientRepositoryProvider)) {
       final FakePatientRepository fake => fake.nationalIdOf(id),
       _ => null,
@@ -45,6 +47,10 @@ Future<Consent> consentDetail(Ref ref, String id) => ref.watch(consentRepository
 /// The composed document; each load records a `preview_opened` event on the server.
 @Riverpod(retry: _noRetry)
 Future<ConsentDocument> consentPreview(Ref ref, String id) => ref.watch(consentRepositoryProvider).preview(id);
+
+/// A patient's records on the patient page (`GET /dc/patients/{patient}/consents`), newest first.
+@Riverpod(retry: _noRetry)
+Future<List<ConsentSummary>> patientConsents(Ref ref, String patientId) => ref.watch(consentRepositoryProvider).patientConsents(patientId);
 
 /// What a records list holds: the pages loaded so far, the next cursor, and the state of loading more.
 class ConsentListState {

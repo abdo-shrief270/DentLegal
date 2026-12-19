@@ -16,10 +16,15 @@ PatientRepository patientRepository(Ref ref) => ApiConfig.useRealApi ? HttpPatie
 /// No automatic retries: the screens show the error and a retry button.
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// Results for a normalised query (`PatientQuery.value`). Not kept once the search screen is gone (no patient data
-/// cached on the device, plan §9.4).
+/// Results for a normalised query (`PatientQuery.value`), optionally of one recorded [age] (§9.2). Not kept once the
+/// search screen is gone (no patient data cached on the device, plan §9.4).
 @Riverpod(retry: _noRetry)
-Future<List<Patient>> patientSearch(Ref ref, String query) => ref.watch(patientRepositoryProvider).search(query);
+Future<List<Patient>> patientSearch(Ref ref, String query, {int? age}) => ref.watch(patientRepositoryProvider).search(query, age: age);
+
+/// A patient's kept examination sheets (§9.4). The links last five minutes, so they are never kept: each visit to the
+/// patient page asks again.
+@Riverpod(retry: _noRetry)
+Future<List<ExamSheet>> examSheets(Ref ref, String patientId) => ref.watch(patientRepositoryProvider).examSheets(patientId);
 
 @Riverpod(retry: _noRetry)
 Future<Patient> patient(Ref ref, String id) => ref.watch(patientRepositoryProvider).get(id);

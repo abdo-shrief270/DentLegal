@@ -872,7 +872,8 @@ as bool,
 /// @nodoc
 mixin _$ConsentSummary {
 
- String get id; String get number; ConsentKind get kind; ConsentStatus get status; String get patientId; String get patientName; int get proceduresCount; String? get gaConsentId; String? get parentId; DateTime? get createdAt; DateTime? get updatedAt;
+ String get id; String get number; ConsentKind get kind; ConsentStatus get status; String get patientId; String get patientName; int get proceduresCount; String? get gaConsentId; String? get parentId; DateTime? get createdAt; DateTime? get updatedAt;/// §12.1: set once the doctor finalised the record.
+ DateTime? get signedAt;
 /// Create a copy of ConsentSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -884,20 +885,20 @@ $ConsentSummaryCopyWith<ConsentSummary> get copyWith => _$ConsentSummaryCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as ConsentSummary;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.proceduresCount, _this.proceduresCount) || other.proceduresCount == _this.proceduresCount)&&(identical(other.gaConsentId, _this.gaConsentId) || other.gaConsentId == _this.gaConsentId)&&(identical(other.parentId, _this.parentId) || other.parentId == _this.parentId)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.proceduresCount, _this.proceduresCount) || other.proceduresCount == _this.proceduresCount)&&(identical(other.gaConsentId, _this.gaConsentId) || other.gaConsentId == _this.gaConsentId)&&(identical(other.parentId, _this.parentId) || other.parentId == _this.parentId)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.signedAt, _this.signedAt) || other.signedAt == _this.signedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ConsentSummary;
-  return Object.hash(runtimeType,_this.id,_this.number,_this.kind,_this.status,_this.patientId,_this.patientName,_this.proceduresCount,_this.gaConsentId,_this.parentId,_this.createdAt,_this.updatedAt);
+  return Object.hash(runtimeType,_this.id,_this.number,_this.kind,_this.status,_this.patientId,_this.patientName,_this.proceduresCount,_this.gaConsentId,_this.parentId,_this.createdAt,_this.updatedAt,_this.signedAt);
 }
 
 @override
 String toString() {
   final _this = this as ConsentSummary;
-  return 'ConsentSummary(id: ${_this.id}, number: ${_this.number}, kind: ${_this.kind}, status: ${_this.status}, patientId: ${_this.patientId}, patientName: ${_this.patientName}, proceduresCount: ${_this.proceduresCount}, gaConsentId: ${_this.gaConsentId}, parentId: ${_this.parentId}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
+  return 'ConsentSummary(id: ${_this.id}, number: ${_this.number}, kind: ${_this.kind}, status: ${_this.status}, patientId: ${_this.patientId}, patientName: ${_this.patientName}, proceduresCount: ${_this.proceduresCount}, gaConsentId: ${_this.gaConsentId}, parentId: ${_this.parentId}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, signedAt: ${_this.signedAt})';
 }
 
 
@@ -908,7 +909,7 @@ abstract mixin class $ConsentSummaryCopyWith<$Res>  {
   factory $ConsentSummaryCopyWith(ConsentSummary value, $Res Function(ConsentSummary) _then) = _$ConsentSummaryCopyWithImpl;
 @useResult
 $Res call({
- String id, String number, ConsentKind kind, ConsentStatus status, String patientId, String patientName, int proceduresCount, String? gaConsentId, String? parentId, DateTime? createdAt, DateTime? updatedAt
+ String id, String number, ConsentKind kind, ConsentStatus status, String patientId, String patientName, int proceduresCount, String? gaConsentId, String? parentId, DateTime? createdAt, DateTime? updatedAt, DateTime? signedAt
 });
 
 
@@ -925,7 +926,7 @@ class _$ConsentSummaryCopyWithImpl<$Res>
 
 /// Create a copy of ConsentSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,Object? patientId = null,Object? patientName = null,Object? proceduresCount = null,Object? gaConsentId = freezed,Object? parentId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,Object? patientId = null,Object? patientName = null,Object? proceduresCount = null,Object? gaConsentId = freezed,Object? parentId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,Object? signedAt = freezed,}) {
   return _then(ConsentSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -938,6 +939,7 @@ as int,gaConsentId: freezed == gaConsentId ? _self.gaConsentId : gaConsentId // 
 as String?,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -1023,10 +1025,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt,  DateTime? signedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ConsentSummary() when $default != null:
-return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt,_that.signedAt);case _:
   return orElse();
 
 }
@@ -1044,10 +1046,10 @@ return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt,  DateTime? signedAt)  $default,) {final _that = this;
 switch (_that) {
 case _ConsentSummary():
-return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt,_that.signedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1064,10 +1066,10 @@ return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String number,  ConsentKind kind,  ConsentStatus status,  String patientId,  String patientName,  int proceduresCount,  String? gaConsentId,  String? parentId,  DateTime? createdAt,  DateTime? updatedAt,  DateTime? signedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ConsentSummary() when $default != null:
-return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_that.patientName,_that.proceduresCount,_that.gaConsentId,_that.parentId,_that.createdAt,_that.updatedAt,_that.signedAt);case _:
   return null;
 
 }
@@ -1079,7 +1081,7 @@ return $default(_that.id,_that.number,_that.kind,_that.status,_that.patientId,_t
 
 
 class _ConsentSummary extends ConsentSummary {
-  const _ConsentSummary({required this.id, required this.number, this.kind = ConsentKind.treatment, this.status = ConsentStatus.draft, required this.patientId, required this.patientName, this.proceduresCount = 0, this.gaConsentId, this.parentId, this.createdAt, this.updatedAt}): super._();
+  const _ConsentSummary({required this.id, required this.number, this.kind = ConsentKind.treatment, this.status = ConsentStatus.draft, required this.patientId, required this.patientName, this.proceduresCount = 0, this.gaConsentId, this.parentId, this.createdAt, this.updatedAt, this.signedAt}): super._();
   
 
 @override final  String id;
@@ -1093,6 +1095,8 @@ class _ConsentSummary extends ConsentSummary {
 @override final  String? parentId;
 @override final  DateTime? createdAt;
 @override final  DateTime? updatedAt;
+/// §12.1: set once the doctor finalised the record.
+@override final  DateTime? signedAt;
 
 /// Create a copy of ConsentSummary
 /// with the given fields replaced by the non-null parameter values.
@@ -1104,18 +1108,18 @@ _$ConsentSummaryCopyWith<_ConsentSummary> get copyWith => __$ConsentSummaryCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.status, status) || other.status == status)&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.proceduresCount, proceduresCount) || other.proceduresCount == proceduresCount)&&(identical(other.gaConsentId, gaConsentId) || other.gaConsentId == gaConsentId)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.status, status) || other.status == status)&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.proceduresCount, proceduresCount) || other.proceduresCount == proceduresCount)&&(identical(other.gaConsentId, gaConsentId) || other.gaConsentId == gaConsentId)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.signedAt, signedAt) || other.signedAt == signedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,number,kind,status,patientId,patientName,proceduresCount,gaConsentId,parentId,createdAt,updatedAt);
+    return Object.hash(runtimeType,id,number,kind,status,patientId,patientName,proceduresCount,gaConsentId,parentId,createdAt,updatedAt,signedAt);
 }
 
 @override
 String toString() {
-    return 'ConsentSummary(id: $id, number: $number, kind: $kind, status: $status, patientId: $patientId, patientName: $patientName, proceduresCount: $proceduresCount, gaConsentId: $gaConsentId, parentId: $parentId, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'ConsentSummary(id: $id, number: $number, kind: $kind, status: $status, patientId: $patientId, patientName: $patientName, proceduresCount: $proceduresCount, gaConsentId: $gaConsentId, parentId: $parentId, createdAt: $createdAt, updatedAt: $updatedAt, signedAt: $signedAt)';
 }
 
 
@@ -1126,7 +1130,7 @@ abstract mixin class _$ConsentSummaryCopyWith<$Res> implements $ConsentSummaryCo
   factory _$ConsentSummaryCopyWith(_ConsentSummary value, $Res Function(_ConsentSummary) _then) = __$ConsentSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String number, ConsentKind kind, ConsentStatus status, String patientId, String patientName, int proceduresCount, String? gaConsentId, String? parentId, DateTime? createdAt, DateTime? updatedAt
+ String id, String number, ConsentKind kind, ConsentStatus status, String patientId, String patientName, int proceduresCount, String? gaConsentId, String? parentId, DateTime? createdAt, DateTime? updatedAt, DateTime? signedAt
 });
 
 
@@ -1143,7 +1147,7 @@ class __$ConsentSummaryCopyWithImpl<$Res>
 
 /// Create a copy of ConsentSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,Object? patientId = null,Object? patientName = null,Object? proceduresCount = null,Object? gaConsentId = freezed,Object? parentId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? number = null,Object? kind = null,Object? status = null,Object? patientId = null,Object? patientName = null,Object? proceduresCount = null,Object? gaConsentId = freezed,Object? parentId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,Object? signedAt = freezed,}) {
   return _then(_ConsentSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -1156,6 +1160,7 @@ as int,gaConsentId: freezed == gaConsentId ? _self.gaConsentId : gaConsentId // 
 as String?,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,signedAt: freezed == signedAt ? _self.signedAt : signedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -2078,7 +2083,9 @@ as String?,
 /// @nodoc
 mixin _$ConsentQuery {
 
- ConsentStatus? get status; String? get patientId; ConsentKind? get kind;
+/// A consent number (exact or prefix), or a patient's national ID, mobile, file number or name words.
+ String? get q; List<ConsentStatus> get statuses; List<ConsentKind> get kinds; String? get patientId; String? get procedureId; String? get specialtyId; DateTime? get createdFrom; DateTime? get createdTo; DateTime? get signedFrom; DateTime? get signedTo; bool? get hasGa;/// Only patients with a recorded age match an age filter.
+ int? get ageMin; int? get ageMax; ConsentSort get sort;
 /// Create a copy of ConsentQuery
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2090,20 +2097,20 @@ $ConsentQueryCopyWith<ConsentQuery> get copyWith => _$ConsentQueryCopyWithImpl<C
 @override
 bool operator ==(Object other) {
   final _this = this as ConsentQuery;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentQuery&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConsentQuery&&(identical(other.q, _this.q) || other.q == _this.q)&&const DeepCollectionEquality().equals(other.statuses, _this.statuses)&&const DeepCollectionEquality().equals(other.kinds, _this.kinds)&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.procedureId, _this.procedureId) || other.procedureId == _this.procedureId)&&(identical(other.specialtyId, _this.specialtyId) || other.specialtyId == _this.specialtyId)&&(identical(other.createdFrom, _this.createdFrom) || other.createdFrom == _this.createdFrom)&&(identical(other.createdTo, _this.createdTo) || other.createdTo == _this.createdTo)&&(identical(other.signedFrom, _this.signedFrom) || other.signedFrom == _this.signedFrom)&&(identical(other.signedTo, _this.signedTo) || other.signedTo == _this.signedTo)&&(identical(other.hasGa, _this.hasGa) || other.hasGa == _this.hasGa)&&(identical(other.ageMin, _this.ageMin) || other.ageMin == _this.ageMin)&&(identical(other.ageMax, _this.ageMax) || other.ageMax == _this.ageMax)&&(identical(other.sort, _this.sort) || other.sort == _this.sort));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ConsentQuery;
-  return Object.hash(runtimeType,_this.status,_this.patientId,_this.kind);
+  return Object.hash(runtimeType,_this.q,const DeepCollectionEquality().hash(_this.statuses),const DeepCollectionEquality().hash(_this.kinds),_this.patientId,_this.procedureId,_this.specialtyId,_this.createdFrom,_this.createdTo,_this.signedFrom,_this.signedTo,_this.hasGa,_this.ageMin,_this.ageMax,_this.sort);
 }
 
 @override
 String toString() {
   final _this = this as ConsentQuery;
-  return 'ConsentQuery(status: ${_this.status}, patientId: ${_this.patientId}, kind: ${_this.kind})';
+  return 'ConsentQuery(q: ${_this.q}, statuses: ${_this.statuses}, kinds: ${_this.kinds}, patientId: ${_this.patientId}, procedureId: ${_this.procedureId}, specialtyId: ${_this.specialtyId}, createdFrom: ${_this.createdFrom}, createdTo: ${_this.createdTo}, signedFrom: ${_this.signedFrom}, signedTo: ${_this.signedTo}, hasGa: ${_this.hasGa}, ageMin: ${_this.ageMin}, ageMax: ${_this.ageMax}, sort: ${_this.sort})';
 }
 
 
@@ -2114,7 +2121,7 @@ abstract mixin class $ConsentQueryCopyWith<$Res>  {
   factory $ConsentQueryCopyWith(ConsentQuery value, $Res Function(ConsentQuery) _then) = _$ConsentQueryCopyWithImpl;
 @useResult
 $Res call({
- ConsentStatus? status, String? patientId, ConsentKind? kind
+ String? q, List<ConsentStatus> statuses, List<ConsentKind> kinds, String? patientId, String? procedureId, String? specialtyId, DateTime? createdFrom, DateTime? createdTo, DateTime? signedFrom, DateTime? signedTo, bool? hasGa, int? ageMin, int? ageMax, ConsentSort sort
 });
 
 
@@ -2131,12 +2138,23 @@ class _$ConsentQueryCopyWithImpl<$Res>
 
 /// Create a copy of ConsentQuery
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = freezed,Object? patientId = freezed,Object? kind = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? q = freezed,Object? statuses = null,Object? kinds = null,Object? patientId = freezed,Object? procedureId = freezed,Object? specialtyId = freezed,Object? createdFrom = freezed,Object? createdTo = freezed,Object? signedFrom = freezed,Object? signedTo = freezed,Object? hasGa = freezed,Object? ageMin = freezed,Object? ageMax = freezed,Object? sort = null,}) {
   return _then(ConsentQuery(
-status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as ConsentStatus?,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
-as String?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as ConsentKind?,
+q: freezed == q ? _self.q : q // ignore: cast_nullable_to_non_nullable
+as String?,statuses: null == statuses ? _self.statuses : statuses // ignore: cast_nullable_to_non_nullable
+as List<ConsentStatus>,kinds: null == kinds ? _self.kinds : kinds // ignore: cast_nullable_to_non_nullable
+as List<ConsentKind>,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String?,procedureId: freezed == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
+as String?,specialtyId: freezed == specialtyId ? _self.specialtyId : specialtyId // ignore: cast_nullable_to_non_nullable
+as String?,createdFrom: freezed == createdFrom ? _self.createdFrom : createdFrom // ignore: cast_nullable_to_non_nullable
+as DateTime?,createdTo: freezed == createdTo ? _self.createdTo : createdTo // ignore: cast_nullable_to_non_nullable
+as DateTime?,signedFrom: freezed == signedFrom ? _self.signedFrom : signedFrom // ignore: cast_nullable_to_non_nullable
+as DateTime?,signedTo: freezed == signedTo ? _self.signedTo : signedTo // ignore: cast_nullable_to_non_nullable
+as DateTime?,hasGa: freezed == hasGa ? _self.hasGa : hasGa // ignore: cast_nullable_to_non_nullable
+as bool?,ageMin: freezed == ageMin ? _self.ageMin : ageMin // ignore: cast_nullable_to_non_nullable
+as int?,ageMax: freezed == ageMax ? _self.ageMax : ageMax // ignore: cast_nullable_to_non_nullable
+as int?,sort: null == sort ? _self.sort : sort // ignore: cast_nullable_to_non_nullable
+as ConsentSort,
   ));
 }
 
@@ -2221,10 +2239,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ConsentStatus? status,  String? patientId,  ConsentKind? kind)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? q,  List<ConsentStatus> statuses,  List<ConsentKind> kinds,  String? patientId,  String? procedureId,  String? specialtyId,  DateTime? createdFrom,  DateTime? createdTo,  DateTime? signedFrom,  DateTime? signedTo,  bool? hasGa,  int? ageMin,  int? ageMax,  ConsentSort sort)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ConsentQuery() when $default != null:
-return $default(_that.status,_that.patientId,_that.kind);case _:
+return $default(_that.q,_that.statuses,_that.kinds,_that.patientId,_that.procedureId,_that.specialtyId,_that.createdFrom,_that.createdTo,_that.signedFrom,_that.signedTo,_that.hasGa,_that.ageMin,_that.ageMax,_that.sort);case _:
   return orElse();
 
 }
@@ -2242,10 +2260,10 @@ return $default(_that.status,_that.patientId,_that.kind);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ConsentStatus? status,  String? patientId,  ConsentKind? kind)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? q,  List<ConsentStatus> statuses,  List<ConsentKind> kinds,  String? patientId,  String? procedureId,  String? specialtyId,  DateTime? createdFrom,  DateTime? createdTo,  DateTime? signedFrom,  DateTime? signedTo,  bool? hasGa,  int? ageMin,  int? ageMax,  ConsentSort sort)  $default,) {final _that = this;
 switch (_that) {
 case _ConsentQuery():
-return $default(_that.status,_that.patientId,_that.kind);case _:
+return $default(_that.q,_that.statuses,_that.kinds,_that.patientId,_that.procedureId,_that.specialtyId,_that.createdFrom,_that.createdTo,_that.signedFrom,_that.signedTo,_that.hasGa,_that.ageMin,_that.ageMax,_that.sort);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2262,10 +2280,10 @@ return $default(_that.status,_that.patientId,_that.kind);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ConsentStatus? status,  String? patientId,  ConsentKind? kind)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? q,  List<ConsentStatus> statuses,  List<ConsentKind> kinds,  String? patientId,  String? procedureId,  String? specialtyId,  DateTime? createdFrom,  DateTime? createdTo,  DateTime? signedFrom,  DateTime? signedTo,  bool? hasGa,  int? ageMin,  int? ageMax,  ConsentSort sort)?  $default,) {final _that = this;
 switch (_that) {
 case _ConsentQuery() when $default != null:
-return $default(_that.status,_that.patientId,_that.kind);case _:
+return $default(_that.q,_that.statuses,_that.kinds,_that.patientId,_that.procedureId,_that.specialtyId,_that.createdFrom,_that.createdTo,_that.signedFrom,_that.signedTo,_that.hasGa,_that.ageMin,_that.ageMax,_that.sort);case _:
   return null;
 
 }
@@ -2277,12 +2295,37 @@ return $default(_that.status,_that.patientId,_that.kind);case _:
 
 
 class _ConsentQuery extends ConsentQuery {
-  const _ConsentQuery({this.status, this.patientId, this.kind}): super._();
+  const _ConsentQuery({this.q,  List<ConsentStatus> statuses = const <ConsentStatus>[],  List<ConsentKind> kinds = const <ConsentKind>[], this.patientId, this.procedureId, this.specialtyId, this.createdFrom, this.createdTo, this.signedFrom, this.signedTo, this.hasGa, this.ageMin, this.ageMax, this.sort = ConsentSort.createdAt}): _statuses = statuses,_kinds = kinds,super._();
   
 
-@override final  ConsentStatus? status;
+/// A consent number (exact or prefix), or a patient's national ID, mobile, file number or name words.
+@override final  String? q;
+ final  List<ConsentStatus> _statuses;
+@override@JsonKey() List<ConsentStatus> get statuses {
+  if (_statuses is EqualUnmodifiableListView) return _statuses;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_statuses);
+}
+
+ final  List<ConsentKind> _kinds;
+@override@JsonKey() List<ConsentKind> get kinds {
+  if (_kinds is EqualUnmodifiableListView) return _kinds;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_kinds);
+}
+
 @override final  String? patientId;
-@override final  ConsentKind? kind;
+@override final  String? procedureId;
+@override final  String? specialtyId;
+@override final  DateTime? createdFrom;
+@override final  DateTime? createdTo;
+@override final  DateTime? signedFrom;
+@override final  DateTime? signedTo;
+@override final  bool? hasGa;
+/// Only patients with a recorded age match an age filter.
+@override final  int? ageMin;
+@override final  int? ageMax;
+@override@JsonKey() final  ConsentSort sort;
 
 /// Create a copy of ConsentQuery
 /// with the given fields replaced by the non-null parameter values.
@@ -2294,18 +2337,18 @@ _$ConsentQueryCopyWith<_ConsentQuery> get copyWith => __$ConsentQueryCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentQuery&&(identical(other.status, status) || other.status == status)&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.kind, kind) || other.kind == kind));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ConsentQuery&&(identical(other.q, q) || other.q == q)&&const DeepCollectionEquality().equals(other.statuses, _statuses)&&const DeepCollectionEquality().equals(other.kinds, _kinds)&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.procedureId, procedureId) || other.procedureId == procedureId)&&(identical(other.specialtyId, specialtyId) || other.specialtyId == specialtyId)&&(identical(other.createdFrom, createdFrom) || other.createdFrom == createdFrom)&&(identical(other.createdTo, createdTo) || other.createdTo == createdTo)&&(identical(other.signedFrom, signedFrom) || other.signedFrom == signedFrom)&&(identical(other.signedTo, signedTo) || other.signedTo == signedTo)&&(identical(other.hasGa, hasGa) || other.hasGa == hasGa)&&(identical(other.ageMin, ageMin) || other.ageMin == ageMin)&&(identical(other.ageMax, ageMax) || other.ageMax == ageMax)&&(identical(other.sort, sort) || other.sort == sort));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,status,patientId,kind);
+    return Object.hash(runtimeType,q,const DeepCollectionEquality().hash(_statuses),const DeepCollectionEquality().hash(_kinds),patientId,procedureId,specialtyId,createdFrom,createdTo,signedFrom,signedTo,hasGa,ageMin,ageMax,sort);
 }
 
 @override
 String toString() {
-    return 'ConsentQuery(status: $status, patientId: $patientId, kind: $kind)';
+    return 'ConsentQuery(q: $q, statuses: $statuses, kinds: $kinds, patientId: $patientId, procedureId: $procedureId, specialtyId: $specialtyId, createdFrom: $createdFrom, createdTo: $createdTo, signedFrom: $signedFrom, signedTo: $signedTo, hasGa: $hasGa, ageMin: $ageMin, ageMax: $ageMax, sort: $sort)';
 }
 
 
@@ -2316,7 +2359,7 @@ abstract mixin class _$ConsentQueryCopyWith<$Res> implements $ConsentQueryCopyWi
   factory _$ConsentQueryCopyWith(_ConsentQuery value, $Res Function(_ConsentQuery) _then) = __$ConsentQueryCopyWithImpl;
 @override @useResult
 $Res call({
- ConsentStatus? status, String? patientId, ConsentKind? kind
+ String? q, List<ConsentStatus> statuses, List<ConsentKind> kinds, String? patientId, String? procedureId, String? specialtyId, DateTime? createdFrom, DateTime? createdTo, DateTime? signedFrom, DateTime? signedTo, bool? hasGa, int? ageMin, int? ageMax, ConsentSort sort
 });
 
 
@@ -2333,12 +2376,23 @@ class __$ConsentQueryCopyWithImpl<$Res>
 
 /// Create a copy of ConsentQuery
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = freezed,Object? patientId = freezed,Object? kind = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? q = freezed,Object? statuses = null,Object? kinds = null,Object? patientId = freezed,Object? procedureId = freezed,Object? specialtyId = freezed,Object? createdFrom = freezed,Object? createdTo = freezed,Object? signedFrom = freezed,Object? signedTo = freezed,Object? hasGa = freezed,Object? ageMin = freezed,Object? ageMax = freezed,Object? sort = null,}) {
   return _then(_ConsentQuery(
-status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as ConsentStatus?,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
-as String?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as ConsentKind?,
+q: freezed == q ? _self.q : q // ignore: cast_nullable_to_non_nullable
+as String?,statuses: null == statuses ? _self._statuses : statuses // ignore: cast_nullable_to_non_nullable
+as List<ConsentStatus>,kinds: null == kinds ? _self._kinds : kinds // ignore: cast_nullable_to_non_nullable
+as List<ConsentKind>,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as String?,procedureId: freezed == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
+as String?,specialtyId: freezed == specialtyId ? _self.specialtyId : specialtyId // ignore: cast_nullable_to_non_nullable
+as String?,createdFrom: freezed == createdFrom ? _self.createdFrom : createdFrom // ignore: cast_nullable_to_non_nullable
+as DateTime?,createdTo: freezed == createdTo ? _self.createdTo : createdTo // ignore: cast_nullable_to_non_nullable
+as DateTime?,signedFrom: freezed == signedFrom ? _self.signedFrom : signedFrom // ignore: cast_nullable_to_non_nullable
+as DateTime?,signedTo: freezed == signedTo ? _self.signedTo : signedTo // ignore: cast_nullable_to_non_nullable
+as DateTime?,hasGa: freezed == hasGa ? _self.hasGa : hasGa // ignore: cast_nullable_to_non_nullable
+as bool?,ageMin: freezed == ageMin ? _self.ageMin : ageMin // ignore: cast_nullable_to_non_nullable
+as int?,ageMax: freezed == ageMax ? _self.ageMax : ageMax // ignore: cast_nullable_to_non_nullable
+as int?,sort: null == sort ? _self.sort : sort // ignore: cast_nullable_to_non_nullable
+as ConsentSort,
   ));
 }
 

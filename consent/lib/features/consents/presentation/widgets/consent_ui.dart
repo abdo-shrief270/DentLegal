@@ -23,6 +23,8 @@ String consentKindLabel(AppLocalizations l10n, ConsentKind kind) => switch (kind
   ConsentKind.treatment => l10n.consentKindTreatment,
   ConsentKind.general => l10n.consentKindGeneral,
   ConsentKind.ga => l10n.consentKindGa,
+  ConsentKind.withdrawal => l10n.searchKindWithdrawal,
+  ConsentKind.addendum => l10n.searchKindAddendum,
 };
 
 String layoutLabel(AppLocalizations l10n, LanguageLayout layout) =>

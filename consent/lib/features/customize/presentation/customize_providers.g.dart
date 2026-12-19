@@ -217,7 +217,7 @@ final class CustomizeEditorProvider extends $NotifierProvider<CustomizeEditor, C
   }
 }
 
-String _$customizeEditorHash() => r'c250c6f6b789b6f953e713cdd087c72be257b29f';
+String _$customizeEditorHash() => r'b3d2623df7aa0ed2f860f26f39261d3e3feb607e';
 
 /// The editor of one record. It keeps the doctor's changes as a list of §10 operations: a pending change to the same
 /// block and language is updated in place rather than stacked, removing a block drops its pending edits, and an

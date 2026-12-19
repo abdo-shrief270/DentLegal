@@ -2,11 +2,17 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 /// In a wide browser window the app keeps a phone-like column in the middle instead of stretching across the screen.
-/// Phones and narrow windows (and the store apps) get the child unchanged.
+/// Phones and narrow windows (and the store apps) get the child unchanged. An app with its own tablet and desktop
+/// layouts passes [fullWindowFrom]: from that window width it gets the whole window again (the column is kept only
+/// between a phone's width and that one).
 class WebFrame extends StatelessWidget {
-  const WebFrame({required this.child, super.key});
+  const WebFrame({required this.child, this.fullWindowFrom, super.key});
 
   final Widget child;
+
+  /// The window width from which the app lays itself out across the whole window; null (the default) keeps the
+  /// column at any width.
+  final double? fullWindowFrom;
 
   static const double maxWidth = 480;
 
@@ -14,12 +20,15 @@ class WebFrame extends StatelessWidget {
   /// tablet layouts.
   static const _fullWindow = bool.fromEnvironment('SCREENSHOTS');
 
+  /// Whether a browser window [width] wide gets the column: wider than a phone, and below [fullWindowFrom] if given.
+  static bool framed(double width, {double? fullWindowFrom}) => width > maxWidth + 120 && (fullWindowFrom == null || width < fullWindowFrom);
+
   @override
   Widget build(BuildContext context) {
     if (!kIsWeb || _fullWindow) return child;
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth <= maxWidth + 120) return child;
+        if (!framed(constraints.maxWidth, fullWindowFrom: fullWindowFrom)) return child;
         final media = MediaQuery.of(context);
         final size = Size(maxWidth, constraints.maxHeight);
         return DecoratedBox(

@@ -148,9 +148,28 @@ class PatientConflict implements Exception {
   String toString() => 'PatientConflict($code)';
 }
 
+/// A kept examination sheet of a patient (§9.4): when it was confirmed and a signed link to the image, valid for five
+/// minutes (a `fake:` link in fake mode, drawn on the device).
+class ExamSheet {
+  const ExamSheet({required this.id, required this.url, this.createdAt});
+
+  final String id;
+  final String url;
+  final DateTime? createdAt;
+
+  static ExamSheet fromJson(Map<String, dynamic> j) =>
+      ExamSheet(id: j['id'] as String? ?? '', url: j['url'] as String? ?? '', createdAt: DateTime.tryParse(j['created_at'] as String? ?? '')?.toUtc());
+
+  bool get isFake => url.startsWith('fake:');
+}
+
 abstract interface class PatientRepository {
-  /// `GET /dc/patients/search?q=`, the first page. [query] is already normalised (see `patient_query.dart`).
-  Future<List<Patient>> search(String query);
+  /// `GET /dc/patients/search?q=&age=`, the first page. [query] is already normalised (see `patient_query.dart`);
+  /// [age] is an exact filter applied inside every tier (§9.2).
+  Future<List<Patient>> search(String query, {int? age});
+
+  /// `GET /dc/patients/{patient}/exam-sheets` (§9.4), newest first. Each listed link is audited on the server.
+  Future<List<ExamSheet>> examSheets(String patientId);
 
   /// `GET /dc/patients/{id}`.
   Future<Patient> get(String id);

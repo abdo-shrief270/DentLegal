@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/feature_harness.dart';
 
-/// The preview (both layouts, the draft watermark, the linked GA consent) and the records list (filters, search,
-/// paging, empty, error and offline states), on the fake data's seeded drafts.
+/// The preview (both layouts, the draft watermark, the linked GA consent) and the records list (search, paging, empty,
+/// error and offline states; the filters are in records_search_test.dart), on the fake data's seeded drafts.
 void main() {
   // Seeds: cs-1 root canal (side by side), cs-2 extraction with GA (sequential) and its GA record cs-3, cs-4 deep
   // cleaning.
@@ -138,25 +138,15 @@ void main() {
       await pumpUntil(tester, find.byKey(const Key('consent-header')));
     });
 
-    testWidgets('status filters: drafts listed, the other statuses empty for now; search by patient name', (tester) async {
+    testWidgets('search by patient name (the text goes to the server as `q`)', (tester) async {
       await pumpFeature(tester, location: ConsentRoutes.records, consents: seeded());
       await pumpUntil(tester, find.byKey(const Key('records-list')));
-      await tester.ensureVisible(find.byKey(const Key('records-filter-signed')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('records-filter-signed')));
-      await pumpUntil(tester, find.byKey(const Key('records-empty')));
-      expect(find.text('لا توجد إقرارات بهذه الحالة.'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('records-filter-draft')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('records-filter-draft')));
-      await pumpUntil(tester, find.byKey(const Key('records-list')));
-
       await tester.enterText(find.byKey(const Key('records-search')), 'نورة');
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
       expect(find.byWidgetPredicate((w) => w is ConsentRow), findsOneWidget);
       await tester.enterText(find.byKey(const Key('records-search')), 'غير موجود');
-      await tester.pump();
-      expect(find.byKey(const Key('records-no-match')), findsOneWidget);
+      await pumpUntil(tester, find.byKey(const Key('records-no-match')));
     });
 
     testWidgets('cursor paging: «load more» brings the next page', (tester) async {
@@ -222,6 +212,9 @@ class _Published implements ConsentRepository {
 
   @override
   Future<Consent> create(NewConsent consent, {required String idempotencyKey}) => throw UnimplementedError();
+
+  @override
+  Future<List<ConsentSummary>> patientConsents(String patientId) async => const [];
 
   @override
   Future<Consent> get(String id) async => const Consent(
