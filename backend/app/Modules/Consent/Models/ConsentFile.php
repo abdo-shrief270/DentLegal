@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  *
  * @property string $id
  * @property string|null $consent_id
+ * @property string|null $patient_id the patient an examination sheet was confirmed for
  * @property string $clinic_id
  * @property ConsentFileKind $kind
  * @property string $storage_key

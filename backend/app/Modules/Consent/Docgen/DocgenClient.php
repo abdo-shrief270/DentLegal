@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
  */
 class DocgenClient
 {
-    /** `POST /ocr/fields`: the three fields read from a sheet image (JPEG, PNG or WebP bytes). */
+    /** `POST /ocr/fields`: the five fields read from a sheet image (JPEG, PNG or WebP bytes). */
     public function ocrFields(string $image, string $filename = 'sheet.jpg'): OcrFields
     {
         $response = $this->send(

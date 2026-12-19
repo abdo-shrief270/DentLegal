@@ -23,10 +23,10 @@ final class RegisterPatient
 {
     public function __construct(private readonly BlindIndex $index, private readonly AuditLogger $audit) {}
 
-    public function __invoke(PatientDirectory $patients, PatientInput $input, bool $confirmFileNoDuplicate): Patient
+    public function __invoke(PatientDirectory $patients, PatientInput $input, bool $confirmFileNoDuplicate, bool $idDocumentChecked = false): Patient
     {
         try {
-            $patient = DB::transaction(fn (): Patient => $this->create($patients, $input, $confirmFileNoDuplicate));
+            $patient = DB::transaction(fn (): Patient => $this->create($patients, $input, $confirmFileNoDuplicate, $idDocumentChecked));
         } catch (UniqueConstraintViolationException $e) {
             // Two requests registered the same national ID at once; the database kept the first.
             if ($input->nationalId === null) {
@@ -38,7 +38,7 @@ final class RegisterPatient
         return $patients->find($patient->id) ?? $patient;
     }
 
-    private function create(PatientDirectory $patients, PatientInput $input, bool $confirmFileNoDuplicate): Patient
+    private function create(PatientDirectory $patients, PatientInput $input, bool $confirmFileNoDuplicate, bool $idDocumentChecked): Patient
     {
         if ($input->nationalId !== null) {
             $existing = $patients->withIdentifier(IdentifierType::NationalId, $input->nationalId)->value('patients.id');
@@ -57,9 +57,17 @@ final class RegisterPatient
         $scope = $patients->scope;
         $patient = Patient::query()->create([
             'doctor_id' => $scope->doctorId, 'clinic_id' => $patients->clinicId(),
-            'full_name' => (string) $input->fullName, 'created_by' => $scope->user->id,
+            'full_name' => (string) $input->fullName, 'created_by' => $scope->user->id, 'mobile_owner' => $input->mobileOwner,
+            ...$input->age === null ? [] : [
+                'age' => (string) $input->age, 'age_hash' => $this->index->ageHash($input->age), 'age_recorded_at' => now(),
+            ],
         ]);
-        foreach ([IdentifierType::NationalId->value => $input->nationalId, IdentifierType::MedicalFileNo->value => $input->medicalFileNo] as $type => $value) {
+        $identifiers = [
+            IdentifierType::NationalId->value => $input->nationalId,
+            IdentifierType::MedicalFileNo->value => $input->medicalFileNo,
+            IdentifierType::Mobile->value => $input->mobile,
+        ];
+        foreach ($identifiers as $type => $value) {
             if ($value === null) {
                 continue;
             }
@@ -78,8 +86,11 @@ final class RegisterPatient
         // Ids and kinds only: never the name or an identifier (§12.1).
         $this->audit->record('dc.patient.created', $scope->user, $patient, [
             'doctor_id' => $patient->doctor_id, 'clinic_id' => $patient->clinic_id,
-            'identifiers' => array_keys(array_filter(['national_id' => $input->nationalId, 'medical_file_no' => $input->medicalFileNo])),
+            'identifiers' => array_keys(array_filter($identifiers)),
+            'mobile_owner' => $input->mobileOwner, 'age_recorded' => $input->age !== null,
             'file_no_duplicate_confirmed' => $confirmFileNoDuplicate && $input->medicalFileNo !== null,
+            // Who and when are the audit row's actor and time (§9.2).
+            'id_document_checked' => $idDocumentChecked,
         ]);
 
         return $patient;

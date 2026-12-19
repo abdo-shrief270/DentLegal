@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Sends an examination sheet to docgen and keeps the reading (docs/dental-consent-api.md §7). The three values go to
- * the encrypted cache only; the job row gets the three confidences and `completed`. docgen being down is retried
+ * Sends an examination sheet to docgen and keeps the reading (docs/dental-consent-api.md §7, §9.3). The five values go to
+ * the encrypted cache only; the job row gets the five confidences and `completed`. docgen being down is retried
  * twice with backoff, then the job is `failed` with `docgen_unavailable`; an image docgen can't use fails at once with
  * `unreadable_image`. Logs carry the job id and the error code, never a value.
  */

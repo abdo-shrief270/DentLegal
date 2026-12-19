@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Consent\Records;
 
 use App\Modules\Consent\Composition\Composition;
+use App\Modules\Consent\Composition\PatientPlaceholders;
 use App\Modules\Consent\Enums\ConsentEventType;
 use App\Modules\Consent\Enums\ConsentKind;
 use App\Modules\Consent\Enums\ConsentStatus;
@@ -16,6 +17,7 @@ use App\Modules\Consent\Models\ConsentProcedure;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentTemplate;
 use App\Modules\Consent\Models\PatientIdentifier;
+use App\Modules\Consent\Patients\PatientMasks;
 use App\Modules\Identity\Models\User;
 use App\Support\Api\ApiException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -57,7 +59,8 @@ final class PreviewConsent
             'layout' => $record->language_layout->value,
             'watermark' => $record->uses_draft_content ? Composition::WATERMARK_DRAFT : null,
             'header' => $this->header($record, $revision),
-            'blocks' => array_map(self::block(...), $revision->content),
+            // §9.5: patient placeholders are filled (masked) only here; a line with a missing optional one is removed.
+            'blocks' => PatientPlaceholders::apply(array_map(self::block(...), $revision->content), $this->patientValues($record)),
         ];
     }
 
@@ -87,6 +90,7 @@ final class PreviewConsent
         $doctor = User::query()->with('dentistProfile')->findOrFail($record->doctor_id);
         $patient = $record->patient()->with('identifiers')->firstOrFail();
         $nationalId = $patient->identifiers->first(fn (PatientIdentifier $i): bool => $i->type === IdentifierType::NationalId);
+        $mobile = $patient->identifiers->first(fn (PatientIdentifier $i): bool => $i->type === IdentifierType::Mobile);
         $fileNo = $patient->identifiers->filter(fn (PatientIdentifier $i): bool => $i->type === IdentifierType::MedicalFileNo)
             ->sortByDesc('created_at')->first();
         [$titleAr, $titleEn] = $this->title($record, $revision);
@@ -103,8 +107,12 @@ final class PreviewConsent
             'doctor' => ['name' => $doctor->name, 'licence_no' => $doctor->dentistProfile?->scfhs_license_no],
             'patient' => [
                 'full_name' => $patient->full_name,
-                'national_id_last4' => $nationalId?->last4,
+                // §9.5: the document shows the national ID in full and the mobile always masked.
+                'national_id' => $nationalId?->value,
                 'medical_file_no' => $fileNo?->value,
+                'mobile_masked' => PatientMasks::mobile($mobile?->value),
+                'mobile_owner' => $patient->mobile_owner,
+                'age' => $patient->age === null ? null : (int) $patient->age,
             ],
             'date' => $record->created_at->toDateString(),
             'title_ar' => $titleAr,
@@ -115,6 +123,12 @@ final class PreviewConsent
                 'placeholders' => (object) array_filter($p->placeholders, fn (?string $v): bool => $v !== null),
             ])->values()->all(),
         ];
+    }
+
+    /** @return array<string, string|null> */
+    private function patientValues(ConsentRecord $record): array
+    {
+        return PatientPlaceholders::values($record->patient()->with('identifiers')->firstOrFail());
     }
 
     /**

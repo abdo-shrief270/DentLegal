@@ -30,6 +30,8 @@ use App\Modules\Consent\Models\TemplateSection;
  *
  * Placeholders are filled from the procedure a block comes from; blocks of modules and of the record's own template
  * use the procedure's values when there is exactly one procedure. A placeholder without a value stays `{{name}}`.
+ * The patient placeholders (`{{patient_name}}` …) stay as they are in the stored content: they are filled, masked,
+ * only when the document is shown (PatientPlaceholders), so no patient value is copied into the revisions.
  */
 final class Composer
 {
@@ -183,7 +185,7 @@ final class Composer
     {
         return (string) preg_replace_callback('/\{\{\s*([^{}]*?)\s*\}\}/u', function (array $m) use ($placeholders): string {
             $value = $placeholders[$m[1]] ?? null;
-            if (in_array($m[1], ContentRules::PLACEHOLDERS, true) && is_string($value) && trim($value) !== '') {
+            if (in_array($m[1], ContentRules::PROCEDURE_PLACEHOLDERS, true) && is_string($value) && trim($value) !== '') {
                 return trim($value);
             }
 

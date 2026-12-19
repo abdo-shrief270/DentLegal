@@ -15,6 +15,7 @@ use App\Modules\Consent\Support\TokenAbility;
 use App\Modules\Documents\DocumentVault;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Log\Events\MessageLogged;
@@ -39,6 +40,10 @@ class OcrJobTest extends TestCase
     private const NATIONAL_ID = '1098765431';
 
     private const FILE_NO = 'SYN-F-77123';
+
+    private const MOBILE = '0500000106';
+
+    private const AGE = 34;
 
     private User $doctor;
 
@@ -66,6 +71,8 @@ class OcrJobTest extends TestCase
             'fields' => [
                 'full_name' => ['value' => self::NAME, 'confidence' => 0.91, 'uncertain' => false, 'box' => ['x' => 0.12, 'y' => 0.2, 'w' => 0.4, 'h' => 0.05]],
                 'national_id' => ['value' => self::NATIONAL_ID, 'confidence' => 0.62, 'uncertain' => true, 'box' => ['x' => 0.5, 'y' => 0.3, 'w' => 0.2, 'h' => 0.04]],
+                'mobile' => ['value' => self::MOBILE, 'confidence' => 0.8, 'uncertain' => false, 'box' => ['x' => 0.5, 'y' => 0.4, 'w' => 0.2, 'h' => 0.04]],
+                'age' => ['value' => self::AGE, 'confidence' => 0.7, 'uncertain' => false, 'box' => null],
                 'medical_file_no' => ['value' => self::FILE_NO, 'confidence' => 0.88, 'uncertain' => false, 'box' => null],
             ],
         ])]);
@@ -101,14 +108,14 @@ class OcrJobTest extends TestCase
     {
         $rows = json_encode(DB::table('ocr_jobs')->get()->all(), JSON_UNESCAPED_UNICODE).json_encode(DB::table('audit_logs')->get()->all(), JSON_UNESCAPED_UNICODE);
         $logs = implode("\n", $this->logged);
-        foreach ([self::NAME, 'سلمى', self::NATIONAL_ID, self::FILE_NO] as $value) {
+        foreach ([self::NAME, 'سلمى', self::NATIONAL_ID, self::FILE_NO, self::MOBILE, '+966500000106'] as $value) {
             $this->assertStringNotContainsString($value, $rows);
             $this->assertStringNotContainsString($value, $logs);
         }
         $this->assertNotContains('fields', array_keys((array) DB::table('ocr_jobs')->first()));
     }
 
-    public function test_the_happy_path_reads_the_three_fields_into_the_cache_only(): void
+    public function test_the_happy_path_reads_the_five_fields_into_the_cache_only(): void
     {
         $this->fakeDocgen();
         $response = $this->upload($this->image(1200, 900, 'jpeg'))->assertStatus(202);
@@ -119,13 +126,16 @@ class OcrJobTest extends TestCase
             ->assertJsonPath('data.fields.full_name.value', self::NAME)
             ->assertJsonPath('data.fields.national_id.uncertain', true)
             ->assertJsonPath('data.fields.full_name.box', ['x' => 0.12, 'y' => 0.2, 'w' => 0.4, 'h' => 0.05])
-            ->assertJsonPath('data.fields.medical_file_no.value', self::FILE_NO);
+            ->assertJsonPath('data.fields.medical_file_no.value', self::FILE_NO)
+            ->assertJsonPath('data.fields.mobile.value', self::MOBILE)
+            ->assertJsonPath('data.fields.age.value', self::AGE);
+        $this->assertSame(['full_name', 'national_id', 'mobile', 'age', 'medical_file_no'], array_keys($response->json('data.fields')));
         $id = $response->json('data.id');
         $this->getJson("/api/v1/dc/ocr/jobs/{$id}", $this->headers())->assertOk()->assertJsonPath('data.fields.national_id.value', self::NATIONAL_ID);
 
         $job = OcrJob::query()->findOrFail($id);
         $this->assertSame(OcrJobStatus::Completed, $job->status);
-        $this->assertEquals(['full_name' => 0.91, 'national_id' => 0.62, 'medical_file_no' => 0.88], $job->field_confidences);
+        $this->assertEquals(['full_name' => 0.91, 'national_id' => 0.62, 'mobile' => 0.8, 'age' => 0.7, 'medical_file_no' => 0.88], $job->field_confidences);
         $this->assertSame([$this->doctor->id, $this->clinic->id, $this->doctor->id], [$job->doctor_id, $job->clinic_id, $job->created_by]);
 
         // The image: re-encoded, encrypted in the vault, a sheet row with no consent.
@@ -181,22 +191,24 @@ class OcrJobTest extends TestCase
         $this->getJson("/api/v1/dc/ocr/jobs/{$second->id}", $this->headers())->assertJsonPath('data.status', 'expired');
     }
 
-    public function test_confirm_purges_the_cache_and_deletes_the_image(): void
+    public function test_confirm_purges_the_cache_and_keeps_the_image_with_the_patient(): void
     {
         $job = $this->completedJob();
         $file = ConsentFile::query()->findOrFail($job->image_file_id);
         $patient = $this->patient($this->doctor, $this->clinic);
 
-        $this->confirm($job->id, $patient->id, ['full_name', 'national_id'])->assertNoContent();
+        $this->confirm($job->id, $patient->id, ['full_name', 'national_id', 'mobile', 'age'])->assertNoContent();
 
         $job->refresh();
         $this->assertSame(OcrJobStatus::Confirmed, $job->status);
-        $this->assertSame(['full_name', 'national_id'], $job->corrected_fields);
+        $this->assertSame(['full_name', 'national_id', 'mobile', 'age'], $job->corrected_fields);
         $this->assertSame($patient->id, $job->patient_id);   // what a consent with identity_source = ocr checks
         $this->assertNotNull($job->completed_at);
-        $this->assertNull($job->image_file_id);
-        $this->assertNull(ConsentFile::query()->find($file->id));
-        Storage::disk('documents')->assertMissing($file->storage_key);
+        // §9.4: kept indefinitely, now with its patient; nothing else on the row changed.
+        $this->assertSame($file->id, $job->image_file_id);
+        $kept = ConsentFile::query()->findOrFail($file->id);
+        $this->assertSame([$patient->id, $file->sha256, $file->storage_key], [$kept->patient_id, $kept->sha256, $kept->storage_key]);
+        Storage::disk('documents')->assertExists($file->storage_key);
         $this->assertNull(Cache::get('dc:ocr:result:'.$job->id));
 
         $this->getJson("/api/v1/dc/ocr/jobs/{$job->id}", $this->headers())->assertJsonPath('data.status', 'confirmed')->assertJsonPath('data.fields', null);
@@ -204,9 +216,51 @@ class OcrJobTest extends TestCase
         // jsonb keeps its own key order.
         $this->assertEquals([
             'clinic_id' => $this->clinic->id, 'doctor_id' => $this->doctor->id, 'patient_id' => $patient->id,
-            'corrected_fields' => ['full_name', 'national_id'], 'image_deleted' => true,
+            'corrected_fields' => ['full_name', 'national_id', 'mobile', 'age'], 'image_deleted' => false,
+            'image_linked' => true, 'file_id' => $file->id,
         ], json_decode($audit->metadata, true));
         $this->assertSame($job->id, $audit->subject_id);
+
+        // The hourly clean-up never touches it, however long it waits.
+        $this->travel(400)->days();
+        $this->artisan('dc:ocr-cleanup')->assertSuccessful();
+        $this->assertNotNull(ConsentFile::query()->find($file->id));
+        $this->assertNoValuesStored();
+    }
+
+    public function test_a_retention_of_zero_deletes_the_image_on_confirmation(): void
+    {
+        config(['dentlegal.consent.exam_image_retention_days' => 0]);
+        $job = $this->completedJob();
+        $file = ConsentFile::query()->findOrFail($job->image_file_id);
+
+        $this->confirm($job->id, $this->patient($this->doctor, $this->clinic)->id)->assertNoContent();
+
+        $this->assertNull($job->refresh()->image_file_id);
+        $this->assertNull(ConsentFile::query()->find($file->id));
+        Storage::disk('documents')->assertMissing($file->storage_key);
+        $this->assertTrue(json_decode((string) DB::table('audit_logs')->where('action', 'dc.ocr.confirmed')->value('metadata'), true)['image_deleted']);
+    }
+
+    public function test_the_database_lets_an_exam_sheet_get_its_patient_once_and_nothing_else(): void
+    {
+        $job = $this->completedJob();
+        $patient = $this->patient($this->doctor, $this->clinic);
+        $this->confirm($job->id, $patient->id)->assertNoContent();
+        $other = $this->patient($this->doctor, $this->clinic);
+
+        foreach ([
+            ['patient_id' => $other->id],
+            ['patient_id' => null],
+            ['sha256' => str_repeat('0', 64)],
+        ] as $change) {
+            try {
+                DB::transaction(fn () => DB::table('consent_files')->where('id', $job->image_file_id)->update($change));
+                $this->fail('The update should have been refused.');
+            } catch (QueryException $e) {
+                $this->assertStringContainsString('insert-only', $e->getMessage());
+            }
+        }
     }
 
     public function test_a_second_confirm_is_refused(): void

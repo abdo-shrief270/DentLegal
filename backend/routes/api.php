@@ -17,6 +17,7 @@ use App\Modules\Consent\Http\Controllers\ClinicController;
 use App\Modules\Consent\Http\Controllers\ConsentController;
 use App\Modules\Consent\Http\Controllers\ContextController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
+use App\Modules\Consent\Http\Controllers\ExamSheetFileController;
 use App\Modules\Consent\Http\Controllers\GrantController;
 use App\Modules\Consent\Http\Controllers\LibraryController;
 use App\Modules\Consent\Http\Controllers\MemberController;
@@ -135,6 +136,7 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::get('search', [PatientController::class, 'search'])->name('dc.patients.search');
         Route::post('/', [PatientController::class, 'store'])->middleware('dc.entitled')->name('dc.patients.store');
         Route::get('{patient}', [PatientController::class, 'show'])->whereUuid('patient')->name('dc.patients.show');
+        Route::get('{patient}/exam-sheets', [PatientController::class, 'examSheets'])->whereUuid('patient')->name('dc.patients.exam-sheets');
     });
     // Dental Consent records, composer and preview (docs/dental-consent-api.md §8): one doctor in one clinic.
     // `{consent}` is a plain id looked up through ConsentDirectory, never route-model bound.
@@ -159,6 +161,10 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
 // A clinic logo behind a 5-minute signed link (issued with every Clinic and Logo in /dc).
 Route::get('v1/dc/logos/{logo}/file', [BrandingController::class, 'file'])->whereUuid('logo')
     ->middleware(['signed', 'throttle:api'])->name('dc.logos.file');
+
+// A confirmed examination sheet behind a 5-minute signed link (issued and audited by /dc/patients/{patient}/exam-sheets).
+Route::get('v1/dc/exam-sheets/{file}/file', ExamSheetFileController::class)->whereUuid('file')
+    ->middleware(['signed', 'throttle:api'])->name('dc.exam-sheets.file');
 
 // Dental Consent examination-sheet OCR (docs/dental-consent-api.md §7): one doctor in one clinic (`dc.scope:clinic`);
 // employees need `patients.manage` (checked in the controller). Uploads are throttled like other uploads.

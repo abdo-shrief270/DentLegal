@@ -41,7 +41,7 @@ final class StoreConsentRequest extends FormRequest
             'procedures' => ['nullable', 'required_if:kind,treatment', 'prohibited_unless:kind,treatment', 'array', 'max:'.self::PROCEDURES_MAX],
             'procedures.*' => ['required', 'array:procedure_id,placeholders'],
             'procedures.*.procedure_id' => ['required', 'uuid'],
-            'procedures.*.placeholders' => ['nullable', 'array:'.implode(',', ContentRules::PLACEHOLDERS)],
+            'procedures.*.placeholders' => ['nullable', 'array:'.implode(',', ContentRules::PROCEDURE_PLACEHOLDERS)],
             'procedures.*.placeholders.*' => ['nullable', 'string', 'max:'.self::PLACEHOLDER_MAX],
             'local_anaesthesia' => ['required', 'boolean'],
             'radiography' => ['required', 'boolean'],
@@ -51,6 +51,8 @@ final class StoreConsentRequest extends FormRequest
             'language_layout' => ['required', 'in:side_by_side,sequential'],
             'identity_source' => ['required', 'in:ocr,manual'],
             'ocr_job_id' => ['nullable', 'required_if:identity_source,ocr', 'prohibited_unless:identity_source,ocr', 'uuid'],
+            // Staff looked at an identity document (§9.2): recorded as who and when, never as a government check.
+            'id_document_checked' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -99,6 +101,7 @@ final class StoreConsentRequest extends FormRequest
             layout: LanguageLayout::from($this->string('language_layout')->toString()),
             identitySource: IdentitySource::from($this->string('identity_source')->toString()),
             ocrJobId: is_string($ocrJobId) ? strtolower($ocrJobId) : null,
+            idDocumentChecked: $this->boolean('id_document_checked'),
         );
     }
 

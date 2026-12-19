@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $active_logo_id
  * @property int $logo_max_height_mm
  * @property bool $is_demo
+ * @property string $timezone IANA zone event times are shown in
  * @property string $created_by
  * @property ClinicStatus $status
  * @property Carbon|null $created_at
@@ -36,6 +37,11 @@ class Clinic extends Model
     use HasUuids;
 
     protected $guarded = [];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['timezone' => self::DEFAULT_TIMEZONE];
+
+    public const DEFAULT_TIMEZONE = 'Asia/Riyadh';
 
     protected function casts(): array
     {
