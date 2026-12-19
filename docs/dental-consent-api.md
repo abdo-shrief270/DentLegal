@@ -494,3 +494,60 @@ Example: `{"c":[],"b":{},"a":"x/y\n"}` → `{"a":"x/y\n","b":{},"c":[]}`.
 - *Events:* metadata is `revision_no` plus `signatory_role` (presented), `file_id` and `replaced` (signature_captured), `reason_code` (declined); never a name, an ID number or a hash. Event types `acknowledged` and `signature_completed` were renamed to `review_completed` and `signature_captured`; `consent_confirmed` and `sent_back` were added.
 - *Throttling:* `signature` is also under `throttle:uploads`. No `dc.entitled` on these routes.
 - *Fingerprint removal (§9.1):* done by a new migration; the earlier migrations that created and constrained the fingerprint column, kind and status are left unchanged, as migrations already run elsewhere.
+
+## 12. Finalisation, PDF, evidence, lifecycle and search (C7.5, C7.6, C8, C9, C10.1; phase 5)
+
+Scope as §8 (`dc.scope:clinic`) unless marked. "Doctor" means the acting doctor themselves (any dentist membership:
+owner, admin or doctor, DC-D14); employees never finalise. Plan §6.5, §8.3–§8.6.
+
+### 12.1 Finalisation
+
+| Method | Path | Body / result |
+|---|---|---|
+| POST | `/dc/consents/{consent}/finalize` | Doctor only (403 `doctor_required`), `dc.entitled`. Body `{revision_no, document_sha256}` (must equal the confirmed ones, else 409 `revision_conflict` / `document_changed`). Header `Idempotency-Key` honoured. → 200 `{data: Consent}` with `status: signed`. |
+| GET | `/dc/consents/{consent}/document` | Doctor or `consents.view`. The document of any status: before signing, the current revision composed as in preview (no `preview_opened` event); once signed, the snapshot's document (never recomposed). `{data: ConsentDocument}`; adds `"signed": {signed_at, verification_code, pdf_sha256} | null`. Event `document_retrieved` only when signed. |
+| GET | `/dc/consents/{consent}/files` | Doctor or `consents.download`: `{data: [{id, kind: "final_pdf"|"json_export"|"exam_sheet", size, sha256, created_at, url}]}`, each `url` a 5-minute signed link bound to the caller (§3 rules). One `pdf_downloaded` / `document_retrieved` event per link issued. Before signing: only `exam_sheet`. |
+| GET | `/dc/consents/{consent}/verification` | Doctor or `consents.view`: re-reads and re-hashes the stored PDF. `{data: {number, signed_at, verification_code, stored_sha256, computed_sha256, matches: bool, chain_ok: bool}}`. 409 `consent_not_signed` before signing. |
+| POST | `/dc/consents/{consent}/cancel-session` | Doctor or `consents.sign_session`. From `awaiting_patient_review` or `awaiting_signature` back to `draft` (staff left patient mode before the patient confirmed). Deletes any temporary signature and the signing party, like send-back. Event `session_cancelled`. Other statuses: 409 `invalid_transition`. |
+| POST | `/dc/me/verify-password` | Any signed-in user (`dc.scope:none`). `{password}` → 204, or 422 `password_incorrect` (rate-limited like login: 5/min). Issues no token. Used by the staff app lock when biometrics are unavailable. |
+
+**Finalise preconditions** (Transaction 1, row locked): status `awaiting_doctor_finalization`; a confirmed signatory for the current revision with a stored signature file; that revision previewed; `document_sha256` matches; a treatment record whose `ga_planned` is true needs its GA record **signed** first (409 `ga_not_signed`); entitlement. Failure → the matching 409/403/422, status unchanged.
+
+**Pipeline** (outside the transaction): build the snapshot (content = the confirmed revision's document; doctor = name, licence, ids; clinic = names, timezone; template_versions; logo copied into the vault as `logo_snapshot`), render the HTML (§12.2) through docgen `POST /pdf/render` (PDF/A-3b if the docgen supports it, else plain PDF), store `final_pdf` and `json_export` in the vault, read the PDF back and compare SHA-256. Transaction 2: insert `consent_snapshots`, set `pdf_file_id`, `pdf_sha256`, `verification_code` (`DCV-` + 10 Crockford base32 chars, unique), `signed_at` (server now), `finalized_by`, `status = signed`; events `finalized`, `pdf_generated` (with `sha256`); then, after commit, delete the temporary signature file (event `signature_image_deleted`). Any failure before Transaction 2 commits: 502 `pdf_failed` (docgen down / render error) or 500 `finalize_failed`, status stays `awaiting_doctor_finalization`, signature kept, stored partial files are orphans removed by a cleanup command (`dc:files:prune-orphans`, daily). Finalising a **withdrawal** record also sets its parent `withdrawn` (+ `withdrawn_at`, parent event `withdrawn`) in Transaction 2; finalising a record with `supersedes_id` sets that record `superseded` (+ `superseded_at`, event `superseded`). An addendum changes nothing on its parent.
+
+**Consent resource additions:** `signed_at`, `verification_code`, `pdf_sha256`, `finalized_by: {id, name} | null`, `withdrawn_at`, `superseded_at`, `superseded_by_id`, `children: [{id, number, kind, status}]` (GA, withdrawal, addendum records hanging off it), `clinic.timezone` (IANA, default `Asia/Riyadh`). ConsentSummary adds `signed_at`.
+
+### 12.2 PDF layout (plan §8.4)
+
+Rendered once from the snapshot by Blade view `consent::pdf` in the backend, fonts embedded by docgen (Tajawal for Arabic, a Latin face for English). A4, 15 mm margins. Page 1: logo centred (height ≤ clinic `logo_max_height_mm`, proportions kept) or the clinic name as text; clinic names; bilingual title; patient block per §9.5 (national ID in full, mobile masked with the guardian label when it is the guardian's, age and file number only when present, no empty lines); doctor (name, licence); date; procedures. Body: blocks in order, `side_by_side` = Arabic right column / English left column per block, `sequential` = all Arabic then all English. Markup: `**bold**` and `- ` bullets only, HTML-escaped first. Signature block: signatory role, full name (guardian/representative with relation and ID last 4), **the signature image directly beneath the name**, «تم التأكيد في / Confirmed at» with the confirmation time in the clinic's time zone, revision no; then the doctor's acknowledgement with name and finalisation time. Footer every page: number, template versions (`CODE vN`), «صفحة x من y / Page x of y», verification code. No fingerprint, no "digital signature" wording (§8.7).
+
+### 12.3 Withdrawal, addendum, corrected consent (C7.6)
+
+| Method | Path | Body / result |
+|---|---|---|
+| POST | `/dc/consents/{consent}/withdrawal` | Doctor or `consents.prepare`; parent must be `signed` and of kind treatment/general/ga (409 `consent_not_signed`); one open withdrawal at a time (409 `withdrawal_exists` with `details.consent_id`). Body `{reason?: ≤ 500}`. → 201 `{data: Consent}`: kind `withdrawal`, `parent_id` = the consent, same patient/episode, status `draft`, revision 1 composed from the `kind = withdrawal` general template (`DEMO-WITHDRAWAL` in demos; none published → 422 `template_not_published` with `template_kind: withdrawal`). The reason, when given, is appended as an additions block `x1` with policy `addition_only`. |
+| POST | `/dc/consents/{consent}/addendum` | Same rules; parent `signed`; body `{text_ar, text_en?, reason}` (each ≤ 2000, `reason` ≤ 500 required). → 201 kind `addendum`, revision 1 = the `kind = addendum` template (`DEMO-ADDENDUM`) plus the given text as block `x1`. Several addenda allowed. |
+| POST | `/dc/consents/{consent}/correction` | Doctor only; parent `signed`, kind treatment/general. Body as `POST /dc/consents` minus `patient_id` (same patient). → 201 a new record with `supersedes_id` = the consent, a new number, its own episode (GA rules as at creation). One open correction at a time (409 `correction_exists`). |
+
+These records then go through preview → present → sign → finalise like any other. Withdrawal and addendum documents show the parent's number and signing date in the header (`header.parent: {number, signed_at}`). Seeds: synthetic `DEMO-WITHDRAWAL` and `DEMO-ADDENDUM` general templates (kind `withdrawal` / `addendum`), demo clinics only, Arabic + English, clearly marked synthetic.
+
+### 12.4 Search (C9.1)
+
+`GET /dc/consents` gains filters (all optional, AND-ed, within the caller's scope only): `q` (consent number exact or prefix `DC-2026-0001`; or patient: national ID exact, mobile exact, file number exact, name tokens via the existing blind-index name tokens — the same matching as patient search §4), `status` (comma list), `kind` (comma list), `procedure_id`, `specialty_id`, `from`, `to` (created date, clinic time zone, inclusive), `signed_from`, `signed_to`, `has_ga` (bool), `age_min`, `age_max` (patients with a recorded age only), `sort` (`created_at` default | `signed_at`), cursor pagination unchanged. Unknown filter values → 422 field codes. Target: < 1 s at p95 for 50,000 synthetic records per doctor (a perf test seeds them in a separate, opt-in suite `--group=perf`).
+
+`GET /dc/patients/{patient}/consents` → `{data: [ConsentSummary]}` (all of that patient's records, newest first). `GET /dc/patients?age=` already exists (§9.2).
+
+### 12.5 Portal oversight (C10.1, role `admin`, `/admin/dc/*`)
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/admin/dc/overview` | `{data: {clinics, doctors, staff, consents_by_status: {draft: n, …}, signed_last_30_days, pending_proposals, storage: {files, bytes, by_kind: {final_pdf: {files, bytes}, …}}}}` — counts only, no patient data. |
+| GET | `/admin/dc/clinics?q=&cursor=` | `{data: [{id, name_ar, name_en, members_count, doctors_count, consents_count, storage_bytes, created_at}]}` |
+| GET | `/admin/dc/audit?consent_number=&event=&from=&to=&cursor=` | Consent events across clinics: `{data: [{consent_number, clinic_name, event, actor: {id, name, role}, occurred_at, metadata}]}`; plus `GET /admin/dc/audit/chain/{number}` → `{data: {ok, events, first_break_id}}`. |
+| GET | `/admin/dc/settings` | `{data: {digital_signature_provider: {id: "none", configured: false}, docgen: {reachable, version}, retention: {exam_sheet: "indefinite"}}}` |
+
+Every portal read is recorded in `audit_logs` (`dc.admin.viewed` with the path's resource ids only).
+
+### 12.6 Events added in this phase
+
+`finalized`, `pdf_generated`, `signature_image_deleted`, `pdf_downloaded`, `document_retrieved`, `session_cancelled`, `withdrawal_created`, `addendum_created`, `correction_created` (on the parent, with the child id), `withdrawn`, `superseded`. Metadata: ids, codes, integers and hashes only.
