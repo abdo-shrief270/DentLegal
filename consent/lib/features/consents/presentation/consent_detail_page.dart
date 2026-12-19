@@ -19,7 +19,8 @@ import 'consent_providers.dart';
 import 'consent_routes.dart';
 import 'widgets/consent_ui.dart';
 
-/// One record: the summary, its procedures, the answers, the linked GA record, and «معاينة» while it is a draft.
+/// One record: the summary, its procedures, the answers, the linked GA record, «معاينة» while it is a draft, and the
+/// doctor's review once the patient signed.
 class ConsentDetailPage extends ConsumerWidget {
   const ConsentDetailPage({super.key, required this.consentId});
 
@@ -45,7 +46,19 @@ class ConsentDetailPage extends ConsumerWidget {
             _ => const Center(child: CircularProgressIndicator()),
           },
         ),
-        bottomNavigationBar: value.value?.isDraft ?? false
+        bottomNavigationBar: value.value?.summary.status == ConsentStatus.awaitingDoctorFinalization
+            ? SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: FilledButton.icon(
+                    key: const Key('consent-detail-review'),
+                    onPressed: () => context.push(ConsentRoutes.review(consentId)),
+                    icon: const Icon(LucideIcons.stamp, size: 18),
+                    label: Text(l10n.signReviewButton),
+                  ),
+                ),
+              )
+            : value.value?.isDraft ?? false
             ? SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

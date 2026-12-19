@@ -41,7 +41,7 @@ class FakeConsentRepository implements ConsentRepository {
   final int pageSize;
   final DateTime Function() _now;
 
-  final List<_Record> _records = [];
+  final List<FakeConsentRecord> _records = [];
   final Map<String, Consent> _byKey = {};
   int _sequence = 100;
   int _ids = 0;
@@ -94,13 +94,34 @@ class FakeConsentRepository implements ConsentRepository {
     await _delay();
     final r = _find(id);
     if (!r.consent.isDraft) throw const ApiError('consent_not_draft', 'لم يعد هذا الإقرار مسودة.', status: 409);
+    // The `preview_opened` event the signing session needs for the current revision (contract §8, §11).
+    r.previewedRevisions.add(r.consent.currentRevisionNo);
     return r.document;
   }
 
-  _Record _find(String id) =>
+  /// A record and its document, for the fake signing session (contract §11) that changes its status.
+  FakeConsentRecord record(String id) => _find(id);
+
+  /// Sets a record's status, as the signing routes do on the server.
+  void setStatus(String id, ConsentStatus status) {
+    final r = _find(id);
+    r.consent = r.consent.copyWith(
+      summary: r.consent.summary.copyWith(status: status, updatedAt: _now().toUtc()),
+    );
+  }
+
+  /// A new current revision, as a customisation from another device would make (for the stale-revision tests).
+  void bumpRevision(String id) {
+    final r = _find(id);
+    final next = r.consent.currentRevisionNo + 1;
+    r.consent = r.consent.copyWith(currentRevisionNo: next);
+    r.document = r.document.copyWith(revisionNo: next);
+  }
+
+  FakeConsentRecord _find(String id) =>
       _records.where((r) => r.consent.id == id).firstOrNull ?? (throw const ApiError('not_found', 'العنصر المطلوب غير موجود.', status: 404));
 
-  _Record _make(NewConsent input, Patient p, DateTime at) {
+  FakeConsentRecord _make(NewConsent input, Patient p, DateTime at) {
     final composed = composer.compose(input);
     final s = scope();
     final number = 'DC-${at.year}-${(++_sequence).toString().padLeft(6, '0')}';
@@ -161,12 +182,12 @@ class FakeConsentRepository implements ConsentRepository {
     );
 
     final main = consent(id, number, input.kind, composed, ga: gaId);
-    final record = _Record(main, document(main, composed, general == null ? _treatmentTitle : (general.$6, general.$7)));
+    final record = FakeConsentRecord(main, document(main, composed, general == null ? _treatmentTitle : (general.$6, general.$7)));
     _records.add(record);
     if (gaId != null) {
       final gaComposed = composer.composeGa(input);
       final ga = consent(gaId, '$number-GA', ConsentKind.ga, gaComposed, parent: id);
-      _records.add(_Record(ga, document(ga, gaComposed, _gaTitle)));
+      _records.add(FakeConsentRecord(ga, document(ga, gaComposed, _gaTitle)));
     }
     return record;
   }
@@ -230,9 +251,11 @@ class FakeConsentRepository implements ConsentRepository {
   }
 }
 
-class _Record {
-  _Record(this.consent, this.document);
+/// One fake record: the record, its current document, and the revisions a preview was opened for.
+class FakeConsentRecord {
+  FakeConsentRecord(this.consent, this.document);
 
-  final Consent consent;
-  final ConsentDocument document;
+  Consent consent;
+  ConsentDocument document;
+  final Set<int> previewedRevisions = {};
 }

@@ -21,11 +21,10 @@ enum ConsentKind {
   };
 }
 
-/// The statuses of plan §6.5. Only `draft` exists in this phase; the rest are listed so the filters are ready.
+/// The statuses of contract §9.1 (no fingerprint step).
 enum ConsentStatus {
   draft('draft'),
   awaitingPatientReview('awaiting_patient_review'),
-  awaitingFingerprint('awaiting_fingerprint'),
   awaitingSignature('awaiting_signature'),
   awaitingDoctorFinalization('awaiting_doctor_finalization'),
   signed('signed'),
@@ -356,8 +355,20 @@ abstract class DocumentHeader with _$DocumentHeader {
     required String doctorName,
     String? doctorLicenceNo,
     required String patientName,
+
+    /// The national ID in full, as the document shows it (contract §9.5).
+    String? patientNationalId,
+
+    /// The last four digits, from servers before §9.5 and the fake data.
     String? patientNationalIdLast4,
     String? patientFileNo,
+
+    /// `05• ••• 4417`: the document always shows the mobile masked.
+    String? patientMobileMasked,
+
+    /// `patient` or `guardian` (the number is the guardian's).
+    String? patientMobileOwner,
+    int? patientAge,
     String? date,
     required String titleAr,
     required String titleEn,
@@ -377,8 +388,12 @@ abstract class DocumentHeader with _$DocumentHeader {
       doctorName: doctor['name'] as String? ?? '',
       doctorLicenceNo: doctor['licence_no'] as String?,
       patientName: patient['full_name'] as String? ?? '',
+      patientNationalId: patient['national_id'] as String?,
       patientNationalIdLast4: patient['national_id_last4'] as String?,
       patientFileNo: patient['medical_file_no'] as String?,
+      patientMobileMasked: patient['mobile_masked'] as String?,
+      patientMobileOwner: patient['mobile_owner'] as String?,
+      patientAge: (patient['age'] as num?)?.toInt(),
       date: j['date'] as String?,
       titleAr: j['title_ar'] as String? ?? '',
       titleEn: j['title_en'] as String? ?? '',

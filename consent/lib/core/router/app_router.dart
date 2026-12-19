@@ -18,6 +18,7 @@ import '../../features/home/presentation/sections.dart';
 import '../../features/library/presentation/library_routes.dart';
 import '../../features/patients/presentation/patient_routes.dart';
 import '../../features/settings/presentation/settings_page.dart';
+import '../../features/signing/presentation/signing_routes.dart';
 import '../../features/wizard/presentation/wizard_routes.dart';
 
 part 'app_router.g.dart';
@@ -90,6 +91,7 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
+      SigningRoutes.route(),
       GoRoute(path: Routes.staffActivate, builder: (_, _) => const StaffActivationPage()),
       ...clinicRoutes,
     ],

@@ -11,13 +11,14 @@ import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/consent_models.dart';
+import '../../signing/presentation/signing_routes.dart';
 import 'consent_errors.dart';
 import 'consent_providers.dart';
 import 'consent_routes.dart';
 import 'widgets/consent_document_view.dart';
 
 /// The generated document of a draft (`POST /dc/consents/{id}/preview`), in both languages, with the linked GA
-/// consent when there is one. Customising and the patient mode come in the next phase. Screenshots are blocked:
+/// consent when there is one, and «عرض على المريض» to start patient mode. Screenshots are blocked:
 /// it shows patient data.
 class ConsentPreviewPage extends ConsumerWidget {
   const ConsentPreviewPage({super.key, required this.consentId});
@@ -57,7 +58,7 @@ class ConsentPreviewPage extends ConsumerWidget {
             _ => const Center(child: CircularProgressIndicator()),
           },
         ),
-        bottomNavigationBar: document.value == null ? null : const _Actions(),
+        bottomNavigationBar: document.value == null ? null : _Actions(consentId: consentId),
       ),
     );
   }
@@ -162,9 +163,12 @@ class LinkedConsentCard extends StatelessWidget {
   }
 }
 
-/// Customise and present come in the next phase; save returns home (the draft is already saved on the server).
+/// «عرض على المريض» starts patient mode (this preview recorded the `preview_opened` it needs); customising is not
+/// here yet; save returns home (the draft is already saved on the server).
 class _Actions extends StatelessWidget {
-  const _Actions();
+  const _Actions({required this.consentId});
+
+  final String consentId;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +198,7 @@ class _Actions extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       key: const Key('consent-present'),
-                      onPressed: null,
+                      onPressed: () => context.go(SigningRoutes.patientMode(consentId)),
                       icon: const Icon(LucideIcons.tablet, size: 18),
                       label: Text(l10n.consentPresent, overflow: TextOverflow.ellipsis),
                     ),
@@ -210,7 +214,7 @@ class _Actions extends StatelessWidget {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        l10n.consentNextPhase,
+                        l10n.signCustomizeLater,
                         key: const Key('consent-next-phase'),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: AppColors.muted),

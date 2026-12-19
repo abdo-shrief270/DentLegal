@@ -60,9 +60,12 @@ List<BlockSection> groupBlocks(List<ConsentBlock> blocks) {
 /// app's language (side by side with Arabic on the right, or Arabic then English, per [ConsentDocument.layout]).
 /// Each block carries badges for its edit policy, mandatory and condition.
 class ConsentDocumentView extends StatelessWidget {
-  const ConsentDocumentView({super.key, required this.document, this.leading = const [], this.trailing = const []});
+  const ConsentDocumentView({super.key, required this.document, this.leading = const [], this.trailing = const [], this.showEditBadges = true});
 
   final ConsentDocument document;
+
+  /// The edit-policy and condition badges are for the clinic; patient mode hides them.
+  final bool showEditBadges;
 
   /// Widgets above the document (the draft banner, the linked GA card).
   final List<Widget> leading;
@@ -81,7 +84,7 @@ class ConsentDocumentView extends StatelessWidget {
         const SizedBox(height: 14),
         for (final section in sections) ...[
           _SectionHeading(section: section, document: document),
-          for (final block in section.blocks) ...[_BlockCard(block: block, sideBySide: sideBySide), const SizedBox(height: 8)],
+          for (final block in section.blocks) ...[_BlockCard(block: block, sideBySide: sideBySide, showBadges: showEditBadges), const SizedBox(height: 8)],
           const SizedBox(height: 10),
         ],
         ...trailing,
@@ -89,6 +92,16 @@ class ConsentDocumentView extends StatelessWidget {
     );
   }
 }
+
+/// The patient's details as the document shows them (contract §9.5): the national ID in full (or its last four from
+/// older data), the file number, the mobile always masked (labelled as the guardian's when it is), and the age.
+List<String> patientDetails(AppLocalizations l10n, DocumentHeader h) => [
+  if (h.patientNationalId != null) ltr(h.patientNationalId!) else if (h.patientNationalIdLast4 != null) ltr('•••• ${h.patientNationalIdLast4}'),
+  if (h.patientFileNo != null) ltr(h.patientFileNo!),
+  if (h.patientMobileMasked != null)
+    '${h.patientMobileOwner == 'guardian' ? l10n.signHeaderGuardianMobile : l10n.signHeaderMobile} ${ltr(h.patientMobileMasked!)}',
+  if (h.patientAge != null) l10n.signHeaderAge(h.patientAge!),
+];
 
 /// The first page's header: clinic names around the logo, the bilingual title, then doctor, patient, date, number
 /// and the procedures.
@@ -183,10 +196,7 @@ class _HeaderPage extends StatelessWidget {
                     icon: LucideIcons.user,
                     label: l10n.consentHeaderPatient,
                     value: h.patientName,
-                    extra: [
-                      if (h.patientNationalIdLast4 != null) ltr('•••• ${h.patientNationalIdLast4}'),
-                      if (h.patientFileNo != null) ltr(h.patientFileNo!),
-                    ].join('  ·  '),
+                    extra: patientDetails(l10n, h).join('  ·  '),
                   ),
                   if (h.date != null) _Meta(icon: LucideIcons.calendar, label: l10n.consentHeaderDate, value: ltr(h.date!)),
                   _Meta(icon: LucideIcons.hash, label: l10n.consentHeaderNumber, value: ltr(document.number)),
@@ -383,10 +393,11 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _BlockCard extends StatelessWidget {
-  const _BlockCard({required this.block, required this.sideBySide});
+  const _BlockCard({required this.block, required this.sideBySide, required this.showBadges});
 
   final ConsentBlock block;
   final bool sideBySide;
+  final bool showBadges;
 
   @override
   Widget build(BuildContext context) {
@@ -410,7 +421,7 @@ class _BlockCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(sectionTypeLabel(l10n, block.sectionType), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-              BlockBadges(block: block),
+              if (showBadges) BlockBadges(block: block),
             ],
           ),
           const SizedBox(height: 8),

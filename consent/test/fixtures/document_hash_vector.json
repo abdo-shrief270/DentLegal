@@ -1,0 +1,21 @@
+{
+  "consent_id": "cs-1", "number": "DC-2026-000101", "revision_no": 2, "layout": "side_by_side", "watermark": null,
+  "header": {
+    "clinic": {"name_ar": "عيادة الاختبار", "name_en": "Test Clinic", "logo": {"url": "https://example.test/logo.png?sig=abc", "height_mm": 18}},
+    "doctor": {"name": "د. اختبار", "licence_no": null},
+    "patient": {"full_name": "مريض تجريبي", "national_id": "1000000017", "medical_file_no": "F-1/2", "mobile_masked": "05• ••• 0123", "mobile_owner": "patient", "age": 34},
+    "date": "2026-12-20", "title_ar": "إقرار موافقة مستنيرة", "title_en": "Informed consent",
+    "procedures": [{"name_ar": "علاج العصب", "name_en": "Root canal", "placeholders": {"tooth": "36"}}, {"name_ar": "تنظيف", "name_en": "Cleaning", "placeholders": {}}]
+  },
+  "blocks": [
+    {"key": "p1.s1", "group": "procedure", "procedure_index": 1, "section_type": "risks", "condition": "always", "dedupe_key": null,
+     "edit_policy": "locked", "mandatory": true, "review_on_change": false,
+     "body_ar": "قد يحدث **ألم** خفيف.\n- تورم\u2028سطر", "body_en": "Mild \"pain\" may occur.\t\\ \u0001",
+     "source": {"template_id": "t1", "version_id": "v1", "section_id": "s1"}},
+    {"key": "g.s2", "group": "general", "procedure_index": null, "section_type": "patient_ack", "condition": "always", "dedupe_key": "ack",
+     "edit_policy": "addition_only", "mandatory": true, "review_on_change": true,
+     "body_ar": "أقر بأنني قرأت.", "body_en": "I confirm I have read.",
+     "source": {"template_id": "t1", "version_id": "v1", "section_id": "s9"}}
+  ],
+  "extra": {"Zeta": 1, "alpha": [], "beta": {}}
+}
