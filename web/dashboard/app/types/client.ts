@@ -5,6 +5,7 @@ import type {
   AddonPack, AiEffort, AiSettings, AiUse, AiUseSetting, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceType, SourceVersion, StatsOverview,
 } from './api'
+import type { DcAdminApi } from './dc'
 
 export interface InviteInfo { name: string; email: string; role: Role }
 export interface TwoFactorSetup { secret: string; otpauthUrl: string; recoveryCodes: string[] }
@@ -90,10 +91,13 @@ export interface DashboardApi {
     loadTest(id: string): Promise<LoadTestRun>
     startLoadTest(params: Partial<LoadTestParams>): Promise<LoadTestRun>
   }
+  /** Dental Consent template library (/api/v1/admin/dc, docs/dental-consent-api.md §6). */
+  dc: DcAdminApi
 }
 
 export class ApiError extends Error {
-  constructor(public readonly code: string, message: string) {
+  /** `details` is the error envelope's `details` (e.g. `fields` for validation_failed, `errors` for an import). */
+  constructor(public readonly code: string, message: string, public readonly details: Record<string, unknown> = {}) {
     super(message)
   }
 }
