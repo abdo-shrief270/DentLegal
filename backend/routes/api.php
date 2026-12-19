@@ -22,6 +22,7 @@ use App\Modules\Consent\Http\Controllers\EntitlementController;
 use App\Modules\Consent\Http\Controllers\ExamSheetFileController;
 use App\Modules\Consent\Http\Controllers\GrantController;
 use App\Modules\Consent\Http\Controllers\LibraryController;
+use App\Modules\Consent\Http\Controllers\LinkedConsentController;
 use App\Modules\Consent\Http\Controllers\MemberController;
 use App\Modules\Consent\Http\Controllers\OcrJobController;
 use App\Modules\Consent\Http\Controllers\PatientController;
@@ -140,6 +141,7 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('/', [PatientController::class, 'store'])->middleware('dc.entitled')->name('dc.patients.store');
         Route::get('{patient}', [PatientController::class, 'show'])->whereUuid('patient')->name('dc.patients.show');
         Route::get('{patient}/exam-sheets', [PatientController::class, 'examSheets'])->whereUuid('patient')->name('dc.patients.exam-sheets');
+        Route::get('{patient}/consents', [ConsentController::class, 'forPatient'])->whereUuid('patient')->name('dc.patients.consents');
     });
     // Dental Consent records, composer and preview (docs/dental-consent-api.md §8): one doctor in one clinic.
     // `{consent}` is a plain id looked up through ConsentDirectory, never route-model bound.
@@ -162,6 +164,10 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::get('{consent}/customizations/diff', [CustomizationController::class, 'diff'])->whereUuid('consent')->name('dc.consents.customizations.diff');
         Route::post('{consent}/customizations/reset', [CustomizationController::class, 'reset'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.customizations.reset');
         Route::post('{consent}/customizations/submit-for-review', [CustomizationController::class, 'submitForReview'])->whereUuid('consent')->name('dc.consents.customizations.submit');
+        // Withdrawal, addendum and corrected consent (docs/dental-consent-api.md §12.3): each creates a record.
+        Route::post('{consent}/withdrawal', [LinkedConsentController::class, 'withdrawal'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.withdrawal');
+        Route::post('{consent}/addendum', [LinkedConsentController::class, 'addendum'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.addendum');
+        Route::post('{consent}/correction', [LinkedConsentController::class, 'correction'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.correction');
     });
     // A clinic employee's first sign-in with the clinic's access code; throttled like /auth/activate.
     Route::post('dc/staff/activate', StaffActivationController::class)->middleware('throttle:otp')->name('dc.staff.activate');

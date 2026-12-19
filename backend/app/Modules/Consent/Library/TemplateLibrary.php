@@ -27,7 +27,7 @@ final class TemplateLibrary
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
-     * Creates the template with an empty draft version 1. A module is never selectable.
+     * Creates the template with an empty draft version 1. A module, withdrawal or addendum template is never selectable.
      *
      * @param  array{code: string, kind: TemplateKind, specialty_id: ?string, procedure_id: ?string, title_ar: string, title_en: string, selectable: bool}  $attributes
      */
@@ -36,7 +36,7 @@ final class TemplateLibrary
         return DB::transaction(function () use ($attributes, $layout): ConsentTemplate {
             $template = ConsentTemplate::query()->create([
                 ...$attributes,
-                'selectable' => $attributes['kind'] !== TemplateKind::Module && $attributes['selectable'],
+                'selectable' => ! $attributes['kind']->neverSelectable() && $attributes['selectable'],
                 'status' => TemplateStatus::Active,
             ]);
             $template->versions()->create(['version_no' => 1, 'status' => TemplateVersionStatus::Draft, 'layout' => $layout]);

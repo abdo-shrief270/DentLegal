@@ -16,8 +16,8 @@ use App\Modules\Consent\Support\ConsentScope;
 use App\Modules\Consent\Support\ValidationMessages;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** The body of `POST /dc/consents` (docs/dental-consent-api.md §8). */
-final class StoreConsentRequest extends FormRequest
+/** The body of `POST /dc/consents` (docs/dental-consent-api.md §8); a correction (§12.3) reuses it. */
+class StoreConsentRequest extends FormRequest
 {
     public const PROCEDURES_MAX = 10;
 
@@ -74,7 +74,8 @@ final class StoreConsentRequest extends FormRequest
         ]);
     }
 
-    public function newConsent(): NewConsent
+    /** The body as a NewConsent; a correction passes the parent's patient and its own id as `supersedesId`. */
+    public function newConsent(?string $patientId = null, ?string $supersedesId = null): NewConsent
     {
         $kind = ConsentKind::from($this->string('kind')->toString());
         $procedures = [];
@@ -90,7 +91,7 @@ final class StoreConsentRequest extends FormRequest
         $ocrJobId = $this->validated('ocr_job_id');
 
         return new NewConsent(
-            patientId: strtolower($this->string('patient_id')->toString()),
+            patientId: $patientId ?? strtolower($this->string('patient_id')->toString()),
             kind: $kind,
             generalTemplateId: $kind === ConsentKind::General ? strtolower($this->string('general_template_id')->toString()) : null,
             procedures: $procedures,
@@ -102,6 +103,7 @@ final class StoreConsentRequest extends FormRequest
             identitySource: IdentitySource::from($this->string('identity_source')->toString()),
             ocrJobId: is_string($ocrJobId) ? strtolower($ocrJobId) : null,
             idDocumentChecked: $this->boolean('id_document_checked'),
+            supersedesId: $supersedesId,
         );
     }
 

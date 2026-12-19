@@ -134,7 +134,24 @@ final class PreviewConsent
                 'name_en' => $p->procedure->name_en,
                 'placeholders' => (object) array_filter($p->placeholders, fn (?string $v): bool => $v !== null),
             ])->values()->all(),
+            'parent' => $this->parent($record),
         ];
+    }
+
+    /**
+     * §12.3: a withdrawal or an addendum names the signed consent it follows, by number and signing time; null on
+     * every other record.
+     *
+     * @return array{number: string, signed_at: ?string}|null
+     */
+    private function parent(ConsentRecord $record): ?array
+    {
+        if (! in_array($record->kind, [ConsentKind::Withdrawal, ConsentKind::Addendum], true) || $record->parent_id === null) {
+            return null;
+        }
+        $parent = ConsentRecord::query()->whereKey($record->parent_id)->first(['id', 'number', 'signed_at']);
+
+        return $parent === null ? null : ['number' => $parent->number, 'signed_at' => $parent->signed_at?->toIso8601ZuluString()];
     }
 
     /** @return array<string, string|null> */
@@ -151,7 +168,8 @@ final class PreviewConsent
     private function title(ConsentRecord $record, ConsentCustomization $revision): array
     {
         if ($record->kind !== ConsentKind::Treatment) {
-            $templateId = $revision->content[0]['source']['template_id'] ?? null;
+            // The first block from a template: a withdrawal or addendum may open with the doctor's own `x1`.
+            $templateId = collect($revision->content)->map(fn (array $b): mixed => $b['source']['template_id'] ?? null)->first(fn (mixed $id): bool => is_string($id));
             $template = is_string($templateId) ? ConsentTemplate::query()->find($templateId) : null;
             if ($template !== null) {
                 return [$template->title_ar, $template->title_en];

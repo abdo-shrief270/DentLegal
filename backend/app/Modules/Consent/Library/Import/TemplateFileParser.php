@@ -187,7 +187,7 @@ final class TemplateFileParser
             $report->error($at('title_ar'), 'العنوان العربي لا يحتوي على حروف عربية.');
         }
         $layout = $value('layout') === null ? LanguageLayout::SideBySide : $this->enum(LanguageLayout::class, $value('layout'), 'layout', $at('layout'), $report);
-        $selectable = $value('selectable') === null ? $kind !== TemplateKind::Module : $this->bool($value('selectable'), 'selectable', $at('selectable'), $report);
+        $selectable = $value('selectable') === null ? ! ($kind?->neverSelectable() ?? false) : $this->bool($value('selectable'), 'selectable', $at('selectable'), $report);
 
         if ($kind !== null) {
             foreach (ContentRules::template($kind, $code, $value('title_ar') ?? '', $value('title_en') ?? '', (bool) $selectable, $procedure !== null) as $problem) {

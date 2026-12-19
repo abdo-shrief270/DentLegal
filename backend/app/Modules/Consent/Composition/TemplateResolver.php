@@ -88,6 +88,18 @@ final class TemplateResolver
             ?? throw self::notPublished(['template_kind' => TemplateKind::Ga->value]);
     }
 
+    /**
+     * The withdrawal or addendum template (docs/dental-consent-api.md §12.3). Like modules these are never selectable,
+     * so only `active` is required; a published one wins, first by code, and a demo clinic falls back to a draft.
+     */
+    public function linked(TemplateKind $kind, bool $demo): ResolvedVersion
+    {
+        $templates = ConsentTemplate::query()->where('kind', $kind->value)->where('status', TemplateStatus::Active->value)
+            ->with('currentVersion.sections')->orderByRaw('current_version_id IS NULL')->orderBy('code')->orderBy('id')->get();
+
+        return $this->pick($templates, $demo) ?? throw self::notPublished(['template_kind' => $kind->value]);
+    }
+
     /** The active procedure of an active specialty, or null. */
     public function procedure(string $procedureId): ?Procedure
     {

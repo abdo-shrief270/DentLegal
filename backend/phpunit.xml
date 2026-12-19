@@ -12,6 +12,12 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
+    <!-- Opt-in suites, run with: php artisan test with the option group=perf (docs/dental-consent-api.md §12.4). -->
+    <groups>
+        <exclude>
+            <group>perf</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

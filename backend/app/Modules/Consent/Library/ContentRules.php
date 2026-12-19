@@ -37,6 +37,9 @@ final class ContentRules
         $errors = [];
         if ($kind === TemplateKind::Module && $selectable) {
             $errors[] = ['field' => 'selectable', 'code' => 'module_not_selectable', 'message' => 'الوحدة لا تُختار وحدها أبدًا.'];
+        } elseif ($kind->neverSelectable() && $selectable) {
+            // §12.3: the server picks the withdrawal or addendum template; the doctor never chooses one.
+            $errors[] = ['field' => 'selectable', 'code' => 'kind_not_selectable', 'message' => 'نموذج سحب الموافقة أو الملحق لا يُختار من المكتبة، بل يستخدمه النظام تلقائيًا.'];
         }
         if ($kind !== TemplateKind::Ga && self::isAboutGeneralAnaesthesia($code, $titleAr, $titleEn)) {
             $errors[] = ['field' => 'kind', 'code' => 'ga_kind_required', 'message' => 'إقرار التخدير العام يجب أن يكون من النوع ga.'];

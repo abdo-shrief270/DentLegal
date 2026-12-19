@@ -312,6 +312,13 @@ class ConsentIntegrityTest extends TestCase
         DB::table('consent_templates')->insert($module);
         DB::table('consent_templates')->insert($row(['kind' => 'procedure']));
         $this->assertDatabaseRefuses(fn () => DB::table('consent_templates')->where('id', $module['id'])->update(['selectable' => true]), 'consent_templates_module_check');
+
+        // §12.3: the same for withdrawal and addendum templates, which the server picks itself.
+        foreach (['withdrawal', 'addendum'] as $kind) {
+            $this->assertDatabaseRefuses(fn () => DB::table('consent_templates')->insert($row(['kind' => $kind])), 'consent_templates_module_check');
+            DB::table('consent_templates')->insert($row(['kind' => $kind, 'selectable' => false]));
+        }
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_templates')->insert($row(['kind' => 'nope', 'selectable' => false])), 'consent_templates_kind_check');
     }
 
     public function test_publishing_needs_reviewers_and_a_published_version_is_immutable(): void
