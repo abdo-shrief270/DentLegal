@@ -2,6 +2,7 @@ import 'package:dl_core/api/api_config.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../clinics/presentation/clinic_providers.dart';
+import '../../patients/data/fake_patient_repository.dart';
 import '../../patients/presentation/patient_providers.dart';
 import '../data/fake_consent_repository.dart';
 import '../data/http_consent_repository.dart';
@@ -14,6 +15,10 @@ ConsentRepository consentRepository(Ref ref) {
   if (ApiConfig.useRealApi) return HttpConsentRepository(ref.watch(dcApiClientProvider));
   return FakeConsentRepository(
     patient: (id) => ref.read(patientRepositoryProvider).get(id),
+    nationalIdOf: (id) => switch (ref.read(patientRepositoryProvider)) {
+      final FakePatientRepository fake => fake.nationalIdOf(id),
+      _ => null,
+    },
     scope: () {
       final scope = ref.read(clinicScopeProvider);
       final clinic = scope?.clinic;

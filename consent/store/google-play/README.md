@@ -27,9 +27,9 @@ confirmation (plan Q-C2).
 
 ### Data safety (draft, from the plan)
 
-Unlike DentLegal, this app handles identifying patient data (name, national ID, file number) and signature drawings,
-so the form differs from DentLegal's. Collected: account data (name, phone, email); patient name and identifiers;
-photos (examination sheets); handwritten signature and fingerprint drawings; files (consent PDFs); crash logs only
+Unlike DentLegal, this app handles identifying patient data (name, national ID, mobile, age, file number) and
+signature drawings, so the form differs from DentLegal's. Collected: account data (name, phone, email); patient name
+and identifiers; photos (examination sheets); handwritten signature drawings; files (consent PDFs); crash logs only
 while `ERROR_TRACKING_DSN` is set. Encrypted in transit: yes. Shared with third parties: no. Fill the final table
 once the features are built.
 

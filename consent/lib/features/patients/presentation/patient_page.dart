@@ -86,6 +86,21 @@ class _Body extends StatelessWidget {
             children: [
               _IdentifierRow(icon: LucideIcons.idCard, label: l10n.patientNationalIdLabel, value: patient.maskedNationalId),
               Divider(height: 1, color: AppColors.line),
+              _IdentifierRow(
+                key: const Key('patient-mobile'),
+                icon: patient.mobileOwner == MobileOwner.guardian ? LucideIcons.shieldUser : LucideIcons.smartphone,
+                label: patient.mobileOwner == MobileOwner.guardian ? l10n.cr1PatientMobileGuardian : l10n.cr1PatientMobile,
+                value: patient.maskedMobile,
+              ),
+              Divider(height: 1, color: AppColors.line),
+              _IdentifierRow(
+                key: const Key('patient-age'),
+                icon: LucideIcons.cake,
+                label: l10n.cr1PatientAge,
+                value: patient.age == null ? null : l10n.cr1AgeYears(patient.age!),
+                latin: false,
+              ),
+              Divider(height: 1, color: AppColors.line),
               _IdentifierRow(icon: LucideIcons.folderOpen, label: l10n.patientFileNoLabel, value: patient.fileNo),
             ],
           ),
@@ -105,11 +120,14 @@ class _Body extends StatelessWidget {
 }
 
 class _IdentifierRow extends StatelessWidget {
-  const _IdentifierRow({required this.icon, required this.label, required this.value});
+  const _IdentifierRow({super.key, required this.icon, required this.label, required this.value, this.latin = true});
 
   final IconData icon;
   final String label;
   final String? value;
+
+  /// An identifier kept left to right inside Arabic text; false for words such as «٣٤ سنة».
+  final bool latin;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +136,11 @@ class _IdentifierRow extends StatelessWidget {
       leading: Icon(icon, color: BrandColors.primary),
       title: Text(label, style: TextStyle(color: AppColors.muted, fontSize: 13)),
       subtitle: Text(
-        value == null ? l10n.patientNotRecorded : ltr(value!),
+        value == null
+            ? l10n.patientNotRecorded
+            : latin
+            ? ltr(value!)
+            : value!,
         style: TextStyle(
           color: value == null ? AppColors.faint : AppColors.ink,
           fontSize: 16,

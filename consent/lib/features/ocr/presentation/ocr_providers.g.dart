@@ -158,7 +158,7 @@ final class OcrFlowProvider extends $NotifierProvider<OcrFlow, OcrStep> {
   }
 }
 
-String _$ocrFlowHash() => r'12f7e6b1d1f75f098dddc2b0c4bfefc7c04c1ec0';
+String _$ocrFlowHash() => r'cc4f20309291d18e84e05b94a457ab9807045e62';
 
 /// The examination-sheet flow. Images live only in this state (memory) and go when the flow's screen closes.
 

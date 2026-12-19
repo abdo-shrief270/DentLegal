@@ -29,7 +29,14 @@ class HttpPatientRepository implements PatientRepository {
   Future<Patient> create(NewPatient patient, {bool confirmFileNoDuplicate = false}) async {
     try {
       return Patient.fromJson(
-        await _api.post<Json>('/dc/patients', body: {..._fields(patient), if (confirmFileNoDuplicate) 'confirm_file_no_duplicate': true}),
+        await _api.post<Json>(
+          '/dc/patients',
+          body: {
+            ..._fields(patient),
+            if (patient.idDocumentChecked) 'id_document_checked': true,
+            if (confirmFileNoDuplicate) 'confirm_file_no_duplicate': true,
+          },
+        ),
       );
     } on ApiError catch (e) {
       if (e.status == 409 && (e.code == PatientConflict.duplicate || e.code == PatientConflict.fileNoExists)) {
@@ -39,10 +46,12 @@ class HttpPatientRepository implements PatientRepository {
     }
   }
 
-  /// Only the fields that have a value.
+  /// Only the fields that have a value (§4, §9.2); `mobile_owner` whenever there is a mobile.
   static Map<String, Object> _fields(NewPatient p) => {
     'full_name': p.fullName,
     if (p.nationalId != null) 'national_id': p.nationalId!,
+    if (p.mobile != null) ...{'mobile': p.mobile!, 'mobile_owner': p.mobileOwner.name},
+    if (p.age != null) 'age': p.age!,
     if (p.fileNo != null) 'medical_file_no': p.fileNo!,
   };
 }

@@ -42,28 +42,35 @@ to the patient come next.
   the one-time access-code sheet (copy, share, shown once) and the grants screen (five permissions per employee and
   doctor). Fake data: Dr Ahmed owns one clinic and is a doctor in a second; 551230010 has no clinic yet; 551230077 is an
   employee (same password); 551230088 activates with `RZ7K-4MPQ`.
-- `lib/features/patients/` (`docs/dental-consent-api.md` §4): `HttpPatientRepository` (`/dc/patients/search|match`,
+- `lib/features/patients/` (`docs/dental-consent-api.md` §4, §9.2): `HttpPatientRepository` (`/dc/patients/search|match`,
   `POST /dc/patients`, `GET /dc/patients/{id}`; the 409s `patient_duplicate` / `patient_file_no_exists` become
   `PatientConflict`) and `FakePatientRepository` (30 synthetic patients; `1012345678`, `F-20931` and «محمد عبدالله»
-  show the three duplicate outcomes). One search field tells a national ID (10 digits, Arabic-Indic accepted), a file
-  number and name words apart (`patient_query.dart`). File numbers are normalised as the server does (no spaces or
+  show the three duplicate outcomes; every patient has a synthetic `05000002xx` mobile, p-002 and p-003 share one). One
+  search field tells a mobile (`05…`, `9665…`, `+9665…`, sent as `05XXXXXXXX`), a national ID (10 digits,
+  Arabic-Indic accepted), a file number and name words apart (`patient_query.dart`). Mobiles are normalised to
+  `+9665XXXXXXXX` (`domain/mobile.dart`), shown as `050 000 0123` while typed and masked (`05•• ••• 4417`) everywhere
+  else. File numbers are normalised as the server does (no spaces or
   dashes, upper case), so `F-20931` comes back as `F20931`. A 403 (`clinic_membership_required`, `grant_required`,
-  `entitlement_required`) shows a plain message (`core/l10n/access_errors.dart`). `PatientIdentityForm` takes initial values and «uncertain»
-  fields that block submit until touched; the examination-sheet reading uses it with the duplicate review
+  `entitlement_required`) shows a plain message (`core/l10n/access_errors.dart`). `PatientIdentityForm` (CR-1): name, national ID and mobile
+  required; «ليس لدى المريض جوال» and an age under 18 bring the «هذا الرقم لولي الأمر» switch (on by default,
+  `mobile_owner`); age optional, 0–120, never calculated; «تم التحقق من وثيقة الهوية» (`id_document_checked`); the 422
+  field codes shown on their fields. It takes initial values, «uncertain» fields (amber, block submit until touched)
+  and «unread» fields (violet; required ones must be typed, optional ones may stay empty); the examination-sheet reading uses it with the duplicate review
   (`widgets/duplicate_review.dart`). Patient screens block screenshots (dl_core `ScreenGuard`).
 - `lib/features/ocr/` (§7, plan §7): the examination sheet. **Entry point: `captureIdentity(context)`**
-  (`presentation/ocr_flow_page.dart`) → `IdentityResult {patientId, ocrJobId, identitySource: ocr|manual}` or null if
+  (`presentation/ocr_flow_page.dart`) → `IdentityResult {patientId, ocrJobId, identitySource: ocr|manual, idDocumentChecked}` or null if
   closed; `manual: true` opens the manual form directly. Steps on one screen: camera or gallery (`image_picker`,
   Android/iOS) or the file chooser (`file_picker`, web and desktop) → crop with corner handles and quarter turns (our
   own `SheetCropEditor`, no package: same Dart on every platform, nothing native outside the screen guard) and
   «تحسين» (greyscale + contrast) → upload (`POST /dc/ocr/jobs`) and a GET every second for at most 60 s → review: the
-  image with the three source boxes (normalised, `domain/box_geometry.dart`; tap a box to zoom onto it) beside (≥ 720
-  px) or above the pre-filled form, uncertain or unread fields marked and gating «continue» → the patients duplicate
+  image with the five source boxes (§9.3: name, national ID, mobile, age, file number) (normalised, `domain/box_geometry.dart`; tap a box to zoom onto it) beside (≥ 720
+  px) or above the pre-filled form, an uncertain read (amber, touch before continuing) told apart from a field not read
+  (violet: name, ID and mobile typed, age and file number may stay empty) → the patients duplicate
   check and create/link → `POST /dc/ocr/jobs/{id}/confirm` with `corrected_fields`. «Enter manually instead» is on
   every step. The image work (`domain/image_prep.dart`, the `image` package) runs in `compute`: orientation applied,
   EXIF dropped, long edge ≤ 2,400 px, JPEG 85 (stepping down if over 10 MB). Images stay in memory; the picker's
   temporary file is deleted at once. Fake data (`FakeOcrRepository`) reads every sheet as a synthetic patient after
-  2.5 s (name certain, national ID uncertain, file number unread); `tool/gen_exam_sheet.py` draws a matching demo
+  2.5 s (name, mobile and age certain, national ID uncertain, file number unread); `tool/gen_exam_sheet.py` draws a matching demo
   sheet. The patients screen's «قراءة ورقة الفحص» runs the flow and opens the patient.
 - `lib/features/library/` (§5, read-only): specialties → procedures → template, plus the general forms. The template
   page shows both languages (side by side from 720 px wide, with a toggle; stacked on phones), renders the body subset

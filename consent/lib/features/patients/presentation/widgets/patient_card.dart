@@ -9,7 +9,8 @@ import '../../../../core/theme/consent_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/patient.dart';
 
-/// A patient in a list: the name, the national ID as `•••• 1234`, the file number and the number of consents.
+/// A patient in a list: the name, the national ID as `•••• 1234`, the mobile as `05• ••• 4417`, the age when known,
+/// the file number and the number of consents.
 class PatientCard extends StatelessWidget {
   const PatientCard({super.key, required this.patient, this.onTap, this.trailing});
 
@@ -41,6 +42,12 @@ class PatientCard extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       if (patient.maskedNationalId != null) IdentifierChip(icon: LucideIcons.idCard, value: patient.maskedNationalId!),
+                      if (patient.maskedMobile != null)
+                        IdentifierChip(
+                          icon: patient.mobileOwner == MobileOwner.guardian ? LucideIcons.shieldUser : LucideIcons.smartphone,
+                          value: patient.maskedMobile!,
+                        ),
+                      if (patient.age != null) AgeChip(age: patient.age!),
                       if (patient.fileNo != null) IdentifierChip(icon: LucideIcons.folderOpen, value: patient.fileNo!),
                     ],
                   ),
@@ -78,6 +85,23 @@ class IdentifierChip extends StatelessWidget {
         ltr(value),
         style: TextStyle(color: AppColors.ink2, fontSize: 13, fontFeatures: const [FontFeature.tabularFigures()]),
       ),
+    ],
+  );
+}
+
+/// The age in years, as recorded (never calculated).
+class AgeChip extends StatelessWidget {
+  const AgeChip({super.key, required this.age});
+
+  final int age;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(LucideIcons.cake, size: 14, color: AppColors.muted),
+      const SizedBox(width: 4),
+      Text(AppLocalizations.of(context).cr1AgeYears(age), style: TextStyle(color: AppColors.ink2, fontSize: 13)),
     ],
   );
 }

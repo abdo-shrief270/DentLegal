@@ -20,7 +20,7 @@ import 'widgets/sheet_boxes_view.dart';
 import 'widgets/sheet_crop_editor.dart';
 
 /// The identity step of a new consent (plan §7): photograph the examination sheet, crop it, let the server read the
-/// three fields, review them beside the image, run the duplicate check, then create or link the patient and confirm
+/// five fields, review them beside the image, run the duplicate check, then create or link the patient and confirm
 /// the reading. «Enter manually instead» is open throughout.
 ///
 /// Returns the patient, the reading job (when the identity came from the sheet) and how the identity was
@@ -539,15 +539,17 @@ class _ReviewStep extends ConsumerWidget {
       spacing: 14,
       runSpacing: 6,
       children: [
-        _LegendDot(color: Theme.of(context).colorScheme.primary, label: l10n.ocrLegendRead),
-        _LegendDot(color: AppColors.amber600, label: l10n.ocrLegendReview),
+        _LegendDot(key: const Key('ocr-legend-read'), color: boxColor(context, BoxState.read), label: l10n.ocrLegendRead),
+        _LegendDot(key: const Key('ocr-legend-uncertain'), color: boxColor(context, BoxState.uncertain), label: l10n.ocrLegendReview),
+        _LegendDot(key: const Key('ocr-legend-unread'), color: boxColor(context, BoxState.unread), label: l10n.cr1LegendUnread),
       ],
     );
 
     final panel = _IdentityPanel(
       intro: l10n.ocrReviewIntro,
       initial: job.initialValues,
-      uncertain: job.fieldsToReview,
+      uncertain: job.uncertainFields,
+      unread: job.unreadFields,
       submitLabel: l10n.ocrReviewContinue,
       onResolved: flow.resolved,
       footer: _ManualButton(onManual: onManual),
@@ -593,7 +595,7 @@ class _ReviewStep extends ConsumerWidget {
 }
 
 class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
+  const _LegendDot({super.key, required this.color, required this.label});
 
   final Color color;
   final String label;
@@ -645,6 +647,7 @@ class _IdentityPanel extends ConsumerStatefulWidget {
     required this.intro,
     this.initial = const NewPatient(fullName: ''),
     this.uncertain = const {},
+    this.unread = const {},
     this.submitLabel,
     required this.onResolved,
     this.footer,
@@ -653,6 +656,7 @@ class _IdentityPanel extends ConsumerStatefulWidget {
   final String intro;
   final NewPatient initial;
   final Set<PatientField> uncertain;
+  final Set<PatientField> unread;
   final String? submitLabel;
   final void Function(String patientId, NewPatient values) onResolved;
   final Widget? footer;
@@ -696,7 +700,15 @@ class _IdentityPanelState extends ConsumerState<_IdentityPanel> {
               children: [
                 Text(widget.intro, style: TextStyle(color: AppColors.muted, height: 1.5)),
                 const SizedBox(height: 16),
-                PatientIdentityForm(initial: widget.initial, uncertain: widget.uncertain, busy: busy, submitLabel: widget.submitLabel, onSubmit: _submit),
+                PatientIdentityForm(
+                  initial: widget.initial,
+                  uncertain: widget.uncertain,
+                  unread: widget.unread,
+                  fieldErrors: error == null ? const {} : patientFieldErrors(AppLocalizations.of(context), error),
+                  busy: busy,
+                  submitLabel: widget.submitLabel,
+                  onSubmit: _submit,
+                ),
               ],
             ),
           ),

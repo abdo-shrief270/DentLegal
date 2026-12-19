@@ -72,6 +72,15 @@ void main() {
       expect(find.text('إقرار التخدير العام'), findsOneWidget);
     });
 
+    testWidgets('header (§9.5): a guardian\'s number is labelled as theirs, masked; the age when known', (tester) async {
+      await pumpFeature(tester, location: ConsentRoutes.preview('cs-4'), consents: seeded());
+      await pumpUntil(tester, find.byKey(const Key('consent-header')));
+      final header = find.byKey(const Key('consent-header-patient'));
+      expect(find.descendant(of: header, matching: find.textContaining('جوال ولي الأمر \u206605• ••• 0205\u2069')), findsOneWidget);
+      expect(find.descendant(of: header, matching: find.textContaining('العمر 9 سنوات')), findsOneWidget);
+      expect(find.descendant(of: header, matching: find.textContaining('0500000205')), findsNothing);
+    });
+
     testWidgets('a published document has no watermark', (tester) async {
       await pumpFeature(tester, location: ConsentRoutes.preview('c-1'), consents: _Published());
       await pumpUntil(tester, find.byKey(const Key('consent-header')));

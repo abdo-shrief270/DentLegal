@@ -78,7 +78,7 @@ class SettingsPage extends ConsumerWidget {
                 key: const Key('settings-biometric'),
                 value: lock.available && lock.enabled,
                 onChanged: lock.available ? (v) => ref.read(appLockProvider.notifier).setEnabled(v) : null,
-                secondary: const Icon(LucideIcons.fingerprint),
+                secondary: const Icon(LucideIcons.lockKeyhole),
                 title: Text(l10n.settingsBiometricLock),
                 subtitle: Text(lock.available ? l10n.settingsBiometricLockHint : l10n.settingsBiometricUnavailable),
               ),

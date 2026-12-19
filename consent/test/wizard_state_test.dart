@@ -195,6 +195,19 @@ void main() {
     expect(body['ocr_job_id'], 'ocr-1');
   });
 
+  test('id_document_checked: sent only when ticked in the patient step; cleared with the patient', () {
+    final (c, w) = make();
+    w.selectPatient(patient, idDocumentChecked: true);
+    expect(c.read(newConsentWizardProvider).toRequest().toJson()['id_document_checked'], isTrue);
+    w.setIdDocumentChecked(false);
+    expect(c.read(newConsentWizardProvider).toRequest().toJson().containsKey('id_document_checked'), isFalse);
+    w
+      ..setIdDocumentChecked(true)
+      ..clearPatient()
+      ..selectPatient(patient);
+    expect(c.read(newConsentWizardProvider).idDocumentChecked, isFalse);
+  });
+
   test('moving a procedure is reflected in what is sent, with an Idempotency-Key that changes with the content', () async {
     final adapter = FakeAdapter({
       'POST /dc/consents': (r) => FakeAdapter.status(201, {

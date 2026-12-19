@@ -1,3 +1,5 @@
+import 'mobile.dart';
+
 /// Turns Arabic-Indic (٠١٢٣٤٥٦٧٨٩) and Eastern Arabic-Indic (۰۱۲۳۴۵۶۷۸۹) digits into Latin ones; everything else is
 /// kept as it is.
 String latinDigits(String input) {
@@ -41,6 +43,9 @@ enum PatientQueryType {
   /// Nothing typed yet.
   empty,
 
+  /// A Saudi mobile number (`05…`, `9665…`, `+9665…`): matched exactly; sent as `05XXXXXXXX` (§9.2, tier 0).
+  mobile,
+
   /// 10 digits: matched exactly against the national ID.
   nationalId,
 
@@ -63,6 +68,7 @@ class PatientQuery {
     if (text.isEmpty) return const PatientQuery._(PatientQueryType.empty, '');
 
     final compact = text.replaceAll(' ', '');
+    if (SaudiMobile.isSearchable(text)) return PatientQuery._(PatientQueryType.mobile, SaudiMobile.local(text)!);
     if (RegExp(r'^\d{10}$').hasMatch(compact)) return PatientQuery._(PatientQueryType.nationalId, compact);
     if (_fileNo.hasMatch(text)) return PatientQuery._(PatientQueryType.fileNo, text.toUpperCase());
 
@@ -84,7 +90,8 @@ class PatientQuery {
   /// What is sent as `q`.
   final String value;
 
-  bool get searchable => type == PatientQueryType.nationalId || type == PatientQueryType.fileNo || type == PatientQueryType.name;
+  bool get searchable =>
+      type == PatientQueryType.mobile || type == PatientQueryType.nationalId || type == PatientQueryType.fileNo || type == PatientQueryType.name;
 
   @override
   bool operator ==(Object other) => other is PatientQuery && other.type == type && other.value == value;

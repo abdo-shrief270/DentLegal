@@ -20,7 +20,7 @@ Future<void> _start() async {
   await container.read(localeSettingProvider.notifier).loaded;
   // Restore a signed-in session before the first frame, so the router starts on the right screen.
   await container.read(authControllerProvider.notifier).restore();
-  // Cold start of a signed-in app: locked until Face ID / fingerprint.
+  // Cold start of a signed-in app: locked until the device biometrics pass (staff app lock, not part of any consent).
   await container.read(appLockProvider.notifier).init();
   // iOS: blur the app-switcher snapshot.
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) await ScreenProtector.protectDataLeakageWithBlur();

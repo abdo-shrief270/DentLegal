@@ -180,7 +180,7 @@ class OcrFlow extends _$OcrFlow {
     final current = state;
     switch (current) {
       case OcrManual():
-        state = OcrDone(IdentityResult(patientId: patientId, identitySource: IdentitySource.manual));
+        state = OcrDone(IdentityResult(patientId: patientId, identitySource: IdentitySource.manual, idDocumentChecked: values.idDocumentChecked));
       case OcrReviewing(:final upload, :final job):
         await _confirm(OcrConfirming(upload, job, patientId, values));
       case OcrConfirming():
@@ -194,7 +194,7 @@ class OcrFlow extends _$OcrFlow {
   void continueWithoutConfirm() {
     final current = state;
     if (current is! OcrConfirming) return;
-    state = OcrDone(IdentityResult(patientId: current.patientId, identitySource: IdentitySource.manual));
+    state = OcrDone(IdentityResult(patientId: current.patientId, identitySource: IdentitySource.manual, idDocumentChecked: current.values.idDocumentChecked));
   }
 
   Future<void> _confirm(OcrConfirming step) async {
@@ -202,7 +202,9 @@ class OcrFlow extends _$OcrFlow {
     try {
       await ref.read(ocrRepositoryProvider).confirm(step.job.id, patientId: step.patientId, correctedFields: correctedFields(step.job.fields, step.values));
       if (!ref.mounted) return;
-      state = OcrDone(IdentityResult(patientId: step.patientId, ocrJobId: step.job.id, identitySource: IdentitySource.ocr));
+      state = OcrDone(
+        IdentityResult(patientId: step.patientId, ocrJobId: step.job.id, identitySource: IdentitySource.ocr, idDocumentChecked: step.values.idDocumentChecked),
+      );
     } on Object catch (e) {
       if (!ref.mounted) return;
       state = OcrConfirming(step.upload, step.job, step.patientId, step.values, error: e);

@@ -11,21 +11,24 @@ import 'patient_routes.dart';
 import 'widgets/duplicate_review.dart';
 import 'widgets/patient_identity_form.dart';
 
-/// Add a patient: the three fields, the duplicate check (plan §7), then creation. [initial] pre-fills the form (from
-/// the search field); the examination-sheet reading (features/ocr) uses the same form and duplicate review. With
-/// [onPicked] (the new-consent wizard), the created or existing patient is handed back instead of opened.
+/// Add a patient: the identity fields (§9.2), the duplicate check (plan §7), then creation. [initial] pre-fills the
+/// form (from the search field); the examination-sheet reading (features/ocr) uses the same form and duplicate review.
+/// With [onPicked] (the new-consent wizard), the created or existing patient is handed back instead of opened, with
+/// whether «تم التحقق من وثيقة الهوية» was ticked.
 class AddPatientPage extends ConsumerStatefulWidget {
   const AddPatientPage({super.key, this.initial = const NewPatient(fullName: ''), this.uncertain = const {}, this.onPicked});
 
   final NewPatient initial;
   final Set<PatientField> uncertain;
-  final ValueChanged<String>? onPicked;
+  final void Function(String patientId, bool idDocumentChecked)? onPicked;
 
   @override
   ConsumerState<AddPatientPage> createState() => _AddPatientPageState();
 }
 
 class _AddPatientPageState extends ConsumerState<AddPatientPage> {
+  NewPatient? _submitted;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -35,7 +38,7 @@ class _AddPatientPageState extends ConsumerState<AddPatientPage> {
       if (next is AddPatientCreated) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.patientCreated)));
         final onPicked = widget.onPicked;
-        onPicked != null ? onPicked(next.patient.id) : context.pushReplacement(PatientRoutes.patient(next.patient.id));
+        onPicked != null ? onPicked(next.patient.id, _submitted?.idDocumentChecked ?? false) : context.pushReplacement(PatientRoutes.patient(next.patient.id));
       }
     });
 
@@ -63,7 +66,16 @@ class _AddPatientPageState extends ConsumerState<AddPatientPage> {
                     children: [
                       Text(l10n.patientAddIntro, style: TextStyle(color: AppColors.muted)),
                       const SizedBox(height: 18),
-                      PatientIdentityForm(initial: widget.initial, uncertain: widget.uncertain, busy: state is AddPatientBusy, onSubmit: flow.submit),
+                      PatientIdentityForm(
+                        initial: widget.initial,
+                        uncertain: widget.uncertain,
+                        fieldErrors: error == null ? const {} : patientFieldErrors(l10n, error),
+                        busy: state is AddPatientBusy,
+                        onSubmit: (values) {
+                          _submitted = values;
+                          flow.submit(values);
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -72,7 +84,8 @@ class _AddPatientPageState extends ConsumerState<AddPatientPage> {
                 DuplicateReview(
                   review: review,
                   busy: state is AddPatientBusy,
-                  onOpen: (id) => widget.onPicked != null ? widget.onPicked!(id) : context.pushReplacement(PatientRoutes.patient(id)),
+                  onOpen: (id) =>
+                      widget.onPicked != null ? widget.onPicked!(id, review.values.idDocumentChecked) : context.pushReplacement(PatientRoutes.patient(id)),
                 ),
             ],
           ),

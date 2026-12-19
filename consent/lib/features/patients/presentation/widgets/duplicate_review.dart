@@ -1,3 +1,4 @@
+import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,6 +9,34 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/patient.dart';
 import '../patient_providers.dart';
 import 'patient_card.dart';
+import 'patient_identity_form.dart';
+
+/// The field messages of a 422 `validation_failed` from `POST /dc/patients` or `/match`, from its stable codes
+/// (`details.codes`, docs/dental-consent-api.md §9.2), never from the message text. An unknown code is shown as that
+/// field's generic «invalid» message. Empty for any other error.
+Map<PatientField, String> patientFieldErrors(AppLocalizations l10n, Object error) {
+  if (error is! ApiError || error.code != 'validation_failed') return const {};
+  final codes = error.details['codes'];
+  if (codes is! Map) return const {};
+  final out = <PatientField, String>{};
+  for (final field in PatientField.values) {
+    final list = codes[field.key];
+    if (list is! List || list.isEmpty) continue;
+    final c = list.map((e) => '$e').toSet();
+    out[field] = switch (field) {
+      PatientField.fullName => c.contains('required') ? l10n.patientNameRequired : l10n.cr1ErrorNameInvalid,
+      PatientField.nationalId => c.contains('required') ? l10n.cr1NationalIdRequired : l10n.patientNationalIdInvalid,
+      PatientField.mobile => c.contains('required') ? l10n.cr1MobileRequired : l10n.cr1MobileInvalid,
+      PatientField.age => l10n.cr1AgeInvalid,
+      PatientField.fileNo => c.contains('invalid_format') ? l10n.patientFileNoInvalid : l10n.cr1ErrorFileNoInvalid,
+    };
+  }
+  return out;
+}
+
+/// What the banner says: «check the marked fields» for a 422 with field codes, else the usual message.
+String patientErrorMessage(AppLocalizations l10n, Object error) =>
+    patientFieldErrors(l10n, error).isNotEmpty ? l10n.cr1ErrorValidation : errorMessage(l10n, error);
 
 /// The last failure of the add-patient flow, above the form or the duplicate review.
 class PatientErrorBanner extends StatelessWidget {
@@ -31,7 +60,7 @@ class PatientErrorBanner extends StatelessWidget {
           Icon(isOfflineError(error) ? LucideIcons.wifiOff : LucideIcons.circleAlert, color: AppColors.red600, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(errorMessage(l10n, error), style: TextStyle(color: AppColors.red600)),
+            child: Text(patientErrorMessage(l10n, error), style: TextStyle(color: AppColors.red600)),
           ),
         ],
       ),
@@ -101,10 +130,18 @@ class DuplicateReview extends ConsumerWidget {
         const SizedBox(height: 6),
         edit,
       ],
-      PossibleMatches(:final patients) => [
-        _Notice(key: const Key('patient-outcome-names'), tone: _NoticeTone.blue, title: l10n.patientPossibleTitle, body: l10n.patientPossibleBody),
-        const SizedBox(height: 14),
-        for (final p in patients) ...[PatientCard(patient: p, onTap: busy ? null : () => open(p.id)), const SizedBox(height: 10)],
+      PossibleMatches(:final patients, :final sameMobile) => [
+        if (patients.isNotEmpty) ...[
+          _Notice(key: const Key('patient-outcome-names'), tone: _NoticeTone.blue, title: l10n.patientPossibleTitle, body: l10n.patientPossibleBody),
+          const SizedBox(height: 14),
+          for (final p in patients) ...[PatientCard(patient: p, onTap: busy ? null : () => open(p.id)), const SizedBox(height: 10)],
+        ],
+        if (sameMobile.isNotEmpty) ...[
+          if (patients.isNotEmpty) const SizedBox(height: 8),
+          _Notice(key: const Key('patient-outcome-mobile'), tone: _NoticeTone.blue, title: l10n.cr1MobileMatchTitle, body: l10n.cr1MobileMatchBody),
+          const SizedBox(height: 14),
+          for (final p in sameMobile) ...[PatientCard(patient: p, onTap: busy ? null : () => open(p.id)), const SizedBox(height: 10)],
+        ],
         const SizedBox(height: 8),
         FilledButton(
           key: const Key('patient-create-new'),

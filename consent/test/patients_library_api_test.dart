@@ -145,6 +145,54 @@ void main() {
       ]);
     });
 
+    test('CR-1: mobile, mobile_owner, age and id_document_checked are sent; the answer carries mobile_last4, owner, age', () async {
+      final repo = HttpPatientRepository(
+        client({
+          'POST /dc/patients/match': (_) => {
+            'data': {
+              'national_id_match': null,
+              'file_no_match': null,
+              'mobile_matches': [
+                {...patientJson(id2), 'mobile_last4': '0123', 'mobile_owner': 'patient', 'age': 40},
+              ],
+              'name_matches': [],
+            },
+          },
+          'POST /dc/patients': (_) => FakeAdapter.status(201, {
+            'data': {...patientJson(id1), 'mobile_last4': '0123', 'mobile_owner': 'guardian', 'age': 9},
+          }),
+          'GET /dc/patients/$id1': (_) => {
+            'data': {...patientJson(id1), 'mobile_last4': '0123', 'mobile_masked': '05• ••• 0123', 'mobile_owner': 'guardian', 'age': null},
+          },
+        }),
+      );
+      const p = NewPatient(
+        fullName: 'ريم التجريبية',
+        nationalId: '1000000017',
+        mobile: '+966500000123',
+        mobileOwner: MobileOwner.guardian,
+        age: 9,
+        idDocumentChecked: true,
+      );
+      final m = await repo.match(p);
+      expect(m.mobileMatches.single.id, id2, reason: 'mobile_matches: the number may be shared');
+      expect(m.mobileMatches.single.maskedMobile, '05• ••• 0123');
+      expect(m.isEmpty, isFalse);
+      final created = await repo.create(p);
+      final body = {'full_name': 'ريم التجريبية', 'national_id': '1000000017', 'mobile': '+966500000123', 'mobile_owner': 'guardian', 'age': 9};
+      expect(adapter.bodies('POST', '/dc/patients/match').single, body, reason: 'id_document_checked goes with create only');
+      expect(adapter.bodies('POST', '/dc/patients').single, {...body, 'id_document_checked': true});
+      expect(created.maskedMobile, '05• ••• 0123');
+      expect(created.mobileOwner, MobileOwner.guardian);
+      expect(created.age, 9);
+      expect(created.isMinor, isTrue);
+
+      final detail = await repo.get(id1);
+      expect(detail.maskedMobile, '05• ••• 0123');
+      expect(detail.age, isNull, reason: 'unknown age stays null, never computed');
+      expect(Patient.fromJson({'id': 'x', 'full_name': 'y'}).maskedMobile, isNull, reason: 'older rows without a mobile stay readable');
+    });
+
     test('the two 409s become PatientConflict with the existing patient id; other errors stay ApiError', () async {
       var answer = 'patient_duplicate';
       final repo = HttpPatientRepository(

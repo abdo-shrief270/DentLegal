@@ -22,10 +22,15 @@ class NewConsentWizard extends _$NewConsentWizard {
     state = change(state).copyWith(idempotencyKey: newIdempotencyKey(), error: null);
   }
 
-  void selectPatient(Patient patient, {String identitySource = 'manual', String? ocrJobId}) =>
-      _edit((s) => s.copyWith(patient: patient, identitySource: identitySource, ocrJobId: identitySource == 'ocr' ? ocrJobId : null));
+  void selectPatient(Patient patient, {String identitySource = 'manual', String? ocrJobId, bool idDocumentChecked = false}) => _edit(
+    (s) =>
+        s.copyWith(patient: patient, identitySource: identitySource, ocrJobId: identitySource == 'ocr' ? ocrJobId : null, idDocumentChecked: idDocumentChecked),
+  );
 
-  void clearPatient() => _edit((s) => s.copyWith(patient: null, identitySource: 'manual', ocrJobId: null));
+  void clearPatient() => _edit((s) => s.copyWith(patient: null, identitySource: 'manual', ocrJobId: null, idDocumentChecked: false));
+
+  /// «تم التحقق من وثيقة الهوية» in the patient step.
+  void setIdDocumentChecked(bool value) => _edit((s) => s.copyWith(idDocumentChecked: value));
 
   void setKind(ConsentKind kind) => _edit((s) => s.copyWith(kind: kind));
 

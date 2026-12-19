@@ -27,7 +27,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Biometric lock'), findsOneWidget);
+    expect(find.text('App lock'), findsOneWidget);
     expect(directionOf(tester), TextDirection.ltr);
     expect((await SharedPreferences.getInstance()).getString('consent.locale'), 'en');
     expect(c.read(coreConfigProvider).strings.offline, startsWith('No internet connection'));

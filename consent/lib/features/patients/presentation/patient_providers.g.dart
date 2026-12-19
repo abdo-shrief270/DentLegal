@@ -193,7 +193,7 @@ final class AddPatientFlowProvider extends $NotifierProvider<AddPatientFlow, Add
   }
 }
 
-String _$addPatientFlowHash() => r'252ac6d5468596955e117a0d964ab788ce541b3c';
+String _$addPatientFlowHash() => r'68ba69b4f668cf923eea341b7517a0659b1fa2ca';
 
 /// The add-patient flow: the duplicate check (`POST /dc/patients/match`), then creation (`POST /dc/patients`), with
 /// the 409s of a check that raced another device turned back into the matching outcome.

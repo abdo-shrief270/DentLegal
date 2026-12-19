@@ -54,6 +54,9 @@ abstract class WizardState with _$WizardState {
     Patient? patient,
     @Default('manual') String identitySource,
     String? ocrJobId,
+
+    /// «تم التحقق من وثيقة الهوية», ticked in the patient step (§9.2).
+    @Default(false) bool idDocumentChecked,
     @Default(ConsentKind.treatment) ConsentKind kind,
     TemplateSummary? generalTemplate,
     String? specialtyId,
@@ -146,6 +149,7 @@ abstract class WizardState with _$WizardState {
     languageLayout: effectiveLayout,
     identitySource: identitySource,
     ocrJobId: identitySource == 'ocr' ? ocrJobId : null,
+    idDocumentChecked: idDocumentChecked,
   );
 }
 

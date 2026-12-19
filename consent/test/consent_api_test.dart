@@ -2,6 +2,7 @@ import 'package:dental_consent/features/consents/data/http_consent_repository.da
 import 'package:dental_consent/features/consents/domain/consent_models.dart';
 import 'package:dental_consent/features/consents/presentation/consent_errors.dart';
 import 'package:dental_consent/features/library/domain/library_models.dart';
+import 'package:dental_consent/features/patients/domain/patient.dart';
 import 'package:dental_consent/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:dl_core/api/api_client.dart';
@@ -144,7 +145,14 @@ void main() {
               'logo': {'url': 'https://files.test/logo.png', 'height_mm': 22},
             },
             'doctor': {'name': 'د. أحمد التجريبي', 'licence_no': '12-RD-0001'},
-            'patient': {'full_name': 'سارة', 'national_id_last4': '0017', 'medical_file_no': 'F20931'},
+            'patient': {
+              'full_name': 'سارة',
+              'national_id': '1000000017',
+              'medical_file_no': 'F20931',
+              'mobile_masked': '05• ••• 0123',
+              'mobile_owner': 'guardian',
+              'age': 9,
+            },
             'date': '2026-12-19',
             'title_ar': 'إقرار موافقة مستنيرة',
             'title_en': 'Informed consent',
@@ -195,7 +203,11 @@ void main() {
     expect(d.layout, LanguageLayout.sideBySide);
     expect(d.header.logo, const HeaderLogo(url: 'https://files.test/logo.png', heightMm: 22));
     expect(d.header.doctorLicenceNo, '12-RD-0001');
-    expect(d.header.patientNationalIdLast4, '0017');
+    // §9.5: the national ID in full, the mobile masked, with whose number it is and the age.
+    expect(d.header.patientNationalId, '1000000017');
+    expect(d.header.patientMobileMasked, '05• ••• 0123');
+    expect(d.header.patientMobileOwner, MobileOwner.guardian);
+    expect(d.header.patientAge, 9);
     expect(d.header.procedures.single.placeholders.tooth, '36');
     expect(d.blocks.first.editPolicy, EditPolicy.deletionRestricted);
     expect(d.blocks.first.procedureIndex, 1);
