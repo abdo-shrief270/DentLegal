@@ -46,7 +46,7 @@ void main() {
     expect(find.text('3 نتائج'), findsOneWidget);
     expect(find.text('محمد عبدالله القحطاني'), findsOneWidget);
     expect(find.text('\u2066•••• 5678\u2069'), findsOneWidget);
-    expect(find.text('\u2066F-10442\u2069'), findsOneWidget);
+    expect(find.text('\u2066F10442\u2069'), findsOneWidget);
     expect(find.text('3 إقرارات'), findsOneWidget);
   });
 

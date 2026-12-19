@@ -26,6 +26,16 @@ String? normaliseNationalId(String input) {
 
 bool isValidNationalId(String? digits) => digits != null && nationalIdPattern.hasMatch(digits);
 
+/// An identifier as the API stores and compares it (`BlindIndex::normaliseIdentifier`): Latin digits, no spaces,
+/// dashes or tatweel, upper case. «F-٢٠٩٣١» and `f20931` are the same file number, `F20931`.
+String normaliseIdentifier(String input) => latinDigits(input).replaceAll(RegExp('[\\s\u2010-\u2015\u2212\u0640-]', unicode: true), '').toUpperCase();
+
+/// A file number the API accepts once normalised: letters, digits, `/`, `.`, `_` and `#`, up to 40 characters.
+bool isValidFileNo(String input) {
+  final n = normaliseIdentifier(input);
+  return n.isNotEmpty && n.length <= 40 && RegExp(r'^[\p{L}\p{N}/._#]+$', unicode: true).hasMatch(n);
+}
+
 /// What the one search field holds.
 enum PatientQueryType {
   /// Nothing typed yet.

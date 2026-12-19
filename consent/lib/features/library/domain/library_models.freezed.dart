@@ -576,7 +576,7 @@ as String?,
 /// @nodoc
 mixin _$TemplateSummary {
 
- String get id; String get code; String get kind; String? get specialtyId; String? get procedureId; String get titleAr; String get titleEn; int get currentVersionNo; bool get isDraft;
+ String get id; String get code; String get kind; String? get specialtyId; String? get procedureId; String get titleAr; String get titleEn; int? get currentVersionNo; bool get isDraft;
 /// Create a copy of TemplateSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -612,7 +612,7 @@ abstract mixin class $TemplateSummaryCopyWith<$Res>  {
   factory $TemplateSummaryCopyWith(TemplateSummary value, $Res Function(TemplateSummary) _then) = _$TemplateSummaryCopyWithImpl;
 @useResult
 $Res call({
- String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int currentVersionNo, bool isDraft
+ String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int? currentVersionNo, bool isDraft
 });
 
 
@@ -629,7 +629,7 @@ class _$TemplateSummaryCopyWithImpl<$Res>
 
 /// Create a copy of TemplateSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = null,Object? isDraft = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = freezed,Object? isDraft = null,}) {
   return _then(TemplateSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
@@ -638,8 +638,8 @@ as String,specialtyId: freezed == specialtyId ? _self.specialtyId : specialtyId 
 as String?,procedureId: freezed == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
 as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nullable_to_non_nullable
 as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
-as String,currentVersionNo: null == currentVersionNo ? _self.currentVersionNo : currentVersionNo // ignore: cast_nullable_to_non_nullable
-as int,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
+as String,currentVersionNo: freezed == currentVersionNo ? _self.currentVersionNo : currentVersionNo // ignore: cast_nullable_to_non_nullable
+as int?,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -725,7 +725,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int currentVersionNo,  bool isDraft)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TemplateSummary() when $default != null:
 return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft);case _:
@@ -746,7 +746,7 @@ return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedure
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int currentVersionNo,  bool isDraft)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft)  $default,) {final _that = this;
 switch (_that) {
 case _TemplateSummary():
 return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft);case _:
@@ -766,7 +766,7 @@ return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedure
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int currentVersionNo,  bool isDraft)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft)?  $default,) {final _that = this;
 switch (_that) {
 case _TemplateSummary() when $default != null:
 return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft);case _:
@@ -781,7 +781,7 @@ return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedure
 
 
 class _TemplateSummary extends TemplateSummary {
-  const _TemplateSummary({required this.id, required this.code, required this.kind, this.specialtyId, this.procedureId, required this.titleAr, required this.titleEn, this.currentVersionNo = 1, this.isDraft = false}): super._();
+  const _TemplateSummary({required this.id, required this.code, required this.kind, this.specialtyId, this.procedureId, required this.titleAr, required this.titleEn, this.currentVersionNo, this.isDraft = false}): super._();
   
 
 @override final  String id;
@@ -791,7 +791,7 @@ class _TemplateSummary extends TemplateSummary {
 @override final  String? procedureId;
 @override final  String titleAr;
 @override final  String titleEn;
-@override@JsonKey() final  int currentVersionNo;
+@override final  int? currentVersionNo;
 @override@JsonKey() final  bool isDraft;
 
 /// Create a copy of TemplateSummary
@@ -826,7 +826,7 @@ abstract mixin class _$TemplateSummaryCopyWith<$Res> implements $TemplateSummary
   factory _$TemplateSummaryCopyWith(_TemplateSummary value, $Res Function(_TemplateSummary) _then) = __$TemplateSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int currentVersionNo, bool isDraft
+ String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int? currentVersionNo, bool isDraft
 });
 
 
@@ -843,7 +843,7 @@ class __$TemplateSummaryCopyWithImpl<$Res>
 
 /// Create a copy of TemplateSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = null,Object? isDraft = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = freezed,Object? isDraft = null,}) {
   return _then(_TemplateSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
@@ -852,8 +852,8 @@ as String,specialtyId: freezed == specialtyId ? _self.specialtyId : specialtyId 
 as String?,procedureId: freezed == procedureId ? _self.procedureId : procedureId // ignore: cast_nullable_to_non_nullable
 as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nullable_to_non_nullable
 as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
-as String,currentVersionNo: null == currentVersionNo ? _self.currentVersionNo : currentVersionNo // ignore: cast_nullable_to_non_nullable
-as int,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
+as String,currentVersionNo: freezed == currentVersionNo ? _self.currentVersionNo : currentVersionNo // ignore: cast_nullable_to_non_nullable
+as int?,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -1155,7 +1155,7 @@ as bool,
 /// @nodoc
 mixin _$TemplateVersion {
 
- String get id; int get versionNo; String get status; String? get layout; String? get approvedOn; List<TemplateSection> get sections;
+ String get id; int get versionNo; String get status; String get layout; String? get approvedOn; List<TemplateSection> get sections;
 /// Create a copy of TemplateVersion
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1191,7 +1191,7 @@ abstract mixin class $TemplateVersionCopyWith<$Res>  {
   factory $TemplateVersionCopyWith(TemplateVersion value, $Res Function(TemplateVersion) _then) = _$TemplateVersionCopyWithImpl;
 @useResult
 $Res call({
- String id, int versionNo, String status, String? layout, String? approvedOn, List<TemplateSection> sections
+ String id, int versionNo, String status, String layout, String? approvedOn, List<TemplateSection> sections
 });
 
 
@@ -1208,13 +1208,13 @@ class _$TemplateVersionCopyWithImpl<$Res>
 
 /// Create a copy of TemplateVersion
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = freezed,Object? approvedOn = freezed,Object? sections = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = null,Object? approvedOn = freezed,Object? sections = null,}) {
   return _then(TemplateVersion(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,versionNo: null == versionNo ? _self.versionNo : versionNo // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,layout: freezed == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
-as String?,approvedOn: freezed == approvedOn ? _self.approvedOn : approvedOn // ignore: cast_nullable_to_non_nullable
+as String,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
+as String,approvedOn: freezed == approvedOn ? _self.approvedOn : approvedOn // ignore: cast_nullable_to_non_nullable
 as String?,sections: null == sections ? _self.sections : sections // ignore: cast_nullable_to_non_nullable
 as List<TemplateSection>,
   ));
@@ -1301,7 +1301,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String? layout,  String? approvedOn,  List<TemplateSection> sections)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TemplateVersion() when $default != null:
 return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections);case _:
@@ -1322,7 +1322,7 @@ return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approve
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String? layout,  String? approvedOn,  List<TemplateSection> sections)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections)  $default,) {final _that = this;
 switch (_that) {
 case _TemplateVersion():
 return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections);case _:
@@ -1342,7 +1342,7 @@ return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approve
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int versionNo,  String status,  String? layout,  String? approvedOn,  List<TemplateSection> sections)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections)?  $default,) {final _that = this;
 switch (_that) {
 case _TemplateVersion() when $default != null:
 return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections);case _:
@@ -1356,14 +1356,14 @@ return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approve
 /// @nodoc
 
 
-class _TemplateVersion implements TemplateVersion {
-  const _TemplateVersion({required this.id, required this.versionNo, required this.status, this.layout, this.approvedOn,  List<TemplateSection> sections = const <TemplateSection>[]}): _sections = sections;
+class _TemplateVersion extends TemplateVersion {
+  const _TemplateVersion({required this.id, required this.versionNo, required this.status, this.layout = 'side_by_side', this.approvedOn,  List<TemplateSection> sections = const <TemplateSection>[]}): _sections = sections,super._();
   
 
 @override final  String id;
 @override final  int versionNo;
 @override final  String status;
-@override final  String? layout;
+@override@JsonKey() final  String layout;
 @override final  String? approvedOn;
  final  List<TemplateSection> _sections;
 @override@JsonKey() List<TemplateSection> get sections {
@@ -1405,7 +1405,7 @@ abstract mixin class _$TemplateVersionCopyWith<$Res> implements $TemplateVersion
   factory _$TemplateVersionCopyWith(_TemplateVersion value, $Res Function(_TemplateVersion) _then) = __$TemplateVersionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int versionNo, String status, String? layout, String? approvedOn, List<TemplateSection> sections
+ String id, int versionNo, String status, String layout, String? approvedOn, List<TemplateSection> sections
 });
 
 
@@ -1422,13 +1422,13 @@ class __$TemplateVersionCopyWithImpl<$Res>
 
 /// Create a copy of TemplateVersion
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = freezed,Object? approvedOn = freezed,Object? sections = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = null,Object? approvedOn = freezed,Object? sections = null,}) {
   return _then(_TemplateVersion(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,versionNo: null == versionNo ? _self.versionNo : versionNo // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,layout: freezed == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
-as String?,approvedOn: freezed == approvedOn ? _self.approvedOn : approvedOn // ignore: cast_nullable_to_non_nullable
+as String,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
+as String,approvedOn: freezed == approvedOn ? _self.approvedOn : approvedOn // ignore: cast_nullable_to_non_nullable
 as String?,sections: null == sections ? _self._sections : sections // ignore: cast_nullable_to_non_nullable
 as List<TemplateSection>,
   ));

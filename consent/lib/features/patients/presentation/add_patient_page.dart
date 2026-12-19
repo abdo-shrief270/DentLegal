@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/access_errors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/patient.dart';
 import 'patient_providers.dart';
@@ -78,7 +79,7 @@ class _AddPatientPageState extends ConsumerState<AddPatientPage> {
 class _ErrorBanner extends StatelessWidget {
   const _ErrorBanner({required this.error});
 
-  final AddPatientError error;
+  final Object error;
 
   @override
   Widget build(BuildContext context) {
@@ -93,10 +94,10 @@ class _ErrorBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(error == AddPatientError.offline ? LucideIcons.wifiOff : LucideIcons.circleAlert, color: AppColors.red600, size: 20),
+          Icon(isOfflineError(error) ? LucideIcons.wifiOff : LucideIcons.circleAlert, color: AppColors.red600, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(error == AddPatientError.offline ? l10n.patientErrorOffline : l10n.errorUnexpected, style: TextStyle(color: AppColors.red600)),
+            child: Text(errorMessage(l10n, error), style: TextStyle(color: AppColors.red600)),
           ),
         ],
       ),

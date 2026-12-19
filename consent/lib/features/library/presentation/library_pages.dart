@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/consent_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/l10n/access_errors.dart';
 import '../../../core/widgets/state_message.dart';
 import '../domain/library_models.dart';
 import 'library_providers.dart';
@@ -27,11 +28,11 @@ class _Async<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (value) {
     AsyncValue(value: final T data, isLoading: false, hasValue: true) => builder(data),
-    AsyncValue(error: _?, isLoading: false) => StateMessage(
+    AsyncValue(error: final error?, isLoading: false) => StateMessage(
       key: const Key('library-error'),
       icon: LucideIcons.triangleAlert,
       color: AppColors.amber600,
-      title: AppLocalizations.of(context).libraryLoadError,
+      title: accessErrorMessage(AppLocalizations.of(context), error) ?? AppLocalizations.of(context).libraryLoadError,
       action: OutlinedButton(onPressed: onRetry, child: Text(AppLocalizations.of(context).retry)),
     ),
     _ => const Center(child: CircularProgressIndicator()),
@@ -84,8 +85,9 @@ class _Row extends StatelessWidget {
 }
 
 List<Widget> _templateBadges(AppLocalizations l10n, TemplateSummary t) => [
-  ToneBadge(l10n.libraryVersion(t.currentVersionNo), tone: Tone.blue, icon: LucideIcons.gitCommitVertical),
+  if (t.currentVersionNo != null) ToneBadge(l10n.libraryVersion(t.currentVersionNo!), tone: Tone.blue, icon: LucideIcons.gitCommitVertical),
   if (t.isDraft) ToneBadge(l10n.libraryDraft, tone: Tone.amber, icon: LucideIcons.flaskConical),
+  if (t.isGa) ToneBadge(l10n.libraryKindGa, tone: Tone.red, icon: LucideIcons.bedDouble),
 ];
 
 /// The library's first screen: the general forms, then the specialties.

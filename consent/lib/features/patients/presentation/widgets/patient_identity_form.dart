@@ -119,8 +119,9 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
             hint: l10n.patientFileNoHint,
             icon: LucideIcons.folderOpen,
             ltrValue: true,
-            formatters: [const LatinDigitsFormatter(), LengthLimitingTextInputFormatter(30)],
+            formatters: [const LatinDigitsFormatter(), LengthLimitingTextInputFormatter(40)],
             action: TextInputAction.done,
+            validator: (v) => (v ?? '').trim().isEmpty || isValidFileNo(v!) ? null : l10n.patientFileNoInvalid,
           ),
           const SizedBox(height: 22),
           if (_blocked) ...[

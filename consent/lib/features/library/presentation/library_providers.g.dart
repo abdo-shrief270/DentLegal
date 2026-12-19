@@ -137,16 +137,16 @@ final class SpecialtyProceduresFamily extends $Family with $FunctionalFamilyOver
   String toString() => r'specialtyProceduresProvider';
 }
 
-/// The general forms (`kind=general`), not tied to a specialty.
+/// The forms not tied to a procedure: general forms (`kind=general`), then general anaesthesia (`kind=ga`).
 
 @ProviderFor(generalTemplates)
 final generalTemplatesProvider = GeneralTemplatesProvider._();
 
-/// The general forms (`kind=general`), not tied to a specialty.
+/// The forms not tied to a procedure: general forms (`kind=general`), then general anaesthesia (`kind=ga`).
 
 final class GeneralTemplatesProvider extends $FunctionalProvider<AsyncValue<List<TemplateSummary>>, List<TemplateSummary>, FutureOr<List<TemplateSummary>>>
     with $FutureModifier<List<TemplateSummary>>, $FutureProvider<List<TemplateSummary>> {
-  /// The general forms (`kind=general`), not tied to a specialty.
+  /// The forms not tied to a procedure: general forms (`kind=general`), then general anaesthesia (`kind=ga`).
   GeneralTemplatesProvider._()
     : super(
         from: null,
@@ -171,7 +171,7 @@ final class GeneralTemplatesProvider extends $FunctionalProvider<AsyncValue<List
   }
 }
 
-String _$generalTemplatesHash() => r'96a1e0bec83477483c4c72f7c378ed1394de364a';
+String _$generalTemplatesHash() => r'b586a12cb6d7737f3ea0030bf023fcd7cb689e2d';
 
 @ProviderFor(templateDetail)
 final templateDetailProvider = TemplateDetailFamily._();

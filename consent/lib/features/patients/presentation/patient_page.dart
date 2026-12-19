@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/access_errors.dart';
 import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
@@ -34,7 +35,7 @@ class PatientPage extends ConsumerWidget {
             AsyncValue(:final error?, isLoading: false) => StateMessage(
               icon: LucideIcons.triangleAlert,
               color: AppColors.amber600,
-              title: error is ApiError && error.status == 404 ? l10n.patientNotFound : l10n.patientLoadError,
+              title: error is ApiError && error.status == 404 ? l10n.patientNotFound : accessErrorMessage(l10n, error) ?? l10n.patientLoadError,
               action: OutlinedButton(onPressed: () => ref.invalidate(patientProvider(patientId)), child: Text(l10n.retry)),
             ),
             _ => const Center(child: CircularProgressIndicator()),

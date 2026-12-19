@@ -1,5 +1,4 @@
 import 'package:dl_core/api/api_config.dart';
-import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/api/api_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -48,16 +47,14 @@ class PossibleMatches extends DuplicateOutcome {
   final List<Patient> patients;
 }
 
-enum AddPatientError { offline, unexpected }
-
 sealed class AddPatientState {
   const AddPatientState();
 }
 
-/// The form is on screen; [error] is the last failure, if any.
+/// The form is on screen; [error] is the last failure, if any (an `ApiError` or another exception).
 class AddPatientEditing extends AddPatientState {
   const AddPatientEditing([this.error]);
-  final AddPatientError? error;
+  final Object? error;
 }
 
 /// The duplicate check or the creation is running.
@@ -70,7 +67,7 @@ class AddPatientReview extends AddPatientState {
   const AddPatientReview(this.values, this.outcome, {this.error});
   final NewPatient values;
   final DuplicateOutcome outcome;
-  final AddPatientError? error;
+  final Object? error;
 }
 
 class AddPatientCreated extends AddPatientState {
@@ -93,7 +90,7 @@ class AddPatientFlow extends _$AddPatientFlow {
     try {
       match = await _repo.match(values);
     } on Object catch (e) {
-      if (ref.mounted) state = AddPatientEditing(_errorOf(e));
+      if (ref.mounted) state = AddPatientEditing(e);
       return;
     }
     if (!ref.mounted) return;
@@ -132,7 +129,7 @@ class AddPatientFlow extends _$AddPatientFlow {
       state = AddPatientReview(values, c.isNationalId ? NationalIdDuplicate(c.patientId, existing) : FileNoDuplicate(c.patientId, existing));
     } on Object catch (e) {
       if (!ref.mounted) return;
-      state = review == null ? AddPatientEditing(_errorOf(e)) : AddPatientReview(review.values, review.outcome, error: _errorOf(e));
+      state = review == null ? AddPatientEditing(e) : AddPatientReview(review.values, review.outcome, error: e);
     }
   }
 
@@ -144,7 +141,4 @@ class AddPatientFlow extends _$AddPatientFlow {
       return null;
     }
   }
-
-  static AddPatientError _errorOf(Object e) =>
-      e is ApiError && (e.code == ApiError.network.code || e.code == ApiError.timeout.code) ? AddPatientError.offline : AddPatientError.unexpected;
 }

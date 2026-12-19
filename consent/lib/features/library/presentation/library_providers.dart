@@ -25,9 +25,13 @@ Future<List<(Procedure, TemplateSummary?)>> specialtyProcedures(Ref ref, String 
   return [for (final p in procedures) (p, byId[p.templateId])];
 }
 
-/// The general forms (`kind=general`), not tied to a specialty.
+/// The forms not tied to a procedure: general forms (`kind=general`), then general anaesthesia (`kind=ga`).
 @Riverpod(retry: _noRetry)
-Future<List<TemplateSummary>> generalTemplates(Ref ref) => ref.watch(libraryRepositoryProvider).templates(kind: 'general');
+Future<List<TemplateSummary>> generalTemplates(Ref ref) async {
+  final repo = ref.watch(libraryRepositoryProvider);
+  final (general, ga) = await (repo.templates(kind: 'general'), repo.templates(kind: 'ga')).wait;
+  return [...general, ...ga];
+}
 
 @Riverpod(retry: _noRetry)
 Future<TemplateDetail> templateDetail(Ref ref, String id) => ref.watch(libraryRepositoryProvider).template(id);

@@ -61,7 +61,7 @@ abstract class TemplateSummary with _$TemplateSummary {
     String? procedureId,
     required String titleAr,
     required String titleEn,
-    @Default(1) int currentVersionNo,
+    int? currentVersionNo,
     @Default(false) bool isDraft,
   }) = _TemplateSummary;
 
@@ -75,31 +75,37 @@ abstract class TemplateSummary with _$TemplateSummary {
     procedureId: j['procedure_id'] as String?,
     titleAr: j['title_ar'] as String? ?? '',
     titleEn: j['title_en'] as String? ?? '',
-    currentVersionNo: (j['current_version_no'] as num?)?.toInt() ?? 1,
+    currentVersionNo: (j['current_version_no'] as num?)?.toInt(),
     isDraft: j['is_draft'] == true,
   );
 
   String title(String languageCode) => languageCode == 'ar' ? titleAr : titleEn;
+
+  /// A general anaesthesia consent (`kind=ga`): separate, never merged into a treatment consent.
+  bool get isGa => kind == 'ga';
 }
 
-/// Where a section appears: always, or only when local anaesthesia or radiography is planned (plan §6.2).
+/// Where a section appears (`SectionCondition` in the back end): always, or only when local anaesthesia or
+/// radiography is planned (plan §6.2), or the patient is a minor.
 enum SectionCondition {
   always,
   localAnaesthesia,
   radiography,
+  minor,
 
   /// A value this build does not know; shown without a badge.
   other;
 
   static SectionCondition parse(String? v) => switch (v) {
     'always' || null => always,
-    'local_anaesthesia' || 'la' => localAnaesthesia,
+    'local_anaesthesia' => localAnaesthesia,
     'radiography' => radiography,
+    'minor' => minor,
     _ => other,
   };
 }
 
-/// What the doctor may change in a section (plan §6.4).
+/// What the doctor may change in a section (plan §6.4, `EditPolicy` in the back end).
 enum EditPolicy {
   locked,
   editable,
@@ -151,16 +157,24 @@ abstract class TemplateVersion with _$TemplateVersion {
     required String id,
     required int versionNo,
     required String status,
-    String? layout,
+    @Default('side_by_side') String layout,
     String? approvedOn,
     @Default(<TemplateSection>[]) List<TemplateSection> sections,
   }) = _TemplateVersion;
+
+  const TemplateVersion._();
+
+  /// The template's own layout (`LanguageLayout`): `side_by_side` (the default) or `sequential`. Wide screens start in
+  /// it; the reader can switch.
+  bool get sideBySide => layout != 'sequential';
+
+  bool get isDraft => status == 'draft';
 
   static TemplateVersion fromJson(Map<String, dynamic> j) => TemplateVersion(
     id: j['id'] as String,
     versionNo: (j['version_no'] as num?)?.toInt() ?? 1,
     status: j['status'] as String? ?? 'published',
-    layout: j['layout'] as String?,
+    layout: j['layout'] as String? ?? 'side_by_side',
     approvedOn: j['approved_on'] as String?,
     sections: [
       for (final s in (j['sections'] as List?) ?? const [])
@@ -188,6 +202,7 @@ abstract interface class LibraryRepository {
   /// `GET /dc/templates?kind=&specialty_id=&q=`, the first page.
   Future<List<TemplateSummary>> templates({String? kind, String? specialtyId, String? q});
 
-  /// `GET /dc/templates/{id}`.
+  /// `GET /dc/templates/{id}`. A template with no published version (outside a demo clinic) is a 409
+  /// `template_not_published` `ApiError`.
   Future<TemplateDetail> template(String id);
 }

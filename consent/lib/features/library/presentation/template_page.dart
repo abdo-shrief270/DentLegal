@@ -1,3 +1,4 @@
+import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/theme/app_colors.dart';
 import 'package:dl_core/utils/bidi.dart';
 import 'package:dl_core/widgets/app_card.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/access_errors.dart';
 import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
@@ -28,7 +30,8 @@ class TemplatePage extends ConsumerStatefulWidget {
 }
 
 class _TemplatePageState extends ConsumerState<TemplatePage> {
-  bool _sideBySide = true;
+  /// Null until the reader chooses: then the template's own layout applies.
+  bool? _sideBySide;
 
   @override
   Widget build(BuildContext context) {
@@ -43,13 +46,16 @@ class _TemplatePageState extends ConsumerState<TemplatePage> {
           AsyncValue(value: final TemplateDetail d, isLoading: false) => LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= TemplatePage.sideBySideMinWidth;
-              return _Body(detail: d, wide: wide, sideBySide: wide && _sideBySide, onLayout: (v) => setState(() => _sideBySide = v));
+              return _Body(detail: d, wide: wide, sideBySide: wide && (_sideBySide ?? d.version.sideBySide), onLayout: (v) => setState(() => _sideBySide = v));
             },
           ),
-          AsyncValue(error: _?, isLoading: false) => StateMessage(
-            icon: LucideIcons.triangleAlert,
+          AsyncValue(error: final error?, isLoading: false) => StateMessage(
+            key: const Key('library-error'),
+            icon: error is ApiError && error.code == 'template_not_published' ? LucideIcons.fileClock : LucideIcons.triangleAlert,
             color: AppColors.amber600,
-            title: l10n.libraryLoadError,
+            title: error is ApiError && error.code == 'template_not_published'
+                ? l10n.libraryNotPublished
+                : accessErrorMessage(l10n, error) ?? l10n.libraryLoadError,
             action: OutlinedButton(onPressed: () => ref.invalidate(templateDetailProvider(widget.templateId)), child: Text(l10n.retry)),
           ),
           _ => const Center(child: CircularProgressIndicator()),
@@ -72,7 +78,7 @@ class _Body extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final s = detail.summary;
     final v = detail.version;
-    final draft = s.isDraft || v.status == 'draft';
+    final draft = s.isDraft || v.isDraft;
     final list = ListView(
       key: const Key('library-template'),
       padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
@@ -100,6 +106,7 @@ class _Body extends StatelessWidget {
                 children: [
                   ToneBadge(l10n.libraryVersion(v.versionNo), key: const Key('library-version'), tone: Tone.blue, icon: LucideIcons.gitCommitVertical),
                   if (draft) ToneBadge(l10n.libraryDraft, key: const Key('library-draft-badge'), tone: Tone.amber, icon: LucideIcons.flaskConical),
+                  if (s.isGa) ToneBadge(l10n.libraryKindGa, tone: Tone.red, icon: LucideIcons.bedDouble),
                   ToneBadge(s.code, tone: Tone.gray, icon: LucideIcons.hash),
                   if (!draft && v.approvedOn != null) ToneBadge(l10n.libraryApprovedOn(ltr(v.approvedOn!)), tone: Tone.green, icon: LucideIcons.badgeCheck),
                 ],
@@ -264,6 +271,8 @@ class _SectionCard extends StatelessWidget {
                       ToneBadge(l10n.libraryLaBadge, key: const Key('library-condition-la'), tone: Tone.violet, icon: LucideIcons.syringe),
                     if (section.condition == SectionCondition.radiography)
                       ToneBadge(l10n.libraryRadiographyBadge, key: const Key('library-condition-radiography'), tone: Tone.teal, icon: LucideIcons.scan),
+                    if (section.condition == SectionCondition.minor)
+                      ToneBadge(l10n.libraryMinorBadge, key: const Key('library-condition-minor'), tone: Tone.gold, icon: LucideIcons.baby),
                     if (section.mandatory) ToneBadge(l10n.libraryMandatory, tone: Tone.gray),
                   ],
                 ),
@@ -331,7 +340,7 @@ class _LanguageBlock extends StatelessWidget {
   );
 }
 
-/// The label of a section type; an unknown type is shown as it is.
+/// The label of a section type (`SectionType` in the back end); an unknown type is shown as it is.
 String sectionTypeLabel(AppLocalizations l10n, String type) => switch (type) {
   'description' => l10n.librarySectionDescription,
   'objectives' => l10n.librarySectionObjectives,
@@ -339,11 +348,13 @@ String sectionTypeLabel(AppLocalizations l10n, String type) => switch (type) {
   'risks' => l10n.librarySectionRisks,
   'alternatives' => l10n.librarySectionAlternatives,
   'refusal_consequences' => l10n.librarySectionRefusal,
-  'aftercare' => l10n.librarySectionAftercare,
-  'la_notes' => l10n.librarySectionLaNotes,
-  'radiography_notes' => l10n.librarySectionRadiographyNotes,
+  'post_care' => l10n.librarySectionPostCare,
+  'local_anaesthesia' => l10n.librarySectionLocalAnaesthesia,
+  'radiography' => l10n.librarySectionRadiography,
+  'patient_questions' => l10n.librarySectionPatientQuestions,
+  'patient_ack' => l10n.librarySectionPatientAck,
+  'doctor_ack' => l10n.librarySectionDoctorAck,
+  'guardian' => l10n.librarySectionGuardian,
   'general' => l10n.librarySectionGeneral,
-  'questions' => l10n.librarySectionQuestions,
-  'acknowledgement' => l10n.librarySectionAcknowledgement,
   _ => type.replaceAll('_', ' '),
 };

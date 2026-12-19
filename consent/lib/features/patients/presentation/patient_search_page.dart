@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/connectivity/connectivity.dart';
 import 'package:dl_core/security/screen_guard.dart';
 import 'package:dl_core/theme/app_colors.dart';
@@ -9,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/access_errors.dart';
 import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
@@ -175,13 +175,13 @@ class _Results extends ConsumerWidget {
     final results = ref.watch(patientSearchProvider(query.value));
     return switch (results) {
       AsyncValue(:final error?, isLoading: false) =>
-        error is ApiError && (error.code == ApiError.network.code || error.code == ApiError.timeout.code)
+        isOfflineError(error)
             ? offline()
             : StateMessage(
                 key: const Key('patient-search-error'),
-                icon: LucideIcons.triangleAlert,
+                icon: accessErrorMessage(l10n, error) == null ? LucideIcons.triangleAlert : LucideIcons.lock,
                 color: AppColors.amber600,
-                title: l10n.patientSearchErrorTitle,
+                title: accessErrorMessage(l10n, error) ?? l10n.patientSearchErrorTitle,
                 action: OutlinedButton(onPressed: () => ref.invalidate(patientSearchProvider(query.value)), child: Text(l10n.retry)),
               ),
       AsyncValue(value: final list?, isLoading: false) when list.isEmpty => StateMessage(

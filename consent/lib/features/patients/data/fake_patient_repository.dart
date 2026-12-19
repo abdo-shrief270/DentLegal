@@ -11,7 +11,8 @@ import '../domain/patient_query.dart';
 class FakePatientRepository implements PatientRepository {
   FakePatientRepository({this.latency = const Duration(milliseconds: 350)}) {
     for (final (i, (name, nationalId, fileNo, consents)) in _seed.indexed) {
-      _patients.add(_Row('p-${(i + 1).toString().padLeft(3, '0')}', name, nationalId, fileNo, consents, DateTime.utc(2026, 11, 1 + i % 28, 9 + i % 8)));
+      final id = 'p-${(i + 1).toString().padLeft(3, '0')}';
+      _patients.add(_Row(id, name, nationalId, fileNo == null ? null : normaliseIdentifier(fileNo), consents, DateTime.utc(2026, 11, 1 + i % 28, 9 + i % 8)));
     }
   }
 
@@ -19,7 +20,8 @@ class FakePatientRepository implements PatientRepository {
   final List<_Row> _patients = [];
   int _next = 900;
 
-  /// For the demo and the tests: an existing national ID, an existing file number, and a name with look-alikes.
+  /// For the demo and the tests: an existing national ID, an existing file number (as typed; stored as `F20931`, as
+  /// the API normalises it), and a name with look-alikes.
   static const demoNationalId = '1012345678';
   static const demoFileNo = 'F-20931';
   static const demoSimilarName = 'محمد عبدالله القحطاني';
@@ -66,16 +68,17 @@ class FakePatientRepository implements PatientRepository {
       case PatientQueryType.nationalId:
         return [for (final p in _patients.where((p) => p.nationalId == q.value)) p.toPatient()];
       case PatientQueryType.fileNo:
-        return [for (final p in _patients.where((p) => p.fileNo == q.value)) p.toPatient()];
+        return [for (final p in _patients.where((p) => p.fileNo == normaliseIdentifier(q.value))) p.toPatient()];
       case PatientQueryType.empty || PatientQueryType.tooShort:
         return const [];
       case PatientQueryType.name:
         break;
     }
     final words = _tokens(q.value);
+    if (words.isEmpty) return const [];
     return [
       for (final p in _patients)
-        if (words.every((w) => _tokens(p.name).any((t) => t.startsWith(w)))) p.toPatient(),
+        if (_hits(words, p.name) == words.length) p.toPatient(),
     ].take(20).toList();
   }
 
@@ -91,12 +94,16 @@ class FakePatientRepository implements PatientRepository {
   Future<PatientMatch> match(NewPatient patient) async {
     await _delay();
     final byId = patient.nationalId == null ? null : _patients.where((p) => p.nationalId == patient.nationalId).firstOrNull;
-    final byFile = patient.fileNo == null ? null : _patients.where((p) => p.fileNo == patient.fileNo!.toUpperCase()).firstOrNull;
+    final byFile = patient.fileNo == null ? null : _patients.where((p) => p.fileNo == normaliseIdentifier(patient.fileNo!)).firstOrNull;
+    // As the API: every word of a one- or two-word name, all but one word of a longer one; closest first, at most 5.
     final words = _tokens(patient.fullName);
-    final needed = words.length < 2 ? words.length : 2;
+    final needed = words.length <= 2 ? words.length : words.length - 1;
     final byName = needed == 0
         ? const <_Row>[]
-        : _patients.where((p) => p != byId && p != byFile).where((p) => words.where((w) => _tokens(p.name).contains(w)).length >= needed).take(5).toList();
+        : (_patients.where((p) => p != byId && p != byFile && _hits(words, p.name) >= needed).toList()
+                ..sort((a, b) => _hits(words, b.name).compareTo(_hits(words, a.name))))
+              .take(5)
+              .toList();
     return PatientMatch(nationalIdMatch: byId?.toPatient(), fileNoMatch: byFile?.toPatient(), nameMatches: [for (final p in byName) p.toPatient()]);
   }
 
@@ -105,7 +112,7 @@ class FakePatientRepository implements PatientRepository {
     await _delay();
     final byId = patient.nationalId == null ? null : _patients.where((p) => p.nationalId == patient.nationalId).firstOrNull;
     if (byId != null) throw PatientConflict(PatientConflict.duplicate, byId.id);
-    final fileNo = patient.fileNo?.toUpperCase();
+    final fileNo = patient.fileNo == null ? null : normaliseIdentifier(patient.fileNo!);
     final byFile = fileNo == null ? null : _patients.where((p) => p.fileNo == fileNo).firstOrNull;
     if (byFile != null && !confirmFileNoDuplicate) throw PatientConflict(PatientConflict.fileNoExists, byFile.id);
     final row = _Row('p-${_next++}', patient.fullName, patient.nationalId, fileNo, 0, DateTime.now().toUtc());
@@ -115,17 +122,25 @@ class FakePatientRepository implements PatientRepository {
 
   Future<void> _delay() => latency == Duration.zero ? Future.value() : fakeLatency(latency.inMilliseconds);
 
-  /// The API's name normalisation: no tashkeel or tatweel, one alef, ta marbuta → ha, alef maqsura → ya, lower-case
-  /// Latin; then the words of 3 letters or more.
+  /// The API's name normalisation (`BlindIndex::normaliseName`): no tashkeel or tatweel, one alef, ta marbuta → ha,
+  /// alef maqsura → ya, lower-case Latin, anything else separates words.
   static List<String> _tokens(String name) {
-    final n = name
+    final n = latinDigits(name)
         .toLowerCase()
-        .replaceAll(RegExp('[\u064B-\u0652\u0670\u0640]'), '')
+        .replaceAll(RegExp('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '')
         .replaceAll(RegExp('[أإآٱ]'), 'ا')
         .replaceAll('ة', 'ه')
-        .replaceAll('ى', 'ي')
-        .replaceAll('-', ' ');
-    return n.split(RegExp(r'\s+')).where((w) => w.length >= 3).toList();
+        .replaceAll(RegExp('[ىی]'), 'ي')
+        .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+        .trim();
+    return n.isEmpty ? const [] : n.split(' ').toSet().toList();
+  }
+
+  /// How many of the typed [words] the stored name matches: a word equal to one of its words, or (3 letters or more)
+  /// the start of one, like the API's word and prefix hashes.
+  static int _hits(List<String> words, String name) {
+    final stored = _tokens(name);
+    return words.where((w) => stored.any((t) => t == w || (w.length >= 3 && t.startsWith(w)))).length;
   }
 }
 

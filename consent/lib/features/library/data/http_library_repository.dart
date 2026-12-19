@@ -16,11 +16,24 @@ class HttpLibraryRepository implements LibraryRepository {
   Future<List<Procedure>> procedures(String specialtyId) async =>
       _maps(await _api.get<List<dynamic>?>('/dc/procedures', query: {'specialty_id': specialtyId})).map(Procedure.fromJson).toList();
 
+  /// Follows `meta.next_cursor` (Laravel's `cursor` parameter) so a list longer than one page is complete; stops after
+  /// [maxPages] pages as a guard.
   @override
   Future<List<TemplateSummary>> templates({String? kind, String? specialtyId, String? q}) async {
-    final body = await _api.getPage('/dc/templates', query: {'kind': ?kind, 'specialty_id': ?specialtyId, if (q != null && q.trim().isNotEmpty) 'q': q.trim()});
-    return _maps(body['data'] as List?).map(TemplateSummary.fromJson).toList();
+    final query = <String, dynamic>{'kind': ?kind, 'specialty_id': ?specialtyId, if (q != null && q.trim().isNotEmpty) 'q': q.trim()};
+    final out = <TemplateSummary>[];
+    String? cursor;
+    for (var page = 0; page < maxPages; page++) {
+      final body = await _api.getPage('/dc/templates', query: {...query, 'cursor': ?cursor});
+      out.addAll(_maps(body['data'] as List?).map(TemplateSummary.fromJson));
+      final meta = body['meta'];
+      cursor = meta is Map ? meta['next_cursor'] as String? : null;
+      if (cursor == null || cursor.isEmpty) break;
+    }
+    return out;
   }
+
+  static const maxPages = 10;
 
   @override
   Future<TemplateDetail> template(String id) async => TemplateDetail.fromJson(await _api.get<Json>('/dc/templates/${Uri.encodeComponent(id)}'));

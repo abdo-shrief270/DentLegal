@@ -68,6 +68,6 @@ void main() {
 
     await tester.tap(find.text('النماذج'));
     await waitFor(tester, find.byKey(const Key('library-specialties')));
-    expect(find.text('علاج الجذور'), findsOneWidget);
+    expect(find.text('علاج جذور الأسنان'), findsOneWidget);
   });
 }
