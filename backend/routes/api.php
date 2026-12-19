@@ -102,6 +102,10 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         // check the caller's membership there (ClinicAccess).
         Route::middleware('dc.scope:none')->group(function (): void {
             Route::get('me/context', [ContextController::class, 'show'])->name('dc.me.context');
+            // Sign-out for both apps' tokens: `/auth/logout` stays dentist-only, so clinic employees sign out here.
+            Route::post('auth/logout', [MeController::class, 'logout'])->name('dc.auth.logout');
+            // The signed-in account for either app's token (`/me` stays dentist-only), used to restore a session.
+            Route::get('me', [MeController::class, 'show'])->name('dc.me.show');
 
             Route::get('clinics', [ClinicController::class, 'index'])->name('dc.clinics.index');
             Route::post('clinics', [ClinicController::class, 'store'])->middleware('dc.entitled')->name('dc.clinics.store');

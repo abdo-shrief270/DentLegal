@@ -101,6 +101,15 @@ class StaffAccessTest extends TestCase
 
         // And signs in again with the normal login.
         $this->assertSame(['clinic_staff'], self::abilities((string) $this->login('0540002222')->assertOk()->json('data.token')));
+
+        // The consent app restores the session and signs out through /dc, since /me and /auth/logout are dentist-only.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/dc/me')->assertOk()
+            ->assertJsonPath('data.role', 'clinic_staff')->assertJsonPath('data.needs_profile', false);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->postJson('/api/v1/dc/auth/logout')->assertNoContent();
+        $this->assertNull(PersonalAccessToken::findToken($token));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.logout', 'actor_id' => $staff->id]);
     }
 
     public function test_a_new_code_replaces_the_old_one_and_codes_expire_after_72_hours(): void
