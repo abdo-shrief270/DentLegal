@@ -216,7 +216,6 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
 | GET | `/dc/consents?status=&patient_id=&kind=&cursor=` | `{data: [ConsentSummary], meta: {next_cursor}}`, newest first |
 | GET | `/dc/consents/{consent}` | `{data: Consent}` |
 | POST | `/dc/consents/{consent}/preview` | Returns the current revision composed for display, `{data: ConsentDocument}`, and records a `preview_opened` event for that revision (plan §6.3 rule 6). Allowed while the record is `draft`. |
-| DELETE | `/dc/consents/{consent}` | Only `draft` records with no events beyond creation and preview; also deletes a linked draft GA record. 204, else 409 `consent_not_draft`. |
 
 ```jsonc
 // POST /dc/consents
@@ -287,6 +286,6 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
 
 **Numbering:** `DC-<year>-<6-digit sequence>`, one sequence per year across the platform, allocated in the create transaction. The GA record uses the treatment number plus `-GA`.
 
-**Errors:** 422 `validation_failed`, 422 `template_not_published`, 409 `consent_not_draft`, 404 `not_found`, 403 `grant_required` / `entitlement_required`, 422 `ocr_job_invalid` (the job is not confirmed, or belongs to another patient).
+**Errors:** 422 `validation_failed`, 422 `template_not_published`, 409 `consent_not_draft` (preview of a record that is no longer a draft), 404 `not_found`, 403 `grant_required` / `entitlement_required`, 422 `ocr_job_invalid` (the job is not confirmed, or belongs to another patient).
 
-**Events** (`consent_events`, hash-chained, metadata without content): `created`, `preview_opened` (with `revision_no`), `deleted` is not possible since events are insert-only, so a deleted draft keeps its events with `consent_id` set null if the FK allows it, else deletion is refused once events exist beyond `created`.
+**Events** (`consent_events`, insert-only, hash-chained, metadata only, no content): `created` and `preview_opened` (with `revision_no`). Discarding a draft is not in this phase; abandoned drafts simply stay in `draft`.
