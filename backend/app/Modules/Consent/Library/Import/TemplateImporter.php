@@ -96,18 +96,18 @@ final class TemplateImporter
         if ($parsed->specialtyCode !== null) {
             $specialty = DentalSpecialty::query()->where('code', $parsed->specialtyCode)->first();
             if ($specialty === null) {
-                $report->error($parsed->line('specialty'), "No specialty has the code \"{$parsed->specialtyCode}\".");
+                $report->error($parsed->line('specialty'), "لا يوجد تخصص بالرمز «{$parsed->specialtyCode}».");
             } elseif ($specialty->code === self::MODULES_ONLY_SPECIALTY && $parsed->kind !== TemplateKind::Module) {
-                $report->error($parsed->line('specialty'), 'Radiology holds modules only.');
+                $report->error($parsed->line('specialty'), 'تخصص الأشعة يضم الوحدات فقط.');
             }
         }
         $procedure = null;
         if ($parsed->procedureCode !== null) {
             $procedure = Procedure::query()->where('code', $parsed->procedureCode)->first();
             if ($procedure === null) {
-                $report->error($parsed->line('procedure'), "No procedure has the code \"{$parsed->procedureCode}\".");
+                $report->error($parsed->line('procedure'), "لا يوجد إجراء بالرمز «{$parsed->procedureCode}».");
             } elseif ($specialty !== null && $procedure->specialty_id !== $specialty->id) {
-                $report->error($parsed->line('procedure'), "The procedure \"{$procedure->code}\" belongs to another specialty.");
+                $report->error($parsed->line('procedure'), "الإجراء «{$procedure->code}» يتبع تخصصًا آخر.");
             }
         }
 
@@ -115,24 +115,24 @@ final class TemplateImporter
         if ($existing !== null) {
             $at = $parsed->line('code');
             if ($existing->kind !== $parsed->kind) {
-                $report->error($parsed->line('kind'), "The template {$parsed->code} already exists with kind {$existing->kind->value}.");
+                $report->error($parsed->line('kind'), "النموذج {$parsed->code} موجود بالفعل بالنوع {$existing->kind->value}.");
             }
             if ($existing->status === TemplateStatus::Retired) {
-                $report->error($at, "The template {$parsed->code} is retired.");
+                $report->error($at, "النموذج {$parsed->code} موقوف.");
             }
             if ($existing->current_version_id !== null) {
                 if ($existing->specialty_id !== $specialty?->id || $existing->procedure_id !== $procedure?->id) {
-                    $report->error($at, "The template {$parsed->code} is published; its specialty and procedure can't change by import.");
+                    $report->error($at, "النموذج {$parsed->code} معتمد؛ لا يتغير تخصصه وإجراؤه بالاستيراد.");
                 }
                 if ($existing->title_ar !== $parsed->titleAr || $existing->title_en !== $parsed->titleEn) {
-                    $report->warning($parsed->line('title_ar'), 'The template is published: its titles are kept; change them in the portal.');
+                    $report->warning($parsed->line('title_ar'), 'النموذج معتمد: تبقى عناوينه كما هي؛ غيّرها من البوابة.');
                 }
             }
             $report->templateId = $existing->id;
             $latest = TemplateVersion::query()->where('template_id', $existing->id)->orderByDesc('version_no')->first();
             $report->warning($at, $latest?->status === TemplateVersionStatus::Draft
-                ? "Will replace the sections of draft version {$latest->version_no}."
-                : 'Will add a new draft version after version '.($latest->version_no ?? 0).'.');
+                ? "ستُستبدل أقسام الإصدار المسودة {$latest->version_no}."
+                : 'سيُضاف إصدار مسودة جديد بعد الإصدار '.($latest->version_no ?? 0).'.');
         }
 
         return [$parsed, $specialty, $procedure, $existing];

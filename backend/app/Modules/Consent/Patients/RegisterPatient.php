@@ -67,7 +67,7 @@ final class RegisterPatient
             PatientIdentifier::query()->create([
                 'patient_id' => $patient->id, 'doctor_id' => $patient->doctor_id, 'clinic_id' => $patient->clinic_id,
                 'type' => $type, 'value' => $value, 'value_hash' => $this->index->identifierHash($type, $value),
-                'last4' => mb_substr($value, -4),
+                'last4' => mb_substr(BlindIndex::normaliseIdentifier($value), -4),
             ]);
         }
         PatientNameToken::query()->insert(array_map(

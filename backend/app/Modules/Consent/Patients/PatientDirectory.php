@@ -134,7 +134,8 @@ final class PatientDirectory
 
     /**
      * `GET /dc/patients/search?q=`: a national ID (exact), else a file number (exact), else the words of a name.
-     * The first of these that finds anyone answers.
+     * The first of these that finds anyone answers. Ten digits are an identifier, never a name: when they don't find
+     * a national ID or file number, the answer is empty rather than a name search.
      *
      * @return Builder<Patient>
      */
@@ -149,7 +150,7 @@ final class PatientDirectory
         }
         if ($identifier !== null && mb_strlen($identifier) <= PatientRules::FILE_NO_MAX) {
             $byFileNo = $this->withIdentifier(IdentifierType::MedicalFileNo, $identifier);
-            if ($byFileNo->exists()) {
+            if ($byFileNo->exists() || preg_match('/^[0-9]{10}$/', $identifier) === 1) {
                 return $byFileNo;
             }
         }

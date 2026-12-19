@@ -4,8 +4,29 @@ The contract the back end (`backend/`), the consent app (`consent/`) and the por
 
 ## Conventions
 
-- JSON in and out. Single resources are wrapped as `{"data": {...}}`; lists as `{"data": [...], "meta": {"next_cursor": "…" | null}}` (cursor pagination, `?cursor=`).
-- Errors use the platform envelope: `{"error": {"code": "…", "message": "…", "details": {...}}}`. Validation errors are 422 `validation_failed` with `details.fields`.
+- JSON in and out. Single resources are wrapped as `{"data": {...}}`; lists as `{"data": [...], "meta": {...}}` (cursor pagination, `?cursor=`). Cursor-paginated lists answer with Laravel's cursor meta, `"meta": {"path": "https://…/api/v1/dc/templates", "per_page": 50, "next_cursor": "…" | null, "prev_cursor": "…" | null}`; `GET /dc/templates` and `GET /dc/patients/search` both use it (the search also carries Laravel's `links`). Clients only need `next_cursor`; the other keys are extra.
+- Errors use the platform envelope: `{"error": {"code": "…", "message": "…", "details": {...}}}`. Messages are Arabic and safe to show.
+- Validation errors are 422 `validation_failed`. `details.fields` (and the top-level `errors`, kept for the DentLegal app and portal) hold the Arabic messages per field, unchanged. `details.codes` holds a stable code per failing rule of each field, so clients branch on codes, never on message text:
+
+  ```jsonc
+  { "error": { "code": "validation_failed", "message": "تحقق من البيانات المدخلة.",
+               "details": { "fields": { "login": ["هذا الشخص عضو في العيادة بالفعل."] },
+                            "codes":  { "login": ["already_member"] } } },
+    "errors": { "login": ["هذا الشخص عضو في العيادة بالفعل."] } }
+  ```
+
+  Codes come from the rule: its Laravel name in snake_case (`required`, `string`, `min`, `max`, `between`, `uuid`, `in`, `boolean`, `confirmed`, `required_without_all`, `date_format`, …), except `regex` → `invalid_format`, `exists` → `not_found`, an enum → `in`, the password policy → `password_weak`, a custom check → `invalid`. Checks made by the server add their own codes:
+
+  | Field | Codes |
+  |---|---|
+  | `login` (add a doctor) | `not_found` (no active dentist with that phone or email), `already_member`, `not_a_dentist` (the account exists but is not a dentist) |
+  | `phone` (invite an employee, staff activation) | `belongs_to_other_account` (a doctor's or another kind of account), `already_member`, `invalid` (not a Saudi mobile number) |
+  | `role` / `status` (update a member) | `role_change_not_allowed` (staff ↔ doctor) / `invalid` |
+  | `doctor_user_id` / `staff_user_id` (grants) | `not_a_clinic_doctor` / `not_clinic_staff` |
+  | `full_name` / `national_id` / `medical_file_no` (patients) | `invalid` (no letters) / `invalid_format` / `invalid_format` |
+  | Admin template fields | `module_not_selectable`, `ga_kind_required`, `module_only_content`, `procedure_required`, `procedure_not_allowed`, `procedure_other_specialty`, `modules_only_specialty`; section bodies: `text_missing`, `no_arabic_letters`, `no_latin_letters`, `percentage_not_allowed`, `risk_rate_not_allowed`, `unknown_placeholder`, `unclosed_placeholder`, `unclosed_bold`, `html_not_allowed`; section condition: `condition_required` |
+
+  New codes may be added; clients treat an unknown code like a generic error on that field.
 - IDs are UUID strings. Timestamps are ISO 8601 UTC. Bilingual names are always the pair `name_ar` / `name_en`.
 - Every `/dc` route: `auth:sanctum`, ability `dentist` or `clinic_staff`, `throttle:api`, `dc.scope`. Headers: `X-Clinic-Id` (the selected clinic) and, for employees, `X-Doctor-Id` (the doctor they act for). Clinic-management routes take the clinic from the URL instead.
 - Synthetic data only in seeds, fakes and tests.
@@ -67,12 +88,12 @@ Doctors create their own clinics (Q-C9 default). The creator becomes `owner`. A 
 | Method | Path | Who | Body / result |
 |---|---|---|---|
 | GET | `/dc/clinics/{clinic}/members` | owner, admin, doctor | `{data: [Member]}` |
-| POST | `/dc/clinics/{clinic}/members` | owner, admin | Add a doctor: `{role: "doctor"|"admin", login}` where `login` is the phone or email of an existing active dentist → 201 Member. Invite an employee: `{role: "staff", name, phone}` → 201 `{data: Member, access_code: "XXXX-XXXX"}` (shown once, valid 72 h). |
+| POST | `/dc/clinics/{clinic}/members` | owner, admin | Add a doctor: `{role: "doctor"|"admin", login}` where `login` is the phone or email of an existing active dentist → 201 Member; refusals are 422 on `login` with the codes of the Conventions. Invite an employee: `{role: "staff", name, phone}` → 201 `{data: Member, access_code: "XXXX-XXXX", access_code_expires_at: "…"}` (the code is shown once, valid 72 h). |
 | PATCH | `/dc/clinics/{clinic}/members/{member}` | owner, admin | `{role?, status?: "active"|"suspended"}` → Member. `last_owner` guard. |
 | DELETE | `/dc/clinics/{clinic}/members/{member}` | owner, admin | 204. Revokes that member's grants. `last_owner` guard. |
-| POST | `/dc/clinics/{clinic}/members/{member}/access-code` | owner, admin | Re-issue a code for a staff member → `{access_code, expires_at}`. Old code stops working. |
+| POST | `/dc/clinics/{clinic}/members/{member}/access-code` | owner, admin | Re-issue a code for a staff member → `{data: {access_code, expires_at}}`. Old code stops working. 409 `invalid_state` for a member who isn't staff. |
 | GET | `/dc/clinics/{clinic}/grants` | owner, admin, doctor | `{data: [Grant]}`; a doctor sees only grants on themselves |
-| PUT | `/dc/clinics/{clinic}/grants` | doctor (for themselves), owner/admin (for any doctor) | `{doctor_user_id, staff_user_id, permissions: [...]}`. Empty `permissions` revokes. → Grant or 204 |
+| PUT | `/dc/clinics/{clinic}/grants` | doctor (for themselves), owner/admin (for any doctor) | `{doctor_user_id, staff_user_id, permissions: [...]}`. Non-empty `permissions` replaces the grant, whether or not one existed → 200 `{data: Grant}`. Empty `permissions` revokes → 204 (also when there was nothing to revoke). |
 
 ```jsonc
 // Grant
@@ -81,11 +102,11 @@ Doctors create their own clinics (Q-C9 default). The creator becomes `owner`. A 
   "granted_by": "uuid", "created_at": "…" }
 ```
 
-**Employee activation** (public, throttled like `/auth/activate`): `POST /api/v1/dc/staff/activate` `{phone, access_code, password, password_confirmation, device}` → `{data: {token, user}}` with a `clinic_staff` token. Creates the `users` row with role `clinic_staff` on first use (or attaches the role if the phone already belongs to a staff user), marks the membership `active`. An employee then signs in with the normal `POST /auth/login`; the login must issue a `clinic_staff`-ability token for staff users (dentists keep their current token).
+**Employee activation** (public, throttled like `/auth/activate`): `POST /api/v1/dc/staff/activate` `{phone, access_code, password, password_confirmation, device}` → `{data: {token, needs_profile: false, user}}` (the shape of `/auth/login`; `user` is the `/me` body) with a `clinic_staff` token. The password rule is the dentist activation's (at least 10 characters, a letter and a digit); its messages are Arabic, code `password_weak` (or `confirmed` for a mismatch). Creates the `users` row with role `clinic_staff` on first use (or attaches the role if the phone already belongs to a staff user), marks the membership `active`. An employee then signs in with the normal `POST /auth/login`; the login must issue a `clinic_staff`-ability token for staff users (dentists keep their current token).
 
 **Session routes for the consent app**: `GET /dc/me` (same body as `GET /me`; `needs_profile` is always false for staff) and `POST /dc/auth/logout` (204, revokes the current token). They accept both `dentist` and `clinic_staff` tokens, while `/me` and `/auth/logout` stay dentist-only, so the consent app uses these two for every user.
 
-**Staff context**: `GET /dc/me/context` → `{data: {role: "dentist"|"clinic_staff", clinics: [{clinic: Clinic, doctors: [{id, name, permissions: [...]}]}]}}`. For a dentist `doctors` is just themselves with all permissions. This route needs no `X-Clinic-Id`/`X-Doctor-Id` (dc.scope opt-out mode).
+**Staff context**: `GET /dc/me/context` → `{data: {role: "dentist"|"clinic_staff", clinics: [{clinic: Clinic, doctors: [{id, name, permissions: [...]}]}]}}`. For a dentist who acts as a doctor in that clinic (`owner` or `doctor`), `doctors` is just themselves with all permissions; for a dentist who is only `admin` there, `doctors` is `[]` (they manage the clinic but prepare no consents in it). For an employee it lists the doctors whose grants they hold. This route needs no `X-Clinic-Id`/`X-Doctor-Id` (dc.scope opt-out mode).
 
 ## 3. Branding and logos (C1.3)
 
@@ -93,7 +114,7 @@ Doctors create their own clinics (Q-C9 default). The creator becomes `owner`. A 
 |---|---|---|---|
 | GET | `/dc/clinics/{clinic}/branding` | any member | `{data: {logos: [Logo], active_logo_id, logo_max_height_mm}}` |
 | POST | `/dc/clinics/{clinic}/branding/logo` | owner, admin | multipart `file` (PNG, JPEG, WebP, SVG; ≤ 2 MB; raster 200–4000 px on the long edge). Re-encoded to PNG, SVG rasterised (long edge 1200 px) and discarded. → 201 Logo. Optional `activate=1`. |
-| PATCH | `/dc/clinics/{clinic}/branding` | owner, admin | `{active_logo_id?, logo_max_height_mm?}` → branding |
+| PATCH | `/dc/clinics/{clinic}/branding` | owner, admin | `{active_logo_id?, logo_max_height_mm?}` → branding. An `active_logo_id` that is not one of this clinic's logos (another clinic's, or none) → 404 `not_found`, like any id outside the caller's scope. |
 
 ```jsonc
 // Logo
@@ -113,7 +134,7 @@ Scope = the acting doctor and `X-Clinic-Id`. Employees need `patients.manage` fo
   "full_name": "محمد عبدالله القحطاني",
   "identifiers": [
     { "type": "national_id", "last4": "1234" },
-    { "type": "medical_file_no", "value": "F-20931" }   // file numbers are returned in full; national IDs only last4
+    { "type": "medical_file_no", "value": "F-20931" }   // file numbers are returned in full, as typed (trimmed); national IDs only last4
   ],
   "consents_count": 0,
   "created_at": "…"
@@ -124,10 +145,10 @@ Scope = the acting doctor and `X-Clinic-Id`. Employees need `patients.manage` fo
 |---|---|---|
 | POST | `/dc/patients/match` | `{full_name?, national_id?, medical_file_no?}` → `{data: {national_id_match: Patient|null, file_no_match: Patient|null, name_matches: [Patient] (max 5)}}`. Read-only, logs nothing readable. |
 | POST | `/dc/patients` | `{full_name, national_id?, medical_file_no?, confirm_file_no_duplicate?: bool}` → 201 Patient. 409 `patient_duplicate` on national ID. A file-number match without `confirm_file_no_duplicate=true` → 409 `patient_file_no_exists` with `details.patient_id`. `dc.entitled`. |
-| GET | `/dc/patients/search?q=` | `q` is a national ID (10 digits → exact keyed-hash match), a file number (exact), or name words (each word ≥ 3 letters matched by token/prefix hash, all words must match). → `{data: [Patient], meta}` |
+| GET | `/dc/patients/search?q=&per_page=&cursor=` | Tiers, tried in order; **the first tier with any hit answers**, and later tiers are not searched: (1) national ID, when `q` (normalised) is 10 digits starting with 1 or 2 → exact keyed-hash match; (2) file number → exact keyed-hash match on the normalised form; (3) name words (each word ≥ 3 letters matched by token/prefix hash, all words must match). A 10-digit `q` is always an identifier: if it finds no national ID or file number the answer is empty, it never falls into the name search. Newest first. → `{data: [Patient], links, meta}` |
 | GET | `/dc/patients/{patient}` | Patient |
 
-Rules: national ID is exactly 10 digits starting with 1 or 2; the checksum is **not** enforced (it only flags OCR reads later). Names are normalised for tokens (Arabic: strip tashkeel and tatweel, unify alef forms, ta marbuta → ha, alef maqsura → ya; lower-case Latin). Hashes are HMAC-SHA256 with a dedicated key (`DC_BLIND_INDEX_KEY`, falls back to a key derived from `APP_KEY` in tests). No readable name or identifier in logs, audit metadata or exceptions.
+Rules: file numbers are stored (encrypted) and returned as typed, trimmed; only their keyed hash uses the normalised form (Arabic-Indic digits as ASCII, spaces and dashes removed, upper-cased), so `F-20931`, `F20931` and `f 20931` match each other for search and the duplicate check. A file number may hold letters, digits, `/ . _ #`, spaces and dashes, up to 40 characters. National ID is exactly 10 digits starting with 1 or 2; the checksum is **not** enforced (it only flags OCR reads later). Names are normalised for tokens (Arabic: strip tashkeel and tatweel, unify alef forms, ta marbuta → ha, alef maqsura → ya; lower-case Latin). Hashes are HMAC-SHA256 with a dedicated key (`DC_BLIND_INDEX_KEY`, falls back to a key derived from `APP_KEY` in tests). No readable name or identifier in logs, audit metadata or exceptions.
 
 ## 5. Template library (C3.1, C3.3) — app side, read-only
 
@@ -156,18 +177,18 @@ Under `/api/v1/admin/dc`, same middleware as the other admin routes.
 |---|---|---|
 | GET/POST | `/specialties` | list / create `{code, name_ar, name_en, ordinal, active}` |
 | PATCH | `/specialties/{id}` | partial update |
-| GET/POST | `/procedures` | list (`?specialty_id=`) / create `{specialty_id, code, name_ar, name_en, local_anaesthesia_default, radiography_default, active}` |
+| GET/POST | `/procedures` | list (`?specialty_id=`, ordered by specialty ordinal, then Arabic name) / create `{specialty_id, code, name_ar, name_en, local_anaesthesia_default, radiography_default, active}` |
 | PATCH | `/procedures/{id}` | partial update |
 | GET/POST | `/templates` | list (`?kind=&specialty_id=&status=&q=`) / create `{code, kind, specialty_id?, procedure_id?, title_ar, title_en, selectable}` (module ⇒ selectable false, enforced) → creates draft version 1 |
-| GET/PATCH | `/templates/{id}` | detail with versions / update titles, selectable |
+| GET/PATCH | `/templates/{id}` | detail with versions / update titles, selectable. Detail and list rows carry `has_draft` (a draft version exists) and `draft_version_id` (the newest draft, or null); `is_draft` keeps its app meaning (the version summarised, here the current one, is unpublished). |
 | POST | `/templates/{id}/retire` | status → retired (records untouched) |
 | POST | `/templates/{id}/versions` | new draft version copied from the latest version |
 | GET | `/versions/{id}` | version with sections |
 | PUT | `/versions/{id}/sections` | replace the whole ordered section list of a **draft** version `{layout?, sections: [Section without id]}`; 409 `version_not_draft` otherwise |
 | POST | `/versions/{id}/publish` | `{clinical_reviewer, legal_reviewer, approved_on}` → published, becomes `current_version_id`, previous published → archived. 422 if a reviewer or the date is missing. |
-| POST | `/import` | multipart `file` (one template, format in `docs/dental-consent-template-format.md`) or JSON `{text}`; `?dry_run=1` validates only → `{data: {template_id, version_id, warnings: []}}` or 422 `template_import_invalid` with `details.errors: [{line, message}]` |
+| POST | `/import` | multipart `file` (one template, format in `docs/dental-consent-template-format.md`) or JSON `{text}`; `?dry_run=1` validates only → `{data: {template_id, version_id, code, created, dry_run, warnings: [{line, message}]}}`, 201 when the import created the template (`created: true`), else 200 (`created: false`, also for a dry run), or 422 `template_import_invalid` with `details.errors: [{line, message}]` (Arabic messages) |
 
-Library errors (in addition to the table above): 409 `version_not_draft` (changing or publishing a version that is not a draft), 409 `version_draft_exists` (a new version while a draft exists; `details.version_id`), 409 `template_retired` (new version or publish on a retired template), 422 `publish_requires_reviewers` (`details.missing`), 422 `version_empty` (publishing a version without sections), 422 `template_import_invalid`. On the app side, `GET /dc/templates/{template}` and `…/versions` answer 404 for a module, retired or unselectable template and 409 `template_not_published` for one with no published version (outside demo clinics). `PUT /versions/{id}/sections` also returns non-blocking content warnings as `meta.warnings: [{field, message}]`.
+Library errors (in addition to the table above): 409 `version_not_draft` (changing or publishing a version that is not a draft), 409 `version_draft_exists` (a new version while a draft exists; `details.version_id`), 409 `template_retired` (new version or publish on a retired template), 422 `publish_requires_reviewers` (`details.missing`), 422 `version_empty` (publishing a version without sections), 422 `template_import_invalid`. On the app side, `GET /dc/templates/{template}` and `…/versions` answer 404 for a module, retired or unselectable template and 409 `template_not_published` for one with no published version (outside demo clinics). `PUT /versions/{id}/sections` also returns non-blocking content warnings as `meta.warnings: [{field, message}]`; its blocking content errors are 422 `validation_failed` on `sections.N.body_ar|body_en` (message ending in `(السطر N)`, the line of that body) or `sections.N.condition`, with the codes of the Conventions. All library messages, import errors and warnings included, are Arabic.
 
 Seeders: the 14 specialties of plan Appendix B and the procedure catalogue, the general LA and radiography **modules** (kind `module`, not selectable), and a small set of clearly marked synthetic draft templates for demos and tests. Radiology holds modules only (Q-C4 default).
 

@@ -44,7 +44,12 @@ final class LibraryPresenter
         ];
     }
 
-    /** @return array<string, mixed> The admin view of a template. */
+    /**
+     * The admin view of a template. `is_draft` keeps the app's meaning (the version shown, here the current one, is
+     * not published); `has_draft` and `draft_version_id` tell whether a draft version exists. Load `latestDraft`.
+     *
+     * @return array<string, mixed>
+     */
     public static function adminTemplate(ConsentTemplate $t): array
     {
         return [
@@ -52,6 +57,8 @@ final class LibraryPresenter
             'selectable' => $t->selectable,
             'status' => $t->status->value,
             'current_version_id' => $t->current_version_id,
+            'has_draft' => $t->latestDraft !== null,
+            'draft_version_id' => $t->latestDraft?->id,
             'created_at' => $t->created_at?->toIso8601ZuluString(),
             'updated_at' => $t->updated_at?->toIso8601ZuluString(),
         ];

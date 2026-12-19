@@ -36,7 +36,7 @@ final class MatchPatientRequest extends FormRequest
         return $rules;
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|array<string, string>> */
     public function messages(): array
     {
         return PatientRules::messages();

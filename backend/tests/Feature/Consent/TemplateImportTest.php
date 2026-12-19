@@ -118,7 +118,7 @@ class TemplateImportTest extends TestCase
 
         $report = $this->importer()->import(str_replace(['Synthetic text', 'Test template'], ['Changed text', 'Changed title'], self::VALID));
         $this->assertTrue($report->ok());
-        $this->assertContains('The template is published: its titles are kept; change them in the portal.', array_column($report->warnings, 'message'));
+        $this->assertContains('النموذج معتمد: تبقى عناوينه كما هي؛ غيّرها من البوابة.', array_column($report->warnings, 'message'));
 
         $v2 = TemplateVersion::query()->findOrFail($report->versionId);
         $this->assertSame([2, 'draft'], [$v2->version_no, $v2->status->value]);
@@ -137,7 +137,7 @@ class TemplateImportTest extends TestCase
 
     public function test_syntax_errors_carry_their_line_numbers(): void
     {
-        $this->assertSame(['The file must start with @template.'], $this->errors("code: X\n@template\n")[1]);
+        $this->assertSame(['يجب أن يبدأ الملف بـ @template.'], $this->errors("code: X\n@template\n")[1]);
 
         $text = <<<'TXT'
             @template
@@ -161,18 +161,18 @@ class TemplateImportTest extends TestCase
         $errors = $this->errors($text);
 
         $this->assertSame([1, 2, 3, 4, 6, 7, 8, 10, 12, 13, 16, 17], array_keys($errors));
-        $this->assertStringContainsString('needs "title_en"', implode(' ', $errors[1]));
-        $this->assertStringContainsString('capital letters', $errors[2][0]);
-        $this->assertStringContainsString('"kind" must be one of', $errors[3][0]);
-        $this->assertStringContainsString('Unknown key "colour"', $errors[4][0]);
-        $this->assertStringContainsString('given twice', $errors[6][0]);
-        $this->assertStringContainsString('Expected "key: value"', $errors[7][0]);
-        $this->assertStringContainsString('belongs inside a @section', $errors[8][0]);
-        $this->assertStringContainsString('yes or no', $errors[12][0]);
+        $this->assertStringContainsString('يحتاج إلى «title_en»', implode(' ', $errors[1]));
+        $this->assertStringContainsString('حروف لاتينية كبيرة', $errors[2][0]);
+        $this->assertStringContainsString('«kind» يجب أن يكون أحد', $errors[3][0]);
+        $this->assertStringContainsString('المفتاح «colour» غير معروف', $errors[4][0]);
+        $this->assertStringContainsString('مكرر', $errors[6][0]);
+        $this->assertStringContainsString('المتوقع «key: value»', $errors[7][0]);
+        $this->assertStringContainsString('مكانه داخل @section', $errors[8][0]);
+        $this->assertStringContainsString('yes أو no', $errors[12][0]);
         $this->assertStringContainsString('dedupe_key', $errors[13][0]);
-        $this->assertStringContainsString('already has its [ar] text', $errors[16][0]);
-        $this->assertStringContainsString('Only one @template', $errors[17][0]);
-        $this->assertStringContainsString('needs its [en] text', $errors[10][0]); // reported at its @section line
+        $this->assertStringContainsString('لهذا القسم نص [ar] بالفعل', $errors[16][0]);
+        $this->assertStringContainsString('@template واحد فقط', $errors[17][0]);
+        $this->assertStringContainsString('يحتاج إلى نص [en]', $errors[10][0]); // reported at its @section line
     }
 
     public function test_content_rules_point_at_the_offending_line(): void
@@ -192,19 +192,19 @@ class TemplateImportTest extends TestCase
         };
 
         $cases = [
-            [[23 => 'Pain happens in 10% of cases.'], 23, 'Percentages'],
-            [[23 => 'Pain happens in % 10 of cases.'], 23, 'Percentages'],
-            [[19 => 'يحدث الألم في ١٠٪ من الحالات.'], 19, 'Percentages'],
-            [[19 => 'يحدث الألم بنسبة 5 بالمئة.'], 19, 'Percentages'],
-            [[23 => 'Nerve injury affects 1 in 1000 patients.'], 23, 'Numeric risk rates'],
-            [[19 => 'تحدث الإصابة في 1 من كل 1000 مريض.'], 19, 'Numeric risk rates'],
-            [[23 => 'Write {{patient}} here.'], 23, 'Unknown placeholder {{patient}}'],
-            [[23 => 'Write {{tooth here.'], 23, 'not closed'],
-            [[23 => 'This is **bold.'], 23, 'Bold text is not closed'],
-            [[23 => 'This is <b>bold</b>.'], 23, 'HTML is not allowed'],
-            [[17 => 'English only.', 19 => 'English only too.'], 17, 'no Arabic letters'],
-            [[27 => 'condition: always'], 27, 'needs condition local_anaesthesia'],
-            [[26 => 'type: radiography'], 27, 'needs condition radiography'],
+            [[23 => 'Pain happens in 10% of cases.'], 23, 'النسب المئوية غير مسموحة'],
+            [[23 => 'Pain happens in % 10 of cases.'], 23, 'النسب المئوية غير مسموحة'],
+            [[19 => 'يحدث الألم في ١٠٪ من الحالات.'], 19, 'النسب المئوية غير مسموحة'],
+            [[19 => 'يحدث الألم بنسبة 5 بالمئة.'], 19, 'النسب المئوية غير مسموحة'],
+            [[23 => 'Nerve injury affects 1 in 1000 patients.'], 23, 'معدلات المخاطر الرقمية'],
+            [[19 => 'تحدث الإصابة في 1 من كل 1000 مريض.'], 19, 'معدلات المخاطر الرقمية'],
+            [[23 => 'Write {{patient}} here.'], 23, 'حقل غير معروف {{patient}}'],
+            [[23 => 'Write {{tooth here.'], 23, 'حقل غير مغلق'],
+            [[23 => 'This is **bold.'], 23, 'النص الغامق غير مغلق'],
+            [[23 => 'This is <b>bold</b>.'], 23, 'وسوم HTML غير مسموحة'],
+            [[17 => 'English only.', 19 => 'English only too.'], 17, 'لا يحتوي على حروف عربية'],
+            [[27 => 'condition: always'], 27, 'يحتاج الشرط local_anaesthesia'],
+            [[26 => 'type: radiography'], 27, 'يحتاج الشرط radiography'],
         ];
         foreach ($cases as [$replace, $line, $message]) {
             $errors = $this->errors($with($replace));
@@ -214,9 +214,9 @@ class TemplateImportTest extends TestCase
 
         // A missing language: the first section's [en] marker and text removed; reported at its @section line.
         $noEnglish = implode("\n", array_merge(array_slice($lines, 0, 19), array_slice($lines, 23)));
-        $this->assertStringContainsString('needs its [en] text', implode(' ', $this->errors($noEnglish)[11] ?? []));
+        $this->assertStringContainsString('يحتاج إلى نص [en]', implode(' ', $this->errors($noEnglish)[11] ?? []));
         // An empty text is reported at its marker.
-        $this->assertStringContainsString('English text is missing', implode(' ', $this->errors($with([31 => '']))[30] ?? []));
+        $this->assertStringContainsString('النص الإنجليزي مفقود', implode(' ', $this->errors($with([31 => '']))[30] ?? []));
     }
 
     public function test_template_level_rules(): void
@@ -226,23 +226,23 @@ class TemplateImportTest extends TestCase
         $header = fn (string $lines): string => "@template\n{$lines}\n\n@section\ntype: general\n[ar]\nنص تجريبي.\n[en]\nSynthetic text.\n";
 
         $errors = $this->errors($header("code: PED-GA\nkind: general\ntitle_ar: نموذج\ntitle_en: Test"));
-        $this->assertStringContainsString('must be of kind ga', $errors[3][0]);
+        $this->assertStringContainsString('يجب أن يكون من النوع ga', $errors[3][0]);
 
         $errors = $this->errors($header("code: MOD-X\nkind: module\ntitle_ar: نموذج\ntitle_en: Test\nselectable: yes"));
-        $this->assertStringContainsString('never selectable', $errors[6][0]);
+        $this->assertStringContainsString('لا تُختار وحدها', $errors[6][0]);
 
         $errors = $this->errors($header("code: LA-X\nkind: general\ntitle_ar: إقرار التخدير الموضعي\ntitle_en: Local anaesthesia consent"));
-        $this->assertStringContainsString('exist only as modules', $errors[3][0]);
+        $this->assertStringContainsString('وحدات فقط', $errors[3][0]);
 
         $errors = $this->errors($header("code: XRAY-X\nkind: general\nspecialty: radiology\ntitle_ar: نموذج\ntitle_en: Test"));
-        $this->assertStringContainsString('Radiology holds modules only', $errors[4][0]);
+        $this->assertStringContainsString('تخصص الأشعة يضم الوحدات فقط', $errors[4][0]);
 
         $errors = $this->errors($header("code: P-X\nkind: procedure\nspecialty: endodontics\nprocedure: NOPE-1\ntitle_ar: نموذج\ntitle_en: Test"));
-        $this->assertStringContainsString('No procedure has the code "NOPE-1"', $errors[5][0]);
+        $this->assertStringContainsString('لا يوجد إجراء بالرمز «NOPE-1»', $errors[5][0]);
 
         $other = $this->procedureOf($this->specialty('general'), 'GEN-X');
         $errors = $this->errors($header("code: P-Y\nkind: procedure\nspecialty: endodontics\nprocedure: {$other->code}\ntitle_ar: نموذج\ntitle_en: Test"));
-        $this->assertStringContainsString('belongs to another specialty', $errors[5][0]);
+        $this->assertStringContainsString('يتبع تخصصًا آخر', $errors[5][0]);
 
         $errors = $this->errors($header("code: P-Z\nkind: procedure\ntitle_ar: نموذج\ntitle_en: Test"));
         $this->assertNotEmpty($errors);
@@ -252,12 +252,12 @@ class TemplateImportTest extends TestCase
         $this->assertTrue($ok->ok(), json_encode($ok->errors));
         $this->assertFalse(ConsentTemplate::query()->where('code', 'MOD-RAD')->value('selectable'));
         $errors = $this->errors($header("code: MOD-RAD\nkind: general\ntitle_ar: نموذج\ntitle_en: Test"));
-        $this->assertStringContainsString('already exists with kind module', $errors[3][0]);
+        $this->assertStringContainsString('موجود بالفعل بالنوع module', $errors[3][0]);
 
         $retired = $this->draftTemplate(TemplateKind::General, null, 'RETIRED-X');
         app(TemplateLibrary::class)->retire($retired);
         $errors = $this->errors($header("code: RETIRED-X\nkind: general\ntitle_ar: نموذج\ntitle_en: Test"));
-        $this->assertStringContainsString('is retired', $errors[2][0]);
+        $this->assertStringContainsString('موقوف', $errors[2][0]);
     }
 
     public function test_warnings_never_block(): void
@@ -272,11 +272,11 @@ class TemplateImportTest extends TestCase
 
         $this->assertSame([], $report->errors);
         $messages = implode(' | ', array_column($report->warnings, 'message'));
-        $this->assertStringContainsString('Mentions local anaesthesia', $messages);
-        $this->assertStringContainsString('Mentions radiography', $messages);
-        $this->assertStringContainsString('risk rate in words', $messages);
-        $this->assertStringContainsString('different placeholders', $messages);
-        $this->assertStringContainsString('Write bullets as "- "', $messages);
+        $this->assertStringContainsString('يذكر التخدير الموضعي', $messages);
+        $this->assertStringContainsString('يذكر الأشعة', $messages);
+        $this->assertStringContainsString('معدلَ خطر مكتوبًا بالكلمات', $messages);
+        $this->assertStringContainsString('حقولًا مختلفة', $messages);
+        $this->assertStringContainsString('اكتب النقاط بالصيغة «- »', $messages);
     }
 
     public function test_the_command_imports_a_file_or_a_directory(): void
@@ -294,7 +294,7 @@ class TemplateImportTest extends TestCase
         $bad = tempnam(sys_get_temp_dir(), 'dc-template-');
         file_put_contents($bad, "@template\ncode: BAD\nkind: nope\n");
         $this->artisan('dc:templates:import', ['path' => $bad])
-            ->expectsOutputToContain(basename($bad).':3: "kind" must be one of')->assertFailed();
+            ->expectsOutputToContain(basename($bad).':3: «kind» يجب أن يكون أحد')->assertFailed();
         unlink($bad);
         $this->artisan('dc:templates:import', ['path' => '/nonexistent/dir/x.txt'])->assertFailed();
     }

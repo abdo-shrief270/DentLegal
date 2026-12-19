@@ -28,12 +28,12 @@ final class TemplateFileParser
     public function parse(string $text, ImportReport $report): ?ParsedTemplate
     {
         if (strlen($text) > self::MAX_BYTES) {
-            $report->error(1, 'The file is larger than '.(self::MAX_BYTES / 1024).' KB.');
+            $report->error(1, 'حجم الملف أكبر من '.(self::MAX_BYTES / 1024).' كيلوبايت.');
 
             return null;
         }
         if (! mb_check_encoding($text, 'UTF-8')) {
-            $report->error(1, 'The file is not UTF-8 text.');
+            $report->error(1, 'الملف ليس نصًا بترميز UTF-8.');
 
             return null;
         }
@@ -54,7 +54,7 @@ final class TemplateFileParser
 
             if ($marker === '@template') {
                 if ($template !== null || $sections !== []) {
-                    $report->error($no, 'Only one @template per file, at the top.');
+                    $report->error($no, 'يُسمح بـ @template واحد فقط في كل ملف، في أوله.');
                 } else {
                     $template = ['line' => $no, 'keys' => []];
                 }
@@ -64,7 +64,7 @@ final class TemplateFileParser
             }
             if ($marker === '@section') {
                 if ($template === null && ! $complainedNoTemplate) {
-                    $report->error($no, 'The file must start with @template.');
+                    $report->error($no, 'يجب أن يبدأ الملف بـ @template.');
                     $complainedNoTemplate = true;
                 }
                 $sections[] = ['line' => $no, 'keys' => [], 'bodies' => []];
@@ -76,10 +76,10 @@ final class TemplateFileParser
                 $lang = substr($marker, 1, 2);
                 $last = array_key_last($sections);
                 if ($last === null) {
-                    $report->error($no, "{$marker} belongs inside a @section.");
+                    $report->error($no, "{$marker} مكانه داخل @section.");
                     $inBody = null;
                 } elseif (isset($sections[$last]['bodies'][$lang])) {
-                    $report->error($no, "This section already has its {$marker} text.");
+                    $report->error($no, "لهذا القسم نص {$marker} بالفعل.");
                     $inBody = null;
                 } else {
                     $sections[$last]['bodies'][$lang] = [[], $no + 1];
@@ -101,14 +101,14 @@ final class TemplateFileParser
             }
             if ($template === null && $sections === []) {
                 if (! $complainedNoTemplate) {
-                    $report->error($no, 'The file must start with @template.');
+                    $report->error($no, 'يجب أن يبدأ الملف بـ @template.');
                     $complainedNoTemplate = true;
                 }
 
                 continue;
             }
             if (preg_match('/^([a-z_]+)\s*:\s*(.*)$/u', $marker, $m) !== 1) {
-                $report->error($no, 'Expected "key: value", [ar], [en] or @section.');
+                $report->error($no, 'المتوقع «key: value» أو [ar] أو [en] أو @section.');
 
                 continue;
             }
@@ -116,19 +116,19 @@ final class TemplateFileParser
             $last = array_key_last($sections);
             $allowed = $last === null ? self::TEMPLATE_KEYS : self::SECTION_KEYS;
             if (! in_array($key, $allowed, true)) {
-                $report->error($no, "Unknown key \"{$key}\" here; allowed: ".implode(', ', $allowed).'.');
+                $report->error($no, "المفتاح «{$key}» غير معروف هنا؛ المسموح: ".implode('، ', $allowed).'.');
 
                 continue;
             }
             if ($last === null) {
                 if (isset($template['keys'][$key])) {
-                    $report->error($no, "\"{$key}\" is given twice.");
+                    $report->error($no, "«{$key}» مكرر.");
                 } else {
                     $template['keys'][$key] = [$value, $no];
                 }
             } else {
                 if (isset($sections[$last]['keys'][$key])) {
-                    $report->error($no, "\"{$key}\" is given twice.");
+                    $report->error($no, "«{$key}» مكرر.");
                 } else {
                     $sections[$last]['keys'][$key] = [$value, $no];
                 }
@@ -137,7 +137,7 @@ final class TemplateFileParser
 
         if ($template === null) {
             if (! $complainedNoTemplate) {
-                $report->error(1, 'The file must start with @template.');
+                $report->error(1, 'يجب أن يبدأ الملف بـ @template.');
             }
 
             return null;
@@ -159,32 +159,32 @@ final class TemplateFileParser
 
         foreach (['code', 'kind', 'title_ar', 'title_en'] as $required) {
             if ($value($required) === null) {
-                $report->error($template['line'], "@template needs \"{$required}\".");
+                $report->error($template['line'], "@template يحتاج إلى «{$required}».");
             }
         }
         $code = $value('code') ?? '';
         if ($code !== '' && preg_match('/^[A-Z0-9][A-Z0-9._-]{1,79}$/', $code) !== 1) {
-            $report->error($at('code'), 'The code is 2–80 characters: capital letters, digits, ".", "_" and "-".');
+            $report->error($at('code'), 'الرمز من 2 إلى 80 حرفًا: حروف لاتينية كبيرة وأرقام و«.» و«_» و«-».');
         }
         $kind = $value('kind') === null ? null : $this->enum(TemplateKind::class, $value('kind'), 'kind', $at('kind'), $report);
         $specialty = $value('specialty');
         if ($specialty !== null && preg_match('/^[a-z0-9][a-z0-9_.-]{1,39}$/', $specialty) !== 1) {
-            $report->error($at('specialty'), 'The specialty is a specialty code such as "endodontics".');
+            $report->error($at('specialty'), 'التخصص يُكتب برمزه، مثل «endodontics».');
         }
         $procedure = $value('procedure');
         if ($procedure !== null && preg_match('/^[A-Z0-9][A-Z0-9._-]{1,59}$/', $procedure) !== 1) {
-            $report->error($at('procedure'), 'The procedure is a procedure code such as "ENDO-RCT".');
+            $report->error($at('procedure'), 'الإجراء يُكتب برمزه، مثل «ENDO-RCT».');
         }
         if ($kind === TemplateKind::Procedure && $specialty === null) {
-            $report->error($template['line'], 'A procedure template needs "specialty".');
+            $report->error($template['line'], 'نموذج الإجراء يحتاج إلى «specialty».');
         }
         foreach (['title_ar' => 200, 'title_en' => 200] as $key => $max) {
             if (mb_strlen($value($key) ?? '') > $max) {
-                $report->error($at($key), "\"{$key}\" is longer than {$max} characters.");
+                $report->error($at($key), "«{$key}» أطول من {$max} حرفًا.");
             }
         }
         if (($value('title_ar') !== null) && preg_match('/\p{Arabic}/u', (string) $value('title_ar')) !== 1) {
-            $report->error($at('title_ar'), 'The Arabic title has no Arabic letters.');
+            $report->error($at('title_ar'), 'العنوان العربي لا يحتوي على حروف عربية.');
         }
         $layout = $value('layout') === null ? LanguageLayout::SideBySide : $this->enum(LanguageLayout::class, $value('layout'), 'layout', $at('layout'), $report);
         $selectable = $value('selectable') === null ? $kind !== TemplateKind::Module : $this->bool($value('selectable'), 'selectable', $at('selectable'), $report);
@@ -201,7 +201,7 @@ final class TemplateFileParser
         }
 
         if ($rawSections === []) {
-            $report->error($lastLine, 'A template needs at least one @section.');
+            $report->error($lastLine, 'النموذج يحتاج إلى @section واحد على الأقل.');
         }
         $sections = [];
         foreach ($rawSections as $raw) {
@@ -230,7 +230,7 @@ final class TemplateFileParser
         $before = count($report->errors);
 
         if ($value('type') === null) {
-            $report->error($raw['line'], '@section needs "type".');
+            $report->error($raw['line'], '@section يحتاج إلى «type».');
         }
         $type = $value('type') === null ? null : $this->enum(SectionType::class, $value('type'), 'type', $at('type'), $report);
         $condition = $value('condition') === null ? SectionCondition::Always : $this->enum(SectionCondition::class, $value('condition'), 'condition', $at('condition'), $report);
@@ -239,13 +239,13 @@ final class TemplateFileParser
         $review = $value('review_on_change') === null ? false : $this->bool($value('review_on_change'), 'review_on_change', $at('review_on_change'), $report);
         $dedupe = $value('dedupe_key');
         if ($dedupe !== null && preg_match('/^[a-z0-9][a-z0-9._-]{0,79}$/', $dedupe) !== 1) {
-            $report->error($at('dedupe_key'), 'The dedupe_key is up to 80 characters: small letters, digits, ".", "_" and "-".');
+            $report->error($at('dedupe_key'), 'dedupe_key حتى 80 حرفًا: حروف لاتينية صغيرة وأرقام و«.» و«_» و«-».');
         }
 
         $bodies = [];
         foreach (['ar', 'en'] as $lang) {
             if (! isset($raw['bodies'][$lang])) {
-                $report->error($raw['line'], "@section needs its [{$lang}] text.");
+                $report->error($raw['line'], "@section يحتاج إلى نص [{$lang}].");
 
                 continue;
             }
@@ -271,14 +271,14 @@ final class TemplateFileParser
 
         if ($kind !== null && $type !== null && $condition !== null && isset($bodies['ar'], $bodies['en'])) {
             $rules = ContentRules::section($kind, $type, $condition, $bodies['ar'], $bodies['en']);
-            foreach ($rules['errors'] as $message) {
-                $report->error($at('condition') === $raw['line'] ? $at('type') : $at('condition'), $message);
+            foreach ($rules['errors'] as $e) {
+                $report->error($at('condition') === $raw['line'] ? $at('type') : $at('condition'), $e['message']);
             }
             foreach ($rules['warnings'] as $message) {
                 $report->warning($raw['line'], $message);
             }
             if (ContentRules::placeholdersIn($bodies['ar']) !== ContentRules::placeholdersIn($bodies['en'])) {
-                $report->warning($raw['line'], 'The Arabic and English texts use different placeholders.');
+                $report->warning($raw['line'], 'النصان العربي والإنجليزي يستخدمان حقولًا مختلفة.');
             }
         }
 
@@ -299,8 +299,8 @@ final class TemplateFileParser
     {
         $case = $value === null ? null : $enum::tryFrom($value);
         if ($case === null) {
-            $allowed = implode(', ', array_map(fn (BackedEnum $c): string => (string) $c->value, $enum::cases()));
-            $report->error($line, "\"{$key}\" must be one of: {$allowed}.");
+            $allowed = implode('، ', array_map(fn (BackedEnum $c): string => (string) $c->value, $enum::cases()));
+            $report->error($line, "«{$key}» يجب أن يكون أحد: {$allowed}.");
         }
 
         return $case;
@@ -312,7 +312,7 @@ final class TemplateFileParser
             'yes', 'true' => true,
             'no', 'false' => false,
             default => (function () use ($key, $line, $report): ?bool {
-                $report->error($line, "\"{$key}\" must be yes or no.");
+                $report->error($line, "«{$key}» يجب أن يكون yes أو no.");
 
                 return null;
             })(),

@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Consent\Http\Controllers;
 
 use App\Modules\Consent\Actions\ActivateStaff;
+use App\Modules\Consent\Support\ValidationMessages;
 use App\Modules\Identity\Http\Controllers\PasswordAuthController;
+use App\Support\Api\FieldErrors;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 
 /** POST /dc/staff/activate: public, throttled like /auth/activate. The response has the shape of /auth/login's. */
 final class StaffActivationController
@@ -23,8 +24,17 @@ final class StaffActivationController
             // The same rule as the dentist activation.
             'password' => ['required', 'string', 'max:255', 'confirmed', Password::min(10)->letters()->numbers()],
             ...PasswordAuthController::deviceRules(),
-        ]);
-        $phone = Phone::normalizeSaudiMobile((string) $data['phone']) ?? throw ValidationException::withMessages(['phone' => 'رقم الجوال غير صحيح.']);
+        ], ValidationMessages::with([
+            'password.required' => 'اكتب كلمة المرور.',
+            'password.min' => 'كلمة المرور 10 أحرف على الأقل.',
+            'password.max' => 'كلمة المرور أطول من المسموح.',
+            'password.confirmed' => 'تأكيد كلمة المرور لا يطابقها.',
+            'password.password.letters' => 'يجب أن تحتوي كلمة المرور على حرف واحد على الأقل.',
+            'password.password.numbers' => 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.',
+            'phone.required' => 'اكتب رقم الجوال.',
+            'access_code.required' => 'اكتب رمز الدخول.',
+        ]));
+        $phone = Phone::normalizeSaudiMobile((string) $data['phone']) ?? FieldErrors::fail('phone', 'invalid', 'رقم الجوال غير صحيح.');
         /** @var array{platform: string, name?: string|null, app_version?: string|null} $device */
         $device = $data['device'];
 

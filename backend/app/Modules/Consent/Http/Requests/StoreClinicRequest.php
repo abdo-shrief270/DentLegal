@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Consent\Http\Requests;
 
 use App\Modules\Consent\Support\ConsentCaller;
+use App\Modules\Consent\Support\ValidationMessages;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class StoreClinicRequest extends FormRequest
@@ -19,6 +20,12 @@ final class StoreClinicRequest extends FormRequest
     public function rules(): array
     {
         return self::detailRules(true);
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return ValidationMessages::with();
     }
 
     /** @return array<string, mixed> */

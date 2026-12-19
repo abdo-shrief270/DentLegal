@@ -8,6 +8,7 @@ use App\Modules\Consent\Enums\ClinicStatus;
 use App\Modules\Consent\Models\ClinicMembership;
 use App\Modules\Consent\Support\ClinicAccess;
 use App\Modules\Consent\Support\ConsentCaller;
+use App\Modules\Consent\Support\ValidationMessages;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,5 +32,11 @@ final class UpdateClinicRequest extends FormRequest
             'logo_max_height_mm' => ['sometimes', 'integer', 'between:12,30'],
             'status' => ['sometimes', Rule::enum(ClinicStatus::class)],
         ];
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return ValidationMessages::with();
     }
 }
