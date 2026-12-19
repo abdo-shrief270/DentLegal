@@ -402,7 +402,7 @@ class PatientApiTest extends TestCase
         $this->getJson("/api/v1/dc/patients/{$id}", ['X-Clinic-Id' => $this->clinic->id])->assertOk()
             ->assertJsonPath('data.full_name', 'Shown Patient')->assertJsonPath('data.consents_count', 2)
             ->assertJsonPath('data.identifiers', [['type' => 'national_id', 'last4' => '0017'], ['type' => 'medical_file_no', 'value' => 'F-1']])
-            ->assertJsonPath('data.mobile_masked', '05•• ••• 0001')->assertJsonPath('data.mobile_last4', '0001');
+            ->assertJsonPath('data.mobile_masked', '05• ••• 0001')->assertJsonPath('data.mobile_last4', '0001');
         $this->getJson('/api/v1/dc/patients/00000000-0000-7000-8000-000000000000', ['X-Clinic-Id' => $this->clinic->id])->assertNotFound()->assertJsonPath('error.code', 'not_found');
         $this->getJson('/api/v1/dc/patients/not-a-uuid', ['X-Clinic-Id' => $this->clinic->id])->assertNotFound();
     }

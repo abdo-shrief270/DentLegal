@@ -13,13 +13,13 @@ final class PatientMasks
 {
     public const DOT = '•';
 
-    /** `+966551234417` → `05•• ••• 4417`, the contract's fixed mask: only the last four digits are readable. */
+    /** `+966551234417` → `05• ••• 4417`, the contract's fixed mask: only the last four digits are readable. */
     public static function mobile(?string $e164): ?string
     {
         if ($e164 === null || preg_match('/^\+9665[0-9]{8}$/', $e164) !== 1) {
             return null;
         }
 
-        return '05'.str_repeat(self::DOT, 2).' '.str_repeat(self::DOT, 3).' '.substr($e164, -4);
+        return '05'.self::DOT.' '.str_repeat(self::DOT, 3).' '.substr($e164, -4);
     }
 }

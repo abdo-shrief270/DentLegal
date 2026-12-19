@@ -71,11 +71,11 @@ class RevisedBriefTest extends TestCase
         $document = $this->postJson("/api/v1/dc/consents/{$id}/preview", [], $this->headers())->assertOk()->json('data');
         $body = $document['blocks'][0]['body_ar'];
         // The national ID in full, the mobile masked; the age line (no age recorded) is removed whole.
-        $this->assertSame("نص مقدمة\nالاسم: مريض تجريبي للإقرار\nالهوية: 1000000017\nالجوال: 05•• ••• 0101\nالملف: F-7781\nخاتمة", $body);
+        $this->assertSame("نص مقدمة\nالاسم: مريض تجريبي للإقرار\nالهوية: 1000000017\nالجوال: 05• ••• 0101\nالملف: F-7781\nخاتمة", $body);
         $this->assertStringNotContainsString('{{', json_encode($document['blocks'], JSON_UNESCAPED_UNICODE) ?: '');
         $this->assertStringNotContainsString('0500000101', json_encode($document, JSON_UNESCAPED_UNICODE) ?: '');
         $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781',
-            'mobile_masked' => '05•• ••• 0101', 'mobile_owner' => 'patient', 'age' => null], $document['header']['patient']);
+            'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => null], $document['header']['patient']);
     }
 
     public function test_a_recorded_age_and_a_guardians_mobile_are_shown(): void
@@ -91,7 +91,7 @@ class RevisedBriefTest extends TestCase
         $this->assertStringContainsString("العمر: 9 سنة\n", $document['blocks'][0]['body_ar']);
         // No file number: that line is removed whole, the rest stays in place.
         $this->assertStringEndsWith("العمر: 9 سنة\nخاتمة", $document['blocks'][0]['body_ar']);
-        $this->assertSame(['guardian', 9, '05•• ••• 0612'], [$document['header']['patient']['mobile_owner'], $document['header']['patient']['age'], $document['header']['patient']['mobile_masked']]);
+        $this->assertSame(['guardian', 9, '05• ••• 0612'], [$document['header']['patient']['mobile_owner'], $document['header']['patient']['age'], $document['header']['patient']['mobile_masked']]);
     }
 
     public function test_a_required_placeholder_the_patient_lacks_is_refused_at_creation(): void

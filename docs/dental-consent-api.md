@@ -137,7 +137,7 @@ Scope = the acting doctor and `X-Clinic-Id`. Employees need `patients.manage` fo
     { "type": "medical_file_no", "value": "F-20931" }   // file numbers are returned in full, as typed (trimmed); national IDs only last4
   ],                                                    // the mobile is never in this list (§9.2)
   "mobile_last4": "4417" | null,                        // §9.2; null on older demo rows
-  "mobile_masked": "05•• ••• 4417",                     // GET /dc/patients/{patient} only
+  "mobile_masked": "05• ••• 4417",                     // GET /dc/patients/{patient} only
   "mobile_owner": "patient",                            // patient | guardian
   "age": 34 | null,                                     // whole years as recorded, never computed
   "consents_count": 0,
@@ -358,7 +358,7 @@ The client revised the brief. These rules **replace** anything older in this fil
 | `medical_file_no` | Optional, as before. |
 
 - `mobile` is an identifier of type `mobile` in `patient_identifiers` (encrypted value, keyed hash of the normalised form, `last4`). It is not unique: family members may share a number. `age` is an encrypted column on `patients` (null when unknown), with `age_recorded_at`.
-- Patient JSON adds `mobile_last4`, `mobile_owner`, `age` (number or null). The full mobile is never returned in lists; `GET /dc/patients/{patient}` returns it masked (`05•• ••• 4417`). The patient-facing screen and the PDF show the masked form.
+- Patient JSON adds `mobile_last4`, `mobile_owner`, `age` (number or null). The full mobile is never returned in lists; `GET /dc/patients/{patient}` returns it masked (`05• ••• 4417`). The patient-facing screen and the PDF show the masked form.
 - `POST /dc/patients` and `/match` accept `mobile`, `mobile_owner`, `age`. New field codes: `mobile: required | invalid_format`, `national_id: required`, `age: integer | between`.
 - Search: a query that normalises to a Saudi mobile number (`05…`/`+9665…`/`9665…`) searches the `mobile` hash. It is a new tier before national ID: (0) mobile, (1) national ID, (2) file number, (3) name. The search also takes `?age=` as an exact filter on top of any tier.
 - Existing rows (demo data only) without a national ID or mobile stay readable; the new rules apply on create. Seeds and fakes get synthetic numbers (`0500000xxx`).
@@ -378,7 +378,7 @@ The client revised the brief. These rules **replace** anything older in this fil
 
 ### 9.5 Template placeholders
 
-- New placeholders filled from the patient: `{{patient_name}}`, `{{patient_national_id}}` (in full, as in the document header), `{{patient_mobile}}` (always masked, `05•• ••• 4417`), `{{patient_age}}`, `{{medical_record_number}}`.
+- New placeholders filled from the patient: `{{patient_name}}`, `{{patient_national_id}}` (in full, as in the document header), `{{patient_mobile}}` (always masked, `05• ••• 4417`), `{{patient_age}}`, `{{medical_record_number}}`.
 - One rule for the document (preview, patient screen, PDF): the national ID is shown **in full**, the mobile **masked**. `header.patient` therefore carries `national_id` (full) instead of `national_id_last4`, plus `mobile_masked`, `mobile_owner` and `age`. When `mobile_owner = guardian` the label is «جوال ولي الأمر / Guardian's mobile», else «الجوال / Mobile». Lists and search results keep `last4` only.
 - An optional value that is missing (age, file number) removes **the whole line** that holds the placeholder, cleanly: never `null`, an empty value or a leftover `{{…}}`. A required one that is missing is a 422 `placeholder_missing` at create time (`details.placeholder`).
 - The admin can add or remove these placeholders in any template's draft version through the normal editor or import; `unknown_placeholder` accepts them. Published versions are never changed.
@@ -388,7 +388,7 @@ The client revised the brief. These rules **replace** anything older in this fil
 All event times come from the server clock (UTC) and are shown in the clinic's time zone (default `Asia/Riyadh`, new `clinics.timezone`). Events recorded with no readable values: `exam_sheet_captured`, `patient_data_confirmed` (with `corrected_fields`), `identity_document_checked`, `created`, `preview_opened`, `presented`, `review_completed`, `signature_captured`, `consent_confirmed`, `declined`, `sent_back`, and from phase 5 `finalised`, `pdf_generated`, `pdf_downloaded`, `document_retrieved`.
 
 **Details settled while building (CR-1, §9.2–§9.6):**
-- *Patient JSON:* `mobile_last4`, `mobile_owner`, `age` everywhere; `mobile_masked` only on `GET /dc/patients/{patient}`. The mobile is not listed in `identifiers` (so clients that read `identifiers` see no new type). The mask is the fixed `05•• ••• ` followed by the last four digits.
+- *Patient JSON:* `mobile_last4`, `mobile_owner`, `age` everywhere; `mobile_masked` only on `GET /dc/patients/{patient}`. The mobile is not listed in `identifiers` (so clients that read `identifiers` see no new type). The mask is the fixed `05• ••• ` followed by the last four digits.
 - *Input:* `mobile` is normalised before validation (spaces, dashes, Arabic-Indic digits; `05…`, `5…`, `9665…`, `+9665…`, `009665…`); anything else is `mobile: invalid_format`. `mobile_owner: in`. `age` takes a number or digits (Arabic-Indic too): `age: integer | between`. `id_document_checked: boolean`. On the match route every field is optional (`full_name: required_without_all` when none of name, national ID, mobile, file number is sent).
 - *Search:* tier 0 takes a mobile written with its prefix (`05…`, `9665…`, `+9665…`); a bare `5XXXXXXXX` is not a mobile in a search (it could be a file number). A mobile-shaped `q` that finds nobody tries file numbers and then answers empty, never a name search. `?age=` (0–120) is applied inside every tier, so a tier answers only if it has someone of that age. The age is stored encrypted with a keyed hash (`patients.age_hash`) for this filter.
 - *Document check on a patient:* `POST /dc/patients` with `id_document_checked` records it in the `dc.patient.created` audit row (`id_document_checked: true`; who and when are the row's actor and time). On a consent it sets `identity_document_checked_by/at` on the record (and on its GA record) and adds the event to both chains.

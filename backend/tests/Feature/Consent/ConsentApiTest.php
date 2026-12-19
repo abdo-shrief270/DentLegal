@@ -245,7 +245,7 @@ class ConsentApiTest extends TestCase
         $this->assertStringContainsString('expires=', $header['clinic']['logo']['url']);
         $this->assertSame(20, $header['clinic']['logo']['height_mm']);
         $this->assertSame(['name' => 'د. طبيب تجريبي', 'licence_no' => 'TEST-LIC-0001'], $header['doctor']);
-        $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781', 'mobile_masked' => '05•• ••• 0101', 'mobile_owner' => 'patient', 'age' => null], $header['patient']);
+        $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781', 'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => null], $header['patient']);
         $this->assertSame('إقرار موافقة مستنيرة', $header['title_ar']);
         $this->assertSame('Informed consent', $header['title_en']);
         $this->assertSame([['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '36']], ['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '48']]], $header['procedures']);
