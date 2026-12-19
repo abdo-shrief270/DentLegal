@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed> $doctor
  * @property array<string, mixed> $clinic
  * @property string|null $logo_file_id
+ * @property string|null $json_file_id
  * @property array<int|string, mixed> $template_versions
  * @property Carbon $created_at
  */

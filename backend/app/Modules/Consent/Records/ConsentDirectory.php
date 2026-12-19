@@ -70,7 +70,10 @@ final class ConsentDirectory
     {
         return ($query ?? $this->query())
             ->with(['patient', 'gaConsent:id,parent_id,kind', 'episode', 'currentRevision:id,consent_id,revision_no,is_current',
-                'procedures.procedure', 'procedures.templateVersion', 'doctor', 'clinic'])
+                'procedures.procedure', 'procedures.templateVersion', 'doctor', 'clinic',
+                // §12.1: the records hanging off it, who finalised it and the correction that replaced it.
+                'children' => fn ($q) => $q->select(['id', 'parent_id', 'number', 'kind', 'status', 'created_at'])->orderBy('created_at')->orderBy('id'),
+                'finalizer:id,name', 'supersededBy:id,supersedes_id,signed_at'])
             ->withCount('procedures');
     }
 

@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -55,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Fail loudly in development on lazy loading, missing attributes and silently dropped mass-assignment.
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Dental Consent's final PDF is a Blade view, `consent::pdf` (docs/dental-consent-api.md §12.2).
+        View::addNamespace('consent', resource_path('views/consent'));
 
         Gate::policy(DentalCase::class, CasePolicy::class);
         Route::model('case', DentalCase::class);

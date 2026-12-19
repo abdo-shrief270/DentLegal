@@ -7,7 +7,7 @@ namespace App\Modules\Consent\Enums;
 /**
  * The steps `consent_events` records (DENTAL_CONSENT_PLAN.md §8.6, docs/dental-consent-api.md §9.6). Phase 3 writes
  * `created` and `preview_opened`; customisation (§10) adds `customised`, `customization_reset` and `proposal_submitted`;
- * the signing session (§11) writes `presented` to `sent_back`.
+ * the signing session (§11) writes `presented` to `sent_back`; finalisation (§12) the rest.
  */
 enum ConsentEventType: string
 {
@@ -38,4 +38,7 @@ enum ConsentEventType: string
     case Withdrawn = 'withdrawn';
     case AddendumCreated = 'addendum_created';
     case Superseded = 'superseded';
+    // Finalisation, evidence and lifecycle (docs/dental-consent-api.md §12.1, §12.6).
+    case SignatureImageDeleted = 'signature_image_deleted';
+    case SessionCancelled = 'session_cancelled';
 }

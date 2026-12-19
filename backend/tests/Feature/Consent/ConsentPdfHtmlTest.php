@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature\Consent;
+
+use App\Modules\Consent\Finalization\ConsentPdf;
+use App\Modules\Consent\Finalization\FinalSnapshot;
+use App\Modules\Consent\Finalization\PdfMarkup;
+use Carbon\CarbonImmutable;
+use Tests\TestCase;
+
+/** docs/dental-consent-api.md §12.2: the HTML the final PDF is rendered from (Blade view `consent::pdf`). Synthetic. */
+class ConsentPdfHtmlTest extends TestCase
+{
+    public const SIGNATURE_PNG = "\x89PNG\r\n\x1a\nsynthetic-signature";
+
+    /**
+     * @param  array<string, mixed>  $patient
+     * @param  array<string, mixed>  $signatory
+     */
+    public static function snapshot(array $patient = [], array $signatory = [], string $layout = 'side_by_side', ?array $blocks = null): FinalSnapshot
+    {
+        $blocks ??= [
+            ['key' => 'p1.s1', 'body_ar' => "سيُجرى **علاج عصب** للسن 36.\n- قد يحدث ألم خفيف\n- قد يلزم أكثر من زيارة", 'body_en' => "A **root canal treatment** on tooth 36.\n- Mild pain may occur\n- More than one visit may be needed"],
+            ['key' => 'g.s1', 'body_ar' => 'قرأت النص وفهمته <script>alert(1)</script>', 'body_en' => 'I have read and understood this text.'],
+        ];
+
+        return new FinalSnapshot(
+            document: [
+                'consent_id' => '00000000-0000-7000-8000-000000000001', 'number' => 'DC-2026-000123', 'revision_no' => 2, 'layout' => $layout,
+                'watermark' => null,
+                'header' => [
+                    'clinic' => ['name_ar' => 'عيادة الابتسامة التجريبية', 'name_en' => 'Synthetic Smile Clinic', 'logo' => null],
+                    'doctor' => ['name' => 'د. سارة التجريبية', 'licence_no' => 'TEST-LIC-0042'],
+                    'patient' => [
+                        'full_name' => 'خالد مريض تجريبي', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781',
+                        'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => 34, ...$patient,
+                    ],
+                    'date' => '2026-12-19', 'title_ar' => 'إقرار موافقة مستنيرة', 'title_en' => 'Informed consent',
+                    'procedures' => [['name_ar' => 'علاج عصب', 'name_en' => 'Root canal treatment', 'placeholders' => ['tooth' => '36']]],
+                ],
+                'blocks' => array_map(fn (array $b): array => [
+                    'key' => $b['key'], 'group' => 'procedure', 'procedure_index' => 1, 'section_type' => 'description', 'condition' => 'always',
+                    'dedupe_key' => null, 'edit_policy' => 'locked', 'mandatory' => true, 'review_on_change' => false,
+                    'body_ar' => $b['body_ar'], 'body_en' => $b['body_en'],
+                    'source' => ['template_id' => null, 'version_id' => null, 'section_id' => null],
+                ], $blocks),
+            ],
+            documentSha256: str_repeat('a', 64),
+            signatory: [
+                'role' => 'patient', 'full_name' => 'خالد مريض تجريبي', 'relation' => null, 'id_last4' => null,
+                'review_completed_at' => '2026-12-19T10:00:00Z', 'signature_captured_at' => '2026-12-19T10:02:00Z',
+                'confirmed_at' => '2026-12-19T10:03:00Z', 'revision_no' => 2, 'signature_sha256' => str_repeat('b', 64),
+                'signature_file_id' => '00000000-0000-7000-8000-000000000002', ...$signatory,
+            ],
+            doctor: ['id' => '00000000-0000-7000-8000-000000000003', 'name' => 'د. سارة التجريبية', 'licence_no' => 'TEST-LIC-0042'],
+            clinic: ['id' => '00000000-0000-7000-8000-000000000004', 'name_ar' => 'عيادة الابتسامة التجريبية', 'name_en' => 'Synthetic Smile Clinic',
+                'timezone' => 'Asia/Riyadh', 'logo_max_height_mm' => 18, 'logo_id' => null],
+            identity: ['source' => 'ocr', 'confirmed_by' => ['id' => 'x', 'name' => 'موظف استقبال تجريبي'], 'confirmed_at' => '2026-12-19T09:50:00Z',
+                'document_checked_by' => null, 'document_checked_at' => null],
+            templateVersions: [
+                ['template_id' => 't1', 'code' => 'ENDO-RCT', 'version_id' => 'v1', 'version_no' => 2, 'status' => 'published'],
+                ['template_id' => 't2', 'code' => 'MOD-LA-GENERAL', 'version_id' => 'v2', 'version_no' => 1, 'status' => 'published'],
+            ],
+            logo: null,
+        );
+    }
+
+    private function html(FinalSnapshot $snapshot): string
+    {
+        return app(ConsentPdf::class)->html($snapshot, CarbonImmutable::parse('2026-12-19T10:10:00Z'), 'DCV-7K2M9QXH4T', self::SIGNATURE_PNG, null);
+    }
+
+    /** The text of the table rows of one section of the page, in order. */
+    private function rows(string $html, string $tableId): array
+    {
+        $doc = new \DOMDocument;
+        @$doc->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        $table = $doc->getElementById($tableId);
+        $this->assertNotNull($table, "#{$tableId} is on the page");
+        $rows = [];
+        foreach ($table->getElementsByTagName('tr') as $tr) {
+            $rows[] = self::rowText($tr);
+        }
+
+        return $rows;
+    }
+
+    /** A table row's cells, each with its whitespace collapsed, joined by one space. */
+    private static function rowText(\DOMElement $tr): string
+    {
+        $cells = [];
+        foreach ($tr->getElementsByTagName('td') as $td) {
+            $cells[] = trim((string) preg_replace('/\s+/u', ' ', $td->textContent));
+        }
+
+        return implode(' ', $cells);
+    }
+
+    public function test_the_patient_block_follows_the_document_rules(): void
+    {
+        $rows = $this->rows($this->html(self::snapshot()), 'patient');
+        $this->assertSame([
+            'اسم المريض / Patient name خالد مريض تجريبي',
+            'رقم الهوية / National ID 1000000017',
+            'الجوال / Mobile 05• ••• 0101',
+            'العمر / Age 34',
+            'رقم الملف الطبي / Medical file no. F-7781',
+        ], $rows);
+
+        // No age, no file number, the guardian's mobile: no empty rows, and the guardian's label.
+        $rows = $this->rows($this->html(self::snapshot(['age' => null, 'medical_file_no' => null, 'mobile_owner' => 'guardian'])), 'patient');
+        $this->assertSame([
+            'اسم المريض / Patient name خالد مريض تجريبي',
+            'رقم الهوية / National ID 1000000017',
+            "جوال ولي الأمر / Guardian's mobile 05• ••• 0101",
+        ], $rows);
+        $html = $this->html(self::snapshot(['age' => null, 'medical_file_no' => null]));
+        $this->assertStringNotContainsString('Age', $html);
+        $this->assertStringNotContainsString('{{', $html);
+    }
+
+    public function test_the_signature_is_directly_under_the_signatorys_name_with_the_confirmation(): void
+    {
+        $html = $this->html(self::snapshot(signatory: ['role' => 'guardian', 'full_name' => 'وليّ أمر تجريبي', 'relation' => 'الأب', 'id_last4' => '0025']));
+        $doc = new \DOMDocument;
+        @$doc->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        $signing = $doc->getElementById('signing');
+        $children = [];
+        foreach ($signing->childNodes as $node) {
+            if ($node instanceof \DOMElement) {
+                $children[] = $node;
+            }
+        }
+        $this->assertSame('وليّ الأمر / Guardian', trim($children[0]->textContent));
+        $this->assertSame('وليّ أمر تجريبي', trim($children[1]->textContent));
+        $img = $children[2]->getElementsByTagName('img')->item(0);
+        $this->assertSame('data:image/png;base64,'.base64_encode(self::SIGNATURE_PNG), $img?->getAttribute('src'), 'The next thing after the name is the signature.');
+        $this->assertSame([
+            'صلة القرابة / Relation الأب',
+            'آخر 4 أرقام من الهوية / ID last 4 0025',
+            'تم التأكيد في / Confirmed at 2026-12-19 13:03 (Asia/Riyadh)',
+            'رقم المراجعة / Revision no. 2',
+        ], array_map(self::rowText(...), iterator_to_array($children[3]->getElementsByTagName('tr'))));
+        // The doctor's acknowledgement with the finalisation time in the clinic's zone.
+        $this->assertContains('وقت الاعتماد / Finalised at 2026-12-19 13:10 (Asia/Riyadh)', $this->rows($html, 'doctor-ack-facts'));
+    }
+
+    public function test_footer_body_and_wording(): void
+    {
+        $html = $this->html(self::snapshot());
+        // Footer on every page: number, template versions, page x of y, verification code.
+        $this->assertStringContainsString('@bottom-left { content: "DC-2026-000123 · ENDO-RCT v2, MOD-LA-GENERAL v1"', $html);
+        $this->assertStringContainsString('@bottom-right { content: "DCV-7K2M9QXH4T"', $html);
+        $this->assertStringContainsString('"Page " counter(page) " of " counter(pages)', $html);
+        $this->assertStringContainsString('"  ·  صفحة " counter(page) " من " counter(pages)', $html);
+        $this->assertStringContainsString('size: A4', $html);
+        $this->assertStringContainsString('margin: 15mm', $html);
+        // Markup: bold and bullets only, everything else escaped.
+        $this->assertStringContainsString('سيُجرى <strong>علاج عصب</strong> للسن 36.', $html);
+        $this->assertStringContainsString('<ul><li>Mild pain may occur</li><li>More than one visit may be needed</li></ul>', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+        // Side by side: Arabic in the right column, English in the left, per block.
+        $this->assertMatchesRegularExpression('#<table class="block" dir="ltr" data-key="p1.s1"><tr>\s*<td class="en" lang="en">.*?</td>\s*<td class="ar" lang="ar">#su', $html);
+        // No logo: the clinic's name as the heading.
+        $this->assertStringContainsString('<div class="name-ar">عيادة الابتسامة التجريبية</div>', $html);
+        $this->assertStringNotContainsString('<img src="data:image/png;base64,'.base64_encode('logo'), $html);
+        // The identity record says where the details came from, nothing stronger.
+        $this->assertContains('مصدر بيانات المريض / Source of patient details ورقة الفحص · Examination sheet', $this->rows($html, 'identity'));
+
+        foreach (['fingerprint', 'بصمة', 'digital signature', 'توقيع رقمي', 'توقيع إلكتروني', 'electronic signature', 'verified identity', 'biometric'] as $word) {
+            $this->assertStringNotContainsStringIgnoringCase($word, $html);
+        }
+    }
+
+    public function test_sequential_layout_puts_all_arabic_first_and_a_logo_keeps_its_proportions(): void
+    {
+        $html = app(ConsentPdf::class)->html(self::snapshot(layout: 'sequential'), CarbonImmutable::parse('2026-12-19T10:10:00Z'), 'DCV-7K2M9QXH4T', self::SIGNATURE_PNG, 'logo-bytes');
+        $this->assertLessThan(strpos($html, 'A <strong>root canal'), strpos($html, 'قرأت النص'));
+        $this->assertStringNotContainsString('class="block"', $html);
+        $this->assertStringContainsString('<img src="data:image/png;base64,'.base64_encode('logo-bytes').'" alt="" style="max-height: 18mm;">', $html);
+        $this->assertStringContainsString('.brand img { max-width: 120mm; width: auto; height: auto; }', $html);
+    }
+
+    public function test_markup(): void
+    {
+        $this->assertSame('', PdfMarkup::html(null));
+        $this->assertSame('<p>a<br>b</p><p>c</p>', PdfMarkup::html("a\nb\n\nc"));
+        $this->assertSame('<p>x</p><ul><li><strong>y</strong></li></ul><p>z &amp; &lt;b&gt;</p>', PdfMarkup::html("x\n- **y**\nz & <b>"));
+    }
+}

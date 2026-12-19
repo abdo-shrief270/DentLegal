@@ -63,9 +63,12 @@ class ConsentApiTest extends TestCase
         $this->assertFalse($data['procedures'][0]['is_draft']);
         $this->assertSame(array_keys([
             'id' => 1, 'number' => 1, 'kind' => 1, 'status' => 1, 'patient' => 1, 'procedures_count' => 1, 'ga_consent_id' => 1,
-            'parent_id' => 1, 'created_at' => 1, 'updated_at' => 1, 'doctor' => 1, 'clinic' => 1, 'procedures' => 1,
+            'parent_id' => 1, 'created_at' => 1, 'updated_at' => 1, 'signed_at' => 1, 'doctor' => 1, 'clinic' => 1, 'procedures' => 1,
             'local_anaesthesia' => 1, 'radiography' => 1, 'ga_planned' => 1, 'is_minor' => 1, 'language_layout' => 1,
-            'identity_source' => 1, 'current_revision_no' => 1, 'uses_draft_content' => 1, 'signed_at' => 1,
+            'identity_source' => 1, 'current_revision_no' => 1, 'uses_draft_content' => 1,
+            // §12.1
+            'verification_code' => 1, 'pdf_sha256' => 1, 'finalized_by' => 1, 'withdrawn_at' => 1, 'superseded_at' => 1,
+            'superseded_by_id' => 1, 'children' => 1,
         ]), array_keys($data));
 
         $record = ConsentRecord::query()->findOrFail($data['id']);
@@ -214,7 +217,7 @@ class ConsentApiTest extends TestCase
         $this->assertSame([$first], array_column($rest->json('data'), 'id'));
         $this->assertNull($rest->json('meta.next_cursor'));
         $summary = $rest->json('data.0');
-        $this->assertSame(['id', 'number', 'kind', 'status', 'patient', 'procedures_count', 'ga_consent_id', 'parent_id', 'created_at', 'updated_at'], array_keys($summary));
+        $this->assertSame(['id', 'number', 'kind', 'status', 'patient', 'procedures_count', 'ga_consent_id', 'parent_id', 'created_at', 'updated_at', 'signed_at'], array_keys($summary));
     }
 
     public function test_get_returns_the_consent(): void

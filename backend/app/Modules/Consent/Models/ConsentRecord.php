@@ -129,6 +129,18 @@ class ConsentRecord extends Model
         return $this->belongsTo(DentalSpecialty::class, 'specialty_id');
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function finalizer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'finalized_by');
+    }
+
+    /** @return HasOne<ConsentRecord, $this> The signed correction that replaced this record (§12.1). */
+    public function supersededBy(): HasOne
+    {
+        return $this->hasOne(ConsentRecord::class, 'supersedes_id')->whereNotNull('signed_at');
+    }
+
     /** @return HasMany<ConsentProcedure, $this> */
     public function procedures(): HasMany
     {

@@ -11,6 +11,7 @@ use App\Modules\Compliance\Console\PurgeExpiredData;
 use App\Modules\Compliance\Console\SecurityCheck;
 use App\Modules\Consent\Console\CleanUpOcrJobs;
 use App\Modules\Consent\Console\ImportTemplates;
+use App\Modules\Consent\Console\PruneOrphanFiles;
 use App\Modules\Consent\Http\Middleware\RequireConsentEntitlement;
 use App\Modules\Consent\Http\Middleware\ResolveConsentScope;
 use App\Modules\Credits\Console\LoadTestConsultations;
@@ -64,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
         LoadTestConsultations::class,
         ImportTemplates::class,
         CleanUpOcrJobs::class,
+        PruneOrphanFiles::class,
     ])
     ->withExceptions(function (Exceptions $exceptions): void {
         ErrorRenderer::register($exceptions);

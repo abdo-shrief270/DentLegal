@@ -25,7 +25,7 @@ enum ConsentStatus: string
     /**
      * The statuses this one may move to (§9.1): presented, the patient finished reading, signed and explicitly
      * confirmed, declined while reading or signing, sent back by the doctor (the signature is discarded), and the
-     * phase 5 steps finalised, withdrawn and superseded.
+     * phase 5 steps: a session cancelled back to draft (§12.1), finalised, withdrawn and superseded.
      *
      * @return list<self>
      */
@@ -33,8 +33,9 @@ enum ConsentStatus: string
     {
         return match ($this) {
             self::Draft => [self::AwaitingPatientReview],
-            self::AwaitingPatientReview => [self::AwaitingSignature, self::Declined],
-            self::AwaitingSignature => [self::AwaitingDoctorFinalization, self::Declined],
+            // `→ draft` from these two is the staff cancelling the session before the patient confirmed (§12.1).
+            self::AwaitingPatientReview => [self::AwaitingSignature, self::Declined, self::Draft],
+            self::AwaitingSignature => [self::AwaitingDoctorFinalization, self::Declined, self::Draft],
             self::AwaitingDoctorFinalization => [self::Signed, self::Draft],
             self::Signed => [self::Withdrawn, self::Superseded],
             self::Declined, self::Withdrawn, self::Superseded => [],

@@ -204,7 +204,7 @@ final class SigningSessions
             throw ApiException::forbidden('doctor_required', 'إعادة الإقرار إلى المسودة من صلاحية الطبيب فقط.');
         }
         [$record, $revision] = $this->step($consents, $id, function (ConsentRecord $record, ConsentCustomization $revision, ConsentScope $scope): null {
-            $record->status->assertCanBecome(ConsentStatus::Draft);
+            self::assertFrom($record, [ConsentStatus::AwaitingDoctorFinalization], ConsentStatus::Draft);
             foreach ($this->parties($record) as $party) {
                 $this->discard($party);
             }
@@ -216,6 +216,45 @@ final class SigningSessions
         });
 
         return SigningSessionPresenter::session($record, $revision, null);
+    }
+
+    /**
+     * awaiting_patient_review | awaiting_signature → draft (§12.1): the staff left patient mode before the patient
+     * confirmed. Like send-back, the signing party goes with any temporary signature.
+     *
+     * @return array<string, mixed> SigningSession
+     */
+    public function cancel(ConsentDirectory $consents, string $id): array
+    {
+        [$record, $revision] = $this->step($consents, $id, function (ConsentRecord $record, ConsentCustomization $revision, ConsentScope $scope): null {
+            $from = $record->status;
+            self::assertFrom($record, [ConsentStatus::AwaitingPatientReview, ConsentStatus::AwaitingSignature], ConsentStatus::Draft);
+            $hadSignature = false;
+            foreach ($this->parties($record) as $party) {
+                $hadSignature = $hadSignature || $party->signature_file_id !== null;
+                $this->discard($party);
+            }
+            $this->move($record, ConsentStatus::Draft);
+            $this->record($scope, $record, ConsentEventType::SessionCancelled, $revision, ['from_status' => $from->value, 'signature_deleted' => $hadSignature]);
+
+            return null;
+        });
+
+        return SigningSessionPresenter::session($record, $revision, null);
+    }
+
+    /**
+     * A step to `$to` that only some of the statuses allowed to reach it may take: 409 `invalid_transition` otherwise.
+     *
+     * @param  list<ConsentStatus>  $from
+     */
+    private static function assertFrom(ConsentRecord $record, array $from, ConsentStatus $to): void
+    {
+        if (! in_array($record->status, $from, true)) {
+            throw new ApiException(409, 'invalid_transition', 'لا يمكن نقل الإقرار إلى هذه الحالة من حالته الحالية.', [
+                'from' => $record->status->value, 'to' => $to->value,
+            ]);
+        }
     }
 
     /**
