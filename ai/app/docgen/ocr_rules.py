@@ -1,15 +1,17 @@
-"""Where the three fields are on an examination sheet: every tunable rule in one place (DENTAL_CONSENT_PLAN.md §7).
+"""Where the five fields are on an examination sheet: every tunable rule in one place (DENTAL_CONSENT_PLAN.md §7,
+docs/dental-consent-api.md §9.3).
 
 The client's blank sheets (B4) will tune these: add their label wordings to ANCHORS, their neighbouring labels to
 BLOCKERS, and adjust the geometry. Nothing here reads a value that is not on the sheet: these rules only decide
-which words on the sheet belong to which field.
+which words on the sheet belong to which field. A birth date is never read: there is no anchor for one, and an age
+label followed by a date gives no age (the age is never computed).
 """
 
 from __future__ import annotations
 
 import re
 
-FIELDS = ("full_name", "national_id", "medical_file_no")
+FIELDS = ("full_name", "national_id", "mobile", "age", "medical_file_no")
 
 # Label anchors per field, in both languages. Each is a sequence of words as normalised by `normalise_token`
 # (lower case, no punctuation, Arabic letters unified). Longer anchors win over shorter ones at the same place.
@@ -28,6 +30,20 @@ ANCHORS: dict[str, list[str]] = {
         "national id no",
         "iqama no",
     ],
+    "mobile": [
+        "الجوال",
+        "رقم الجوال",
+        "الهاتف",
+        "رقم الهاتف",
+        "mobile",
+        "mobile no",
+        "mobile number",
+        "phone",
+        "phone no",
+        "phone number",
+    ],
+    # «السن» is also "the tooth" on a dental sheet: see AGE_NEEDS_LABEL_END.
+    "age": ["العمر", "السن", "age"],
     "medical_file_no": ["رقم الملف", "رقم الملف الطبي", "file no", "file number", "medical file no", "mrn", "mrn no"],
 }
 
@@ -36,13 +52,22 @@ ANCHORS: dict[str, list[str]] = {
 BLOCKERS_BEFORE: dict[str, set[str]] = {
     "full_name": {"doctor", "dr", "physician", "dentist", "father", "mother", "guardian", "clinic", "company", "insurance", "user", "file"},
     "national_id": {"insurance", "member", "policy", "card", "employee", "guardian"},
+    "mobile": {"clinic", "doctor", "dr", "office", "emergency", "work", "home", "fax", "company", "insurance"},
+    # «رقم السن» is a tooth number, "Bone age" or "Gestational age" are not the patient's age in years.
+    "age": {"رقم", "bone", "gestational", "dental", "tooth"},
     "medical_file_no": {"insurance", "claim"},
 }
 BLOCKERS_AFTER: dict[str, set[str]] = {
     "full_name": {"الطبيب", "الدكتور", "الاب", "الام", "الولي", "العياده", "الاول", "الشركه"},
     "national_id": {"الولي", "الاب", "الام"},
+    "mobile": {"العياده", "الطبيب", "الدكتور", "الطوارئ", "العمل", "المنزل", "الشركه", "الفاكس"},
+    "age": {"المصاب", "المعالج", "المخلوع", "اللبني", "الدائم", "رقم", "العظمي"},
     "medical_file_no": set(),
 }
+
+# A blocker word this long also matches with one misread letter ("Clini¢ phone" is still the clinic's phone).
+BLOCKER_FUZZY_MIN_LEN = 5
+BLOCKER_SIMILARITY = 80
 
 # Fuzzy match per anchor word (rapidfuzz ratio, 0–100), so one misread letter in a label still finds it.
 ANCHOR_WORD_SIMILARITY = 75
@@ -50,6 +75,11 @@ ANCHOR_WORD_SIMILARITY = 75
 JOINED_ANCHOR_SIMILARITY = 90
 # Anchor words this short must match exactly ("id", "no", "mrn"): a fuzzy match on them hits ordinary words.
 EXACT_MATCH_MAX_LEN = 3
+# Fields whose labels must match exactly: «العمر» is one letter from «العمل» (work), «السن» one from «السنه» (year).
+EXACT_MATCH_FIELDS = {"age"}
+# Fields whose Arabic label words keep their article: «الهاتف» is the patient's phone, a bare «هاتف» is always someone's
+# («هاتف العيادة», the clinic's), even when Tesseract misreads the word that says whose.
+ARTICLE_REQUIRED_FIELDS = {"mobile", "age"}
 
 # Geometry, in multiples of the label's line height.
 # The value on the same line may start this far from the label...
@@ -85,6 +115,23 @@ ID_MAX_TOKENS = 4
 # A file number is letters, digits and - / . only.
 FILE_NO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-/.]*$")
 FILE_NO_MAX_TOKENS = 3
+# Saudi mobile: 05XXXXXXXX, 5XXXXXXXX, +9665…, 009665… or 9665…, written with spaces or dashes in between. Returned
+# as 05XXXXXXXX; anything else is returned as read with `uncertain: true`.
+SAUDI_MOBILE = re.compile(r"^(?:\+?966|00966|0)?(5\d{8})$")
+MOBILE_SEPARATORS = re.compile(r"[\s\-\u2010-\u2015.()]")
+MOBILE_MAX_TOKENS = 5
+TRAILING_PLUS = re.compile(r"^(\d+)\+$")
+# Age: whole years 0–120, written next to an age label, optionally with a unit. Never computed from anything.
+AGE_MIN, AGE_MAX = 0, 120
+AGE_NUMBER = re.compile(r"^(\d{1,3})$")
+AGE_UNITS = {"سنه", "سنوات", "سنين", "عام", "عاما", "years", "year", "yrs", "yr", "y", "yo"}
+AGE_MAX_TOKENS = 3
+# A value next to an age label that looks like a date (two or more digit groups, or a four-digit year) is a birth date
+# written in the wrong place: it is not read at all, so `age` stays empty.
+DATE_LIKE = re.compile(r"\d{1,4}\s*[/\-.\\]\s*\d{1,4}|\d{4}")
+# Anchors that also mean something else on a dental sheet («السن» is "the tooth") count only as a label: written
+# with its colon, or with a colon read as a word of its own beside it.
+AGE_NEEDS_LABEL_END = {"السن"}
 # A name is letters (Arabic or Latin) with spaces, hyphens and apostrophes. Anything else is noise ⇒ uncertain.
 NAME_CHARS = re.compile(r"^[A-Za-z\u0621-\u063A\u0641-\u064A\u0671-\u06D3' \-]+$")
 NAME_MAX_TOKENS = 6
