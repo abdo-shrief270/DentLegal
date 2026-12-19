@@ -560,4 +560,4 @@ Every portal read is recorded in `audit_logs` (`dc.admin.viewed` with the path's
 
 ### 12.6 Events added in this phase
 
-`finalized`, `pdf_generated`, `signature_image_deleted`, `pdf_downloaded`, `document_retrieved`, `session_cancelled`, `withdrawal_created`, `addendum_created`, `correction_created` (on the parent, with the child id), `withdrawn`, `superseded`. Metadata: ids, codes, integers and hashes only.
+`finalised`, `pdf_generated`, `signature_image_deleted`, `pdf_downloaded`, `document_retrieved`, `session_cancelled`, `withdrawal_created`, `addendum_created`, `correction_created` (on the parent, with the child id), `withdrawn`, `superseded`. Metadata: ids, codes, integers and hashes only.
