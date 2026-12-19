@@ -328,3 +328,107 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
 - *Idempotency:* the key is unique per doctor and clinic; a repeat returns 201 with the record the first request created (the body is not compared).
 - *Event chain:* per consent. `hash = sha256(prev_hash ‖ canonical JSON {consent_id, occurred_at (UTC, whole seconds), actor_id, actor_role, event, metadata with sorted keys})`, `prev_hash` = the previous event of the same consent, null for its first, which is always `created`. Metadata values are ids, integers, booleans and short Latin codes only.
 - *Statuses:* changes follow plan §6.5; besides the drawn arrows, `awaiting_fingerprint → awaiting_doctor_finalization` is allowed (signature drawn first). Any other change is 409 `invalid_transition` with `details.from` / `details.to` (used from phase 4).
+
+## 9. Revised brief, 19 Dec 2026 (CR-1)
+
+The client revised the brief. These rules **replace** anything older in this file or in the plan that conflicts with them. The owner accepted them within the current scope.
+
+### 9.1 No fingerprint, anywhere
+
+- Nothing about a fingerprint is captured, drawn, stored or shown: no widget, no status, no file kind, no column, no event, no API, and nothing in the PDF. No device biometrics (Touch ID, Face ID, Android biometrics) take part in the patient's consent. The app lock for staff is unchanged, because it protects the device and is not part of the consent.
+- Migration: drop `awaiting_fingerprint` from the status check, `fingerprint` from the `consent_files` kind check, `consent_signatories.fingerprint_file_id` (and its FK), and `fingerprint_completed` from the event types. No production data exists, so nothing is migrated.
+- Statuses are now: `draft`, `awaiting_patient_review`, `awaiting_signature`, `awaiting_doctor_finalization`, `signed`, `declined`, `withdrawn`, `superseded`.
+- Transitions: `draft → awaiting_patient_review` (presented), `awaiting_patient_review → awaiting_signature` (the patient finished reading), `awaiting_signature → awaiting_doctor_finalization` (signed and explicitly confirmed), `awaiting_patient_review | awaiting_signature → declined`, `awaiting_doctor_finalization → draft` (doctor sends back; the signature is discarded), `awaiting_doctor_finalization → signed` (phase 5), `signed → withdrawn | superseded` (phase 5). The extra edge added in phase 3 goes away. Anything else is 409 `invalid_transition`.
+
+### 9.2 Patient fields
+
+| Field | Rule |
+|---|---|
+| `full_name` | Required. |
+| `national_id` | **Required.** 10 digits starting with 1 or 2, as before. |
+| `mobile` | **Required.** Saudi mobile, stored normalised as `+9665XXXXXXXX`; accepts `05XXXXXXXX`, `5XXXXXXXX`, `9665…`, `+9665…` and Arabic-Indic digits. For a minor or a patient without a phone, the guardian's number is entered and `mobile_owner = "guardian"` (default `"patient"`). |
+| `age` | Optional. Whole years 0–120, only when written on the sheet or typed. **Never computed** from a birth date or anything else. |
+| `medical_file_no` | Optional, as before. |
+
+- `mobile` is an identifier of type `mobile` in `patient_identifiers` (encrypted value, keyed hash of the normalised form, `last4`). It is not unique: family members may share a number. `age` is an encrypted column on `patients` (null when unknown), with `age_recorded_at`.
+- Patient JSON adds `mobile_last4`, `mobile_owner`, `age` (number or null). The full mobile is never returned in lists; `GET /dc/patients/{patient}` returns it masked (`05•• ••• 4417`). The patient-facing screen and the PDF show the masked form.
+- `POST /dc/patients` and `/match` accept `mobile`, `mobile_owner`, `age`. New field codes: `mobile: required | invalid_format`, `national_id: required`, `age: integer | between`.
+- Search: a query that normalises to a Saudi mobile number (`05…`/`+9665…`/`9665…`) searches the `mobile` hash. It is a new tier before national ID: (0) mobile, (1) national ID, (2) file number, (3) name. The search also takes `?age=` as an exact filter on top of any tier.
+- Existing rows (demo data only) without a national ID or mobile stay readable; the new rules apply on create. Seeds and fakes get synthetic numbers (`0500000xxx`).
+- Staff identity check: `POST /dc/patients` and the consent create accept `id_document_checked: bool`. When true, the server records who and when (event `identity_document_checked` on the consent; `identity_document_checked_by/at` on the record). It is never described as a government identity check.
+
+### 9.3 OCR: five fields
+
+- docgen returns `full_name`, `national_id`, `mobile`, `age`, `medical_file_no`, each `{value, confidence, uncertain, box}`. `age` is returned only when an explicit age is written next to an age label («العمر», «السن», "Age"), as an integer; a birth date is never read or used. The doctor's name, birth dates and addresses are never read.
+- `mobile` is returned normalised to `05XXXXXXXX` when it reads as a valid Saudi mobile number, else as read with `uncertain: true`.
+- `corrected_fields` accepts the five names. The app requires `full_name`, `national_id` and `mobile` before it continues (typed if not read); `age` and `medical_file_no` may stay empty.
+
+### 9.4 Examination sheet is kept
+
+- The sheet image is **kept indefinitely** with the patient and the consent (owner decision, Q-C6). `DC_EXAM_IMAGE_RETENTION_DAYS` defaults to **null = forever**; a number still means "delete that many days after confirmation". The hourly clean-up still deletes images of jobs that were **never confirmed** within 24 hours.
+- On confirm, the image file gets `patient_id`, and on consent create (`identity_source = ocr`) the consent links to it (`consent_records.exam_sheet_file_id`). Event `exam_sheet_linked`.
+- `GET /dc/patients/{patient}/exam-sheets` → `{data: [{id, created_at, url (5-minute signed link)}]}` (doctor, or staff with `patients.manage` or `consents.view`), audited on each link issued.
+
+### 9.5 Template placeholders
+
+- New placeholders filled from the patient: `{{patient_name}}`, `{{patient_national_id}}` (masked to last 4 in the document), `{{patient_mobile}}` (masked), `{{patient_age}}`, `{{medical_record_number}}`.
+- An optional value that is missing (age, file number) removes **the whole line** that holds the placeholder, cleanly: never `null`, an empty value or a leftover `{{…}}`. A required one that is missing is a 422 `placeholder_missing` at create time (`details.placeholder`).
+- The admin can add or remove these placeholders in any template's draft version through the normal editor or import; `unknown_placeholder` accepts them. Published versions are never changed.
+
+### 9.6 Timestamps
+
+All event times come from the server clock (UTC) and are shown in the clinic's time zone (default `Asia/Riyadh`, new `clinics.timezone`). Events recorded with no readable values: `exam_sheet_captured`, `patient_data_confirmed` (with `corrected_fields`), `identity_document_checked`, `created`, `preview_opened`, `presented`, `review_completed`, `signature_captured`, `consent_confirmed`, `declined`, `sent_back`, and from phase 5 `finalised`, `pdf_generated`, `pdf_downloaded`, `document_retrieved`.
+
+## 10. Customisation (C6, phase 4)
+
+Scope as §8; employees need `consents.prepare`. Only a record in `draft` can be customised (else 409 `consent_not_draft`). Revisions are rows of `consent_customizations`; exactly one is current.
+
+| Method | Path | Body / result |
+|---|---|---|
+| GET | `/dc/consents/{consent}/customizations` | `{data: [{revision_no, mode, author: {id, name}, created_at, is_current, changes_count}]}` |
+| POST | `/dc/consents/{consent}/customizations` | `{base_revision_no, mode: "additional_text"|"advanced"|"saved_version", changes: [Change]}` → 201 `{data: {revision_no, document: ConsentDocument, warnings: [...]}}`. Applies the changes to `base_revision_no`, which must be the current one (else 409 `revision_conflict`, `details.current_revision_no`). |
+| GET | `/dc/consents/{consent}/customizations/diff?from=&to=` | Word-level diff per block and language, default `from` = revision 1 (the template text), `to` = current. `{data: {blocks: [{key, lang, ops: [{op: "equal"|"insert"|"delete", text}]}], changes: [ChangeRow]}}` |
+| POST | `/dc/consents/{consent}/customizations/reset` | New revision equal to revision 1 → 201 as POST |
+| POST | `/dc/consents/{consent}/customizations/submit-for-review` | `{block_keys: [...], note}` → 201 `{data: {proposal_id}}`, a `template_change_proposals` row for the admin queue |
+
+```jsonc
+// Change
+{ "op": "add_block",    "after_key": "p1.s4", "body_ar": "…", "body_en": "…", "reason": null }   // mode A: new additions block (key "x<n>")
+{ "op": "append",       "key": "p1.s5", "lang": "ar", "text": "…", "reason": null }               // addition_only or editable
+{ "op": "replace",      "key": "p1.s5", "lang": "en", "text": "…", "reason": "…" }                // editable only
+{ "op": "remove_block", "key": "x2", "reason": "…" }                                            // not mandatory; deletion_restricted needs reason
+```
+
+- The server enforces the edit policy of each block: `locked` → 422 `block_locked`; removing a `mandatory` block → 422 `block_mandatory`; `addition_only` accepts `append` only → 422 `addition_only`; `deletion_restricted` without a reason → 422 `reason_required`. Errors are per change: `details.changes: [{index, code}]`.
+- Every applied change writes a `consent_content_changes` row (type, both texts, reason, author via the revision, time). `review_on_change` blocks set `review_flag` and are listed in `warnings`; they **do not block signing** (Q-C8 default) but appear in the admin queue.
+- Text accepts the template subset (paragraphs, bullets, bold, no HTML), up to 4,000 characters per block and language. No percentages check applies to the doctor's own text.
+- A new revision makes earlier previews stale: the next present needs a preview of the current revision (rule 6).
+- Portal: `GET /api/v1/admin/dc/proposals?status=` and `POST /api/v1/admin/dc/proposals/{id}/accept|reject` `{note}`. Accept creates a new **draft** version of the template with the proposed text (409 `version_draft_exists` if one exists); nothing is published.
+- Events: `customised` (`revision_no`, `changes_count`), `customization_reset`, `proposal_submitted`.
+
+## 11. Patient signing session (C7.1–C7.4, phase 4; finalisation is phase 5)
+
+Scope as §8. Starting a session needs `consents.sign_session` for an employee; the doctor always can. The session runs on the same device in **patient mode**.
+
+| Method | Path | Body / result |
+|---|---|---|
+| POST | `/dc/consents/{consent}/present` | From `draft`, needs a `preview_opened` event for the current revision (else 409 `preview_required`). Body `{signatory: {role: "patient"|"guardian"|"representative", full_name?, relation?, id_number?}}` (guardian/representative details required for those roles; a minor's record needs a guardian). → `{data: {session: SigningSession, document: ConsentDocument}}`, status `awaiting_patient_review`. |
+| POST | `/dc/consents/{consent}/review-complete` | `{revision_no, document_sha256}` once the text was scrolled to the end → status `awaiting_signature`. |
+| POST | `/dc/consents/{consent}/signature` | multipart `image` (PNG, white background, 1,600–4,000 px wide, ≤ 2 MB), `revision_no`. Checks minimum content (enough dark pixels in enough of the box). Stores it encrypted as a **temporary** `consent_files` row of kind `signature` (replacing an earlier one of this session). → `{data: SigningSession}`. 422 `signature_invalid` (`details.reason`: `blank`, `too_small`, `bad_image`). |
+| POST | `/dc/consents/{consent}/confirm` | `{revision_no, document_sha256, agreed: true}`. Needs the signature, `agreed === true` (an unticked box can't be sent) and the revision still current (409 `revision_conflict`). Records the exact revision and the SHA-256 of the canonical document the patient saw → status `awaiting_doctor_finalization`. |
+| POST | `/dc/consents/{consent}/decline` | `{reason_code?: "not_ready"|"wants_time"|"other"}` from `awaiting_patient_review` or `awaiting_signature` → `declined`. Deletes the temporary signature. |
+| POST | `/dc/consents/{consent}/send-back` | Doctor only, from `awaiting_doctor_finalization` → `draft`. Deletes the temporary signature. |
+| GET | `/dc/consents/{consent}/signing-evidence` | Doctor/`consents.view`: `{data: {signatory, signature_url (5-minute link, until finalisation), review_completed_at, signature_captured_at, confirmed_at, revision_no, document_sha256}}` |
+
+```jsonc
+// SigningSession
+{ "consent_id": "uuid", "status": "awaiting_signature", "revision_no": 2,
+  "signatory": { "role": "patient", "full_name": "…", "relation": null, "id_last4": null },
+  "review_completed_at": "…" | null, "signature_captured_at": "…" | null, "confirmed_at": null }
+```
+
+- `document_sha256` is the SHA-256 of the canonical JSON of the ConsentDocument (blocks in order, keys sorted, header without the logo URL). The server recomputes it and refuses a mismatch with 409 `document_changed`.
+- The signature is a fresh drawing every time: there is no route that copies or reuses one, and an image whose SHA-256 equals any earlier signature in the platform is refused (`signature_invalid`, `reused`).
+- **Temporary signature:** after the final PDF is stored and verified (phase 5) the separate signature file is deleted; only the PDF keeps it. Until then it is encrypted in the vault. No reusable signature store exists.
+- No OTP, no patient account, no email, at any step. Nothing in the API or UI calls the signature identity verification.
+- Events: `presented`, `review_completed`, `signature_captured`, `consent_confirmed`, `declined`, `sent_back`, each with `revision_no`.
