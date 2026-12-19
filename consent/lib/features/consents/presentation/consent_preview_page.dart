@@ -229,6 +229,15 @@ class _Actions extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Presenting is the next step, so it gets the full width; customising and saving share a row.
+              FilledButton.icon(
+                key: const Key('consent-present'),
+                onPressed: () => context.go(SigningRoutes.patientMode(consentId)),
+                style: FilledButton.styleFrom(backgroundColor: BrandColors.primary),
+                icon: const Icon(LucideIcons.tablet, size: 18),
+                label: Text(l10n.consentPresent),
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
@@ -242,24 +251,16 @@ class _Actions extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton.icon(
-                      key: const Key('consent-present'),
-                      onPressed: () => context.go(SigningRoutes.patientMode(consentId)),
-                      icon: const Icon(LucideIcons.tablet, size: 18),
-                      label: Text(l10n.consentPresent, overflow: TextOverflow.ellipsis),
+                      key: const Key('consent-save-draft'),
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.consentDraftSaved)));
+                        context.go('/home');
+                      },
+                      icon: const Icon(LucideIcons.save, size: 18),
+                      label: Text(l10n.consentSaveDraft, overflow: TextOverflow.ellipsis),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                key: const Key('consent-save-draft'),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.consentDraftSaved)));
-                  context.go('/home');
-                },
-                style: FilledButton.styleFrom(backgroundColor: BrandColors.primary),
-                icon: const Icon(LucideIcons.save, size: 18),
-                label: Text(l10n.consentSaveDraft),
               ),
             ],
           ),
