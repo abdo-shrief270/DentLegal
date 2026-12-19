@@ -11,11 +11,13 @@ use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminCatalogueController;
+use App\Modules\Consent\Http\Controllers\Admin\AdminProposalController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminTemplateController;
 use App\Modules\Consent\Http\Controllers\BrandingController;
 use App\Modules\Consent\Http\Controllers\ClinicController;
 use App\Modules\Consent\Http\Controllers\ConsentController;
 use App\Modules\Consent\Http\Controllers\ContextController;
+use App\Modules\Consent\Http\Controllers\CustomizationController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
 use App\Modules\Consent\Http\Controllers\GrantController;
 use App\Modules\Consent\Http\Controllers\LibraryController;
@@ -143,6 +145,12 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('/', [ConsentController::class, 'store'])->middleware('dc.entitled')->name('dc.consents.store');
         Route::get('{consent}', [ConsentController::class, 'show'])->whereUuid('consent')->name('dc.consents.show');
         Route::post('{consent}/preview', [ConsentController::class, 'preview'])->whereUuid('consent')->name('dc.consents.preview');
+        // Customisation (docs/dental-consent-api.md §10): writing a revision needs `dc.entitled`, reading does not.
+        Route::get('{consent}/customizations', [CustomizationController::class, 'index'])->whereUuid('consent')->name('dc.consents.customizations.index');
+        Route::post('{consent}/customizations', [CustomizationController::class, 'store'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.customizations.store');
+        Route::get('{consent}/customizations/diff', [CustomizationController::class, 'diff'])->whereUuid('consent')->name('dc.consents.customizations.diff');
+        Route::post('{consent}/customizations/reset', [CustomizationController::class, 'reset'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.customizations.reset');
+        Route::post('{consent}/customizations/submit-for-review', [CustomizationController::class, 'submitForReview'])->whereUuid('consent')->name('dc.consents.customizations.submit');
     });
     // A clinic employee's first sign-in with the clinic's access code; throttled like /auth/activate.
     Route::post('dc/staff/activate', StaffActivationController::class)->middleware('throttle:otp')->name('dc.staff.activate');
@@ -257,6 +265,10 @@ Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:ad
     Route::patch('templates/{template}', [AdminTemplateController::class, 'update'])->whereUuid('template')->name('admin.dc.templates.update');
     Route::post('templates/{template}/retire', [AdminTemplateController::class, 'retire'])->whereUuid('template')->name('admin.dc.templates.retire');
     Route::post('templates/{template}/versions', [AdminTemplateController::class, 'newVersion'])->whereUuid('template')->name('admin.dc.templates.versions.store');
+    Route::get('proposals', [AdminProposalController::class, 'index'])->name('admin.dc.proposals.index');
+    Route::get('proposals/{proposal}', [AdminProposalController::class, 'show'])->whereUuid('proposal')->name('admin.dc.proposals.show');
+    Route::post('proposals/{proposal}/accept', [AdminProposalController::class, 'accept'])->whereUuid('proposal')->name('admin.dc.proposals.accept');
+    Route::post('proposals/{proposal}/reject', [AdminProposalController::class, 'reject'])->whereUuid('proposal')->name('admin.dc.proposals.reject');
     Route::get('versions/{templateVersion}', [AdminTemplateController::class, 'showVersion'])->whereUuid('templateVersion')->name('admin.dc.versions.show');
     Route::put('versions/{templateVersion}/sections', [AdminTemplateController::class, 'replaceSections'])->whereUuid('templateVersion')->name('admin.dc.versions.sections');
     Route::post('versions/{templateVersion}/publish', [AdminTemplateController::class, 'publish'])->whereUuid('templateVersion')->name('admin.dc.versions.publish');

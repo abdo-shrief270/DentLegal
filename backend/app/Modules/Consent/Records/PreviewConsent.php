@@ -50,6 +50,17 @@ final class PreviewConsent
             return [$record, $revision];
         });
 
+        return $this->document($record, $revision);
+    }
+
+    /**
+     * A revision as a ConsentDocument, without recording anything: the customisation routes answer with it, and
+     * only this class's invocation counts as the preview a later present needs.
+     *
+     * @return array<string, mixed>
+     */
+    public function document(ConsentRecord $record, ConsentCustomization $revision): array
+    {
         return [
             'consent_id' => $record->id,
             'number' => $record->number,
