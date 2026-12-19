@@ -371,7 +371,8 @@ The client revised the brief. These rules **replace** anything older in this fil
 
 ### 9.5 Template placeholders
 
-- New placeholders filled from the patient: `{{patient_name}}`, `{{patient_national_id}}` (masked to last 4 in the document), `{{patient_mobile}}` (masked), `{{patient_age}}`, `{{medical_record_number}}`.
+- New placeholders filled from the patient: `{{patient_name}}`, `{{patient_national_id}}` (in full, as in the document header), `{{patient_mobile}}` (always masked, `05•• ••• 4417`), `{{patient_age}}`, `{{medical_record_number}}`.
+- One rule for the document (preview, patient screen, PDF): the national ID is shown **in full**, the mobile **masked**. `header.patient` therefore carries `national_id` (full) instead of `national_id_last4`, plus `mobile_masked`, `mobile_owner` and `age`. When `mobile_owner = guardian` the label is «جوال ولي الأمر / Guardian's mobile», else «الجوال / Mobile». Lists and search results keep `last4` only.
 - An optional value that is missing (age, file number) removes **the whole line** that holds the placeholder, cleanly: never `null`, an empty value or a leftover `{{…}}`. A required one that is missing is a 422 `placeholder_missing` at create time (`details.placeholder`).
 - The admin can add or remove these placeholders in any template's draft version through the normal editor or import; `unknown_placeholder` accepts them. Published versions are never changed.
 
