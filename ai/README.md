@@ -67,9 +67,33 @@ app/
   extract/     PDF text layers, quality checks, OCR (Tesseract), repairs, case-document extraction with masking
   ingest/      structure parser (articles, regulations, definitions, forms, sections), chunker, ingestion service
   routes/      /v1 endpoints
+  docgen/      APP_MODE=docgen (Dental Consent): examination-sheet OCR (ocr_rules.py holds every tunable rule), HTML → PDF
+  entry.py     the image's entry point: APP_MODE picks ai-svc (default) or docgen
+fonts/                  Tajawal (OFL, licence in fonts/OFL.txt) for docgen's PDFs and the synthetic sheets
+scripts/                make_ocr_sheets.py, ocr_report.py (docgen OCR read rate), pdf_bakeoff.py (DC-D2/DC-D3)
 config/retrieval.yaml   retrieval thresholds (calibrated in S2.2 and S8.3)
 config/playbooks.yaml   fixed retrieval queries per case type and claim type
 tests/                  88 tests: unit, Postgres/pgvector, real Tesseract on pages of the supplied PDFs, API with a fake Claude client
+```
+
+## docgen mode (Dental Consent)
+
+The same image started with `APP_MODE=docgen` serves Dental Consent's two stateless routes (DENTAL_CONSENT_PLAN.md §3.2, §7, §8.4; contract in `docs/dental-consent-api.md` §7). It loads no models, needs no database or Anthropic key, imports Pillow, Tesseract and WeasyPrint only on first use, stores nothing and logs no bodies or values.
+
+| Endpoint | Does |
+|---|---|
+| `GET /health` | `{status, mode: "docgen", tesseract, weasyprint}`, no token |
+| `POST /ocr/fields` | multipart `image` (JPEG, PNG, WebP, ≤ 10 MB) → `{width, height, fields: {full_name, national_id, medical_file_no}}`, each `{value, confidence, uncertain, box}`. Decode, EXIF orientation, greyscale, deskew, Sauvola threshold, Tesseract `ara+eng` (TSV), label anchors in both languages (`app/docgen/ocr_rules.py`), a single-line re-read of each value. Nothing is guessed: an unreadable field is `null`; a doubtful one (confidence < `DOCGEN_UNCERTAIN_BELOW`, a weak word, a failed ID checksum, noise in a name) is returned as read with `uncertain: true`. A bad image is 415 (type), 413 (size) or 422 (unreadable), never 5xx |
+| `POST /pdf/render` | `{html, base_url: null}` → `application/pdf`. WeasyPrint in a killable subprocess (timeout, page and size limits); only `data:` URIs are fetched, anything else is 422 `external_resource`; `font-family: Tajawal` is built in. Optional `pdf_variant: "pdf/a-3b"` (DC-D3) |
+
+Every call but `/health` needs `X-Docgen-Token` (`DOCGEN_TOKEN`); outside `DOCGEN_ENV=local|testing` docgen refuses to start without a 32+ character token. Locally:
+
+```bash
+APP_MODE=docgen DOCGEN_ENV=local DOCGEN_TOKEN=dev-token .venv/bin/uvicorn app.entry:app --port 8001
+```
+
+```bash
+.venv/bin/python scripts/ocr_report.py
 ```
 
 ## Run locally
@@ -97,14 +121,14 @@ The knowledge tables are created by the Laravel migrations (`backend/`); ai-svc 
 ```
 
 ```bash
-.venv/bin/mypy app
+.venv/bin/mypy app scripts
 ```
 
 ```bash
 .venv/bin/pytest
 ```
 
-Tests need PostgreSQL with pgvector and Tesseract with Arabic (`apt-get install tesseract-ocr tesseract-ocr-ara`; the OCR tests skip without it); they create their own `ai_test` schema in the database at `AI_TEST_DATABASE_URL` (default: the local `dentlegal_test`) and load synthetic regulation-style chunks. Claude is replaced by a fake client with the same `beta.messages.stream` surface, so tests cost nothing and run offline.
+Tests need PostgreSQL with pgvector, Tesseract with Arabic (`apt-get install tesseract-ocr tesseract-ocr-ara`; the OCR tests skip without it) and WeasyPrint's Pango libraries (`libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0`); they create their own `ai_test` schema in the database at `AI_TEST_DATABASE_URL` (default: the local `dentlegal_test`) and load synthetic regulation-style chunks. Claude is replaced by a fake client with the same `beta.messages.stream` surface, so tests cost nothing and run offline.
 
 ## Not verified yet
 

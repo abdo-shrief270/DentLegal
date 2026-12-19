@@ -20,6 +20,8 @@ dependencies = [
     "pytesseract>=0.3.13",
     "python-multipart>=0.0.20",
     "sentry-sdk>=3.0,<4",
+    # docgen mode (Dental Consent): HTML → PDF. Needs Pango from the system (Dockerfile, CI).
+    "weasyprint>=66",
 ]
 
 [project.optional-dependencies]
@@ -58,6 +60,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # Arabic text uses characters ruff mist
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "E501"]
 "app/llm/prompts.py" = ["E501"]  # prompt prose
+"scripts/**" = ["S311"]  # seeded generators for synthetic test data, not secrets
+"scripts/pdf_bakeoff.py" = ["E501"]  # the sample page's HTML
 
 [tool.mypy]
 python_version = "3.12"

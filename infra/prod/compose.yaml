@@ -2,6 +2,7 @@
 #   .env      compose settings: REGISTRY, IMAGE_TAG, hosts, Postgres and Redis passwords (see env/compose.env.example)
 #   app.env   Laravel settings (env/app.env.example)
 #   ai.env    ai-svc settings (env/ai.env.example)
+# DOCGEN_TOKEN (in .env) is shared by Laravel and docgen, the Dental Consent OCR/PDF service.
 # All three are mode 600, owned by `deploy`, and never in git. The deploy workflow copies this file and deploy.sh.
 # On a server shared with another app, COMPOSE_FILE=compose.yaml:compose.shared-host.yaml in .env (README).
 name: dentlegal
@@ -21,6 +22,9 @@ x-app: &app
     REDIS_HOST: redis
     REDIS_PASSWORD: ${REDIS_PASSWORD:?}
     AI_SERVICE_URL: http://ai:8000
+    # docgen (Dental Consent): examination-sheet OCR and consent PDFs, reachable only on the `docgen` network.
+    DOCGEN_URL: http://docgen:8000
+    DOCGEN_TOKEN: ${DOCGEN_TOKEN:?}
     DOCUMENTS_ROOT: /srv/documents
     # Uploaded knowledge sources: on the shared volume, since `app` saves them and `horizon` indexes them.
     KNOWLEDGE_ROOT: /srv/documents/knowledge
@@ -60,11 +64,14 @@ services:
 
   app:
     <<: *app
+    networks: [default, docgen]
 
   horizon:
     <<: *app
     command: ["php", "artisan", "horizon"]
     healthcheck: { disable: true }
+    # OCR runs as a queued job, so the workers reach docgen too.
+    networks: [default, docgen]
     depends_on:
       app: { condition: service_healthy }
 
@@ -84,6 +91,26 @@ services:
       AI_RELEASE: ${IMAGE_TAG:?}
     depends_on:
       postgres: { condition: service_healthy }
+
+  # Dental Consent's OCR and PDF renderer (DENTAL_CONSENT_PLAN.md §3.2, §11): the ai image in docgen mode. No models,
+  # no database, no Anthropic key, stores nothing. Only on the internal `docgen` network: it can't reach the internet,
+  # and only `app` and `horizon` can reach it.
+  docgen:
+    image: ${REGISTRY:?}/dentlegal-ai:${IMAGE_TAG:?}
+    restart: unless-stopped
+    environment:
+      APP_MODE: docgen
+      DOCGEN_ENV: production
+      DOCGEN_TOKEN: ${DOCGEN_TOKEN:?}
+      WEB_CONCURRENCY: "1"
+    networks: [docgen]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
 
   postgres:
     image: pgvector/pgvector:0.8.1-pg17
@@ -121,6 +148,12 @@ networks:
       config:
         # Not 172.30.0.0/24: another app on the shared host already uses it. Override with NETWORK_SUBNET.
         - subnet: ${NETWORK_SUBNET:-172.31.230.0/24}
+  # Laravel ↔ docgen only. `internal: true`: no route out of the host, so docgen can't send anything anywhere.
+  docgen:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${DOCGEN_SUBNET:-172.31.232.0/24}
 
 volumes:
   pgdata:

@@ -4,7 +4,7 @@ The same files run staging (Hostinger KVM 4, synthetic data) and production (KVM
 
 | File | Purpose |
 |---|---|
-| `compose.yaml` | the stack: `caddy` (edge, TLS), `app` (Laravel on FrankenPHP), `horizon`, `scheduler`, `ai`, `postgres`, `redis` |
+| `compose.yaml` | the stack: `caddy` (edge, TLS), `app` (Laravel on FrankenPHP), `horizon`, `scheduler`, `ai`, `docgen` (the ai image with `APP_MODE=docgen`: Dental Consent OCR and PDFs), `postgres`, `redis` |
 | `Caddyfile` | the hosts: API, portal (dashboard), site, the dentist web app (`app.`) and the Dental Consent web app (`consent.`); baked into the edge image |
 | `web.Dockerfile` | the edge image: Caddy + the dashboard, site and both Flutter web builds for one environment |
 | `postgres-init.sh` | first start: the non-superuser `dentlegal` role, its database and the extensions |
@@ -38,7 +38,8 @@ As root on a fresh Ubuntu 24.04 VPS:
 
    Use a separate value for each password and token. `APP_KEY` is `base64:` followed by `openssl rand -base64 32`.
    `DOCUMENT_MASTER_KEY` is also `openssl rand -base64 32` (no prefix). `AI_SERVICE_TOKEN` must be the same in
-   `app.env` and `ai.env`. Copy every value into the shared password manager, and keep `DOCUMENT_MASTER_KEY` offline
+   `app.env` and `ai.env`. `DOCGEN_TOKEN` goes in `.env` only (32+ characters): `compose.yaml` passes it to both
+   `docgen` and Laravel, and docgen refuses to start without it. Copy every value into the shared password manager, and keep `DOCUMENT_MASTER_KEY` offline
    as well: without it the stored documents can't be read.
 7. **Registry access:** a GitHub token with `read:packages` only, then as `deploy`:
 
@@ -109,7 +110,7 @@ DentLegal runs without public ports and that edge forwards the DentLegal hosts t
 
 What the override changes: DentLegal's Caddy publishes no ports and serves plain HTTP inside Docker, trusting the
 edge network for the forwarded address; ai-svc runs **one** worker (each holds the models, ~5 GB); memory caps:
-ai-svc 7 GB, Postgres 1.5 GB, app and Horizon 768 MB each, Redis 512 MB, scheduler 384 MB, Caddy 256 MB. Measured
+ai-svc 7 GB, Postgres 1.5 GB, app, Horizon and docgen 768 MB each, Redis 512 MB, scheduler 384 MB, Caddy 256 MB. Measured
 for a 4-CPU / 16 GB server with about 11 GB free.
 
 ## What a deploy does
@@ -128,10 +129,19 @@ bash /srv/dentlegal/deploy.sh production <previous-sha> <previous-sha>-productio
 
 A migration that changed data needs the snapshot taken before the release (`docs/runbook.md` §4).
 
+## docgen (Dental Consent)
+
+`docgen` runs the `dentlegal-ai` image with `APP_MODE=docgen` (DENTAL_CONSENT_PLAN.md §3.2, §11): it reads the
+patient's name, national ID and file number from an examination-sheet photo (Tesseract) and renders consent PDFs
+(WeasyPrint). It loads no models, has no database or Anthropic key, and stores nothing. It sits only on the
+`docgen` network (`internal: true`, subnet `DOCGEN_SUBNET`, default `172.31.232.0/24`), shared with `app` and
+`horizon`, so it has no route to the internet. Laravel calls it at `DOCGEN_URL=http://docgen:8000` with the
+`X-Docgen-Token` header; its health check is `GET /health`. Memory cap 768 MB, one worker.
+
 ## Notes
 
 - Only Caddy publishes ports to the internet. Postgres listens on the server's loopback address for the backup
-  scripts; Redis and the app are reachable only inside the Compose network.
+  scripts; Redis and the app are reachable only inside the Compose network, docgen only from `app` and `horizon`.
 - Laravel trusts `X-Forwarded-For` from the Compose network only (`TRUSTED_PROXIES`), so rate limits see the client.
 - Staging uses the production images with `APP_ENV=staging`, the SMS log driver and the smoke-test accounts
   (`web/dashboard/e2e/README.md`). Never put real data on staging.

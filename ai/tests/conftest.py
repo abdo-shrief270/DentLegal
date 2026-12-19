@@ -22,6 +22,8 @@ os.environ.setdefault("AI_RETRIEVAL_CONSULT_SCORER", "cross_encoder")
 os.environ.setdefault("AI_NER", "none")
 os.environ.setdefault("AI_SERVICE_TOKEN", "test-token")
 os.environ.setdefault("AI_MASKING_SECRET", "test-masking-secret")
+# docgen (APP_MODE=docgen) assumes production unless told otherwise; its tests build their own settings.
+os.environ.setdefault("DOCGEN_ENV", "testing")
 
 from app.core.config import Settings
 from app.retrieval.models import HashingEmbedder, vector_literal

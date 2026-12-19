@@ -33,6 +33,11 @@ services:
     # and 34 s to rerank 12 passages. The models fit well inside 7 GB.
     memswap_limit: 7g
 
+  # No models: the 768 MB cap from compose.yaml holds here too (DENTAL_CONSENT_PLAN.md R11); swap off as for ai-svc.
+  docgen:
+    mem_limit: 768m
+    memswap_limit: 768m
+
   postgres:
     mem_limit: 1536m
   redis:
