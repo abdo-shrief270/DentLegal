@@ -6,7 +6,7 @@ use App\Modules\Consent\Enums\ConsentStatus as S;
 use App\Support\Api\ApiException;
 use PHPUnit\Framework\TestCase;
 
-/** docs/dental-consent-api.md §9.1: only the listed transitions are allowed. */
+/** docs/dental-consent-api.md §9.1 and §12.1 (cancel-session): only the listed transitions are allowed. */
 class ConsentStatusTest extends TestCase
 {
     /** The full allowed set; every other pair must be refused. */
@@ -14,8 +14,10 @@ class ConsentStatusTest extends TestCase
         ['draft', 'awaiting_patient_review'],
         ['awaiting_patient_review', 'awaiting_signature'],
         ['awaiting_patient_review', 'declined'],
+        ['awaiting_patient_review', 'draft'],
         ['awaiting_signature', 'awaiting_doctor_finalization'],
         ['awaiting_signature', 'declined'],
+        ['awaiting_signature', 'draft'],
         ['awaiting_doctor_finalization', 'signed'],
         ['awaiting_doctor_finalization', 'draft'],
         ['signed', 'withdrawn'],

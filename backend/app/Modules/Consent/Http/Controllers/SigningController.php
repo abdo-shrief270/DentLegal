@@ -136,6 +136,12 @@ final class SigningController
         return response()->json(['data' => $this->sessions->sendBack(ConsentDirectory::for(ConsentScope::from($request)), $consent)]);
     }
 
+    /** §12.1: back to draft from the patient's review or signature step, before the patient confirmed. */
+    public function cancelSession(Request $request, string $consent): JsonResponse
+    {
+        return response()->json(['data' => $this->sessions->cancel($this->session($request), $consent)]);
+    }
+
     /** What the signing left behind until finalisation; the signature itself only behind a 5-minute link. */
     public function evidence(Request $request, string $consent): JsonResponse
     {

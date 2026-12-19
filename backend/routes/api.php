@@ -21,10 +21,12 @@ use App\Modules\Consent\Http\Controllers\ContextController;
 use App\Modules\Consent\Http\Controllers\CustomizationController;
 use App\Modules\Consent\Http\Controllers\EntitlementController;
 use App\Modules\Consent\Http\Controllers\ExamSheetFileController;
+use App\Modules\Consent\Http\Controllers\FinalizationController;
 use App\Modules\Consent\Http\Controllers\GrantController;
 use App\Modules\Consent\Http\Controllers\LibraryController;
 use App\Modules\Consent\Http\Controllers\MemberController;
 use App\Modules\Consent\Http\Controllers\OcrJobController;
+use App\Modules\Consent\Http\Controllers\PasswordCheckController;
 use App\Modules\Consent\Http\Controllers\PatientController;
 use App\Modules\Consent\Http\Controllers\SigningController;
 use App\Modules\Consent\Http\Controllers\StaffActivationController;
@@ -113,6 +115,8 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
             Route::post('auth/logout', [MeController::class, 'logout'])->name('dc.auth.logout');
             // The signed-in account for either app's token (`/me` stays dentist-only), used to restore a session.
             Route::get('me', [MeController::class, 'show'])->name('dc.me.show');
+            // The staff app lock's password fallback (§12.1); five wrong passwords a minute per user.
+            Route::post('me/verify-password', PasswordCheckController::class)->name('dc.me.verify-password');
 
             Route::get('clinics', [ClinicController::class, 'index'])->name('dc.clinics.index');
             Route::post('clinics', [ClinicController::class, 'store'])->middleware('dc.entitled')->name('dc.clinics.store');
@@ -157,6 +161,12 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('{consent}/decline', [SigningController::class, 'decline'])->whereUuid('consent')->name('dc.consents.decline');
         Route::post('{consent}/send-back', [SigningController::class, 'sendBack'])->whereUuid('consent')->name('dc.consents.send-back');
         Route::get('{consent}/signing-evidence', [SigningController::class, 'evidence'])->whereUuid('consent')->name('dc.consents.signing-evidence');
+        Route::post('{consent}/cancel-session', [SigningController::class, 'cancelSession'])->whereUuid('consent')->name('dc.consents.cancel-session');
+        // Finalisation and evidence (§12.1).
+        Route::post('{consent}/finalize', [FinalizationController::class, 'finalize'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.finalize');
+        Route::get('{consent}/document', [FinalizationController::class, 'document'])->whereUuid('consent')->name('dc.consents.document');
+        Route::get('{consent}/files', [FinalizationController::class, 'files'])->whereUuid('consent')->name('dc.consents.files');
+        Route::get('{consent}/verification', [FinalizationController::class, 'verification'])->whereUuid('consent')->name('dc.consents.verification');
         // Customisation (docs/dental-consent-api.md §10): writing a revision needs `dc.entitled`, reading does not.
         Route::get('{consent}/customizations', [CustomizationController::class, 'index'])->whereUuid('consent')->name('dc.consents.customizations.index');
         Route::post('{consent}/customizations', [CustomizationController::class, 'store'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.customizations.store');
@@ -183,6 +193,10 @@ Route::get('v1/dc/logos/{logo}/file', [BrandingController::class, 'file'])->wher
 // A temporary signature behind a 5-minute signed link bound to the viewer (issued by signing-evidence, §11).
 Route::get('v1/dc/signatures/{file}/file', [SigningController::class, 'file'])->whereUuid('file')
     ->middleware(['signed', 'throttle:api'])->name('dc.signatures.file');
+// A consent's stored file (final PDF, JSON export, logo snapshot, examination sheet) behind a 5-minute signed link
+// bound to the viewer (issued, recorded and audited by /dc/consents/{consent}/files and /document, §12.1).
+Route::get('v1/dc/consent-files/{file}/file', [FinalizationController::class, 'file'])->whereUuid('file')
+    ->middleware(['signed', 'throttle:api'])->name('dc.consent-files.file');
 // A confirmed examination sheet behind a 5-minute signed link (issued and audited by /dc/patients/{patient}/exam-sheets).
 Route::get('v1/dc/exam-sheets/{file}/file', ExamSheetFileController::class)->whereUuid('file')
     ->middleware(['signed', 'throttle:api'])->name('dc.exam-sheets.file');

@@ -8,7 +8,7 @@ use App\Modules\Consent\Enums\TemplateVersionStatus;
 use App\Modules\Consent\Models\ConsentProcedure;
 use App\Modules\Consent\Models\ConsentRecord;
 
-/** The ConsentSummary and Consent shapes of docs/dental-consent-api.md §8. Load ConsentDirectory::presentable first. */
+/** The ConsentSummary and Consent shapes of docs/dental-consent-api.md §8 and §12.1. Load ConsentDirectory::presentable first. */
 final class ConsentPresenter
 {
     /** @return array<string, mixed> */
@@ -25,6 +25,7 @@ final class ConsentPresenter
             'parent_id' => $c->parent_id,
             'created_at' => $c->created_at->toIso8601ZuluString(),
             'updated_at' => $c->updated_at->toIso8601ZuluString(),
+            'signed_at' => $c->signed_at?->toIso8601ZuluString(),
         ];
     }
 
@@ -34,7 +35,7 @@ final class ConsentPresenter
         return [
             ...self::summary($c),
             'doctor' => ['id' => $c->doctor_id, 'name' => $c->doctor->name],
-            'clinic' => ['id' => $c->clinic_id, 'name_ar' => $c->clinic->name_ar, 'name_en' => $c->clinic->name_en],
+            'clinic' => ['id' => $c->clinic_id, 'name_ar' => $c->clinic->name_ar, 'name_en' => $c->clinic->name_en, 'timezone' => $c->clinic->timezone],
             'procedures' => $c->procedures->sortBy('ordinal')->map(fn (ConsentProcedure $p): array => [
                 'procedure_id' => $p->procedure_id,
                 'code' => $p->procedure->code,
@@ -54,7 +55,16 @@ final class ConsentPresenter
             'identity_source' => $c->identity_source?->value,
             'current_revision_no' => $c->currentRevision?->revision_no,
             'uses_draft_content' => $c->uses_draft_content,
-            'signed_at' => $c->signed_at?->toIso8601ZuluString(),
+            // §12.1: what finalisation and the lifecycle left on the record.
+            'verification_code' => $c->verification_code,
+            'pdf_sha256' => $c->pdf_sha256,
+            'finalized_by' => $c->finalizer === null ? null : ['id' => $c->finalizer->id, 'name' => $c->finalizer->name],
+            'withdrawn_at' => $c->withdrawn_at?->toIso8601ZuluString(),
+            'superseded_at' => $c->superseded_at?->toIso8601ZuluString(),
+            'superseded_by_id' => $c->supersededBy?->id,
+            'children' => $c->children->map(fn (ConsentRecord $child): array => [
+                'id' => $child->id, 'number' => $child->number, 'kind' => $child->kind->value, 'status' => $child->status->value,
+            ])->values()->all(),
         ];
     }
 }

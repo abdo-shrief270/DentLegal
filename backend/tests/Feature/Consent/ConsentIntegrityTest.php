@@ -182,7 +182,7 @@ class ConsentIntegrityTest extends TestCase
     {
         $consent = $this->consent($this->patient);
         $file = $this->file($consent, ConsentFileKind::JsonExport);
-        DB::table('consent_snapshots')->insert(['consent_id' => $consent->id, 'content' => '[]', 'doctor' => '{}', 'clinic' => '{}', 'template_versions' => '[]']);
+        DB::table('consent_snapshots')->insert(['consent_id' => $consent->id, 'content' => '[]', 'doctor' => '{}', 'clinic' => '{}', 'template_versions' => '[]', 'json_file_id' => $file->id]);
         DB::table('consent_events')->insert(['consent_id' => $consent->id, 'event' => 'created', 'hash' => hash('sha256', 'first')]);
 
         $this->assertDatabaseRefuses(fn () => DB::table('consent_snapshots')->where('consent_id', $consent->id)->update(['content' => '["tampered"]']), 'consent_snapshots is insert-only');
@@ -199,6 +199,14 @@ class ConsentIntegrityTest extends TestCase
         $sheet = $this->file($consent, ConsentFileKind::ExamSheet);
         DB::table('consent_files')->where('id', $sheet->id)->delete();
         $this->assertDatabaseMissing('consent_files', ['id' => $sheet->id]);
+
+        // §12.1: what a failed finalisation left behind (referenced by nothing) may go; referenced evidence may not.
+        foreach ([ConsentFileKind::FinalPdf, ConsentFileKind::JsonExport, ConsentFileKind::LogoSnapshot] as $kind) {
+            $orphan = $this->file($consent, $kind);
+            DB::table('consent_files')->where('id', $orphan->id)->delete();
+            $this->assertDatabaseMissing('consent_files', ['id' => $orphan->id]);
+        }
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_files')->where('kind', 'logo')->orWhere('id', $file->id)->delete(), 'consent_files is insert-only');
         $this->assertDatabaseRefuses(fn () => DB::table('consent_files')->where('id', $file->id)->update(['kind' => 'exam_sheet']), 'consent_files is insert-only');
     }
 

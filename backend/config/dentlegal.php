@@ -108,6 +108,8 @@ return [
         // Deskew, threshold and Tesseract ara+eng on a 2,400 px sheet take a few seconds on CPU.
         'ocr_timeout' => (int) env('DOCGEN_OCR_TIMEOUT', 40),
         'pdf_timeout' => (int) env('DOCGEN_PDF_TIMEOUT', 30),
+        // The final consent PDF's archival variant (DC-D3): `pdf/a-3b`, or empty for a plain PDF.
+        'pdf_variant' => env('DOCGEN_PDF_VARIANT', 'pdf/a-3b'),
     ],
 
     // AI credits: 1 credit = $0.01 of Claude usage at list price. Each dentist gets a one-time allowance (admins

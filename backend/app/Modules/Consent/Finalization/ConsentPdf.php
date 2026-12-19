@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Consent\Finalization;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\View;
+
+/**
+ * The HTML of the final PDF (docs/dental-consent-api.md §12.2, plan §8.4), rendered once from the snapshot by the
+ * Blade view `consent::pdf` and turned into a PDF by docgen. It is self-contained: the logo and the signature are
+ * `data:` URIs and the fonts come from docgen, which fetches nothing.
+ *
+ * What it prints follows §9.5 for the patient (national ID in full, mobile masked with the guardian's label when it
+ * is the guardian's number, age and file number only when known, never an empty line) and §8.2 for the identity
+ * record ("taken from the examination sheet / typed, reviewed by …"), and it never calls the drawn signature anything
+ * more than a handwritten signature.
+ */
+final class ConsentPdf
+{
+    private const ROLE = [
+        'patient' => ['المريض', 'Patient'],
+        'guardian' => ['وليّ الأمر', 'Guardian'],
+        'representative' => ['الممثل النظامي', 'Legal representative'],
+    ];
+
+    private const PLACEHOLDER = ['tooth' => ['السن', 'Tooth'], 'area' => ['المنطقة', 'Area']];
+
+    /**
+     * @param  string  $signaturePng  the signing party's drawing, embedded under their name
+     * @param  string|null  $logoPng  the clinic's logo as it was at finalisation
+     */
+    public function html(FinalSnapshot $snapshot, CarbonImmutable $finalizedAt, string $verificationCode, string $signaturePng, ?string $logoPng): string
+    {
+        return View::make('consent::pdf', $this->data($snapshot, $finalizedAt, $verificationCode, $signaturePng, $logoPng))->render();
+    }
+
+    /** @return array<string, mixed> */
+    public function data(FinalSnapshot $snapshot, CarbonImmutable $finalizedAt, string $verificationCode, string $signaturePng, ?string $logoPng): array
+    {
+        $doc = $snapshot->document;
+        $header = (array) $doc['header'];
+        $clinic = (array) $header['clinic'];
+        $patient = (array) $header['patient'];
+        $tz = $snapshot->clinic['timezone'];
+        $party = $snapshot->signatory;
+        $parent = isset($header['parent']) ? (array) $header['parent'] : null;
+
+        return [
+            'number' => (string) $doc['number'],
+            'layout' => (string) $doc['layout'],
+            'watermark' => $doc['watermark'] !== null,
+            'title_ar' => (string) $header['title_ar'],
+            'title_en' => (string) $header['title_en'],
+            'clinic_ar' => (string) $clinic['name_ar'],
+            'clinic_en' => $clinic['name_en'] === null ? null : (string) $clinic['name_en'],
+            'logo' => $logoPng === null ? null : [
+                'src' => 'data:image/png;base64,'.base64_encode($logoPng),
+                'height_mm' => (int) (((array) ($clinic['logo'] ?? []))['height_mm'] ?? $snapshot->clinic['logo_max_height_mm']),
+            ],
+            'patient_rows' => $this->patientRows($patient),
+            'doctor_rows' => array_values(array_filter([
+                ['الطبيب', 'Doctor', (string) ((array) $header['doctor'])['name']],
+                ((array) $header['doctor'])['licence_no'] === null ? null : ['رقم الترخيص المهني', 'Licence no.', (string) ((array) $header['doctor'])['licence_no']],
+                ['تاريخ الإقرار', 'Date', (string) $header['date']],
+            ])),
+            'parent' => $parent === null ? null : [
+                'number' => (string) ($parent['number'] ?? ''),
+                'signed_at' => isset($parent['signed_at']) && is_string($parent['signed_at']) ? self::time($parent['signed_at'], $tz) : null,
+            ],
+            'identity' => $this->identity($snapshot->identity, $tz),
+            'procedures' => array_map(fn (mixed $p): array => [
+                'name_ar' => (string) ((array) $p)['name_ar'],
+                'name_en' => (string) ((array) $p)['name_en'],
+                'details' => $this->placeholders((array) (((array) $p)['placeholders'] ?? [])),
+            ], (array) $header['procedures']),
+            'blocks' => array_map(fn (mixed $b): array => [
+                'key' => (string) ((array) $b)['key'],
+                'ar' => PdfMarkup::html(((array) $b)['body_ar'] ?? null),
+                'en' => PdfMarkup::html(((array) $b)['body_en'] ?? null),
+            ], (array) $doc['blocks']),
+            'signatory' => [
+                'role_ar' => self::ROLE[$party['role']][0] ?? $party['role'],
+                'role_en' => self::ROLE[$party['role']][1] ?? $party['role'],
+                'name' => $party['full_name'],
+                'relation' => $party['relation'],
+                'id_last4' => $party['id_last4'],
+                'signature' => 'data:image/png;base64,'.base64_encode($signaturePng),
+                'confirmed_at' => self::time($party['confirmed_at'], $tz),
+                'revision_no' => $party['revision_no'],
+            ],
+            'doctor_ack' => [
+                'name' => $snapshot->doctor['name'],
+                'licence_no' => $snapshot->doctor['licence_no'],
+                'finalized_at' => self::time($finalizedAt->toIso8601ZuluString(), $tz),
+            ],
+            'footer' => [
+                'left' => self::cssString($doc['number'].' · '.$snapshot->versionLabels()),
+                'right' => self::cssString($verificationCode),
+            ],
+            'verification_code' => $verificationCode,
+            'timezone' => $tz,
+        ];
+    }
+
+    /** "2026-12-19 17:05 (Asia/Riyadh)": the clinic's local time, Latin digits. */
+    public static function time(string $utc, string $timezone): string
+    {
+        return CarbonImmutable::parse($utc)->setTimezone($timezone)->format('Y-m-d H:i')." ({$timezone})";
+    }
+
+    /**
+     * §9.5: name, national ID (in full), mobile (masked; the guardian's label when it is theirs), then age and file
+     * number only when present. A missing optional value leaves no row at all.
+     *
+     * @param  array<string, mixed>  $p
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function patientRows(array $p): array
+    {
+        $guardianMobile = ($p['mobile_owner'] ?? 'patient') === 'guardian';
+        $rows = [
+            ['اسم المريض', 'Patient name', $p['full_name'] ?? null],
+            ['رقم الهوية', 'National ID', $p['national_id'] ?? null],
+            [$guardianMobile ? 'جوال ولي الأمر' : 'الجوال', $guardianMobile ? "Guardian's mobile" : 'Mobile', $p['mobile_masked'] ?? null],
+            ['العمر', 'Age', isset($p['age']) ? (string) $p['age'] : null],
+            ['رقم الملف الطبي', 'Medical file no.', $p['medical_file_no'] ?? null],
+        ];
+
+        return array_values(array_map(
+            fn (array $r): array => [$r[0], $r[1], (string) $r[2]],
+            array_filter($rows, fn (array $r): bool => is_string($r[2]) && trim($r[2]) !== ''),
+        ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $placeholders
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function placeholders(array $placeholders): array
+    {
+        $out = [];
+        foreach (self::PLACEHOLDER as $key => [$ar, $en]) {
+            if (isset($placeholders[$key]) && is_string($placeholders[$key]) && $placeholders[$key] !== '') {
+                $out[] = [$ar, $en, $placeholders[$key]];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Plan §8.2: where the patient's details came from and who reviewed them, and nothing stronger.
+     *
+     * @param  array<string, mixed>  $identity
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function identity(array $identity, string $tz): array
+    {
+        $rows = [];
+        $by = $identity['confirmed_by']['name'] ?? null;
+        if (is_string($by) && is_string($identity['confirmed_at'] ?? null)) {
+            $rows[] = ['مصدر بيانات المريض', 'Source of patient details', $identity['source'] === 'ocr' ? 'ورقة الفحص · Examination sheet' : 'إدخال يدوي · Typed in'];
+            $rows[] = ['راجعها وأكّدها', 'Reviewed and confirmed by', $by];
+            $rows[] = ['وقت المراجعة', 'Reviewed at', self::time($identity['confirmed_at'], $tz)];
+        }
+        $checkedBy = $identity['document_checked_by']['name'] ?? null;
+        if (is_string($checkedBy) && is_string($identity['document_checked_at'] ?? null)) {
+            $rows[] = ['اطّلع على وثيقة هوية المريض', "Checked the patient's ID document", $checkedBy];
+            $rows[] = ['وقت الاطّلاع على الوثيقة', 'ID document checked at', self::time($identity['document_checked_at'], $tz)];
+        }
+
+        return $rows;
+    }
+
+    /** A CSS string literal for the page-margin boxes. */
+    private static function cssString(string $text): string
+    {
+        return '"'.str_replace(['\\', '"', "\n", '<', '>'], ['\\\\', '\\"', ' ', '\\3C ', '\\3E '], $text).'"';
+    }
+}

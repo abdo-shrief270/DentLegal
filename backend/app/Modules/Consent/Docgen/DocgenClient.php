@@ -32,11 +32,15 @@ class DocgenClient
         return OcrFields::fromArray($body);
     }
 
-    /** `POST /pdf/render`: self-contained HTML (fonts and images inline) to PDF bytes. */
-    public function renderPdf(string $html): string
+    /**
+     * `POST /pdf/render`: self-contained HTML (fonts and images inline) to PDF bytes. `$variant` asks for an archival
+     * variant docgen supports (`pdf/a-3b`); null is a plain PDF.
+     */
+    public function renderPdf(string $html, ?string $variant = null): string
     {
+        $body = ['html' => $html, 'base_url' => null] + ($variant === null ? [] : ['pdf_variant' => $variant]);
         $response = $this->send(
-            fn (PendingRequest $r): Response => $r->accept('application/pdf')->post('/pdf/render', ['html' => $html, 'base_url' => null]),
+            fn (PendingRequest $r): Response => $r->accept('application/pdf')->post('/pdf/render', $body),
             (int) config('dentlegal.docgen.pdf_timeout'),
         );
         $pdf = $response->body();

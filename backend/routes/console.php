@@ -22,3 +22,6 @@ Schedule::command('ai:spend-alert')->everyFifteenMinutes()->onOneServer()->witho
 
 // Dental Consent (DC-D10): examination-sheet images of unconfirmed OCR jobs after a day, kept ones after retention.
 Schedule::command('dc:ocr-cleanup')->hourly()->onOneServer()->withoutOverlapping();
+
+// Dental Consent (§12.1): files a failed finalisation left behind, and signature images of signed consents.
+Schedule::command('dc:files:prune-orphans')->dailyAt('02:40')->timezone('Asia/Riyadh')->onOneServer()->withoutOverlapping();
