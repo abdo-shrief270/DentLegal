@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $original_mime
  * @property string $uploaded_by
  * @property Carbon $created_at
+ * @property-read ConsentFile $file
  */
 class ClinicLogo extends Model
 {

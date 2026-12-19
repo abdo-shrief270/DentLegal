@@ -31,12 +31,15 @@ final class ConsentScope
 
     public static function from(Request $request): self
     {
-        $scope = $request->attributes->get(self::ATTRIBUTE);
-        if (! $scope instanceof self) {
-            throw new LogicException('This route needs the dc.scope middleware.');
-        }
+        return self::tryFrom($request) ?? throw new LogicException('This route needs the dc.scope middleware.');
+    }
 
-        return $scope;
+    /** Null on a `dc.scope:none` route called by an employee, who acts for no doctor there. */
+    public static function tryFrom(Request $request): ?self
+    {
+        $scope = $request->attributes->get(self::ATTRIBUTE);
+
+        return $scope instanceof self ? $scope : null;
     }
 
     public function attachTo(Request $request): void

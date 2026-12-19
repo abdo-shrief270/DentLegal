@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Actions;
 
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Consent\Support\TokenAbility;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
@@ -38,7 +39,8 @@ final class PasswordLogin
             throw ApiException::rateLimited(RateLimiter::availableIn($key));
         }
 
-        $user = $identifier === null ? null : User::query()->role(Role::Dentist->value)
+        // Dental Consent clinic employees sign in here too; they get a `clinic_staff` token (below).
+        $user = $identifier === null ? null : User::query()->role([Role::Dentist->value, Role::ClinicStaff->value])
             ->where(str_contains($identifier, '@') ? 'email' : 'phone_e164', $identifier)->first();
         // Check against a dummy hash when there is no account (or no password yet), so timing does not reveal it.
         $valid = Hash::check($password, $user->password ?? self::DUMMY_HASH) && $user !== null && $user->password !== null;
@@ -51,7 +53,9 @@ final class PasswordLogin
         RateLimiter::clear($key);
 
         return DB::transaction(function () use ($user, $device): array {
-            $token = ($this->issue)($user, $device);
+            // A doctor keeps the doctor token exactly as before; only an account that is not a doctor gets the other.
+            $abilities = $user->hasRole(Role::Dentist->value) ? null : [TokenAbility::CLINIC_STAFF];
+            $token = ($this->issue)($user, $device, $abilities);
             $this->audit->record('auth.login', $user, $user, ['platform' => $device['platform']]);
 
             return ['token' => $token, 'user' => $user];

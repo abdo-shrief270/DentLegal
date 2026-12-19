@@ -1,0 +1,49 @@
+# SYNTHETIC PLACEHOLDER - DRAFT, NOT APPROVED.
+# The general local anaesthesia module. It is added once to a treatment consent when local anaesthesia is planned
+# and is never a consent of its own. Replace this wording with the reviewed text before publishing.
+
+@template
+code: MOD-LA-GENERAL
+kind: module
+title_ar: وحدة التخدير الموضعي (معلومات عامة)
+title_en: Local anaesthesia module (general information)
+layout: side_by_side
+selectable: no
+
+@section
+type: local_anaesthesia
+condition: local_anaesthesia
+dedupe_key: module.la.general
+edit_policy: locked
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.** نص مؤقت للعرض فقط، يُستبدل بالنص المعتمد بعد المراجعة.
+
+يُستخدم التخدير الموضعي لتخفيف الإحساس بالألم في منطقة العلاج أثناء الإجراء.
+
+[en]
+**Synthetic draft, not approved.** Placeholder text for demonstration only, to be replaced by the reviewed text.
+
+Local anaesthesia is used to reduce the feeling of pain in the treated area during the procedure.
+
+@section
+type: local_anaesthesia
+condition: local_anaesthesia
+dedupe_key: module.la.effects
+edit_policy: locked
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**مسودة تجريبية غير معتمدة.** قد يستمر الخدر بعد انتهاء الزيارة لبعض الوقت. يُرجى إبلاغ الطبيب بأي حساسية سابقة أو حالة صحية أو أدوية تتناولها.
+
+- تجنّب الأكل والمشروبات الساخنة حتى يزول الخدر.
+- تجنّب عضّ الشفة أو اللسان أو الخد.
+
+[en]
+**Synthetic draft, not approved.** Numbness may last for some time after the visit. Please tell the dentist about any previous allergy, medical condition or medicines you take.
+
+- Avoid eating and hot drinks until the numbness wears off.
+- Avoid biting your lip, tongue or cheek.
