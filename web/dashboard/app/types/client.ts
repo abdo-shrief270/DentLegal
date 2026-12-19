@@ -6,6 +6,7 @@ import type {
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceType, SourceVersion, StatsOverview,
 } from './api'
 import type { DcAdminApi } from './dc'
+import type { DcOversightApi } from './dcOversight'
 
 export interface InviteInfo { name: string; email: string; role: Role }
 export interface TwoFactorSetup { secret: string; otpauthUrl: string; recoveryCodes: string[] }
@@ -93,6 +94,8 @@ export interface DashboardApi {
   }
   /** Dental Consent template library (/api/v1/admin/dc, docs/dental-consent-api.md §6). */
   dc: DcAdminApi
+  /** Dental Consent oversight: counts, clinics, the consent event trail, settings (docs/dental-consent-api.md §12.5). */
+  dcOversight: DcOversightApi
 }
 
 export class ApiError extends Error {

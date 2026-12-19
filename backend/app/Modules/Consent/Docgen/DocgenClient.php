@@ -48,13 +48,14 @@ class DocgenClient
     }
 
     /**
-     * `GET /health`.
+     * `GET /health`. A caller that only shows a status (the portal's settings page) passes a short `$timeout`, which
+     * also caps the connect timeout.
      *
      * @return array<string, mixed>
      */
-    public function health(): array
+    public function health(?int $timeout = null): array
     {
-        return (array) $this->send(fn (PendingRequest $r): Response => $r->get('/health'))->json();
+        return (array) $this->send(fn (PendingRequest $r): Response => $r->get('/health'), $timeout)->json();
     }
 
     /** @param callable(PendingRequest): Response $call */
@@ -64,7 +65,7 @@ class DocgenClient
         $request = Http::baseUrl((string) $cfg['url'])
             ->withHeaders(['X-Docgen-Token' => (string) $cfg['token']])
             ->acceptJson()
-            ->connectTimeout((int) $cfg['connect_timeout'])
+            ->connectTimeout(min((int) $cfg['connect_timeout'], $timeout ?? PHP_INT_MAX))
             ->timeout($timeout ?? (int) $cfg['timeout']);
 
         try {

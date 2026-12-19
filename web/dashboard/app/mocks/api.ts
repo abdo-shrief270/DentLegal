@@ -9,6 +9,7 @@ import {
 } from './data'
 import { createEvalMocks } from './evals'
 import { createDcMocks } from './dc'
+import { createDcOversightMocks } from './dcOversight'
 
 const SESSION_KEY = 'dl-mock-session'
 
@@ -566,6 +567,7 @@ export function createMockApi(): DashboardApi {
       ...evals,
     },
     dc: createDcMocks(wait),
+    dcOversight: createDcOversightMocks(wait),
   }
 }
 

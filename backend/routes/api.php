@@ -11,6 +11,7 @@ use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
 use App\Modules\Citations\Http\Controllers\CitationSampleController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminCatalogueController;
+use App\Modules\Consent\Http\Controllers\Admin\AdminOversightController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminProposalController;
 use App\Modules\Consent\Http\Controllers\Admin\AdminTemplateController;
 use App\Modules\Consent\Http\Controllers\BrandingController;
@@ -291,4 +292,13 @@ Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:ad
     Route::put('versions/{templateVersion}/sections', [AdminTemplateController::class, 'replaceSections'])->whereUuid('templateVersion')->name('admin.dc.versions.sections');
     Route::post('versions/{templateVersion}/publish', [AdminTemplateController::class, 'publish'])->whereUuid('templateVersion')->name('admin.dc.versions.publish');
     Route::post('import', [AdminTemplateController::class, 'import'])->middleware('throttle:uploads')->name('admin.dc.import');
+});
+
+// Admin: Dental Consent oversight (docs/dental-consent-api.md §12.5). Read-only; every read is audited.
+Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:admin', 'throttle:dashboard'])->group(function (): void {
+    Route::get('overview', [AdminOversightController::class, 'overview'])->name('admin.dc.overview');
+    Route::get('clinics', [AdminOversightController::class, 'clinics'])->name('admin.dc.clinics.index');
+    Route::get('audit', [AdminOversightController::class, 'audit'])->name('admin.dc.audit.index');
+    Route::get('audit/chain/{number}', [AdminOversightController::class, 'chain'])->where('number', '[A-Za-z0-9\-]{1,40}')->name('admin.dc.audit.chain');
+    Route::get('settings', [AdminOversightController::class, 'settings'])->name('admin.dc.settings');
 });

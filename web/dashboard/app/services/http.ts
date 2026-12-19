@@ -5,6 +5,7 @@ import type { AddonPack, AiCosts, EvalCandidate, EvalCompareRow, EvalComparison,
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 import { createDcHttpApi } from './dc'
+import { createDcOversightHttpApi } from './dcOversight'
 
 function xsrfToken(): string | undefined {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)
@@ -227,5 +228,6 @@ export function createHttpApi(baseURL: string): DashboardApi {
       startLoadTest: async (params) => camel(await unwrap(request<{ data: unknown }>('/api/v1/admin/load-tests', { method: 'POST', body: params }))) as LoadTestRun,
     },
     dc: createDcHttpApi(request),
+    dcOversight: createDcOversightHttpApi(request),
   }
 }
