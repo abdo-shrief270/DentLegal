@@ -367,6 +367,9 @@ abstract class DocumentHeader with _$DocumentHeader {
 
     /// In full: the document shows the national ID whole and the mobile masked (§9.5).
     String? patientNationalId,
+
+    /// The last four digits, from servers before §9.5.
+    String? patientNationalIdLast4,
     String? patientFileNo,
 
     /// `05• ••• 4417`.
@@ -395,6 +398,7 @@ abstract class DocumentHeader with _$DocumentHeader {
       doctorLicenceNo: doctor['licence_no'] as String?,
       patientName: patient['full_name'] as String? ?? '',
       patientNationalId: patient['national_id'] as String?,
+      patientNationalIdLast4: patient['national_id_last4'] as String?,
       patientFileNo: patient['medical_file_no'] as String?,
       patientMobileMasked: patient['mobile_masked'] as String?,
       patientMobileOwner: MobileOwner.parse(patient['mobile_owner']),

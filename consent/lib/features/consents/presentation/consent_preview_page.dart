@@ -11,6 +11,7 @@ import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/state_message.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/consent_models.dart';
+import '../../signing/presentation/signing_routes.dart';
 import 'consent_errors.dart';
 import 'consent_providers.dart';
 import '../../customize/presentation/customize_routes.dart';
@@ -20,7 +21,7 @@ import 'widgets/consent_document_view.dart';
 /// The generated document of a draft (`POST /dc/consents/{id}/preview`), in both languages, with the linked GA
 /// consent when there is one. «تخصيص النص» opens the editor for a draft; after a customised revision is saved the
 /// preview is loaded again, so the server records `preview_opened` for that revision before it can be presented.
-/// The patient mode comes in the next phase. Screenshots are blocked: it shows patient data.
+/// «عرض على المريض» starts patient mode. Screenshots are blocked: it shows patient data.
 class ConsentPreviewPage extends ConsumerWidget {
   const ConsentPreviewPage({super.key, required this.consentId});
 
@@ -206,7 +207,7 @@ class CustomRevisionBanner extends StatelessWidget {
   }
 }
 
-/// Customise opens the editor (drafts only); present comes in the next phase; save returns home (the draft is
+/// Customise opens the editor (drafts only); present starts patient mode; save returns home (the draft is
 /// already saved on the server).
 class _Actions extends StatelessWidget {
   const _Actions({required this.consentId, required this.canCustomize});
@@ -242,31 +243,14 @@ class _Actions extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       key: const Key('consent-present'),
-                      onPressed: null,
+                      onPressed: () => context.go(SigningRoutes.patientMode(consentId)),
                       icon: const Icon(LucideIcons.tablet, size: 18),
                       label: Text(l10n.consentPresent, overflow: TextOverflow.ellipsis),
                     ),
                   ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(LucideIcons.hourglass, size: 13, color: AppColors.muted),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        l10n.customPresentNextPhase,
-                        key: const Key('consent-next-phase'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: AppColors.muted),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 8),
               FilledButton.icon(
                 key: const Key('consent-save-draft'),
                 onPressed: () {

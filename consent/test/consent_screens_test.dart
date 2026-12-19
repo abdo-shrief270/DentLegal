@@ -62,10 +62,9 @@ void main() {
       final en = tester.getCenter(find.descendant(of: block, matching: find.byKey(const Key('consent-body-en'))));
       expect(ar.dy, lessThan(en.dy), reason: 'Arabic first');
 
-      // Customising is open for a draft; presenting is for the next phase.
+      // Customising and presenting are both open for a draft.
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('consent-customize'))).onPressed, isNotNull);
-      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('consent-present'))).onPressed, isNull);
-      expect(find.byKey(const Key('consent-next-phase')), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('consent-present'))).onPressed, isNotNull);
 
       await tester.scrollUntilVisible(find.byKey(const Key('consent-ga-card')), -300, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.byKey(const Key('consent-ga-card')));

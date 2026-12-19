@@ -52,7 +52,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
   final int pageSize;
   final DateTime Function() _now;
 
-  final List<_Record> _records = [];
+  final List<FakeConsentRecord> _records = [];
   final Map<String, Consent> _byKey = {};
   int _sequence = 100;
   int _ids = 0;
@@ -108,6 +108,8 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
     await _delay();
     final r = _find(id);
     if (!r.consent.isDraft) throw const ApiError('consent_not_draft', 'لم يعد هذا الإقرار مسودة.', status: 409);
+    // The `preview_opened` event the signing session needs for the current revision (contract §8, §11).
+    r.previewedRevisions.add(r.consent.currentRevisionNo);
     return r.document;
   }
 
@@ -192,7 +194,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
   }
 
   /// Draft only (409 `consent_not_draft`), and [baseRevisionNo] must be current (409 `revision_conflict`).
-  void _checkWritable(_Record r, int? baseRevisionNo) {
+  void _checkWritable(FakeConsentRecord r, int? baseRevisionNo) {
     if (!r.consent.isDraft) throw ApiError('consent_not_draft', 'لم يعد هذا الإقرار مسودة.', status: 409, details: {'status': r.consent.summary.status.code});
     if (baseRevisionNo != null && baseRevisionNo != r.current.no) {
       throw ApiError('revision_conflict', 'تغيّر نص الإقرار منذ فتحه. أعد تحميله.', status: 409, details: {'current_revision_no': r.current.no});
@@ -215,7 +217,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
   Future<CustomizationDiff> diff(String consentId, {int? from, int? to}) async {
     await _delay();
     final r = _find(consentId);
-    _Revision revision(int no, String field) => r.revisions.where((v) => v.no == no).firstOrNull ?? (throw FakeComposer.validation(field, 'not_found'));
+    FakeRevision revision(int no, String field) => r.revisions.where((v) => v.no == no).firstOrNull ?? (throw FakeComposer.validation(field, 'not_found'));
     var a = revision(from ?? 1, 'from');
     var b = revision(to ?? r.current.no, 'to');
     // Either order works.
@@ -272,10 +274,10 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
     return 'prop-${proposals.length}';
   }
 
-  void _addRevision(_Record r, CustomizationMode mode, List<ConsentBlock> blocks, List<ChangeRow> rows, DateTime at) {
+  void _addRevision(FakeConsentRecord r, CustomizationMode mode, List<ConsentBlock> blocks, List<ChangeRow> rows, DateTime at) {
     final author = _author();
     final no = r.current.no + 1;
-    r.revisions.add(_Revision(no: no, mode: mode, authorId: author.id, authorName: author.name, at: at, blocks: blocks, rows: rows));
+    r.revisions.add(FakeRevision(no: no, mode: mode, authorId: author.id, authorName: author.name, at: at, blocks: blocks, rows: rows));
     r.document = r.document.copyWith(revisionNo: no, blocks: blocks);
     r.consent = r.consent.copyWith(
       currentRevisionNo: no,
@@ -283,10 +285,27 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
     );
   }
 
-  _Record _find(String id) =>
+  /// A record and its document, for the fake signing session (contract §11) that changes its status.
+  FakeConsentRecord record(String id) => _find(id);
+
+  /// Sets a record's status, as the signing routes do on the server.
+  void setStatus(String id, ConsentStatus status) {
+    final r = _find(id);
+    r.consent = r.consent.copyWith(
+      summary: r.consent.summary.copyWith(status: status, updatedAt: _now().toUtc()),
+    );
+  }
+
+  /// A new current revision, as a customisation from another device would make (for the stale-revision tests).
+  void bumpRevision(String id) {
+    final r = _find(id);
+    _addRevision(r, CustomizationMode.savedVersion, r.document.blocks, const [], _now().toUtc());
+  }
+
+  FakeConsentRecord _find(String id) =>
       _records.where((r) => r.consent.id == id).firstOrNull ?? (throw const ApiError('not_found', 'العنصر المطلوب غير موجود.', status: 404));
 
-  _Record _make(NewConsent input, Patient p, DateTime at) {
+  FakeConsentRecord _make(NewConsent input, Patient p, DateTime at) {
     final composed = composer.compose(input);
     final s = scope();
     final number = 'DC-${at.year}-${(++_sequence).toString().padLeft(6, '0')}';
@@ -337,6 +356,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
         doctorLicenceNo: s.licenceNo,
         patientName: p.fullName,
         patientNationalId: nationalIdOf?.call(p.id),
+        patientNationalIdLast4: nationalIdOf == null ? p.nationalIdLast4 : null,
         patientFileNo: p.fileNo,
         patientMobileMasked: p.maskedMobile,
         patientMobileOwner: p.mobileOwner,
@@ -350,12 +370,12 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
     );
 
     final main = consent(id, number, input.kind, composed, ga: gaId);
-    final record = _Record(main, document(main, composed, general == null ? _treatmentTitle : (general.$6, general.$7)));
+    final record = FakeConsentRecord(main, document(main, composed, general == null ? _treatmentTitle : (general.$6, general.$7)));
     _records.add(record);
     if (gaId != null) {
       final gaComposed = composer.composeGa(input);
       final ga = consent(gaId, '$number-GA', ConsentKind.ga, gaComposed, parent: id);
-      _records.add(_Record(ga, document(ga, gaComposed, _gaTitle)));
+      _records.add(FakeConsentRecord(ga, document(ga, gaComposed, _gaTitle)));
     }
     return record;
   }
@@ -427,10 +447,11 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
   }
 }
 
-class _Record {
-  _Record(this.consent, this.document)
+/// One fake record: the record, its current document, its revisions, and the revisions a preview was opened for.
+class FakeConsentRecord {
+  FakeConsentRecord(this.consent, this.document)
     : revisions = [
-        _Revision(
+        FakeRevision(
           no: 1,
           mode: CustomizationMode.composed,
           authorId: consent.doctorId,
@@ -446,16 +467,19 @@ class _Record {
   ConsentDocument document;
 
   /// Revision 1 (the composed text) and every saved or reset revision after it; the last is current.
-  final List<_Revision> revisions;
+  final List<FakeRevision> revisions;
 
   /// The highest `x<n>` given to an additions block so far: numbers are never reused, even after a removal.
   int additions = 0;
 
-  _Revision get current => revisions.last;
+  final Set<int> previewedRevisions = {};
+
+  FakeRevision get current => revisions.last;
 }
 
-class _Revision {
-  _Revision({required this.no, required this.mode, this.authorId, required this.authorName, this.at, required this.blocks, this.rows = const []});
+/// One stored revision of a fake record.
+class FakeRevision {
+  FakeRevision({required this.no, required this.mode, this.authorId, required this.authorName, this.at, required this.blocks, this.rows = const []});
 
   final int no;
   final CustomizationMode mode;

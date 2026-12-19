@@ -8,6 +8,7 @@ import 'package:dental_consent/features/library/domain/library_models.dart';
 import 'package:dental_consent/features/library/presentation/library_routes.dart';
 import 'package:dental_consent/features/patients/presentation/patient_providers.dart';
 import 'package:dental_consent/features/patients/presentation/patient_routes.dart';
+import 'package:dental_consent/features/signing/presentation/signing_routes.dart';
 import 'package:dental_consent/features/wizard/presentation/wizard_routes.dart';
 import 'package:dental_consent/l10n/app_localizations.dart';
 import 'package:dl_core/connectivity/connectivity.dart';
@@ -61,6 +62,7 @@ Future<GoRouter> pumpFeature(
         builder: (_, _) => const Scaffold(body: Text('home')),
         routes: [PatientRoutes.route(), LibraryRoutes.route(), WizardRoutes.route(), ConsentRoutes.route()],
       ),
+      SigningRoutes.route(),
     ],
   );
   addTearDown(router.dispose);
