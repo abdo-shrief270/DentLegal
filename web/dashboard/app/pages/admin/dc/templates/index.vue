@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DcProcedure, DcSpecialty, DcTemplateInput, DcTemplateKind, DcTemplateStatus, DcTemplateSummary } from '~/types/dc'
+import type { DcProcedure, DcSpecialty, DcTemplateInput, DcTemplateKind, DcTemplateRow, DcTemplateStatus } from '~/types/dc'
 import { ApiError } from '~/types/client'
 
 definePageMeta({ layout: 'panel' })
@@ -10,7 +10,7 @@ const api = useApi()
 const toast = useToast()
 const confirm = useConfirm()
 
-const templates = ref<DcTemplateSummary[]>([])
+const templates = ref<DcTemplateRow[]>([])
 const specialties = ref<DcSpecialty[]>([])
 const procedures = ref<DcProcedure[]>([])
 const loading = ref(true)
@@ -50,10 +50,12 @@ const attempted = ref(false)
 const serverErrors = ref<Partial<Record<keyof DcTemplateInput, string>>>({})
 const blank = (): DcTemplateInput => ({ code: '', kind: 'procedure', specialtyId: null, procedureId: null, titleAr: '', titleEn: '', selectable: true })
 const form = reactive<DcTemplateInput>(blank())
-const errors = computed(() => ({ ...validateTemplateInput(form), ...serverErrors.value }))
+const specialtyCode = computed(() => specialties.value.find((s) => s.id === form.specialtyId)?.code ?? null)
+const errors = computed(() => ({ ...validateTemplateInput(form, specialtyCode.value), ...serverErrors.value }))
 const shown = (field: keyof DcTemplateInput) => (attempted.value ? errors.value[field] : undefined)
 const procedureOptions = computed(() => procedures.value.filter((p) => p.active && (!form.specialtyId || p.specialtyId === form.specialtyId)).map((p) => ({ value: p.id, label: `${p.nameAr} (${p.code})`, taken: !!p.templateId })))
-const formSpecialtyOptions = computed(() => specialties.value.map((s) => ({ value: s.id, label: s.nameAr })))
+// Radiology holds modules only.
+const formSpecialtyOptions = computed(() => specialties.value.filter((s) => form.kind === 'module' || s.code !== DC_MODULES_ONLY_SPECIALTY).map((s) => ({ value: s.id, label: s.nameAr })))
 
 function openCreate() {
   Object.assign(form, blank())
@@ -61,7 +63,11 @@ function openCreate() {
   serverErrors.value = {}
   createOpen.value = true
 }
-watch(() => form.kind, (kind) => { if (kind === 'module') form.selectable = false; else if (kind !== 'procedure') form.procedureId = null })
+watch(() => form.kind, (kind) => {
+  if (kind === 'module') form.selectable = false
+  if (kind !== 'procedure') form.procedureId = null
+  if (form.specialtyId && !formSpecialtyOptions.value.some((o) => o.value === form.specialtyId)) form.specialtyId = null
+})
 watch(() => form.specialtyId, () => { if (form.procedureId && !procedureOptions.value.some((p) => p.value === form.procedureId)) form.procedureId = null })
 // Picking a procedure fills the empty code and titles from the catalogue.
 watch(() => form.procedureId, (id) => {
@@ -93,7 +99,7 @@ async function create() {
   }
 }
 
-function retire(t: DcTemplateSummary) {
+function retire(t: DcTemplateRow) {
   confirm.require({
     header: 'تقاعد القالب',
     message: `لن يظهر «${t.titleAr}» (${t.code}) للأطباء عند إعداد إقرار جديد، ولا تُضاف إليه إصدارات. الإقرارات الموقعة به تبقى كما هي. لا يمكن التراجع من الواجهة.`,
@@ -143,7 +149,7 @@ function retire(t: DcTemplateSummary) {
             <template #body="{ data }">
               <span v-if="data.currentVersionNo" class="badge b-green num">v{{ data.currentVersionNo }}</span>
               <span v-else class="faint">غير منشور</span>
-              <span v-if="data.hasDraft" class="badge b-amber ms-1">مسودة</span>
+              <span v-if="data.latestVersion?.status === 'draft'" class="badge b-amber ms-1">مسودة v{{ data.latestVersion.versionNo }}</span>
             </template>
           </Column>
           <Column header="يُختار منفردًا"><template #body="{ data }"><span :class="data.selectable ? '' : 'faint'">{{ data.selectable ? 'نعم' : 'لا' }}</span></template></Column>
@@ -167,9 +173,10 @@ function retire(t: DcTemplateSummary) {
       <form class="grid gap-3" novalidate @submit.prevent="create">
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="field"><label for="dc-new-kind">النوع</label>
-            <Select v-model="form.kind" input-id="dc-new-kind" :options="dcOptions(DC_KIND_LABELS)" option-label="label" option-value="value" /></div>
+            <Select v-model="form.kind" input-id="dc-new-kind" :options="dcOptions(DC_KIND_LABELS)" option-label="label" option-value="value" :invalid="!!shown('kind')" />
+            <small v-if="shown('kind')" class="danger">{{ shown('kind') }}</small></div>
           <div class="field"><label for="dc-new-code">الرمز</label>
-            <InputText id="dc-new-code" v-model="form.code" dir="ltr" class="mono" placeholder="ENDO-RCT" :invalid="!!shown('code')" maxlength="40" />
+            <InputText id="dc-new-code" v-model="form.code" dir="ltr" class="mono" placeholder="ENDO-RCT" :invalid="!!shown('code')" maxlength="80" />
             <small v-if="shown('code')" class="danger">{{ shown('code') }}</small></div>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">

@@ -1,103 +1,100 @@
-// Client-side checks for the Dental Consent template editor. They mirror the server's rules (DENTAL_CONSENT_PLAN.md
-// §6.2 and §6.6) so the admin sees problems while typing; the server stays the authority. Warnings never block saving;
-// the field validators below block their form.
-import type { DcPublishInput, DcSection, DcTemplateInput } from '~/types/dc'
-import { DC_PLACEHOLDERS, parseDcBody } from './dcBody'
+// Client-side checks for the Dental Consent template editor and forms. They mirror the server's rules in
+// backend/app/Modules/Consent/Library/ContentRules.php (plan §6.1, §6.2, §6.6) so the admin sees problems while typing:
+// an `error` is refused by the server (the editor won't send it), a `warning` never blocks. The server stays the authority.
+import type { DcPublishInput, DcSection, DcTemplateInput, DcTemplateKind } from '~/types/dc'
+import { DC_PLACEHOLDERS } from './dcBody'
 
 export type DcLang = 'ar' | 'en'
-export interface DcWarning { code: string; message: string; lang: DcLang | null }
+export type DcSeverity = 'error' | 'warning'
+/** `line` is the 0-based line of the body the problem is on, when it concerns one line. */
+export interface DcIssue { code: string; message: string; lang: DcLang | null; severity: DcSeverity; line?: number }
 
-const DIGIT = '[0-9٠-٩]'
-const NUMBER = `${DIGIT}+(?:[.,٫]${DIGIT}+)?`
-
-/** Percentages and numeric risk rates. The drafts state risks qualitatively (§6.6): no statistics. */
-const RATE_PATTERNS: RegExp[] = [
-  /[%٪]/,
-  new RegExp(`${NUMBER}\\s*(?:في\\s*ال?ما?ئة|بالما?ئة|percent|per\\s*cent)`, 'i'),
-  new RegExp(`${NUMBER}\\s*(?:in|out\\s+of|of\\s+every)\\s+${NUMBER}`, 'i'),
-  new RegExp(`${NUMBER}\\s*(?:من\\s*كل|من\\s*أصل|من)\\s*${NUMBER}`),
-  new RegExp(`(?:نسبة|معدل|احتمال)\\S*\\s+(?:حوالي\\s+|نحو\\s+)?${NUMBER}`),
-  new RegExp(`\\b(?:rate|risk|chance|incidence|likelihood)\\s+(?:of\\s+)?(?:about\\s+|around\\s+|approximately\\s+)?${NUMBER}`, 'i'),
-]
-
-const LA_TEXT: Record<DcLang, RegExp> = {
-  ar: /(?:ال)?تخدير\s+(?:ال)?موضعي|(?:ال)?مخدر\s+(?:ال)?موضعي|(?:ال)?بنج\s+(?:ال)?موضعي/,
-  en: /\blocal\s+an(?:a)?esthe|\blidocaine\b|\barticaine\b|\bmepivacaine\b|\bnerve\s+block\b/i,
-}
-const RADIOGRAPHY_TEXT: Record<DcLang, RegExp> = {
-  ar: /(?:ال)?أشع[ةه]|(?:ال)?تصوير\s+(?:ال)?شعاعي|بانورام/,
-  en: /\bx-?rays?\b|\bradiograph|\bradiolog|\bcbct\b|\bcone[- ]beam\b|\bpanoramic\b|\bioni[sz]ing\b|\bradiation\b/i,
-}
+const D = '[0-9\u0660-\u0669\u06F0-\u06F9]'
+const PERCENT = [new RegExp(`${D}[\\s\u00A0]*[%٪]|[%٪][\\s\u00A0]*${D}`), new RegExp(`${D}\\s*(?:per\\s*cent|percent|بالمائة|بالمئة|في\\s*المائة|في\\s*المئة)`, 'i')]
+const RATE = [new RegExp(`${D}+\\s*(?:in|out\\s+of|of\\s+every|in\\s+every)\\s+${D}`, 'i'), new RegExp(`${D}+\\s*(?:من\\s*كل|من\\s*أصل|في\\s*كل|لكل)\\s*${D}`)]
+const RATE_IN_WORDS = /\b(?:one|a)\s+in\s+(?:every\s+)?(?:ten|hundred|a\s+hundred|thousand|a\s+thousand)\b|واحد\s+(?:من\s+كل|من\s+أصل|في\s+كل)/i
+const LA_TEXT = /local\s+an(?:a)?esthe|تخدير\s*موضعي|التخدير\s*الموضعي|البنج\s*الموضعي/i
+const RADIOGRAPHY_TEXT = /x-?ray|radiograph|\bCBCT\b|cone[\s-]beam|الأشعة|أشعة/i
+const GA_TEXT = /general\s+an(?:a)?esthe|تخدير\s*عام|التخدير\s*العام/i
+const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g
 
 const LANG_NAME: Record<DcLang, string> = { ar: 'العربي', en: 'الإنجليزي' }
 
+/** A number next to `%`/`٪`, a number followed by "percent", or a rate such as "1 in 1000" (Western or Arabic-Indic digits). */
 export function hasRiskRate(text: string): boolean {
-  return RATE_PATTERNS.some((re) => re.test(text))
+  return [...PERCENT, ...RATE].some((re) => re.test(text))
 }
 
-export function mentionsLocalAnaesthesia(text: string, lang: DcLang): boolean {
-  return LA_TEXT[lang].test(text)
+export function mentionsLocalAnaesthesia(text: string): boolean { return LA_TEXT.test(text) }
+export function mentionsRadiography(text: string): boolean { return RADIOGRAPHY_TEXT.test(text) }
+
+/** ContentRules::body: problems with one text. */
+export function bodyChecks(text: string, lang: DcLang): DcIssue[] {
+  const name = LANG_NAME[lang]
+  const err = (code: string, message: string, line?: number): DcIssue => ({ code, message, lang, severity: 'error', line })
+  const warn = (code: string, message: string, line?: number): DcIssue => ({ code, message, lang, severity: 'warning', line })
+  if (!text.trim()) return [err('missing_language', `النص ${name} فارغ. كل قسم يحتاج اللغتين.`)]
+  const out: DcIssue[] = []
+  if (lang === 'ar' && !/\p{Script=Arabic}/u.test(text)) out.push(err('no_arabic_letters', 'النص العربي بلا حروف عربية.'))
+  if (lang === 'en' && !/[A-Za-z]/.test(text)) out.push(err('no_latin_letters', 'النص الإنجليزي بلا حروف لاتينية.'))
+  text.replace(/\r\n?/g, '\n').split('\n').forEach((line, i) => {
+    const at = `(السطر ${i + 1})`
+    if (PERCENT.some((re) => re.test(line))) out.push(err('percentage', `نسبة مئوية في النص ${name} ${at}. تُذكر المخاطر وصفيًا دون أرقام.`, i))
+    if (RATE.some((re) => re.test(line))) out.push(err('risk_rate', `معدل رقمي للمخاطر في النص ${name} ${at}، مثل «1 من كل 1000». تُذكر المخاطر وصفيًا.`, i))
+    else if (RATE_IN_WORDS.test(line)) out.push(warn('risk_rate_words', `يبدو أن النص ${name} يذكر معدلًا بالكلمات ${at}. تُذكر المخاطر وصفيًا.`, i))
+    const rest = line.replace(PLACEHOLDER, (_, nameIn: string) => {
+      if (!(DC_PLACEHOLDERS as readonly string[]).includes(nameIn)) {
+        out.push(err('unknown_placeholder', `حقل غير معروف {{${nameIn}}} في النص ${name} ${at}. المتاح: ${DC_PLACEHOLDERS.map((p) => `{{${p}}}`).join('، ')}.`, i))
+      }
+      return ''
+    })
+    if (rest.includes('{{') || rest.includes('}}')) out.push(err('placeholder_open', `حقل غير مغلق في النص ${name} ${at}: اكتبه {{tooth}}.`, i))
+    if ((line.split('**').length - 1) % 2 !== 0) out.push(err('unbalanced_bold', `علامة ** غير مغلقة في النص ${name} ${at}: يُفتح الخط العريض ويُغلق في السطر نفسه.`, i))
+    if (/<\/?[a-z][^>]*>/i.test(line)) out.push(err('html', `وسوم HTML غير مسموحة في النص ${name} ${at}.`, i))
+    if (/^\s*[*•·]\s/u.test(line)) out.push(warn('bullet_style', `اكتب البنود بـ «- » في النص ${name} ${at}.`, i))
+  })
+  return out
 }
 
-export function mentionsRadiography(text: string, lang: DcLang): boolean {
-  return RADIOGRAPHY_TEXT[lang].test(text)
+function placeholdersIn(text: string): string {
+  return [...new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1]!))].sort().join(',')
 }
 
-/** Warnings for one section, in both languages. */
-export function sectionWarnings(section: Pick<DcSection, 'sectionType' | 'condition' | 'bodyAr' | 'bodyEn' | 'dedupeKey'>): DcWarning[] {
-  const out: DcWarning[] = []
-  const bodies: Record<DcLang, string> = { ar: section.bodyAr ?? '', en: section.bodyEn ?? '' }
-  const placeholders: Partial<Record<DcLang, string[]>> = {}
-
-  for (const lang of ['ar', 'en'] as const) {
-    const text = bodies[lang]
-    if (!text.trim()) {
-      out.push({ code: 'missing_language', message: `النص ${LANG_NAME[lang]} فارغ. كل قسم يحتاج اللغتين.`, lang })
-      continue
-    }
-    if (hasRiskRate(text)) {
-      out.push({ code: 'risk_rate', message: `النص ${LANG_NAME[lang]} فيه نسبة مئوية أو معدل رقمي. تُذكر المخاطر وصفيًا دون إحصاءات.`, lang })
-    }
-    if (section.condition !== 'local_anaesthesia' && mentionsLocalAnaesthesia(text, lang)) {
-      out.push({ code: 'la_outside_condition', message: `النص ${LANG_NAME[lang]} يذكر التخدير الموضعي في قسم شرطه ليس «عند التخدير الموضعي». انقل هذا النص إلى قسم بهذا الشرط.`, lang })
-    }
-    if (section.condition !== 'radiography' && mentionsRadiography(text, lang)) {
-      out.push({ code: 'radiography_outside_condition', message: `النص ${LANG_NAME[lang]} يذكر الأشعة في قسم شرطه ليس «عند التصوير الشعاعي». انقل هذا النص إلى قسم بهذا الشرط.`, lang })
-    }
-    const parsed = parseDcBody(text)
-    placeholders[lang] = parsed.placeholders
-    if (parsed.unknownPlaceholders.length) {
-      out.push({ code: 'unknown_placeholder', message: `حقل غير معروف في النص ${LANG_NAME[lang]}: ${parsed.unknownPlaceholders.map((p) => `{{${p}}}`).join('، ')}. المتاح: ${DC_PLACEHOLDERS.map((p) => `{{${p}}}`).join('، ')}.`, lang })
-    }
-    if (parsed.unbalancedBoldLines.length) {
-      out.push({ code: 'unbalanced_bold', message: `علامة ** غير مغلقة في النص ${LANG_NAME[lang]} (السطر ${parsed.unbalancedBoldLines.join('، ')}).`, lang })
-    }
+/** ContentRules::section + ::body for both texts, plus the client-only checks (placeholder match, dedupe key format). */
+export function sectionChecks(section: Pick<DcSection, 'sectionType' | 'condition' | 'bodyAr' | 'bodyEn' | 'dedupeKey'>, kind: DcTemplateKind): DcIssue[] {
+  const out: DcIssue[] = [...bodyChecks(section.bodyAr ?? '', 'ar'), ...bodyChecks(section.bodyEn ?? '', 'en')]
+  const isModule = kind === 'module'
+  const err = (code: string, message: string): DcIssue => ({ code, message, lang: null, severity: 'error' })
+  const warn = (code: string, message: string): DcIssue => ({ code, message, lang: null, severity: 'warning' })
+  if (!isModule && section.sectionType === 'local_anaesthesia' && section.condition !== 'local_anaesthesia') {
+    out.push(err('la_type_condition', 'قسم «التخدير الموضعي» خارج الوحدة المشتركة يحتاج الشرط «عند التخدير الموضعي».'))
   }
-
-  if (section.sectionType === 'local_anaesthesia' && section.condition !== 'local_anaesthesia') {
-    out.push({ code: 'la_type_condition', message: 'قسم من نوع «التخدير الموضعي» يجب أن يكون شرطه «عند التخدير الموضعي».', lang: null })
+  if (!isModule && section.sectionType === 'radiography' && section.condition !== 'radiography') {
+    out.push(err('radiography_type_condition', 'قسم «التصوير الشعاعي» خارج الوحدة المشتركة يحتاج الشرط «عند التصوير الشعاعي».'))
   }
-  if (section.sectionType === 'radiography' && section.condition !== 'radiography') {
-    out.push({ code: 'radiography_type_condition', message: 'قسم من نوع «التصوير الشعاعي» يجب أن يكون شرطه «عند التصوير الشعاعي».', lang: null })
+  const text = `${section.bodyAr}\n${section.bodyEn}`
+  if (!isModule && section.condition === 'always') {
+    if (mentionsLocalAnaesthesia(text)) out.push(warn('la_outside_condition', 'يذكر التخدير الموضعي في قسم بلا شرط: النص العام مكانه الوحدة المشتركة، والملاحظة الخاصة بالإجراء في قسم شرطه «عند التخدير الموضعي».'))
+    if (mentionsRadiography(text)) out.push(warn('radiography_outside_condition', 'يذكر الأشعة في قسم بلا شرط: النص العام مكانه الوحدة المشتركة، والملاحظة الخاصة بالإجراء في قسم شرطه «عند التصوير الشعاعي».'))
   }
-  if (placeholders.ar && placeholders.en) {
-    const a = [...placeholders.ar].sort().join(','), e = [...placeholders.en].sort().join(',')
-    if (a !== e) out.push({ code: 'placeholder_mismatch', message: 'الحقول ({{…}}) في النص العربي لا تطابق الحقول في النص الإنجليزي.', lang: null })
+  if (kind !== 'ga' && GA_TEXT.test(text)) out.push(warn('ga_mention', 'يذكر التخدير العام: له إقرار مستقل (نوع «تخدير عام») ولا يُدمج في هذا الإقرار.'))
+  if (section.bodyAr.trim() && section.bodyEn.trim() && placeholdersIn(section.bodyAr) !== placeholdersIn(section.bodyEn)) {
+    out.push(warn('placeholder_mismatch', 'الحقول ({{…}}) في النص العربي لا تطابق الحقول في النص الإنجليزي.'))
   }
-  if (section.dedupeKey && !/^[a-z0-9][a-z0-9_.-]*$/.test(section.dedupeKey)) {
-    out.push({ code: 'dedupe_key_format', message: 'مفتاح عدم التكرار بأحرف إنجليزية صغيرة وأرقام و _ . - فقط.', lang: null })
+  if (section.dedupeKey && !/^[a-z0-9][a-z0-9._-]{0,79}$/.test(section.dedupeKey)) {
+    out.push(err('dedupe_key_format', 'مفتاح عدم التكرار بأحرف إنجليزية صغيرة وأرقام و . _ - فقط (حتى 80 حرفًا).'))
   }
   return out
 }
 
-/** Warnings across the whole version: no sections, a dedupe key used twice. */
-export function versionWarnings(sections: Pick<DcSection, 'dedupeKey'>[]): DcWarning[] {
-  const out: DcWarning[] = []
-  if (!sections.length) out.push({ code: 'no_sections', message: 'الإصدار بلا أقسام.', lang: null })
+/** Across the whole version. A version with no sections can be saved but not published (`version_empty`). */
+export function versionWarnings(sections: Pick<DcSection, 'dedupeKey'>[]): DcIssue[] {
+  const out: DcIssue[] = []
+  if (!sections.length) out.push({ code: 'no_sections', message: 'الإصدار بلا أقسام، ولا يُنشر إصدار فارغ.', lang: null, severity: 'warning' })
   const seen = new Map<string, number>()
   for (const s of sections) if (s.dedupeKey) seen.set(s.dedupeKey, (seen.get(s.dedupeKey) ?? 0) + 1)
   for (const [key, n] of seen) {
-    if (n > 1) out.push({ code: 'duplicate_dedupe_key', message: `مفتاح عدم التكرار «${key}» مستخدم في ${n} أقسام من الإصدار نفسه.`, lang: null })
+    if (n > 1) out.push({ code: 'duplicate_dedupe_key', message: `مفتاح عدم التكرار «${key}» مستخدم في ${n} أقسام من الإصدار نفسه.`, lang: null, severity: 'warning' })
   }
   return out
 }
@@ -106,7 +103,12 @@ export function versionWarnings(sections: Pick<DcSection, 'dedupeKey'>[]): DcWar
 
 export type DcFieldErrors<K extends string> = Partial<Record<K, string>>
 
-export const DC_CODE_PATTERN = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/
+/** Template and procedure codes (upper case); specialty codes are lower case. */
+export const DC_TEMPLATE_CODE = /^[A-Z0-9][A-Z0-9._-]{1,79}$/
+export const DC_PROCEDURE_CODE = /^[A-Z0-9][A-Z0-9._-]{1,59}$/
+export const DC_SPECIALTY_CODE = /^[a-z0-9][a-z0-9_.-]{1,39}$/
+/** The specialty that holds modules only. */
+export const DC_MODULES_ONLY_SPECIALTY = 'radiology'
 
 /** A module is never selectable, and only a procedure template points at a procedure. */
 export function normalizeTemplateInput(input: DcTemplateInput): DcTemplateInput {
@@ -120,35 +122,46 @@ export function normalizeTemplateInput(input: DcTemplateInput): DcTemplateInput 
   }
 }
 
-export function validateTemplateInput(raw: DcTemplateInput): DcFieldErrors<keyof DcTemplateInput> {
+/** ContentRules::template and the store rules of AdminTemplateController. `specialtyCode` is the chosen specialty's code. */
+export function validateTemplateInput(raw: DcTemplateInput, specialtyCode: string | null = null): DcFieldErrors<keyof DcTemplateInput> {
   const input = normalizeTemplateInput(raw)
   const errors: DcFieldErrors<keyof DcTemplateInput> = {}
   if (!input.code) errors.code = 'الرمز مطلوب.'
-  else if (!DC_CODE_PATTERN.test(input.code) || input.code.length > 40) errors.code = 'الرمز بأحرف إنجليزية كبيرة وأرقام تفصلها شرطات، مثل ENDO-RCT.'
-  if (!input.titleAr) errors.titleAr = 'العنوان العربي مطلوب.'
-  if (!input.titleEn) errors.titleEn = 'العنوان الإنجليزي مطلوب.'
+  else if (!DC_TEMPLATE_CODE.test(input.code)) errors.code = 'الرمز من 2 إلى 80 حرفًا: أحرف إنجليزية كبيرة وأرقام و . _ - مثل ENDO-RCT.'
+  if (input.titleAr.length < 2) errors.titleAr = 'العنوان العربي مطلوب.'
+  if (input.titleEn.length < 2) errors.titleEn = 'العنوان الإنجليزي مطلوب.'
+  const aboutGa = /(^|[-_.])GA($|[-_.])/i.test(input.code) || /general\s+an(a)?esthe/i.test(input.titleEn) || /تخدير\s*عام|التخدير\s*العام/.test(input.titleAr)
+  const aboutLaOrRad = /local\s+an(a)?esthe|radiograph|x-?ray/i.test(input.titleEn) || /تخدير\s*موضعي|التخدير\s*الموضعي|الأشعة|أشعة/.test(input.titleAr)
+  if (input.kind !== 'ga' && aboutGa) errors.kind = 'إقرار التخدير العام نوعه «تخدير عام».'
+  else if (input.kind !== 'module' && aboutLaOrRad) errors.kind = 'التخدير الموضعي والأشعة وحدات مشتركة فقط، ولا يكون لهما إقرار مستقل.'
   if (input.kind === 'procedure') {
     if (!input.specialtyId) errors.specialtyId = 'اختر التخصص.'
     if (!input.procedureId) errors.procedureId = 'اختر الإجراء.'
   }
+  if (input.kind !== 'module' && specialtyCode === DC_MODULES_ONLY_SPECIALTY) errors.specialtyId = 'تخصص الأشعة للوحدات المشتركة فقط.'
   return errors
 }
 
-export function validateCatalogueEntry(input: { code: string; nameAr: string; nameEn: string }): DcFieldErrors<'code' | 'nameAr' | 'nameEn'> {
+export function validateCatalogueEntry(input: { code: string; nameAr: string; nameEn: string }, kind: 'specialty' | 'procedure'): DcFieldErrors<'code' | 'nameAr' | 'nameEn'> {
   const errors: DcFieldErrors<'code' | 'nameAr' | 'nameEn'> = {}
-  const code = input.code.trim().toUpperCase()
+  const code = normalizeCatalogueCode(input.code, kind)
   if (!code) errors.code = 'الرمز مطلوب.'
-  else if (!DC_CODE_PATTERN.test(code) || code.length > 40) errors.code = 'الرمز بأحرف إنجليزية كبيرة وأرقام تفصلها شرطات.'
-  if (!input.nameAr.trim()) errors.nameAr = 'الاسم العربي مطلوب.'
-  if (!input.nameEn.trim()) errors.nameEn = 'الاسم الإنجليزي مطلوب.'
+  else if (kind === 'specialty' && !DC_SPECIALTY_CODE.test(code)) errors.code = 'رمز التخصص بأحرف إنجليزية صغيرة وأرقام و _ . - مثل oral_surgery.'
+  else if (kind === 'procedure' && !DC_PROCEDURE_CODE.test(code)) errors.code = 'رمز الإجراء بأحرف إنجليزية كبيرة وأرقام و . _ - مثل ENDO-RCT.'
+  if (input.nameAr.trim().length < 2) errors.nameAr = 'الاسم العربي مطلوب.'
+  if (input.nameEn.trim().length < 2) errors.nameEn = 'الاسم الإنجليزي مطلوب.'
   return errors
+}
+
+export function normalizeCatalogueCode(code: string, kind: 'specialty' | 'procedure'): string {
+  return kind === 'specialty' ? code.trim().toLowerCase() : code.trim().toUpperCase()
 }
 
 /** Both reviewer names and the approval date are required; the date can't be in the future. `today` is YYYY-MM-DD. */
 export function validatePublish(input: DcPublishInput, today: string): DcFieldErrors<keyof DcPublishInput> {
   const errors: DcFieldErrors<keyof DcPublishInput> = {}
-  if (input.clinicalReviewer.trim().length < 3) errors.clinicalReviewer = 'اكتب اسم المراجع السريري.'
-  if (input.legalReviewer.trim().length < 3) errors.legalReviewer = 'اكتب اسم المراجع القانوني.'
+  if (input.clinicalReviewer.trim().length < 2) errors.clinicalReviewer = 'اكتب اسم المراجع السريري.'
+  if (input.legalReviewer.trim().length < 2) errors.legalReviewer = 'اكتب اسم المراجع القانوني.'
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.approvedOn) || Number.isNaN(Date.parse(input.approvedOn))) errors.approvedOn = 'اختر تاريخ الاعتماد.'
   else if (input.approvedOn > today) errors.approvedOn = 'تاريخ الاعتماد لا يكون في المستقبل.'
   return errors

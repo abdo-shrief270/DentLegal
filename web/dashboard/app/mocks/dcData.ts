@@ -1,59 +1,18 @@
-// Synthetic Dental Consent library for the fake API: the 14 specialties of DENTAL_CONSENT_PLAN.md Appendix B, a sample
-// of procedures, the shared LA and radiography modules and a few clearly marked demo templates. The wording is
+// Synthetic Dental Consent library for the fake API: the catalogue of the back end's seeder (mocks/dcCatalogue.ts), the
+// shared LA and radiography modules and a few clearly marked demo templates. The wording is
 // placeholder text for the demo, not reviewed clinical or legal content.
-import type { DcProcedure, DcSection, DcSpecialty, DcTemplateSummary, DcVersion } from '~/types/dc'
+import type { DcProcedure, DcSection, DcSpecialty, DcTemplateKind, DcVersion } from '~/types/dc'
+import { DC_CATALOGUE } from './dcCatalogue'
 
-export const DC_SPECIALTIES: DcSpecialty[] = [
-  ['GEN', 'طب الأسنان العام', 'General Dentistry'],
-  ['ENDO', 'علاج العصب', 'Endodontics'],
-  ['SURG', 'جراحة الفم', 'Oral Surgery'],
-  ['IMPL', 'زراعة الأسنان', 'Dental Implants'],
-  ['ORTHO', 'تقويم الأسنان', 'Orthodontics'],
-  ['PERIO', 'علاج اللثة', 'Periodontics'],
-  ['PROS', 'التركيبات', 'Prosthodontics'],
-  ['COSM', 'تجميل الأسنان', 'Cosmetic Dentistry'],
-  ['PEDO', 'طب أسنان الأطفال', 'Pediatric Dentistry'],
-  ['SED', 'تهدئة الأطفال', 'Pediatric Sedation'],
-  ['RAD', 'الأشعة السنية', 'Dental Radiology'],
-  ['OMED', 'طب الفم', 'Oral Medicine'],
-  ['TMJ', 'المفصل الصدغي والإطباق', 'TMJ and Occlusion'],
-  ['EMER', 'طوارئ الأسنان', 'Emergency Dentistry'],
-].map(([code, nameAr, nameEn], i) => ({ id: `dc-sp-${code!.toLowerCase()}`, code: code!, nameAr: nameAr!, nameEn: nameEn!, ordinal: i + 1, active: true }))
+export const specialtyId = (code: string) => `dc-sp-${code}`
+export const procedureId = (code: string) => `dc-pr-${code.toLowerCase()}`
 
-// [specialty, code, ar, en, LA default, radiography default]
-const PROCEDURES: [string, string, string, string, boolean, boolean][] = [
-  ['GEN', 'GEN-EXAM', 'الفحص ووضع خطة العلاج', 'Examination and treatment planning', false, true],
-  ['GEN', 'GEN-SCALING', 'التنظيف والتلميع', 'Scaling and polishing', false, false],
-  ['GEN', 'GEN-COMPOSITE', 'حشوة بلون السن', 'Tooth-coloured filling', true, true],
-  ['GEN', 'GEN-EXTRACTION', 'خلع بسيط', 'Simple extraction', true, true],
-  ['GEN', 'GEN-FLUORIDE', 'تطبيق الفلورايد', 'Fluoride application', false, false],
-  ['ENDO', 'ENDO-RCT', 'علاج قناة الجذر', 'Root canal treatment', true, true],
-  ['ENDO', 'ENDO-RETREAT', 'إعادة علاج قناة الجذر', 'Root canal retreatment', true, true],
-  ['ENDO', 'ENDO-BLEACH', 'التبييض الداخلي', 'Internal bleaching', false, true],
-  ['SURG', 'SURG-WISDOM', 'خلع ضرس العقل المطمور', 'Impacted wisdom tooth removal', true, true],
-  ['SURG', 'SURG-BIOPSY', 'أخذ خزعة', 'Biopsy', true, false],
-  ['IMPL', 'IMPL-PLACEMENT', 'زراعة سن', 'Implant placement', true, true],
-  ['IMPL', 'IMPL-SINUS', 'رفع الجيب الأنفي', 'Sinus lift', true, true],
-  ['ORTHO', 'ORTHO-FIXED', 'تقويم ثابت', 'Fixed braces', false, true],
-  ['ORTHO', 'ORTHO-ALIGNERS', 'تقويم شفاف', 'Clear aligners', false, true],
-  ['PERIO', 'PERIO-DEEP', 'التنظيف العميق', 'Deep cleaning', true, true],
-  ['PERIO', 'PERIO-GRAFT', 'ترقيع اللثة', 'Gum graft', true, false],
-  ['PROS', 'PROS-CROWN', 'تاج', 'Crown', true, true],
-  ['PROS', 'PROS-DENTURE', 'طقم أسنان كامل', 'Complete denture', false, false],
-  ['COSM', 'COSM-WHITENING', 'تبييض في العيادة', 'In-office whitening', false, false],
-  ['COSM', 'COSM-VENEERS', 'قشور البورسلين', 'Porcelain veneers', true, false],
-  ['PEDO', 'PEDO-PULPOTOMY', 'بتر اللب', 'Pulpotomy', true, true],
-  ['PEDO', 'PEDO-SSC', 'تاج معدني للطفل', 'Stainless-steel crown', true, false],
-  ['SED', 'SED-N2O', 'التهدئة بأكسيد النيتروز', 'Nitrous oxide sedation', false, false],
-  ['OMED', 'OMED-LESION', 'تقييم آفة فموية', 'Oral lesion assessment', false, false],
-  ['TMJ', 'TMJ-SPLINT', 'جبيرة إطباق', 'Occlusal splint', false, false],
-  ['EMER', 'EMER-PAIN', 'تسكين ألم طارئ', 'Emergency pain relief', true, true],
-]
+export const DC_SPECIALTIES: DcSpecialty[] = DC_CATALOGUE.map(([code, nameAr, nameEn], i) => ({ id: specialtyId(code), code, nameAr, nameEn, ordinal: i + 1, active: true }))
 
-export const DC_PROCEDURES: DcProcedure[] = PROCEDURES.map(([sp, code, nameAr, nameEn, la, rad]) => ({
-  id: `dc-pr-${code.toLowerCase()}`, specialtyId: `dc-sp-${sp.toLowerCase()}`, code, nameAr, nameEn,
-  localAnaesthesiaDefault: la, radiographyDefault: rad, active: code !== 'TMJ-SPLINT', templateId: null,
-}))
+export const DC_PROCEDURES: DcProcedure[] = DC_CATALOGUE.flatMap(([sp, , , procedures]) => procedures.map(([code, nameAr, nameEn, la, rad]) => ({
+  id: procedureId(code), specialtyId: specialtyId(sp), code, nameAr, nameEn,
+  localAnaesthesiaDefault: la, radiographyDefault: rad, templateId: null, active: code !== 'TMJ-BOTULINUM',
+})))
 
 type S = Omit<DcSection, 'ordinal' | 'id'>
 const sec = (sectionType: S['sectionType'], bodyAr: string, bodyEn: string, extra: Partial<S> = {}): S => ({
@@ -121,24 +80,30 @@ const GA_DRAFT: S[] = [
   sec('risks', '- غثيان أو دوار بعد الإفاقة.\n- التهاب الحلق المؤقت.', '- Nausea or dizziness after waking.\n- A temporary sore throat.'),
 ]
 
-interface TemplateSeed { summary: Omit<DcTemplateSummary, 'currentVersionNo' | 'hasDraft'>; versions: { status: DcVersion['status']; sections: S[]; publishedAt?: string }[] }
+export interface DcTemplateSeed {
+  code: string
+  kind: DcTemplateKind
+  specialty: string | null
+  procedure: string | null
+  titleAr: string
+  titleEn: string
+  selectable?: boolean
+  status?: 'active' | 'retired'
+  versions: { status: DcVersion['status']; sections: S[]; publishedAt?: string }[]
+}
 
 const REVIEW = { clinicalReviewer: 'د. مراجع سريري (تجريبي)', legalReviewer: 'أ. مراجع قانوني (تجريبي)' }
 
-const t = (code: string, kind: DcTemplateSummary['kind'], specialty: string | null, titleAr: string, titleEn: string, extra: Partial<DcTemplateSummary> = {}) => ({
-  id: `dc-tpl-${code.toLowerCase()}`, code, kind, specialtyId: specialty ? `dc-sp-${specialty.toLowerCase()}` : null,
-  procedureId: kind === 'procedure' ? `dc-pr-${code.toLowerCase()}` : null, titleAr, titleEn, selectable: kind !== 'module', status: 'active' as const, updatedAt: '2026-12-10T09:00:00Z', ...extra,
-})
-
-export const DC_TEMPLATE_SEEDS: TemplateSeed[] = [
-  { summary: t('MOD-LA', 'module', null, 'التخدير الموضعي (معلومات عامة)', 'Local anaesthesia (general information)'), versions: [{ status: 'published', sections: LA_MODULE, publishedAt: '2026-12-01T10:00:00Z' }] },
-  { summary: t('MOD-RAD-INTRAORAL', 'module', 'RAD', 'الصور الشعاعية داخل الفم', 'Intraoral radiographs'), versions: [{ status: 'published', sections: RAD_MODULE, publishedAt: '2026-12-01T10:05:00Z' }] },
-  { summary: t('ENDO-RCT', 'procedure', 'ENDO', 'علاج قناة الجذر', 'Root canal treatment'), versions: [{ status: 'published', sections: ENDO_RCT_V1, publishedAt: '2026-12-03T08:30:00Z' }, { status: 'draft', sections: ENDO_RCT_V1 }] },
-  { summary: t('SURG-WISDOM', 'procedure', 'SURG', 'خلع ضرس العقل المطمور', 'Impacted wisdom tooth removal'), versions: [{ status: 'archived', sections: WISDOM_V1.slice(0, 3), publishedAt: '2026-11-20T08:00:00Z' }, { status: 'published', sections: WISDOM_V1, publishedAt: '2026-12-05T11:00:00Z' }] },
-  { summary: t('GEN-SCALING', 'procedure', 'GEN', 'التنظيف والتلميع', 'Scaling and polishing'), versions: [{ status: 'draft', sections: SCALING_DRAFT }] },
-  { summary: t('GENERAL-TREATMENT', 'general', null, 'الموافقة العامة على علاج الأسنان', 'General dental treatment consent'), versions: [{ status: 'published', sections: GENERAL_V1, publishedAt: '2026-12-02T09:00:00Z' }] },
-  { summary: t('GA-CONSENT', 'ga', null, 'الموافقة على التخدير العام', 'General anaesthesia consent'), versions: [{ status: 'draft', sections: GA_DRAFT }] },
-  { summary: t('LEGACY-XRAY', 'general', 'RAD', 'نموذج أشعة مستقل قديم (متقاعد)', 'Legacy standalone X-ray form (retired)', { status: 'retired', selectable: false }), versions: [{ status: 'archived', sections: RAD_MODULE, publishedAt: '2026-10-01T09:00:00Z' }] },
+export const DC_TEMPLATE_SEEDS: DcTemplateSeed[] = [
+  { code: 'MOD-LA-GENERAL', kind: 'module', specialty: null, procedure: null, titleAr: 'وحدة التخدير الموضعي (معلومات عامة)', titleEn: 'Local anaesthesia module (general information)', versions: [{ status: 'published', sections: LA_MODULE, publishedAt: '2026-12-01T10:00:00Z' }] },
+  { code: 'MOD-RAD-GENERAL', kind: 'module', specialty: 'radiology', procedure: null, titleAr: 'وحدة الأشعة السنية (معلومات عامة)', titleEn: 'Dental radiography module (general information)', versions: [{ status: 'published', sections: RAD_MODULE, publishedAt: '2026-12-01T10:05:00Z' }] },
+  { code: 'ENDO-RCT', kind: 'procedure', specialty: 'endodontics', procedure: 'ENDO-RCT', titleAr: 'إقرار علاج قناة الجذر', titleEn: 'Root canal treatment consent', versions: [{ status: 'published', sections: ENDO_RCT_V1, publishedAt: '2026-12-03T08:30:00Z' }, { status: 'draft', sections: ENDO_RCT_V1 }] },
+  { code: 'OS-WISDOM', kind: 'procedure', specialty: 'oral_surgery', procedure: 'OS-WISDOM', titleAr: 'إقرار إزالة ضرس العقل المدفون', titleEn: 'Impacted wisdom tooth removal consent', versions: [{ status: 'archived', sections: WISDOM_V1.slice(0, 3), publishedAt: '2026-11-20T08:00:00Z' }, { status: 'published', sections: WISDOM_V1, publishedAt: '2026-12-05T11:00:00Z' }] },
+  { code: 'GEN-SCALING', kind: 'procedure', specialty: 'general', procedure: 'GEN-SCALING', titleAr: 'إقرار إزالة الجير والتلميع', titleEn: 'Scaling and polishing consent', versions: [{ status: 'draft', sections: SCALING_DRAFT }] },
+  { code: 'GENERAL-TREATMENT', kind: 'general', specialty: null, procedure: null, titleAr: 'الموافقة العامة على علاج الأسنان', titleEn: 'General dental treatment consent', versions: [{ status: 'published', sections: GENERAL_V1, publishedAt: '2026-12-02T09:00:00Z' }] },
+  { code: 'PED-GA', kind: 'ga', specialty: 'pediatric', procedure: null, titleAr: 'إقرار التخدير العام للأطفال', titleEn: 'Paediatric general anaesthesia consent', versions: [{ status: 'draft', sections: GA_DRAFT }] },
+  // An imported standalone X-ray form enters as retired (plan §6.2): kept for the record, never selectable.
+  { code: 'LEGACY-XRAY', kind: 'general', specialty: null, procedure: null, titleAr: 'نموذج أشعة مستقل قديم (متقاعد)', titleEn: 'Legacy standalone X-ray form (retired)', selectable: false, status: 'retired', versions: [{ status: 'archived', sections: RAD_MODULE, publishedAt: '2026-10-01T09:00:00Z' }] },
 ]
 
 export const DC_REVIEW = REVIEW

@@ -359,13 +359,16 @@ test('admin: Dental Consent — create a template, edit its sections, publish on
   await page.waitForURL('**/admin/dc/templates/versions/**')
   await expect(page.getByText('مسودة', { exact: true }).first()).toBeVisible()
 
-  // Edit: two sections; a percentage raises a warning until it is rewritten; reorder; save.
+  // Edit: two sections; a percentage and a missing language are errors that block saving until rewritten; reorder; save.
   await page.getByRole('button', { name: 'إضافة قسم' }).click()
   await page.getByRole('textbox', { name: 'النص العربي — القسم 1' }).fill('- ألم مؤقت يحدث لدى 30% من المرضى.')
-  await expect(page.getByRole('status', { name: 'تنبيهات القسم 1' })).toContainText('نسبة مئوية')
-  await expect(page.getByRole('status', { name: 'تنبيهات القسم 1' })).toContainText('النص الإنجليزي فارغ')
+  const sectionErrors = page.getByRole('status', { name: 'أخطاء القسم 1' })
+  await expect(sectionErrors).toContainText('نسبة مئوية في النص العربي')
+  await expect(sectionErrors).toContainText('النص الإنجليزي فارغ')
+  await expect(page.getByRole('button', { name: 'حفظ المسودة' })).toBeDisabled()
   await page.getByRole('textbox', { name: 'النص العربي — القسم 1' }).fill('- قد يحدث **ألم مؤقت** في السن {{tooth}}.')
   await page.getByRole('textbox', { name: 'النص الإنجليزي — القسم 1' }).fill('- **Temporary pain** may occur in tooth {{tooth}}.')
+  await expect(sectionErrors).toHaveCount(0)
   await expect(page.getByRole('status', { name: 'تنبيهات القسم 1' })).toHaveCount(0)
   await expect(page.locator('.dc-preview[lang="ar"] strong').first()).toHaveText('ألم مؤقت')
   await page.getByRole('button', { name: 'إضافة قسم' }).click()

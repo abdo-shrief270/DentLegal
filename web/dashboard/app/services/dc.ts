@@ -1,7 +1,7 @@
-// Laravel client for the Dental Consent template administration routes (/api/v1/admin/dc, docs/dental-consent-api.md §6).
-// The payloads are snake_case; the dashboard types (app/types/dc.ts) are camelCase.
+// Laravel client for the Dental Consent template administration routes (/api/v1/admin/dc, docs/dental-consent-api.md §6;
+// backend/routes/api.php, Consent/Http/Controllers/Admin). The payloads are snake_case; the dashboard types are camelCase.
 import { ApiError } from '~/types/client'
-import type { DcAdminApi, DcImportIssue, DcProcedure, DcSection, DcSpecialty, DcTemplateDetail, DcTemplateSummary, DcVersion } from '~/types/dc'
+import type { DcAdminApi, DcFieldWarning, DcImportIssue, DcProcedure, DcSection, DcSpecialty, DcTemplateDetail, DcTemplateRow, DcVersion } from '~/types/dc'
 
 export type DcRequest = <T>(path: string, options?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string> }) => Promise<T>
 
@@ -14,7 +14,7 @@ export const toSnake = (v: unknown): unknown => Array.isArray(v) ? v.map(toSnake
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), toSnake(x)]))
     : v
 
-/** Import findings come as `{line, message}`; a bare string (no line) is accepted too. */
+/** Import findings come as `{line, message}` (1-based lines); a bare string (no line) is accepted too. */
 export function normalizeIssues(list: unknown): DcImportIssue[] {
   if (!Array.isArray(list)) return []
   return list.map((item) => typeof item === 'string'
@@ -50,21 +50,29 @@ export function createDcHttpApi(request: DcRequest): DcAdminApi {
     listProcedures: (specialtyId) => all<DcProcedure>('/procedures', compact({ specialty_id: specialtyId })),
     createProcedure: (input) => one('/procedures', { method: 'POST', body: toSnake(input) }),
     updateProcedure: (id, patch) => one(`/procedures/${id}`, { method: 'PATCH', body: toSnake(patch) }),
-    listTemplates: (f) => all<DcTemplateSummary>('/templates', compact({ kind: f.kind, specialty_id: f.specialtyId, status: f.status, q: f.q?.trim() })),
+    listTemplates: (f) => all<DcTemplateRow>('/templates', compact({ kind: f.kind, specialty_id: f.specialtyId, status: f.status, q: f.q?.trim(), per_page: '200' })),
     createTemplate: (input) => one<DcTemplateDetail>('/templates', { method: 'POST', body: toSnake({ ...input, selectable: input.kind === 'module' ? false : input.selectable }) }),
     getTemplate: (id) => one(`/templates/${id}`),
     updateTemplate: (id, patch) => one(`/templates/${id}`, { method: 'PATCH', body: toSnake(patch) }),
     retireTemplate: (id) => one(`/templates/${id}/retire`, { method: 'POST' }),
     newDraftVersion: (templateId) => one<DcVersion>(`/templates/${templateId}/versions`, { method: 'POST' }),
     getVersion: (id) => one(`/versions/${id}`),
-    saveSections: (id, input) => one(`/versions/${id}/sections`, { method: 'PUT', body: { ...(input.layout ? { layout: input.layout } : {}), sections: sectionsPayload(input.sections) } }),
+    async saveSections(id, input) {
+      const res = await request<{ data: unknown; meta?: { warnings?: unknown } }>(`${BASE}/versions/${id}/sections`, {
+        method: 'PUT', body: { ...(input.layout ? { layout: input.layout } : {}), sections: sectionsPayload(input.sections) },
+      })
+      return { version: toCamel(res.data) as DcVersion, warnings: (Array.isArray(res.meta?.warnings) ? res.meta.warnings : []) as DcFieldWarning[] }
+    },
     publishVersion: (id, input) => one(`/versions/${id}/publish`, { method: 'POST', body: toSnake(input) }),
     async importTemplate(text, dryRun) {
       try {
-        const res = toCamel((await request<{ data: unknown }>(`${BASE}/import`, { method: 'POST', body: { text }, query: dryRun ? { dry_run: '1' } : {} })).data) as { templateId?: string | null; versionId?: string | null; warnings?: unknown }
-        return { templateId: res.templateId ?? null, versionId: res.versionId ?? null, warnings: normalizeIssues(res.warnings) }
+        const res = toCamel((await request<{ data: unknown }>(`${BASE}/import`, { method: 'POST', body: { text }, query: dryRun ? { dry_run: '1' } : {} })).data) as
+          { templateId?: string | null; versionId?: string | null; code?: string | null; dryRun?: boolean; warnings?: unknown }
+        return { templateId: res.templateId ?? null, versionId: res.versionId ?? null, code: res.code ?? null, dryRun: res.dryRun ?? dryRun, warnings: normalizeIssues(res.warnings) }
       } catch (e) {
-        if (e instanceof ApiError && Array.isArray(e.details.errors)) throw new ApiError(e.code, e.message, { ...e.details, errors: normalizeIssues(e.details.errors) })
+        if (e instanceof ApiError && Array.isArray(e.details.errors)) {
+          throw new ApiError(e.code, e.message, { ...e.details, errors: normalizeIssues(e.details.errors), warnings: normalizeIssues(e.details.warnings) })
+        }
         throw e
       }
     },

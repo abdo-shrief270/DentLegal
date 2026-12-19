@@ -15,13 +15,14 @@ const fileName = ref('')
 const checking = ref(false)
 const importing = ref(false)
 const checkedText = ref<string | null>(null)
-const result = ref<{ ok: boolean; errors: DcImportIssue[]; warnings: DcImportIssue[]; existing: boolean } | null>(null)
+const result = ref<{ ok: boolean; errors: DcImportIssue[]; warnings: DcImportIssue[]; code: string | null; existing: boolean } | null>(null)
 const imported = ref<DcImportResult | null>(null)
 
 const lines = computed(() => text.value.replace(/\r\n?/g, '\n').split('\n'))
 const excerpt = (line: number | null) => (line ? lines.value[line - 1]?.trim().slice(0, 80) ?? '' : '')
 const canImport = computed(() => !!result.value?.ok && checkedText.value === text.value)
-const MAX_BYTES = 512 * 1024
+// The server's limit (TemplateFileParser::MAX_BYTES).
+const MAX_BYTES = 256 * 1024
 
 watch(text, () => { imported.value = null })
 
@@ -30,10 +31,16 @@ async function onFile(event: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  if (file.size > MAX_BYTES) { toast.add({ severity: 'error', summary: 'الملف أكبر من 512 كيلوبايت.', life: 4000 }); return }
+  if (file.size > MAX_BYTES) { toast.add({ severity: 'error', summary: 'الملف أكبر من 256 كيلوبايت.', life: 4000 }); return }
   text.value = await file.text()
   fileName.value = file.name
   result.value = null
+}
+
+// 422 template_import_invalid carries both lists in details (line is 1-based, null for the whole file).
+function invalidResult(e: ApiError) {
+  const errors = (e.details.errors as DcImportIssue[] | undefined) ?? []
+  return { ok: false, errors: errors.length ? errors : [{ line: null, message: e.message }], warnings: (e.details.warnings as DcImportIssue[] | undefined) ?? [], code: null, existing: false }
 }
 
 async function dryRun() {
@@ -41,10 +48,10 @@ async function dryRun() {
   const sent = text.value
   try {
     const res = await api.dc.importTemplate(sent, true)
-    result.value = { ok: true, errors: [], warnings: res.warnings, existing: !!res.templateId }
+    result.value = { ok: true, errors: [], warnings: res.warnings, code: res.code, existing: !!res.templateId }
   } catch (e) {
     if (e instanceof ApiError && e.code === 'template_import_invalid') {
-      result.value = { ok: false, errors: (e.details.errors as DcImportIssue[] | undefined) ?? [{ line: null, message: e.message }], warnings: [], existing: false }
+      result.value = invalidResult(e)
     } else {
       result.value = null
       toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
@@ -64,7 +71,7 @@ async function runImport() {
     toast.add({ severity: 'success', summary: 'استُورد القالب مسودةً', detail: 'راجع أقسامها في المحرر ثم انشرها.', life: 3500 })
   } catch (e) {
     if (e instanceof ApiError && e.code === 'template_import_invalid') {
-      result.value = { ok: false, errors: (e.details.errors as DcImportIssue[] | undefined) ?? [{ line: null, message: e.message }], warnings: [], existing: false }
+      result.value = invalidResult(e)
     }
     toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
   } finally {
@@ -96,7 +103,7 @@ function useSample() {
           <span class="grow" />
           <label class="p-button p-button-sm p-button-outlined p-button-secondary cursor-pointer">
             <AppIcon name="upload" :size="15" /> رفع ملف
-            <input type="file" accept=".md,.txt,text/plain,text/markdown" class="sr-only" @change="onFile">
+            <input type="file" accept=".txt,text/plain" class="sr-only" @change="onFile">
           </label>
           <Button size="small" text label="مثال" @click="useSample" />
         </div>
@@ -112,7 +119,7 @@ function useSample() {
         <section v-if="imported" class="alert green" role="status">
           <AppIcon name="checkCircle" class="mt-1 shrink-0" />
           <div class="grow">
-            <b>استُورد القالب مسودةً.</b>
+            <b>استُورد القالب <span class="mono" dir="ltr">{{ imported.code }}</span> مسودةً.</b>
             <div v-if="imported.warnings.length">مع {{ imported.warnings.length }} تنبيه.</div>
             <div class="mt-2 flex gap-2">
               <Button v-if="imported.versionId" size="small" label="فتح المسودة في المحرر" @click="navigateTo(`/admin/dc/templates/versions/${imported.versionId}`)" />
@@ -127,6 +134,10 @@ function useSample() {
             <span class="badge" :class="result.ok ? 'b-green' : 'b-red'">{{ result.ok ? 'صالح للاستيراد' : `${result.errors.length} خطأ` }}</span>
             <span v-if="result.warnings.length" class="badge b-amber">{{ result.warnings.length }} تنبيه</span>
           </div>
+          <p v-if="result.ok && result.code" class="m-0 text-[13px]">
+            <span class="mono" dir="ltr">{{ result.code }}</span>:
+            {{ result.existing ? 'قالب موجود؛ تُستبدل أقسام مسودته الأحدث، أو تُضاف له مسودة جديدة إن كان آخر إصدار منشورًا.' : 'قالب جديد يُنشأ بمسودة أولى.' }}
+          </p>
           <div v-if="checkedText !== text" class="alert amber text-[12.5px]">تغيّر النص بعد الفحص. أعد الفحص.</div>
           <ul v-if="result.errors.length" class="issues" aria-label="الأخطاء">
             <li v-for="(issue, i) in result.errors" :key="`e${i}`" class="issue err">
@@ -145,13 +156,30 @@ function useSample() {
 
         <section class="card text-[12.5px] leading-7">
           <div class="card-head"><h3>صيغة الملف باختصار</h3></div>
-          <p class="m-0">قالب واحد في كل ملف نصي (UTF-8). يبدأ برأس من أسطر <span class="mono">key: value</span>:
-            <span class="mono">code</span>، <span class="mono">kind</span> (procedure / general / ga / module)، <span class="mono">specialty</span>، <span class="mono">procedure</span>،
-            <span class="mono">title_ar</span>، <span class="mono">title_en</span>، <span class="mono">selectable</span>، <span class="mono">layout</span>.</p>
-          <p class="m-0 mt-2">ثم الأقسام: كل قسم يبدأ بسطر <span class="mono">## نوع_القسم</span>، تليه خصائصه
-            (<span class="mono">condition</span>، <span class="mono">edit_policy</span>، <span class="mono">mandatory</span>، <span class="mono">review_on_change</span>، <span class="mono">dedupe_key</span>)،
-            ثم <span class="mono">[ar]</span> والنص العربي و<span class="mono">[en]</span> والنص الإنجليزي بصيغة المحرر.</p>
-          <p class="m-0 mt-2 muted">الوصف الكامل في <span class="mono">docs/dental-consent-template-format.md</span>. يُستورد القالب دائمًا مسودةً تحتاج المراجعة والنشر.</p>
+          <p class="m-0">قالب واحد في كل ملف نصي UTF-8 (حتى 256 كيلوبايت). يبدأ بكتلة <span class="mono">@template</span> تليها كتل <span class="mono">@section</span> بترتيب ظهورها.
+            سطور الرأس بصيغة <span class="mono">key: value</span>، والسطر الذي يبدأ بـ <span class="mono">#</span> تعليق، و<span class="mono">-</span> أو القيمة الفارغة تعني «بلا».</p>
+          <pre class="fmt" dir="ltr">@template
+code: ENDO-RCT
+kind: procedure
+specialty: endodontics
+procedure: ENDO-RCT
+title_ar: …
+title_en: …
+
+@section
+type: risks
+condition: always
+mandatory: yes
+[ar]
+…النص العربي
+[en]
+English text…</pre>
+          <p class="m-0 mt-2">مفاتيح القالب: <span class="mono">code</span>، <span class="mono">kind</span> (procedure / general / ga / module)، <span class="mono">specialty</span> و<span class="mono">procedure</span> (برموز الكتالوج)،
+            <span class="mono">title_ar</span>، <span class="mono">title_en</span>، <span class="mono">layout</span>، <span class="mono">selectable</span>.
+            مفاتيح القسم: <span class="mono">type</span>، <span class="mono">condition</span>، <span class="mono">dedupe_key</span>، <span class="mono">edit_policy</span>، <span class="mono">mandatory</span> (الافتراضي no)، <span class="mono">review_on_change</span>.
+            بعد <span class="mono">[ar]</span> أو <span class="mono">[en]</span> كل سطر نصٌّ حتى العلامة التالية، بصيغة المحرر.</p>
+          <p class="m-0 mt-2">إعادة استيراد رمز موجود: لا يتغير النوع، ولا يُستورد إلى قالب متقاعد. إن كانت أحدث نسخة مسودة تُستبدل أقسامها، وإلا تُضاف مسودة جديدة. العنوان والتخصص والإجراء يتغيرون فقط ما دام القالب بلا نسخة منشورة.</p>
+          <p class="m-0 mt-2 muted">الوصف الكامل في <span class="mono">docs/dental-consent-template-format.md</span>، وأمثلة في <span class="mono">backend/database/seeders/consent-templates/</span>. يُستورد القالب دائمًا مسودةً تحتاج المراجعة والنشر.</p>
         </section>
       </div>
     </div>
@@ -165,5 +193,6 @@ function useSample() {
 .issue.err { background: var(--red-50); color: var(--red-600); }
 .issue.warn { background: var(--amber-50); color: #7a4a00; }
 .issue .ln { flex: none; min-width: 52px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fmt { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--bg-2); font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; text-align: left; }
 .issue code { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-2); background: rgba(255,255,255,.6); border-radius: 6px; padding: 0 6px; unicode-bidi: plaintext; }
 </style>

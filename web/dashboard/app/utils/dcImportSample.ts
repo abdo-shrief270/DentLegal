@@ -1,26 +1,54 @@
-// A short template file shown on the import page as a format hint, and used by the tests. The full format is
-// docs/dental-consent-template-format.md (written with the back end); this sample keeps to its basic shape.
-export const DC_IMPORT_SAMPLE = `code: GEN-FLUORIDE
+// A short template file in the format of docs/dental-consent-template-format.md, offered on the import page as a
+// starting point and used by the tests. Synthetic wording, not approved clinical text.
+export const DC_IMPORT_SAMPLE = `# SYNTHETIC EXAMPLE - DRAFT, NOT APPROVED.
+
+@template
+code: GEN-FLUORIDE
 kind: procedure
-specialty: GEN
+specialty: general
 procedure: GEN-FLUORIDE
-title_ar: تطبيق الفلورايد
-title_en: Fluoride application
-selectable: yes
+title_ar: إقرار تطبيق الفلورايد
+title_en: Fluoride application consent
 layout: side_by_side
+selectable: yes
 
-## description
-condition: always
-edit_policy: locked
+@section
+type: description
+edit_policy: addition_only
 mandatory: yes
-[ar]
-تطبيق طبقة من الفلورايد على الأسنان لتقويتها.
-[en]
-A layer of fluoride is applied to strengthen the teeth.
 
-## risks
+[ar]
+**مسودة غير معتمدة.**
+
+يُطبَّق الفلورايد على الأسنان لتقويتها والوقاية من التسوس.
+
+[en]
+**Draft, not approved.**
+
+Fluoride is applied to the teeth to strengthen them and help prevent decay.
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+
 [ar]
 - طعم غير مستحب مؤقت.
+- غثيان خفيف إذا ابتُلع شيء منه.
+
 [en]
 - A temporary unpleasant taste.
+- Mild nausea if some is swallowed.
+
+@section
+type: patient_ack
+dedupe_key: general.patient_ack
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بأن الطبيب شرح لي الإجراء وبدائله ومخاطره، وأُتيحت لي فرصة طرح الأسئلة.
+
+[en]
+I confirm that the dentist explained the procedure, its alternatives and its risks, and that I had the chance to ask questions.
 `

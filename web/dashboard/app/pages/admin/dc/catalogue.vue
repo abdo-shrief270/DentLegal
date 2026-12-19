@@ -59,7 +59,7 @@ const specOpen = ref(false)
 const specEditing = ref<DcSpecialty | null>(null)
 const specForm = reactive({ code: '', nameAr: '', nameEn: '', active: true })
 const specTried = ref(false)
-const specErrors = computed(() => validateCatalogueEntry(specForm))
+const specErrors = computed(() => validateCatalogueEntry(specForm, 'specialty'))
 const specSaving = ref(false)
 
 function openSpecialty(s: DcSpecialty | null) {
@@ -73,7 +73,7 @@ async function saveSpecialty() {
   specTried.value = true
   if (Object.keys(specErrors.value).length) return
   specSaving.value = true
-  const input = { code: specForm.code.trim().toUpperCase(), nameAr: specForm.nameAr.trim(), nameEn: specForm.nameEn.trim(), active: specForm.active }
+  const input = { code: normalizeCatalogueCode(specForm.code, 'specialty'), nameAr: specForm.nameAr.trim(), nameEn: specForm.nameEn.trim(), active: specForm.active }
   try {
     if (specEditing.value) {
       Object.assign(specEditing.value, await api.dc.updateSpecialty(specEditing.value.id, input))
@@ -106,15 +106,17 @@ const procOpen = ref(false)
 const procEditing = ref<DcProcedure | null>(null)
 const procForm = reactive({ specialtyId: '', code: '', nameAr: '', nameEn: '', localAnaesthesiaDefault: false, radiographyDefault: false, active: true })
 const procTried = ref(false)
-const procErrors = computed(() => validateCatalogueEntry(procForm))
+const procErrors = computed(() => validateCatalogueEntry(procForm, 'procedure'))
 const procSaving = ref(false)
-const specialtyOptions = computed(() => specialties.value.map((s) => ({ value: s.id, label: s.nameAr })))
+// Radiology holds shared modules only, so it never takes a procedure.
+const specialtyOptions = computed(() => specialties.value.filter((s) => s.code !== DC_MODULES_ONLY_SPECIALTY).map((s) => ({ value: s.id, label: s.nameAr })))
+const canAddProcedure = computed(() => !!selected.value && selected.value.code !== DC_MODULES_ONLY_SPECIALTY)
 
 function openProcedure(p: DcProcedure | null) {
   procEditing.value = p
   Object.assign(procForm, p
     ? { specialtyId: p.specialtyId, code: p.code, nameAr: p.nameAr, nameEn: p.nameEn, localAnaesthesiaDefault: p.localAnaesthesiaDefault, radiographyDefault: p.radiographyDefault, active: p.active }
-    : { specialtyId: selectedId.value ?? '', code: selected.value ? `${selected.value.code}-` : '', nameAr: '', nameEn: '', localAnaesthesiaDefault: false, radiographyDefault: false, active: true })
+    : { specialtyId: canAddProcedure.value ? selectedId.value ?? '' : '', code: '', nameAr: '', nameEn: '', localAnaesthesiaDefault: false, radiographyDefault: false, active: true })
   procTried.value = false
   procOpen.value = true
 }
@@ -123,7 +125,7 @@ async function saveProcedure() {
   procTried.value = true
   if (Object.keys(procErrors.value).length || !procForm.specialtyId) return
   procSaving.value = true
-  const input = { ...procForm, code: procForm.code.trim().toUpperCase(), nameAr: procForm.nameAr.trim(), nameEn: procForm.nameEn.trim() }
+  const input = { ...procForm, code: normalizeCatalogueCode(procForm.code, 'procedure'), nameAr: procForm.nameAr.trim(), nameEn: procForm.nameEn.trim() }
   try {
     if (procEditing.value) Object.assign(procEditing.value, await api.dc.updateProcedure(procEditing.value.id, input))
     else procedures.value.push(await api.dc.createProcedure(input))
@@ -143,7 +145,7 @@ async function saveProcedure() {
       <template #actions>
         <MockDataBadge />
         <Button size="small" severity="secondary" outlined @click="openSpecialty(null)"><AppIcon name="plus" :size="16" /> تخصص جديد</Button>
-        <Button size="small" :disabled="!selected" @click="openProcedure(null)"><AppIcon name="plus" :size="16" /> إجراء جديد</Button>
+        <Button size="small" :disabled="!canAddProcedure" @click="openProcedure(null)"><AppIcon name="plus" :size="16" /> إجراء جديد</Button>
       </template>
     </PanelTopbar>
 
@@ -180,7 +182,7 @@ async function saveProcedure() {
           <Button size="small" text :severity="selected.active ? 'danger' : undefined" :label="selected.active ? 'إيقاف التخصص' : 'تفعيل التخصص'" @click="toggleSpecialty(selected)" />
         </div>
         <DataTable :value="shownProcedures" data-key="id" row-hover>
-          <template #empty><div class="py-10 text-center muted">{{ selected.code === 'RAD' ? 'الأشعة السنية وحدات مشتركة فقط، بلا إجراءات مستقلة.' : 'لا توجد إجراءات في هذا التخصص بعد.' }}</div></template>
+          <template #empty><div class="py-10 text-center muted">{{ selected.code === DC_MODULES_ONLY_SPECIALTY ? 'الأشعة السنية وحدات مشتركة فقط، بلا إجراءات مستقلة.' : 'لا توجد إجراءات في هذا التخصص بعد.' }}</div></template>
           <Column header="الإجراء">
             <template #body="{ data }">
               <div class="font-semibold" :class="{ faint: !data.active }">{{ data.nameAr }}</div>
@@ -217,7 +219,8 @@ async function saveProcedure() {
 
     <Dialog v-model:visible="specOpen" modal :header="specEditing ? 'تعديل التخصص' : 'تخصص جديد'" :style="{ width: '28rem' }" :breakpoints="{ '640px': '95vw' }">
       <form class="grid gap-3" novalidate @submit.prevent="saveSpecialty">
-        <div class="field"><label for="dc-sp-code">الرمز</label><InputText id="dc-sp-code" v-model="specForm.code" dir="ltr" class="mono" maxlength="40" :invalid="specTried && !!specErrors.code" />
+        <div class="field"><label for="dc-sp-code">الرمز</label><InputText id="dc-sp-code" v-model="specForm.code" dir="ltr" class="mono" maxlength="40" placeholder="oral_surgery" :invalid="specTried && !!specErrors.code" />
+          <small v-if="!(specTried && specErrors.code)" class="muted">أحرف إنجليزية صغيرة وأرقام و _ . - (مثل endodontics).</small>
           <small v-if="specTried && specErrors.code" class="danger">{{ specErrors.code }}</small></div>
         <div class="field"><label for="dc-sp-ar">الاسم بالعربية</label><InputText id="dc-sp-ar" v-model="specForm.nameAr" maxlength="120" :invalid="specTried && !!specErrors.nameAr" />
           <small v-if="specTried && specErrors.nameAr" class="danger">{{ specErrors.nameAr }}</small></div>
@@ -234,8 +237,10 @@ async function saveProcedure() {
     <Dialog v-model:visible="procOpen" modal :header="procEditing ? 'تعديل الإجراء' : 'إجراء جديد'" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
       <form class="grid gap-3" novalidate @submit.prevent="saveProcedure">
         <div class="field"><label for="dc-pr-spec">التخصص</label>
-          <Select v-model="procForm.specialtyId" input-id="dc-pr-spec" :options="specialtyOptions" option-label="label" option-value="value" /></div>
-        <div class="field"><label for="dc-pr-code">الرمز</label><InputText id="dc-pr-code" v-model="procForm.code" dir="ltr" class="mono" maxlength="40" :invalid="procTried && !!procErrors.code" />
+          <Select v-model="procForm.specialtyId" input-id="dc-pr-spec" :options="specialtyOptions" option-label="label" option-value="value" placeholder="اختر التخصص" :invalid="procTried && !procForm.specialtyId" />
+          <small v-if="procTried && !procForm.specialtyId" class="danger">اختر التخصص.</small></div>
+        <div class="field"><label for="dc-pr-code">الرمز</label><InputText id="dc-pr-code" v-model="procForm.code" dir="ltr" class="mono" maxlength="60" placeholder="ENDO-RCT" :invalid="procTried && !!procErrors.code" />
+          <small v-if="!(procTried && procErrors.code)" class="muted">أحرف إنجليزية كبيرة وأرقام و _ . - (مثل ENDO-RCT).</small>
           <small v-if="procTried && procErrors.code" class="danger">{{ procErrors.code }}</small></div>
         <div class="field"><label for="dc-pr-ar">الاسم بالعربية</label><InputText id="dc-pr-ar" v-model="procForm.nameAr" maxlength="160" :invalid="procTried && !!procErrors.nameAr" />
           <small v-if="procTried && procErrors.nameAr" class="danger">{{ procErrors.nameAr }}</small></div>

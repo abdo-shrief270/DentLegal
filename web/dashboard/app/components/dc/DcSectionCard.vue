@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import type { DcCondition, DcEditPolicy, DcLayout, DcSection, DcSectionType } from '~/types/dc'
+import type { DcCondition, DcEditPolicy, DcLayout, DcSection, DcSectionType, DcTemplateKind } from '~/types/dc'
 
 // One section of a template version: its settings and its Arabic (RTL) and English (LTR) text, side by side or one after
-// the other as the version's layout says, with a live preview and the client-side warnings under it.
+// the other as the version's layout says, with a live preview. Under it: the client-side checks (errors the server would
+// refuse, and warnings) and whatever the server said about this section on the last save.
 const section = defineModel<DcSection>({ required: true })
-const props = defineProps<{ index: number; total: number; layout: DcLayout; readonly: boolean; preview: boolean }>()
+const props = defineProps<{ index: number; total: number; layout: DcLayout; readonly: boolean; preview: boolean; kind: DcTemplateKind; serverErrors?: string[]; serverWarnings?: string[] }>()
 const emit = defineEmits<{ move: [delta: -1 | 1]; remove: [] }>()
 
 const typeOptions = dcOptions(DC_SECTION_TYPE_LABELS)
 const conditionOptions = dcOptions(DC_CONDITION_LABELS)
 const policyOptions = dcOptions(DC_EDIT_POLICY_LABELS)
-const warnings = computed(() => sectionWarnings(section.value))
+const issues = computed(() => (props.readonly ? [] : sectionChecks(section.value, props.kind)))
+const errors = computed(() => [...issues.value.filter((i) => i.severity === 'error').map((i) => i.message), ...(props.serverErrors ?? [])])
+const warnings = computed(() => [...issues.value.filter((i) => i.severity === 'warning').map((i) => i.message), ...(props.serverWarnings ?? [])])
 const no = computed(() => props.index + 1)
 const id = (field: string) => `dc-s${props.index}-${field}`
 
@@ -33,6 +36,7 @@ function setType(type: DcSectionType) {
       <span class="badge b-blue">{{ DC_EDIT_POLICY_LABELS[section.editPolicy].label }}</span>
       <span v-if="section.mandatory" class="badge b-gold">إلزامي</span>
       <span v-if="section.reviewOnChange" class="badge b-amber">مراجعة عند التعديل</span>
+      <span v-if="errors.length" class="badge b-red"><AppIcon name="alert" :size="13" /> {{ errors.length }} خطأ</span>
       <span v-if="warnings.length" class="badge b-amber"><AppIcon name="alert" :size="13" /> {{ warnings.length }} تنبيه</span>
       <span class="grow" />
       <template v-if="!readonly">
@@ -74,8 +78,11 @@ function setType(type: DcSectionType) {
         </div>
       </div>
 
+      <ul v-if="errors.length" class="alert red m-0 flex-col !gap-1 list-none" role="status" :aria-label="`أخطاء القسم ${no}`">
+        <li v-for="(m, i) in errors" :key="i" class="flex gap-2"><AppIcon name="x" :size="15" class="mt-1 shrink-0" /><span dir="auto">{{ m }}</span></li>
+      </ul>
       <ul v-if="warnings.length" class="alert amber m-0 flex-col !gap-1 list-none" role="status" :aria-label="`تنبيهات القسم ${no}`">
-        <li v-for="w in warnings" :key="w.code + w.lang" class="flex gap-2"><AppIcon name="alert" :size="15" class="mt-1 shrink-0" />{{ w.message }}</li>
+        <li v-for="(m, i) in warnings" :key="i" class="flex gap-2"><AppIcon name="alert" :size="15" class="mt-1 shrink-0" /><span dir="auto">{{ m }}</span></li>
       </ul>
     </div>
   </section>

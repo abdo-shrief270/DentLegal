@@ -35,10 +35,12 @@ async function publish() {
     toast.add({ severity: 'success', summary: `نُشر الإصدار ${published.versionNo}`, detail: 'أصبح الإصدار الحالي للقالب، وأُرشف الإصدار السابق.', life: 3500 })
     emit('published', published)
   } catch (e) {
-    const fields = e instanceof ApiError ? (e.details.fields as Record<string, string> | undefined) : undefined
-    if (fields) {
-      const camel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()) as keyof DcPublishInput
-      serverErrors.value = Object.fromEntries(Object.entries(fields).map(([k, v]) => [camel(k), Array.isArray(v) ? v[0] : v]))
+    // 422 publish_requires_reviewers names the missing fields; 422 validation_failed carries messages per field.
+    const camel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()) as keyof DcPublishInput
+    if (e instanceof ApiError && Array.isArray(e.details.missing)) {
+      serverErrors.value = Object.fromEntries((e.details.missing as string[]).map((k) => [camel(k), 'هذا الحقل مطلوب للنشر.']))
+    } else if (e instanceof ApiError && e.details.fields) {
+      serverErrors.value = Object.fromEntries(Object.entries(e.details.fields as Record<string, string | string[]>).map(([k, v]) => [camel(k), Array.isArray(v) ? v[0] : v]))
     }
     toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
   } finally {

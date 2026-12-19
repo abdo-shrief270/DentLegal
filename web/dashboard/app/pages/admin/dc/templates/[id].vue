@@ -137,6 +137,7 @@ const openVersion = (v: DcVersionRow) => navigateTo(`/admin/dc/templates/version
           <template #empty><div class="py-8 text-center muted">لا توجد إصدارات.</div></template>
           <Column header="الإصدار"><template #body="{ data }"><b class="num">v{{ data.versionNo }}</b><span v-if="data.id === template.currentVersionId" class="badge b-teal ms-2">الحالي</span></template></Column>
           <Column header="الحالة"><template #body="{ data }"><span class="badge" :class="DC_VERSION_STATUS[data.status as DcVersionRow['status']].cls">{{ DC_VERSION_STATUS[data.status as DcVersionRow['status']].label }}</span></template></Column>
+          <Column header="الأقسام" class="col-num"><template #body="{ data }">{{ data.sectionsCount }}</template></Column>
           <Column header="المراجع السريري"><template #body="{ data }">{{ data.clinicalReviewer || '—' }}</template></Column>
           <Column header="المراجع القانوني"><template #body="{ data }">{{ data.legalReviewer || '—' }}</template></Column>
           <Column header="تاريخ الاعتماد"><template #body="{ data }"><DualDate v-if="data.approvedOn" :value="data.approvedOn" /><span v-else class="faint">—</span></template></Column>
