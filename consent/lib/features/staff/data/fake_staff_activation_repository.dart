@@ -16,10 +16,10 @@ class FakeStaffActivationRepository implements StaffActivationRepository {
   @override
   Future<Session> activate({required String phone, required String accessCode, required String password}) async {
     await fakeLatency();
-    if (password.length < 8) {
+    if (!StaffPasswordRule.ok(password)) {
       throw FakeClinicStore.error('validation_failed', 422, {
         'fields': {
-          'password': ['min'],
+          'password': ['The password field must be at least 10 characters.'],
         },
       });
     }

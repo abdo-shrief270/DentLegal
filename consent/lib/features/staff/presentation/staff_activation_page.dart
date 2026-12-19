@@ -13,14 +13,13 @@ import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../clinics/data/fake_clinic_store.dart';
 import '../../clinics/presentation/clinic_ui.dart';
+import '../domain/staff_activation_repository.dart' show StaffPasswordRule;
 import 'staff_providers.dart';
 
 /// A clinic employee's first sign-in: their mobile number, the one-time access code the clinic gave them, and a new
 /// password (`POST /dc/staff/activate`). Then they are signed in; later they sign in with phone and password.
 class StaffActivationPage extends ConsumerStatefulWidget {
   const StaffActivationPage({super.key});
-
-  static const minPassword = 8;
 
   @override
   ConsumerState<StaffActivationPage> createState() => _StaffActivationPageState();
@@ -127,7 +126,7 @@ class _StaffActivationPageState extends ConsumerState<StaffActivationPage> {
                       enableSuggestions: false,
                       autofillHints: const [AutofillHints.newPassword],
                       textInputAction: TextInputAction.next,
-                      validator: (v) => (v == null || v.length < StaffActivationPage.minPassword) ? l10n.staffActivatePasswordShort : null,
+                      validator: (v) => StaffPasswordRule.ok(v ?? '') ? null : l10n.staffActivatePasswordShort,
                       decoration: InputDecoration(
                         labelText: l10n.staffActivateNewPassword,
                         helperText: l10n.staffActivatePasswordRule,

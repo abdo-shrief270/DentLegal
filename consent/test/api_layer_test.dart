@@ -75,14 +75,14 @@ void main() {
               'user': {...me, 'needs_profile': true, 'profile': null},
             },
           },
-          'POST /auth/logout': (_) => {'data': null},
+          'POST /dc/auth/logout': (_) => {'data': null},
         }),
         tokens,
         platform: 'ios',
       );
 
       await expectLater(repo.login('551234417', 'Dent-pass-2026'), throwsA(isA<AuthException>().having((e) => e.code, 'code', AuthException.accountNotActive)));
-      expect(adapter.count('POST', '/auth/logout'), 1);
+      expect(adapter.count('POST', '/dc/auth/logout'), 1);
       expect(adapter.sent.last.headers['Authorization'], 'Bearer tok-new');
       expect(await tokens.read(), isNull);
     });
@@ -109,11 +109,11 @@ void main() {
       expect(HttpAuthRepository.sessionFromMe({...me, 'needs_profile': null, 'profile': null}).needsProfile, isTrue);
     });
 
-    test('restore: no token → null; a working token → GET /me; a revoked one is dropped', () async {
+    test('restore: no token → null; a working token → GET /dc/me; a revoked one is dropped', () async {
       var status = 200;
       final repo = HttpAuthRepository(
         client({
-          'GET /me': (_) => status == 200
+          'GET /dc/me': (_) => status == 200
               ? {'data': me}
               : FakeAdapter.status(status, {
                   'error': {'code': 'unauthenticated', 'message': 'x'},
@@ -135,11 +135,41 @@ void main() {
       expect(await tokens.read(), isNull);
     });
 
-    test('logout posts /auth/logout and clears the token even when offline', () async {
+    test('an employee (clinic_staff) restores through GET /dc/me and signs out through POST /dc/auth/logout', () async {
+      await tokens.write('staff-tok');
+      final repo = HttpAuthRepository(
+        client({
+          'GET /dc/me': (_) => {
+            'data': {
+              'id': 'u-9',
+              'name': 'موظفة تجريبية',
+              'phone': '+966500000009',
+              'role': 'clinic_staff',
+              'needs_profile': false,
+              'profile': null,
+              'consents': <String, Object?>{},
+            },
+          },
+          'POST /dc/auth/logout': (_) => FakeAdapter.status(204, null),
+        }),
+        tokens,
+        platform: 'web',
+      );
+      final s = await repo.restore();
+      expect(s?.isStaff, isTrue);
+      expect(s?.needsProfile, isFalse);
+      expect(s?.displayName, 'موظفة تجريبية');
+      await repo.logout();
+      expect(adapter.count('POST', '/dc/auth/logout'), 1);
+      expect(adapter.sent.map((r) => r.uri.path), isNot(contains('/api/v1/auth/logout')));
+      expect(await tokens.read(), isNull);
+    });
+
+    test('logout posts /dc/auth/logout and clears the token even when offline', () async {
       await tokens.write('tok');
       final repo = HttpAuthRepository(
         client({
-          'POST /auth/logout': (_) => FakeAdapter.status(500, {
+          'POST /dc/auth/logout': (_) => FakeAdapter.status(500, {
             'error': {'code': 'server_error', 'message': 'x'},
           }),
         }),
@@ -147,7 +177,7 @@ void main() {
         platform: 'android',
       );
       await repo.logout();
-      expect(adapter.count('POST', '/auth/logout'), 1);
+      expect(adapter.count('POST', '/dc/auth/logout'), 1);
       expect(await tokens.read(), isNull);
     });
   });

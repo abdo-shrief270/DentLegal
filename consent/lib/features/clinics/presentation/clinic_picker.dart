@@ -59,7 +59,11 @@ class _ClinicPickerState extends ConsumerState<ClinicPicker> {
             selected: current?.clinic.id == access.clinic.id,
             leading: _ClinicMark(clinic: access.clinic),
             title: access.clinic.name(lang),
-            subtitle: [access.clinic.city, if (lang == 'ar' && access.clinic.nameEn != null) access.clinic.nameEn].whereType<String>().join(' · '),
+            subtitle: [
+              access.clinic.city,
+              if (lang == 'ar' && access.clinic.nameEn != null) access.clinic.nameEn,
+              if (!widget.context.isStaff && access.doctors.isEmpty) l10n.clinicManageOnly,
+            ].whereType<String>().join(' · '),
             trailing: MemberBadges(role: access.clinic.myRole),
             onTap: () => _chooseClinic(access),
           ),
@@ -106,7 +110,7 @@ class _ClinicPickerState extends ConsumerState<ClinicPicker> {
         for (final doctor in doctorsOf.doctors) ...[
           _OptionCard(
             key: Key('doctor-option-${doctor.id}'),
-            selected: current?.clinic.id == doctorsOf.clinic.id && current?.doctor.id == doctor.id,
+            selected: current?.clinic.id == doctorsOf.clinic.id && current?.doctor?.id == doctor.id,
             leading: CircleAvatar(
               backgroundColor: BrandColors.soft,
               child: Icon(LucideIcons.stethoscope, color: BrandColors.primary, size: 20),
@@ -197,7 +201,11 @@ class ClinicSwitcher extends ConsumerWidget {
     if (scope == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final subtitle = scope.isStaff ? l10n.clinicActingFor(scope.doctor.name) : scope.role.label(l10n);
+    final subtitle = switch (scope.doctor) {
+      final doctor? when scope.isStaff => l10n.clinicActingFor(doctor.name),
+      null => '${scope.role.label(l10n)} · ${l10n.clinicManageOnly}',
+      _ => scope.role.label(l10n),
+    };
     return Semantics(
       button: true,
       label: l10n.clinicSwitch,

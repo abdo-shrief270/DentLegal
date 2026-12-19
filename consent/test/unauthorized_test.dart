@@ -53,7 +53,7 @@ void main() {
       'GET /dc/entitlement': (_) => {
         'data': {'entitled': true, 'reason': null},
       },
-      'GET /me': (_) => revoked
+      'GET /dc/me': (_) => revoked
           ? FakeAdapter.status(401, {
               'error': {'code': 'unauthenticated', 'message': 'انتهت الجلسة.'},
             })
@@ -79,7 +79,7 @@ void main() {
 
     // The token is revoked by an admin: the next request answers 401.
     revoked = true;
-    await tester.runAsync(() => expectLater(api.get<Json>('/me'), throwsA(anything)));
+    await tester.runAsync(() => expectLater(api.get<Json>('/dc/me'), throwsA(anything)));
     await waitFor(tester, find.byKey(const Key('sign-in-submit')));
     expect(c.read(authControllerProvider), isNull);
     expect(c.read(appSessionProvider).isSignedIn, isFalse);

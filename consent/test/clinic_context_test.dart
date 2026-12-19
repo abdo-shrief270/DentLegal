@@ -35,8 +35,8 @@ void main() {
     await waitFor(tester, find.text('مرحبًا، د. أحمد بن سعد الغامدي'));
     expect(find.descendant(of: find.byKey(const Key('clinic-switcher')), matching: find.text(branchName)), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getString('consent.clinic_id'), FakeClinicStore.branchClinicId);
-    expect(c.read(clinicScopeProvider)?.headers.clinicId, FakeClinicStore.branchClinicId);
-    expect(c.read(clinicScopeProvider)?.headers.doctorId, isNull);
+    expect(c.read(clinicScopeProvider)?.headers!.clinicId, FakeClinicStore.branchClinicId);
+    expect(c.read(clinicScopeProvider)?.headers!.doctorId, isNull);
 
     await tester.tap(find.byKey(const Key('clinic-switcher')));
     await waitFor(tester, find.text('تبديل العيادة'));
@@ -70,15 +70,15 @@ void main() {
     await signIn(tester, FakeAuthRepository.demoStaffPhone, FakeAuthRepository.demoPassword);
 
     // One clinic: straight to its doctors.
-    await waitFor(tester, find.byKey(const Key('doctor-option-u-huda')));
+    await waitFor(tester, find.byKey(const Key('doctor-option-u-faisal')));
     expect(find.byKey(const Key('doctor-option-u-ahmed')), findsOneWidget);
     expect(find.text('4 صلاحيات'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('doctor-option-u-huda')));
+    await tester.tap(find.byKey(const Key('doctor-option-u-faisal')));
     await waitFor(tester, find.text('مرحبًا، سارة القحطاني'));
-    expect(find.text('تعمل لحساب د. هدى العتيبي'), findsOneWidget);
-    final headers = c.read(clinicScopeProvider)!.headers;
-    expect((headers.clinicId, headers.doctorId), (FakeClinicStore.mainClinicId, 'u-huda'));
+    expect(find.text('تعمل لحساب د. فيصل الشهري'), findsOneWidget);
+    final headers = c.read(clinicScopeProvider)!.headers!;
+    expect((headers.clinicId, headers.doctorId), (FakeClinicStore.mainClinicId, 'u-faisal'));
 
     await tester.tap(find.text('الإعدادات'));
     await waitFor(tester, find.byKey(const Key('settings-clinic-details')));
@@ -118,7 +118,7 @@ void main() {
       ],
     );
     expect(resolveScope(staff, (clinicId: 'a', doctorId: null)), isNull);
-    expect(resolveScope(staff, (clinicId: 'a', doctorId: 'd2'))?.headers.doctorId, 'd2');
+    expect(resolveScope(staff, (clinicId: 'a', doctorId: 'd2'))?.headers!.doctorId, 'd2');
     expect(resolveScope(ClinicContext(isStaff: true, clinics: [access('a', [])]), (clinicId: 'a', doctorId: null)), isNull);
   });
 

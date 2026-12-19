@@ -5,6 +5,9 @@ import 'package:dental_consent/features/clinics/data/dc_api.dart';
 import 'package:dental_consent/features/clinics/data/http_clinic_repository.dart';
 import 'package:dental_consent/features/clinics/domain/clinic_models.dart';
 import 'package:dental_consent/features/clinics/presentation/clinic_providers.dart';
+import 'package:dental_consent/features/clinics/presentation/clinic_ui.dart';
+import 'package:dental_consent/l10n/app_localizations.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:dental_consent/features/staff/data/http_staff_activation_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:dl_core/api/api_client.dart';
@@ -77,7 +80,7 @@ void main() {
     });
 
     test('not on the context, the entitlement check, activation or non-/dc routes, nor before a clinic is chosen', () async {
-      for (final path in ['/dc/me/context', '/dc/entitlement', '/me']) {
+      for (final path in ['/dc/me/context', '/dc/me', '/dc/auth/logout', '/dc/entitlement', '/me']) {
         final h = await headersFor(staff, path);
         expect(h.containsKey('X-Clinic-Id'), isFalse, reason: path);
         expect(h.containsKey('X-Doctor-Id'), isFalse, reason: path);
@@ -92,8 +95,20 @@ void main() {
         clinic: Clinic(id: 'c-1', nameAr: 'ع'),
         doctors: [ContextDoctor(id: 'u-doc', name: 'د')],
       );
-      expect(ClinicScope(access: access, doctor: access.doctors.single, isStaff: false).headers.doctorId, isNull);
-      expect(ClinicScope(access: access, doctor: access.doctors.single, isStaff: true).headers.doctorId, 'u-doc');
+      expect(ClinicScope(access: access, doctor: access.doctors.single, isStaff: false).headers?.doctorId, isNull);
+      expect(ClinicScope(access: access, doctor: access.doctors.single, isStaff: true).headers?.doctorId, 'u-doc');
+    });
+
+    test('a dentist whose membership is admin-only (no doctors in the context) manages the clinic without scope headers', () {
+      const access = ClinicAccess(
+        clinic: Clinic(id: 'c-1', nameAr: 'ع', myRole: ClinicRole.admin),
+      );
+      const ctx = ClinicContext(isStaff: false, clinics: [access]);
+      final scope = resolveScope(ctx, (clinicId: 'c-1', doctorId: null));
+      expect(scope, isNotNull);
+      expect(scope!.canWork, isFalse);
+      expect(scope.headers, isNull, reason: 'X-Clinic-Id for an admin-only clinic is refused with clinic_membership_required');
+      expect(resolveScope(const ClinicContext(isStaff: true, clinics: [access]), (clinicId: 'c-1', doctorId: null)), isNull);
     });
   });
 
@@ -159,8 +174,9 @@ void main() {
           'GET /dc/clinics/c-1/members': (_) => {
             'data': [memberJson],
           },
+          // MemberController@store for an employee: the code and its expiry sit next to `data`.
           'POST /dc/clinics/c-1/members': (r) => (r.data as Map)['role'] == 'staff'
-              ? FakeAdapter.status(201, {'data': memberJson, 'access_code': 'ABCD-2345'})
+              ? FakeAdapter.status(201, {'data': memberJson, 'access_code': 'ABCD-2345', 'access_code_expires_at': '2026-12-04T10:00:00Z'})
               : FakeAdapter.status(201, {
                   'data': {...memberJson, 'role': 'doctor', 'status': 'active'},
                 }),
@@ -187,6 +203,7 @@ void main() {
 
       final invite = await repo.inviteStaff('c-1', name: 'موظف تجريبي', phone: '0500000009');
       expect(invite.code.code, 'ABCD-2345');
+      expect(invite.code.expiresAt, DateTime.utc(2026, 12, 4, 10));
       expect(invite.member.id, 'm-9');
       expect(adapter.bodies('POST', '/members').last, {'role': 'staff', 'name': 'موظف تجريبي', 'phone': '0500000009'});
 
@@ -200,13 +217,70 @@ void main() {
       await expectLater(repo.removeMember('c-1', 'm-1'), throwsA(isA<ApiError>().having((e) => e.code, 'code', 'last_owner')));
     });
 
-    test('the re-issued code is read whether or not it is wrapped in data', () async {
+    test('add-doctor and invite refusals: validation_failed with text messages per field', () async {
+      // ErrorRenderer + ClinicMembers: `details.fields.<field>` holds messages, not rule codes.
+      Object refuse(String field, String message) => FakeAdapter.status(422, {
+        'error': {
+          'code': 'validation_failed',
+          'message': 'تحقق من البيانات المدخلة.',
+          'details': {
+            'fields': {
+              field: [message],
+            },
+          },
+        },
+        'errors': {
+          field: [message],
+        },
+      });
       final repo = HttpClinicRepository(
         client({
-          'POST /dc/clinics/c-1/members/m-9/access-code': (_) => {'access_code': 'PLAIN-CODE', 'expires_at': null},
+          'POST /dc/clinics/c-1/members': (r) => switch ((r.data as Map)['login'] ?? (r.data as Map)['phone']) {
+            'unknown@example.com' => refuse('login', 'لا يوجد طبيب فعّال بهذا الرقم أو البريد.'),
+            _ => refuse('login', 'هذا الشخص عضو في العيادة بالفعل.'),
+          },
         }),
       );
-      expect((await repo.reissueAccessCode('c-1', 'm-9')).code, 'PLAIN-CODE');
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      Future<String> text(Future<Object?> call) async {
+        try {
+          await call;
+        } catch (e) {
+          return clinicErrorText(l10n, e);
+        }
+        fail('expected an error');
+      }
+
+      expect(await text(repo.addDoctor('c-1', login: 'unknown@example.com')), l10n.clinicMemberLoginNotFound);
+      expect(await text(repo.addDoctor('c-1', login: 'member@example.com')), l10n.clinicMemberAlreadyMember);
+      await expectLater(
+        repo.addDoctor('c-1', login: 'unknown@example.com'),
+        throwsA(isA<ApiError>().having((e) => e.code, 'code', 'validation_failed').having((e) => (e.details['fields'] as Map)['login'], 'login', isNotEmpty)),
+      );
+    });
+
+    test('every logo_invalid reason and the clinic error codes have their own message', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      ApiError err(String code, int status, [Map<String, dynamic> details = const {}]) => ApiError(code, 'x', status: status, details: details);
+      final reasons = ['unsupported_type', 'too_large', 'too_small', 'dimensions_too_large', 'unreadable', 'svg_unsafe', 'svg_no_size', 'svg_unavailable'];
+      final texts = {
+        for (final r in reasons) clinicErrorText(l10n, err('logo_invalid', 422, {'reason': r})),
+      };
+      expect(texts, hasLength(reasons.length));
+      expect(clinicErrorText(l10n, err('not_found', 404)), l10n.clinicErrorNotFound);
+      expect(clinicErrorText(l10n, err('clinic_role_required', 403)), l10n.clinicErrorRoleRequired);
+      expect(clinicErrorText(l10n, err('last_owner', 409)), l10n.clinicErrorLastOwner);
+      Map<String, dynamic> field(String f, String m) => {
+        'fields': {
+          f: [m],
+        },
+      };
+      expect(
+        clinicErrorText(l10n, err('validation_failed', 422, field('phone', 'هذا الرقم مسجّل بحساب آخر في المنصة؛ أضفه كطبيب أو استخدم رقمًا آخر.'))),
+        l10n.clinicMemberPhoneTaken,
+      );
+      expect(clinicErrorText(l10n, err('validation_failed', 422, field('phone', 'رقم الجوال غير صحيح.'))), l10n.clinicMemberPhoneInvalid);
+      expect(clinicErrorText(l10n, err('validation_failed', 422, field('phone', 'هذا الشخص عضو في العيادة بالفعل.'))), l10n.clinicMemberAlreadyMember);
     });
 
     test('grants: list, PUT with the codes, empty permissions revoke (204)', () async {
@@ -226,8 +300,16 @@ void main() {
           },
           'PUT /dc/clinics/c-1/grants': (r) => ((r.data as Map)['permissions'] as List).isEmpty
               ? FakeAdapter.status(204, null)
+              // GrantController@put: 200 with the grant whether it was created or replaced.
               : {
-                  'data': {'id': 'g-2', 'doctor_user_id': 'u-doc', 'staff_user_id': 'u-9', 'permissions': (r.data as Map)['permissions']},
+                  'data': {
+                    'id': 'g-2',
+                    'doctor_user_id': 'u-doc',
+                    'staff_user_id': 'u-9',
+                    'permissions': (r.data as Map)['permissions'],
+                    'granted_by': 'u-doc',
+                    'created_at': '2026-12-01T10:00:00Z',
+                  },
                 },
         }),
       );
@@ -290,14 +372,14 @@ void main() {
             'error': {
               'code': 'logo_invalid',
               'message': 'x',
-              'details': {'reason': 'dimensions'},
+              'details': {'reason': 'too_small'},
             },
           }),
         }),
       );
       await expectLater(
         repo.uploadLogo('c-1', bytes: Uint8List(4), filename: 'a.png'),
-        throwsA(isA<ApiError>().having((e) => e.details['reason'], 'reason', 'dimensions')),
+        throwsA(isA<ApiError>().having((e) => e.details['reason'], 'reason', 'too_small')),
       );
     });
   });
@@ -309,9 +391,21 @@ void main() {
         client({
           'POST /dc/staff/activate': (r) => (r.data as Map)['access_code'] == 'RZ7K-4MPQ'
               ? {
+                  // PasswordAuthController::session, as /auth/login.
                   'data': {
                     'token': 'staff-tok',
-                    'user': {'id': 'u-9', 'name': 'موظفة تجريبية', 'phone': '+966500000009', 'role': 'clinic_staff', 'profile': null},
+                    'needs_profile': false,
+                    'user': {
+                      'id': 'u-9',
+                      'name': 'موظفة تجريبية',
+                      'phone': '+966500000009',
+                      'role': 'clinic_staff',
+                      'needs_profile': false,
+                      'profile': null,
+                      'consents': {
+                        'terms': {'granted': false, 'current_version': '1'},
+                      },
+                    },
                   },
                 }
               : FakeAdapter.status(422, {

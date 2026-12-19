@@ -72,7 +72,7 @@ class _GrantsPageState extends ConsumerState<GrantsPage> {
             ..invalidate(clinicGrantsProvider(widget.clinicId)),
           builder: (data) {
             final (list, grantList) = data;
-            final doctors = list.where((x) => x.role.isDoctor && x.status == MemberStatus.active).toList();
+            final doctors = list.where((x) => x.role.actsAsDoctor && x.status == MemberStatus.active).toList();
             final staff = list.where((x) => x.role == ClinicRole.staff).toList();
             final doctorId = canManage ? (_doctorId ?? me ?? doctors.firstOrNull?.userId) : me;
             return ListView(

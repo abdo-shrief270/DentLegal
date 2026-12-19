@@ -100,10 +100,10 @@ class FakeClinicStore {
       ),
       StaffGrant(
         id: 'g-2',
-        doctorUserId: 'u-huda',
+        doctorUserId: 'u-faisal',
         staffUserId: 'u-sara',
         permissions: {StaffPermission.consentsView, StaffPermission.consentsDownload},
-        grantedBy: 'u-huda',
+        grantedBy: 'u-faisal',
         createdAt: created,
       ),
       StaffGrant(id: 'g-3', doctorUserId: 'u-khalid', staffUserId: 'u-noura', permissions: StaffPermission.values.toSet(), grantedBy: 'u-khalid'),

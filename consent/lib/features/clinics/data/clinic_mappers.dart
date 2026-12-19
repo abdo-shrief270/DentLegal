@@ -2,9 +2,9 @@ import 'package:dl_core/api/api_client.dart';
 
 import '../domain/clinic_models.dart';
 
-/// The contract's JSON (docs/dental-consent-api.md §1–3) → the app's models.
+/// The API's JSON (backend Consent resources: Clinic, Member, Grant, Logo; docs/dental-consent-api.md §1–3) → the app's models.
 abstract final class ClinicMappers {
-  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+  static DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
   static int _int(Object? v, int fallback) => v is num ? v.toInt() : (v is String ? int.tryParse(v) ?? fallback : fallback);
 
@@ -14,7 +14,7 @@ abstract final class ClinicMappers {
     widthPx: _int(j['width_px'], 0),
     heightPx: _int(j['height_px'], 0),
     originalMime: j['original_mime'] as String?,
-    createdAt: _date(j['created_at']),
+    createdAt: date(j['created_at']),
   );
 
   static Clinic clinic(Json j) => Clinic(
@@ -30,7 +30,7 @@ abstract final class ClinicMappers {
     logoMaxHeightMm: LogoHeight.clamp(_int(j['logo_max_height_mm'], 18)),
     activeLogo: j['active_logo'] is Map ? logo((j['active_logo'] as Map).cast<String, dynamic>()) : null,
     myRole: ClinicRole.parse(j['my_role']),
-    createdAt: _date(j['created_at']),
+    createdAt: date(j['created_at']),
   );
 
   static ClinicContext context(Json j) => ClinicContext(
@@ -62,11 +62,11 @@ abstract final class ClinicMappers {
       role: ClinicRole.parse(j['role']),
       status: MemberStatus.parse(j['status']),
       invitedBy: j['invited_by'] as String?,
-      createdAt: _date(j['created_at']),
+      createdAt: date(j['created_at']),
     );
   }
 
-  static AccessCode accessCode(Json j) => AccessCode(code: j['access_code'] as String, expiresAt: _date(j['expires_at']));
+  static AccessCode accessCode(Json j) => AccessCode(code: j['access_code'] as String, expiresAt: date(j['expires_at']));
 
   static StaffGrant grant(Json j) => StaffGrant(
     id: j['id'] as String,
@@ -74,7 +74,7 @@ abstract final class ClinicMappers {
     staffUserId: j['staff_user_id'] as String,
     permissions: StaffPermission.parseAll((j['permissions'] as List? ?? const [])),
     grantedBy: j['granted_by'] as String?,
-    createdAt: _date(j['created_at']),
+    createdAt: date(j['created_at']),
   );
 
   static ClinicBranding branding(Json j) => ClinicBranding(
@@ -82,4 +82,13 @@ abstract final class ClinicMappers {
     activeLogoId: j['active_logo_id'] as String?,
     logoMaxHeightMm: LogoHeight.clamp(_int(j['logo_max_height_mm'], 18)),
   );
+}
+
+/// The back end's `validation_failed` errors carry messages only (`details.fields.<field>: [text]`), no rule codes.
+/// These are the texts the app tells apart (backend ClinicMembers and MemberController); anything else on a field
+/// falls back to a message for that field.
+abstract final class ClinicServerText {
+  static const alreadyMember = 'هذا الشخص عضو في العيادة بالفعل.';
+  static const phoneTaken = 'هذا الرقم مسجّل بحساب آخر';
+  static const phoneInvalid = 'رقم الجوال غير صحيح.';
 }

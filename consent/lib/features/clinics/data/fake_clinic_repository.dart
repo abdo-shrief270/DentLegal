@@ -4,6 +4,7 @@ import 'package:dl_core/fake/fake_latency.dart';
 
 import '../domain/clinic_models.dart';
 import '../domain/clinic_repository.dart';
+import 'clinic_mappers.dart' show ClinicServerText;
 import 'fake_clinic_store.dart';
 import 'http_clinic_repository.dart';
 
@@ -25,7 +26,7 @@ class FakeClinicRepository implements ClinicRepository {
     final m = _store.membership(clinicId, _me.id);
     if (m == null || m.status != MemberStatus.active || !_store.clinics.containsKey(clinicId)) throw FakeClinicStore.error('not_found', 404);
     if (manage && !m.role.canManage) throw FakeClinicStore.error('clinic_role_required', 403);
-    if (doctorsOnly && !m.role.isDoctor) throw FakeClinicStore.error('clinic_membership_required', 403);
+    if (doctorsOnly && !m.role.isDoctor) throw FakeClinicStore.error('clinic_role_required', 403);
     return m;
   }
 
@@ -43,10 +44,11 @@ class FakeClinicRepository implements ClinicRepository {
             doctors: me.staff
                 ? [
                     for (final g in _store.grantsIn(m.clinicId).where((g) => g.staffUserId == me.id && g.permissions.isNotEmpty))
-                      if (_store.membership(m.clinicId, g.doctorUserId)?.status == MemberStatus.active)
+                      if (_store.membership(m.clinicId, g.doctorUserId) case final d? when d.status == MemberStatus.active && d.role.actsAsDoctor)
                         ContextDoctor(id: g.doctorUserId, name: _store.users[g.doctorUserId]!.name, permissions: g.permissions),
                   ]
-                : [ContextDoctor(id: me.id, name: me.name, permissions: StaffPermission.values.toSet())],
+                // A dentist acts for themselves only where they work as a doctor; an admin-only membership gives none.
+                : [if (m.role.actsAsDoctor) ContextDoctor(id: me.id, name: me.name, permissions: StaffPermission.values.toSet())],
           ),
       ],
     );
@@ -123,14 +125,14 @@ class FakeClinicRepository implements ClinicRepository {
     if (user == null || user.staff) {
       throw FakeClinicStore.error('validation_failed', 422, {
         'fields': {
-          'login': ['not_found'],
+          'login': ['لا يوجد طبيب فعّال بهذا الرقم أو البريد.'],
         },
       });
     }
     if (_store.memberships.any((m) => m.clinicId == clinicId && m.userId == user.id)) {
       throw FakeClinicStore.error('validation_failed', 422, {
         'fields': {
-          'login': ['already_member'],
+          'login': [ClinicServerText.alreadyMember],
         },
       });
     }
@@ -143,18 +145,25 @@ class FakeClinicRepository implements ClinicRepository {
   Future<StaffInvite> inviteStaff(String clinicId, {required String name, required String phone}) async {
     await fakeLatency();
     final me = _member(clinicId, manage: true);
+    if (!RegExp(r'^(\+?966|0)?5\d{8}$').hasMatch(phone.replaceAll(RegExp(r'[\s-]'), ''))) {
+      throw FakeClinicStore.error('validation_failed', 422, {
+        'fields': {
+          'phone': [ClinicServerText.phoneInvalid],
+        },
+      });
+    }
     var user = _store.userByPhone(phone);
     if (user != null && !user.staff) {
       throw FakeClinicStore.error('validation_failed', 422, {
         'fields': {
-          'phone': ['taken'],
+          'phone': ['${ClinicServerText.phoneTaken}؛ أضفه كطبيب أو استخدم رقمًا آخر.'],
         },
       });
     }
     if (user != null && _store.memberships.any((m) => m.clinicId == clinicId && m.userId == user!.id)) {
       throw FakeClinicStore.error('validation_failed', 422, {
         'fields': {
-          'phone': ['already_member'],
+          'phone': [ClinicServerText.alreadyMember],
         },
       });
     }
@@ -211,7 +220,7 @@ class FakeClinicRepository implements ClinicRepository {
     await fakeLatency();
     _member(clinicId, manage: true);
     final m = _target(clinicId, memberId);
-    if (m.role != ClinicRole.staff) throw FakeClinicStore.error('validation_failed', 422);
+    if (m.role != ClinicRole.staff) throw FakeClinicStore.error('invalid_state', 409);
     return _store.newCode(m.id);
   }
 
@@ -228,6 +237,23 @@ class FakeClinicRepository implements ClinicRepository {
     await fakeLatency(250);
     final me = _member(clinicId, doctorsOnly: true);
     if (!me.role.canManage && doctorUserId != me.userId) throw FakeClinicStore.error('clinic_role_required', 403);
+    if (permissions.isNotEmpty) {
+      final doctor = _store.membership(clinicId, doctorUserId);
+      if (doctor == null || doctor.status != MemberStatus.active || !doctor.role.actsAsDoctor) {
+        throw FakeClinicStore.error('validation_failed', 422, {
+          'fields': {
+            'doctor_user_id': ['هذا الطبيب ليس طبيبًا فعّالًا في العيادة.'],
+          },
+        });
+      }
+      if (_store.membership(clinicId, staffUserId)?.role != ClinicRole.staff) {
+        throw FakeClinicStore.error('validation_failed', 422, {
+          'fields': {
+            'staff_user_id': ['هذا الشخص ليس موظفًا في العيادة.'],
+          },
+        });
+      }
+    }
     final grant = permissions.isEmpty
         ? null
         : StaffGrant(
@@ -262,8 +288,8 @@ class FakeClinicRepository implements ClinicRepository {
     await fakeLatency(700);
     _member(clinicId, manage: true);
     final ext = filename.toLowerCase().split('.').last;
-    if (!const {'png', 'jpg', 'jpeg', 'webp', 'svg'}.contains(ext)) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'type'});
-    if (bytes.length > maxLogoBytes) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'size'});
+    if (!const {'png', 'jpg', 'jpeg', 'webp', 'svg'}.contains(ext)) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'unsupported_type'});
+    if (bytes.length > maxLogoBytes) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'too_large'});
     final ClinicLogo logo;
     if (ext == 'svg') {
       // The server rasterises SVG to 1200 px on the long edge; the fake shows its sample mark instead.
@@ -277,9 +303,10 @@ class FakeClinicRepository implements ClinicRepository {
       );
     } else {
       final size = await FakeClinicStore.imageSize(bytes);
-      if (size == null) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'type'});
+      if (size == null) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'unreadable'});
       final long = size.$1 > size.$2 ? size.$1 : size.$2;
-      if (long < 200 || long > 4000) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'dimensions'});
+      if (long < 200) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'too_small'});
+      if (long > 4000) throw FakeClinicStore.error('logo_invalid', 422, {'reason': 'dimensions_too_large'});
       logo = ClinicLogo(
         id: _store.nextId('l'),
         url: 'fake:upload',
@@ -300,7 +327,13 @@ class FakeClinicRepository implements ClinicRepository {
     await fakeLatency(250);
     _member(clinicId, manage: true);
     if (activeLogoId != null) {
-      if (!(_store.logos[clinicId] ?? const []).any((l) => l.id == activeLogoId)) throw FakeClinicStore.error('not_found', 404);
+      if (!(_store.logos[clinicId] ?? const []).any((l) => l.id == activeLogoId)) {
+        throw FakeClinicStore.error('validation_failed', 422, {
+          'fields': {
+            'active_logo_id': ['The selected active logo id is invalid.'],
+          },
+        });
+      }
       _store.activeLogo[clinicId] = activeLogoId;
     }
     if (logoMaxHeightMm != null) {

@@ -16,8 +16,8 @@ features come next.
 - `lib/app_overrides.dart`: what the app plugs into `packages/dl_core`: `CoreConfig(keyPrefix: 'consent',
   appName: 'Dental Consent')` with the core's strings from the app's ARB files (`ConsentCoreStrings`), and
   `appSessionProvider` (`AuthSession`). Device keys are `consent.*`, never DentLegal's.
-- `lib/features/auth/`: `HttpAuthRepository` (`POST /auth/login`, `GET /me`, `POST /auth/logout`, mapped like the
-  DentLegal app's) and `FakeAuthRepository` (fake data: 551234417 or ahmed@example.com, `Demo-pass-2026`; 551110001 is
+- `lib/features/auth/`: `HttpAuthRepository` (`POST /auth/login`, mapped like the DentLegal app's; session restore
+  and sign-out use `GET /dc/me` and `POST /dc/auth/logout`, which take dentist and employee tokens alike) and `FakeAuthRepository` (fake data: 551234417 or ahmed@example.com, `Demo-pass-2026`; 551110001 is
   an account not activated yet). Activation and the profile are done in the DentLegal app: an account that hasn't
   finished them gets a message saying so. A 401 anywhere signs out (`apiClientProvider.onUnauthorized`).
 - `lib/features/entitlement/`: `GET /dc/entitlement` (`{"data": {"entitled": bool, "reason": string|null}}`) after every
@@ -29,7 +29,9 @@ features come next.
   (pre-filled from the DentLegal profile's facility name), several clinics (or, for an employee, several doctors) open a
   picker. The choice is kept on the device as `consent.clinic_id` / `consent.doctor_id`; the dashboard's switcher
   changes it. Every `/dc/*` call then carries `X-Clinic-Id`, and `X-Doctor-Id` for an employee
-  (`ClinicScopeInterceptor`, installed on dl_core's shared client by `dcApiClientProvider`). Settings → Clinic opens the
+  (`ClinicScopeInterceptor`, installed on dl_core's shared client by `dcApiClientProvider`). A clinic where the
+  dentist is admin only (no doctors in the context) can be chosen to manage it, marked «management only»; it sends no
+  scope headers, since the API only accepts a clinic where the dentist works as owner or doctor. Settings → Clinic opens the
   details, branding (logos, active logo, 12–30 mm height with a live A4 first-page preview), members and grants;
   owners and admins manage, other members see them read-only. dl_core's client has no PATCH, so `DcRequestInterceptor`
   turns a marked POST into PATCH.

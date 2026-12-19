@@ -50,7 +50,7 @@ void main() {
     await waitFor(tester, find.text('مرحبًا، ريم الزهراني'));
     expect(c.read(authControllerProvider)?.role, SessionRole.clinicStaff);
     expect(find.text('تعمل لحساب د. أحمد بن سعد الغامدي'), findsOneWidget);
-    expect(c.read(clinicScopeProvider)?.headers.doctorId, 'u-ahmed');
+    expect(c.read(clinicScopeProvider)?.headers!.doctorId, 'u-ahmed');
     final store = c.read(fakeClinicStoreProvider);
     expect(store.memberships.singleWhere((m) => m.id == 'm-5').status, MemberStatus.active);
     expect(store.codes.containsKey('m-5'), isFalse, reason: 'the code works once');

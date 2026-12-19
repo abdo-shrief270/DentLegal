@@ -22,7 +22,7 @@ class ClinicScopeInterceptor extends Interceptor {
 
   static const clinicHeader = 'X-Clinic-Id';
   static const doctorHeader = 'X-Doctor-Id';
-  static const _unscoped = {'/dc/entitlement', '/dc/me/context', '/dc/staff/activate'};
+  static const _unscoped = {'/dc/entitlement', '/dc/me', '/dc/me/context', '/dc/auth/logout', '/dc/staff/activate'};
 
   static bool appliesTo(String path) {
     final p = path.split('?').first;

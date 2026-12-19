@@ -8,7 +8,7 @@ import '../domain/clinic_repository.dart';
 import 'clinic_mappers.dart';
 import 'dc_api.dart';
 
-/// docs/dental-consent-api.md §1–3 over the shared API client.
+/// docs/dental-consent-api.md §1–3 over the shared API client, with the back end's response shapes.
 class HttpClinicRepository implements ClinicRepository {
   HttpClinicRepository(this._api);
 
@@ -42,12 +42,10 @@ class HttpClinicRepository implements ClinicRepository {
   @override
   Future<StaffInvite> inviteStaff(String clinicId, {required String name, required String phone}) async {
     final body = await _api.postBody('${_clinic(clinicId)}/members', body: {'role': 'staff', 'name': name.trim(), 'phone': phone.trim()}) ?? const {};
-    final member = (body['data'] as Map).cast<String, dynamic>();
-    // `{"data": Member, "access_code": "…"}`; tolerate the code inside `data` too.
-    final code = body['access_code'] ?? member['access_code'];
+    // 201 `{"data": Member, "access_code": "XXXX-XXXX", "access_code_expires_at": "…Z"}`.
     return StaffInvite(
-      member: ClinicMappers.member(member),
-      code: AccessCode(code: code as String, expiresAt: DateTime.tryParse('${body['expires_at'] ?? member['expires_at'] ?? ''}')),
+      member: ClinicMappers.member((body['data'] as Map).cast<String, dynamic>()),
+      code: AccessCode(code: body['access_code'] as String, expiresAt: ClinicMappers.date(body['access_code_expires_at'])),
     );
   }
 
@@ -61,10 +59,8 @@ class HttpClinicRepository implements ClinicRepository {
 
   @override
   Future<AccessCode> reissueAccessCode(String clinicId, String memberId) async {
-    final body = await _api.postBody('${_clinic(clinicId)}/members/${Uri.encodeComponent(memberId)}/access-code') ?? const {};
-    // `{access_code, expires_at}`, wrapped in `data` like every single resource or not.
-    final data = body['data'] is Map ? (body['data'] as Map).cast<String, dynamic>() : body;
-    return ClinicMappers.accessCode(data);
+    // `{"data": {"access_code", "expires_at"}}`.
+    return ClinicMappers.accessCode(await _api.post<Json>('${_clinic(clinicId)}/members/${Uri.encodeComponent(memberId)}/access-code'));
   }
 
   @override
@@ -72,6 +68,7 @@ class HttpClinicRepository implements ClinicRepository {
 
   @override
   Future<StaffGrant?> putGrant(String clinicId, {required String doctorUserId, required String staffUserId, required Set<StaffPermission> permissions}) async {
+    // 200 with the grant when permissions are given (created or replaced); 204 when an empty list revokes it.
     final data = await _api.put<Json?>(
       '${_clinic(clinicId)}/grants',
       body: {'doctor_user_id': doctorUserId, 'staff_user_id': staffUserId, 'permissions': StaffPermission.codes(permissions)},

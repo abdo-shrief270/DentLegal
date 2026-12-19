@@ -6,3 +6,11 @@ import '../../auth/domain/auth_models.dart';
 abstract interface class StaffActivationRepository {
   Future<Session> activate({required String phone, required String accessCode, required String password});
 }
+
+/// The API's password rule for an employee (StaffActivationController): at least 10 characters, with letters and
+/// numbers.
+abstract final class StaffPasswordRule {
+  static const minLength = 10;
+
+  static bool ok(String v) => v.length >= minLength && RegExp(r'\p{L}', unicode: true).hasMatch(v) && RegExp(r'\d').hasMatch(v);
+}

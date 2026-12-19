@@ -7,13 +7,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/consent_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../data/clinic_mappers.dart' show ClinicServerText;
 import '../domain/clinic_models.dart';
 
-/// A localised message for a failed clinic, member, grant, logo or activation call (contract error codes).
+/// A localised message for a failed clinic, member, grant, logo or activation call (the API's error codes).
 String clinicErrorText(AppLocalizations l10n, Object error) {
   if (error is! ApiError) return l10n.errorUnexpected;
   final fields = (error.details['fields'] as Map?)?.cast<String, dynamic>() ?? const {};
-  bool field(String name, String rule) => (fields[name] as List?)?.contains(rule) ?? false;
+  List<String> messages(String name) => [for (final m in (fields[name] as List? ?? const [])) '$m'];
+  bool has(String name, String text) => messages(name).any((m) => m.startsWith(text));
   return switch (error.code) {
     'last_owner' => l10n.clinicErrorLastOwner,
     'clinic_role_required' => l10n.clinicErrorRoleRequired,
@@ -22,14 +24,20 @@ String clinicErrorText(AppLocalizations l10n, Object error) {
     'entitlement_required' => l10n.gateBody,
     'access_code_invalid' => l10n.staffActivateCodeInvalid,
     'logo_invalid' => switch (error.details['reason']) {
-      'size' => l10n.brandingErrorSize,
-      'dimensions' => l10n.brandingErrorDimensions,
-      _ => l10n.brandingErrorType,
+      'unsupported_type' => l10n.brandingErrorType,
+      'too_large' => l10n.brandingErrorSize,
+      'too_small' => l10n.brandingErrorTooSmall,
+      'dimensions_too_large' => l10n.brandingErrorTooBig,
+      'svg_unsafe' => l10n.brandingErrorSvgUnsafe,
+      'svg_no_size' => l10n.brandingErrorSvgNoSize,
+      'svg_unavailable' => l10n.brandingErrorSvgUnavailable,
+      _ => l10n.brandingErrorUnreadable,
     },
-    'validation_failed' when field('login', 'not_found') => l10n.clinicMemberLoginNotFound,
-    'validation_failed' when field('login', 'already_member') || field('phone', 'already_member') => l10n.clinicMemberAlreadyMember,
-    'validation_failed' when field('phone', 'taken') => l10n.clinicMemberPhoneTaken,
-    'validation_failed' when field('password', 'min') => l10n.staffActivatePasswordShort,
+    'validation_failed' when has('login', ClinicServerText.alreadyMember) || has('phone', ClinicServerText.alreadyMember) => l10n.clinicMemberAlreadyMember,
+    'validation_failed' when messages('login').isNotEmpty => l10n.clinicMemberLoginNotFound,
+    'validation_failed' when has('phone', ClinicServerText.phoneTaken) => l10n.clinicMemberPhoneTaken,
+    'validation_failed' when messages('phone').isNotEmpty => l10n.clinicMemberPhoneInvalid,
+    'validation_failed' when messages('password').isNotEmpty => l10n.staffActivatePasswordShort,
     'validation_failed' => l10n.clinicErrorValidation,
     'network_error' || 'timeout' => l10n.signInNetworkError,
     'rate_limited' => l10n.signInRateLimited,

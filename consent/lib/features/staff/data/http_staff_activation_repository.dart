@@ -9,7 +9,8 @@ import '../../auth/data/http_auth_repository.dart';
 import '../../auth/domain/auth_models.dart';
 import '../domain/staff_activation_repository.dart';
 
-/// `POST /dc/staff/activate` `{phone, access_code, password, password_confirmation, device}` → `{data: {token, user}}`.
+/// `POST /dc/staff/activate` `{phone, access_code, password, password_confirmation, device}` → the `/auth/login` shape,
+/// `{data: {token, needs_profile: false, user: Me}}`, with a `clinic_staff` token.
 class HttpStaffActivationRepository implements StaffActivationRepository {
   HttpStaffActivationRepository(this._api, this._tokens, {String? platform}) : _platform = platform ?? (kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android'));
 
