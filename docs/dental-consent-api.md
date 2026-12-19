@@ -170,3 +170,123 @@ Under `/api/v1/admin/dc`, same middleware as the other admin routes.
 Library errors (in addition to the table above): 409 `version_not_draft` (changing or publishing a version that is not a draft), 409 `version_draft_exists` (a new version while a draft exists; `details.version_id`), 409 `template_retired` (new version or publish on a retired template), 422 `publish_requires_reviewers` (`details.missing`), 422 `version_empty` (publishing a version without sections), 422 `template_import_invalid`. On the app side, `GET /dc/templates/{template}` and `…/versions` answer 404 for a module, retired or unselectable template and 409 `template_not_published` for one with no published version (outside demo clinics). `PUT /versions/{id}/sections` also returns non-blocking content warnings as `meta.warnings: [{field, message}]`.
 
 Seeders: the 14 specialties of plan Appendix B and the procedure catalogue, the general LA and radiography **modules** (kind `module`, not selectable), and a small set of clearly marked synthetic draft templates for demos and tests. Radiology holds modules only (Q-C4 default).
+
+## 7. Examination-sheet OCR (C2.2, C2.3)
+
+The image goes Laravel → docgen on the same host; docgen has no internet route and stores nothing. **Extracted values are never written to the database**: they live encrypted in the cache for 15 minutes and are purged on confirmation. `ocr_jobs` keeps only confidences and which fields the user corrected.
+
+| Method | Path | Who | Body / result |
+|---|---|---|---|
+| POST | `/dc/ocr/jobs` | doctor, staff with `patients.manage`; `dc.scope:clinic`, `dc.entitled` | multipart `image` (JPEG, PNG or WebP, ≤ 10 MB; the app reduces the long edge to 2,400 px). Stored encrypted as a `consent_files` row of kind `exam_sheet` (`consent_id` null) and queued. → 202 `{data: OcrJob}` |
+| GET | `/dc/ocr/jobs/{job}` | same as POST | `{data: OcrJob}`; the app polls every second until `completed`, `failed` or `expired` |
+| POST | `/dc/ocr/jobs/{job}/confirm` | same | `{patient_id, corrected_fields: ["national_id", …]}` → 204. Saves `corrected_fields`, purges the cached values, deletes the image unless the retention setting keeps it (default: delete). A second confirm → 409 `ocr_job_confirmed`. |
+
+```jsonc
+// OcrJob
+{
+  "id": "uuid",
+  "status": "pending",              // pending | processing | completed | failed | expired | confirmed
+  "image": { "width": 2400, "height": 1800 },
+  "fields": null | {                // only while completed and not expired
+    "full_name":       { "value": "سلمى فهد العتيبي" | null, "confidence": 0.91, "uncertain": false, "box": { "x": 0.12, "y": 0.20, "w": 0.40, "h": 0.05 } | null },
+    "national_id":     { "value": "1098765431" | null, "confidence": 0.62, "uncertain": true, "box": {…} | null },
+    "medical_file_no": { "value": null, "confidence": 0.0, "uncertain": true, "box": null }
+  },
+  "error_code": null | "unreadable_image" | "docgen_unavailable",
+  "created_at": "…"
+}
+```
+
+- `box` is normalised to the image (0–1, origin top-left), so the app can draw it on its own copy at any size.
+- A field docgen can't read comes back with `value: null` and `uncertain: true`. Nothing is guessed. A national ID that fails the checksum is returned as read with `uncertain: true`.
+- Errors: 422 `ocr_image_invalid` (`details.reason`: `unsupported_type`, `too_large`, `unreadable`), 404 `not_found` for another doctor's or clinic's job.
+
+**docgen (internal only, not part of the public API).** Base URL `DOCGEN_URL` (default `http://docgen:8000`), header `X-Docgen-Token: <DOCGEN_TOKEN>`.
+- `POST /ocr/fields`, multipart `image` → `{width, height, fields: {full_name, national_id, medical_file_no}}`, each `{value, confidence, uncertain, box}` as above.
+- `POST /pdf/render`, JSON `{html, base_url: null}` → `application/pdf` bytes. HTML is self-contained (fonts and images inline); docgen never fetches anything.
+- `GET /health` → `{status: "ok", mode: "docgen", tesseract: "5.x", weasyprint: "6x.x"}`.
+
+## 8. Consent records, composer and preview (C5.1–C5.3)
+
+Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs an active `owner` or `doctor` membership there. Employees need `consents.prepare` to create and preview, `consents.view` to list and read.
+
+| Method | Path | Body / result |
+|---|---|---|
+| POST | `/dc/consents` | `dc.entitled`. Body below → 201 `{data: Consent}`. Creates the treatment episode, the record (status `draft`), its procedures and revision 1 of the composed content; when `ga_planned`, also the linked GA record (kind `ga`, `parent_id` = the treatment record, status `draft`). Header `Idempotency-Key` honoured as elsewhere. |
+| GET | `/dc/consents?status=&patient_id=&kind=&cursor=` | `{data: [ConsentSummary], meta: {next_cursor}}`, newest first |
+| GET | `/dc/consents/{consent}` | `{data: Consent}` |
+| POST | `/dc/consents/{consent}/preview` | Returns the current revision composed for display, `{data: ConsentDocument}`, and records a `preview_opened` event for that revision (plan §6.3 rule 6). Allowed while the record is `draft`. |
+| DELETE | `/dc/consents/{consent}` | Only `draft` records with no events beyond creation and preview; also deletes a linked draft GA record. 204, else 409 `consent_not_draft`. |
+
+```jsonc
+// POST /dc/consents
+{
+  "patient_id": "uuid",
+  "kind": "treatment",                   // treatment | general
+  "general_template_id": null,           // required when kind = general (a kind=general template)
+  "procedures": [                        // required for treatment, 1–10, in the doctor's order
+    { "procedure_id": "uuid", "placeholders": { "tooth": "36", "area": null } }
+  ],
+  "local_anaesthesia": true,
+  "radiography": false,
+  "ga_planned": false,
+  "is_minor": false,                     // drives sections with condition = minor
+  "language_layout": "side_by_side",     // side_by_side | sequential
+  "identity_source": "ocr",              // ocr | manual
+  "ocr_job_id": "uuid" | null            // must be a confirmed job of this patient when identity_source = ocr
+}
+```
+
+```jsonc
+// ConsentSummary
+{ "id": "uuid", "number": "DC-2026-000123", "kind": "treatment", "status": "draft",
+  "patient": { "id": "uuid", "full_name": "…" }, "procedures_count": 2, "ga_consent_id": null | "uuid",
+  "parent_id": null, "created_at": "…", "updated_at": "…" }
+
+// Consent = ConsentSummary +
+{ "doctor": { "id": "uuid", "name": "…" }, "clinic": { "id": "uuid", "name_ar": "…", "name_en": "…" },
+  "procedures": [ { "procedure_id": "uuid", "code": "ENDO-RCT", "name_ar": "…", "name_en": "…",
+                    "template_id": "uuid", "template_version_id": "uuid", "version_no": 2, "is_draft": false,
+                    "placeholders": { "tooth": "36" } } ],
+  "local_anaesthesia": true, "radiography": false, "ga_planned": false, "is_minor": false,
+  "language_layout": "side_by_side", "identity_source": "ocr", "current_revision_no": 1,
+  "uses_draft_content": false, "signed_at": null }
+
+// ConsentDocument (preview)
+{
+  "consent_id": "uuid", "number": "DC-2026-000123", "revision_no": 1, "layout": "side_by_side",
+  "watermark": null | "draft",           // "draft" when any block comes from an unpublished version (demo clinics only)
+  "header": {
+    "clinic": { "name_ar": "…", "name_en": "…", "logo": { "url": "…", "height_mm": 18 } | null },
+    "doctor": { "name": "…", "licence_no": "…" | null },
+    "patient": { "full_name": "…", "national_id_last4": "1234" | null, "medical_file_no": "…" | null },
+    "date": "2026-12-20",
+    "title_ar": "إقرار موافقة مستنيرة", "title_en": "Informed consent",
+    "procedures": [ { "name_ar": "…", "name_en": "…", "placeholders": { "tooth": "36" } } ]
+  },
+  "blocks": [
+    { "key": "p1.s3",                    // stable within a revision: p<n> = nth procedure, m.la / m.rad = modules, g = general
+      "group": "procedure",              // procedure | module | general
+      "procedure_index": 1 | null,
+      "section_type": "risks", "condition": "always", "dedupe_key": null,
+      "edit_policy": "locked", "mandatory": true, "review_on_change": false,
+      "body_ar": "…", "body_en": "…",    // placeholders already filled; an unfilled one stays as {{tooth}}
+      "source": { "template_id": "uuid", "version_id": "uuid", "section_id": "uuid" } }
+  ]
+}
+```
+
+**Composer rules** (plan §6.3), enforced and tested on the server:
+1. For each procedure in order, its template's current published version (demo clinics: latest draft if none is published, which sets `watermark: draft`). No published version → 422 `template_not_published` with `details.procedure_id`. Procedure sections are added whole and never merged across procedures.
+2. Sections with `condition = local_anaesthesia` / `radiography` / `minor` are kept only when that answer is true.
+3. The general LA module (`MOD-LA-GENERAL`) once if `local_anaesthesia`; the general radiography module (`MOD-RAD-GENERAL`) once if `radiography`. Their current published (or demo draft) version.
+4. General statements: two sections are the same statement only when they carry the same `dedupe_key`; the first occurrence wins, in procedure order. Text similarity is never used.
+5. Order: procedure blocks, then LA module, then radiography module, then general blocks (`dedupe_key` set or `section_type = general`), then `patient_questions`, `patient_ack`, `doctor_ack`, `guardian` (guardian only when `is_minor`).
+6. The GA record is composed from the `ga` template (`DEMO-GA` in demos; the published `kind = ga` template for the procedure's specialty, else the single general `ga` template). It never contains treatment sections, and the treatment record never contains GA sections.
+7. The composed content (blocks without `header`) is stored as revision 1 in `consent_customizations` with `is_current = true`. Later customisation (phase 4) adds revisions; the template versions are never written to.
+
+**Numbering:** `DC-<year>-<6-digit sequence>`, one sequence per year across the platform, allocated in the create transaction. The GA record uses the treatment number plus `-GA`.
+
+**Errors:** 422 `validation_failed`, 422 `template_not_published`, 409 `consent_not_draft`, 404 `not_found`, 403 `grant_required` / `entitlement_required`, 422 `ocr_job_invalid` (the job is not confirmed, or belongs to another patient).
+
+**Events** (`consent_events`, hash-chained, metadata without content): `created`, `preview_opened` (with `revision_no`), `deleted` is not possible since events are insert-only, so a deleted draft keeps its events with `consent_id` set null if the FK allows it, else deletion is refused once events exist beyond `created`.
