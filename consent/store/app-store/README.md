@@ -6,16 +6,30 @@ for the client's confirmation (plan Q-C2).
 
 - **Description:** shared with Google Play, [`../google-play/full-description-ar.txt`](../google-play/full-description-ar.txt) (≤ 4000).
 - **Keywords (≤ 100 characters), promotional text (≤ 170), support and marketing URLs:** [`ar-SA.json`](ar-SA.json).
+- **Name, subtitle, category, privacy policy URL, age rating, screenshots:** [`../listing.json`](../listing.json), sent by **Store listing** (below).
 - **What's new:** the workflow's `whats_new` input. Leave it empty for the app's first App Store version (Apple
   doesn't accept it there).
 
 **No screenshots yet.** They are made from the finished app's screens with synthetic patients only (6.9" iPhone,
 1320×2868, `iphone-69-*.png`, plus 13" iPad since the app is used on iPads), once the features exist.
 
-## Set once in App Store Connect (Apple's API can't)
+## Listing from GitHub Actions
 
-Create the app record for `sa.dentlegal.consent` (same team as DentLegal). Before the first submission: the
-**screenshots**, **App Privacy** answers (same data as Play's Data safety, in `../google-play/README.md`), **age
-rating**, **category** (Medical or Business, to decide with the client), the **privacy policy URL**
-`https://dent-legal.com/privacy` (with the Dental Consent additions the client's lawyer approves), and **App Review
-information** with a synthetic test doctor account.
+Actions → **Store listing** → app `consent`, store `app_store` (or `both`), `dry_run` on first. It sets the content
+rights declaration, name and subtitle, privacy policy URL, primary category, age rating answers, the version's
+Arabic text, App Review information (from the `STORE_REVIEW_*` secrets) and the 6.9" iPhone (`APP_IPHONE_67`) and
+13" iPad (`APP_IPAD_PRO_3GEN_129`) screenshots; sets with no files yet are skipped with a warning. Details:
+[`mobile/store/app-store/README.md`](../../../mobile/store/app-store/README.md).
+
+The primary category is `BUSINESS` by default; if the client chooses Medical, change `app_store.primary_category` in
+`listing.json` to `MEDICAL` (and the category in Play Console).
+
+## Set once in App Store Connect
+
+What the API can't do: register the bundle ID `sa.dentlegal.consent` and create the app record for it (same team as
+DentLegal), and the **App Privacy** answers (same data as Play's Data safety, in `../google-play/README.md`). Also by
+hand once: **Pricing and Availability**. The privacy policy at `https://dent-legal.com/privacy` needs the Dental
+Consent additions the client's lawyer approves before the first submission.
+
+**Secrets:** the same as DentLegal's: `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
+`APP_STORE_CONNECT_KEY_P8`, and the optional `STORE_REVIEW_*` ones (a synthetic test doctor account for the reviewers).

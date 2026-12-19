@@ -1,13 +1,14 @@
 # Google Play listing (`sa.dentlegal.consent`)
 
 Draft listing for Dental Consent's own Play app, laid out like [`mobile/store/google-play`](../../../mobile/store/google-play/README.md).
-Change the listing here first, then paste it into Play Console. The app name and texts wait for the client's
-confirmation (plan Q-C2).
+Texts and images are sent to Play Console by Actions → **Store listing** (below), from
+[`../listing.json`](../listing.json) and the files it points to: change them here, never only in Play Console. The
+app name and texts wait for the client's confirmation (plan Q-C2).
 
 ## Store listing (Arabic, default language)
 
 - **App name:** Dental Consent
-- **Short description (≤ 80):** إقرارات موافقة مستنيرة لعيادات الأسنان: إعداد وتوقيع المريض وحفظ PDF موثّق
+- **Short description (≤ 80):** `google_play.short_description` in [`../listing.json`](../listing.json)
 - **Full description (≤ 4000):** [`full-description-ar.txt`](full-description-ar.txt)
 - **App icon:** `dental-consent-icon-512.png` (512×512, from `consent/assets/branding/icon.png`)
 - **Feature graphic and phone/tablet screenshots: not made yet.** They come from the finished app's screens with
@@ -15,7 +16,8 @@ confirmation (plan Q-C2).
 
 ## Store settings
 
-- **Category:** Medical or Business (to decide with the client). **Contact:** the support email, website `https://dent-legal.com`.
+- **Category:** Medical or Business (to decide with the client; set in Play Console, the API can't). **Contact:** the
+  support email (`CONTACT_EMAIL`), website `https://dent-legal.com`, both sent by **Store listing**.
 
 ## App content (to confirm before the first release)
 
@@ -35,6 +37,24 @@ once the features are built.
 
 ## Releases
 
-From GitHub Actions, with a copy of the DentLegal **Mobile release** workflow pointed at `consent/` and its own upload
-key and service-account access to this app. A personal developer account may again need a closed test with at least
-12 opted-in testers for 14 days before production.
+From GitHub Actions: **Consent release** (`consent-release.yml`), the copy of DentLegal's **Mobile release** pointed
+at `consent/`; see [`docs/dental-consent-release.md`](../../../docs/dental-consent-release.md). A personal developer
+account may again need a closed test with at least 12 opted-in testers for 14 days before production.
+
+## Listing from GitHub Actions
+
+Actions → **Store listing** → app `consent`, store `google_play` (or `both`), `dry_run` on first. It sends the app
+name, short and full description (language `ar`), the icon, feature graphic and phone / 10-inch tablet screenshots
+(each group listed in `listing.json` replaced as a whole; groups with no files yet are skipped with a warning),
+website, support email and default language, in one edit that is discarded if anything fails. It works once the app
+exists in Play Console. Details: [`mobile/store/google-play/README.md`](../../../mobile/store/google-play/README.md).
+
+## Set once in Play Console (the API can't)
+
+Create the app (default language Arabic); the first release while the app is a draft (`play_status: draft`, then
+publish it once from Play Console); **App content**: content rating, target audience, app access (synthetic test
+doctor account), ads, health features, financial features and the **Data safety** form (above); **Store
+settings**: category and tags; and give the existing service account release and *Manage store presence*
+permissions on Dental Consent.
+
+**Secrets and variables:** the same as DentLegal's: `PLAY_SERVICE_ACCOUNT_JSON`, and `CONTACT_EMAIL` (optional).

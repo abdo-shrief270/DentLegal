@@ -122,7 +122,8 @@ jobs:
 
       # Uploads, waits for Apple's processing, creates (or reuses) the App Store version with the listing text from
       # store/ (description shared with Google Play, keywords and URLs in store/app-store/ar-SA.json), attaches the
-      # build and submits it for review. Screenshots, App Privacy and the age rating are set once in App Store Connect.
+      # build and submits it for review. Category, age rating, name/subtitle, screenshots and App Review information come
+      # from the "Store listing" workflow (run it first when the listing changed); App Privacy is set once in App Store Connect.
       - name: Upload and submit for App Store review
         if: inputs.upload && inputs.submit == 'app_store_review'
         env:

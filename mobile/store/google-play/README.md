@@ -1,12 +1,13 @@
 # Google Play listing (`sa.dentlegal.dentlegal`)
 
-What was entered in Play Console, so the next update starts from the same text. Images use the app's demo screens
-(synthetic data only, from `web/site/public/screens`). Change the listing here first, then paste it into Play Console.
+The listing as the repo holds it. Images use the app's demo screens (synthetic data only, from
+`web/site/public/screens`). Texts and images are sent to Play Console by Actions → **Store listing** (below), from
+[`../listing.json`](../listing.json) and the files it points to: change them here, never only in Play Console.
 
 ## Store listing (Arabic, default language)
 
 - **App name:** DentLegal
-- **Short description (≤ 80):** استشارات نظامية وتحليل للشكاوى وردود يعتمدها محامٍ لأطباء الأسنان بالسعودية
+- **Short description (≤ 80):** `google_play.short_description` in [`../listing.json`](../listing.json)
 - **Full description (≤ 4000):** [`full-description-ar.txt`](full-description-ar.txt)
 - **App icon:** `dentlegal-icon-512.png` (512×512, from `mobile/assets/branding/icon.png`)
 - **Feature graphic:** `feature-graphic-1024x500.png`
@@ -15,8 +16,8 @@ What was entered in Play Console, so the next update starts from the same text. 
 
 ## Store settings
 
-- **Category:** Business. **Tags:** Business, Books & reference, Productivity.
-- **Contact:** the support email (the deploy variable `CONTACT_EMAIL`), website `https://dent-legal.com`.
+- **Category:** Business. **Tags:** Business, Books & reference, Productivity. (Set in Play Console: the API can't.)
+- **Contact:** the support email (the deploy variable `CONTACT_EMAIL`), website `https://dent-legal.com`. Both are sent by **Store listing**.
 - **External marketing:** on.
 
 ## App content
@@ -60,6 +61,27 @@ and optional Arabic release notes. The version code is the run number + 2, so ev
 A personal developer account still needs a closed test with at least 12 opted-in testers for 14 days, and Google's
 approval of production access, before the `production` track accepts a release.
 
+## Listing from GitHub Actions
+
+Actions → **Store listing** → Run workflow: app `mobile`, store `google_play` (or `both`), `only` all / texts /
+images. Leave `dry_run` on first: it prints every call it would make and checks texts against Play's limits and each
+image's size. Then run it with `dry_run` off. It makes one Play *edit*: app name, short and full description
+(language `ar`), the icon, feature graphic, phone and 10-inch tablet screenshots (each group listed in
+`listing.json` is replaced as a whole, in file-name order; a group with no files yet is skipped with a warning),
+website, support email (`CONTACT_EMAIL`) and default language, then commits it. If anything fails the edit is
+discarded and the listing stays as it was. After a rejected update Play refuses to send changes for review from the
+API: run again with `changes_not_sent_for_review` and send them for review from Play Console → Publishing overview.
+
+## Set once in Play Console (the API can't)
+
+- Create the app (default language Arabic); the package is fixed by the first uploaded bundle.
+- **App content:** content rating questionnaire, target audience (18 and over), app access (the reviewers' synthetic
+  test account), ads, health features, government app, financial features, and the **Data safety** form (table
+  above). The API has a Data safety endpoint, but it takes the whole form as Play's CSV export, so it saves nothing for
+  a form filled once; update the form by hand when the table changes.
+- **Store settings:** category and tags.
+- The service account below.
+
 **One-time setup of the upload key (`PLAY_SERVICE_ACCOUNT_JSON`):**
 
 1. Google Cloud console (console.cloud.google.com) → create a project (e.g. `dentlegal-play`) → APIs & Services →
@@ -67,9 +89,13 @@ approval of production access, before the `production` track accepts a release.
 2. IAM & Admin → Service accounts → Create (e.g. `github-play-upload`), no roles → Keys → Add key → JSON. Keep the file.
 3. Play Console → **Users and permissions** → Invite new users → the service account's email → App permissions:
    DentLegal → Releases: *Release apps to testing tracks*, *Manage testing tracks and edit tester lists*, and
-   *Release to production…* when production is unlocked → Invite.
+   *Release to production…* when production is unlocked; Store presence: *Manage store presence* (for **Store
+   listing**) → Invite.
 4. GitHub → Settings → Secrets and variables → Actions → New secret `PLAY_SERVICE_ACCOUNT_JSON` = the whole JSON file.
    Delete the downloaded file afterwards.
 
 While the app is still a draft in Play Console, Google may accept only `play_status: draft`; publish that release once
 from Play Console, after which `completed` works.
+
+**Secrets and variables:** `PLAY_SERVICE_ACCOUNT_JSON` (releases and **Store listing**), `CONTACT_EMAIL` (the
+`production` environment's variable, optional; the listing's support email).

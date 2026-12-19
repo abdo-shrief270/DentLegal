@@ -1,0 +1,79 @@
+{
+  "$comment": "Dental Consent's store listing, pushed by Actions → Store listing (tools/store). Paths are relative to this folder; image entries are glob patterns, matched in natural order (groups with no files yet are skipped with a warning). Texts shared with the release workflows stay in google-play/full-description-ar.txt and app-store/ar-SA.json.",
+  "google_play": {
+    "package": "sa.dentlegal.consent",
+    "language": "ar",
+    "title": "Dental Consent",
+    "short_description": "إقرارات موافقة مستنيرة لعيادات الأسنان: إعداد وتوقيع المريض وحفظ PDF موثّق",
+    "full_description_file": "google-play/full-description-ar.txt",
+    "contact_website": "https://dent-legal.com",
+    "images_ai_generated": false,
+    "images": {
+      "icon": [
+        "google-play/dental-consent-icon-512.png"
+      ],
+      "featureGraphic": [
+        "google-play/feature-graphic-1024x500.png"
+      ],
+      "phoneScreenshots": [
+        "google-play/screenshot-*.png"
+      ],
+      "tenInchScreenshots": [
+        "google-play/tablet-10-*.png"
+      ]
+    }
+  },
+  "app_store": {
+    "bundle_id": "sa.dentlegal.consent",
+    "locale": "ar-SA",
+    "name": "Dental Consent",
+    "subtitle": "إقرارات موافقة لعيادات الأسنان",
+    "primary_category": "BUSINESS",
+    "privacy_policy_url": "https://dent-legal.com/privacy",
+    "content_rights_declaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+    "description_file": "google-play/full-description-ar.txt",
+    "version_localization_file": "app-store/ar-SA.json",
+    "screenshots": {
+      "APP_IPHONE_67": [
+        "app-store/iphone-69-*.png"
+      ],
+      "APP_IPAD_PRO_3GEN_129": [
+        "app-store/ipad-13-*.png"
+      ]
+    },
+    "age_rating": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gamblingSimulated": "NONE",
+      "gunsOrOtherWeapons": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "advertising": false,
+      "ageAssurance": false,
+      "datingAndRelationships": false,
+      "gambling": false,
+      "healthOrWellnessTopics": false,
+      "lootBox": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "sharedLocation": false,
+      "socialMedia": false,
+      "socialMediaAgeRestricted": false,
+      "unrestrictedWebAccess": false,
+      "userGeneratedContent": false,
+      "ageRatingOverrideV2": "NONE"
+    }
+  },
+  "notes": [
+    "primary_category: BUSINESS by default; the client may choose MEDICAL (plan Q-C2). Change it here; Play's category is set in Play Console.",
+    "The app name and texts wait for the client's confirmation (plan Q-C2).",
+    "age_rating: the 2025 App Store questionnaire (AgeRatingDeclaration attributes); the app has none of the listed content. Review the answers before the first submission and change them here, not in App Store Connect."
+  ]
+}
