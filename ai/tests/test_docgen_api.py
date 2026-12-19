@@ -163,15 +163,17 @@ def test_ocr_response_has_exactly_the_contract_shape(client: TestClient, caplog:
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"width", "height", "fields"} and (body["width"], body["height"]) == (sheet["width"], sheet["height"])
-    assert set(body["fields"]) == {"full_name", "national_id", "medical_file_no"}
+    assert set(body["fields"]) == {"full_name", "national_id", "mobile", "age", "medical_file_no"}
     for f in body["fields"].values():
         assert set(f) == {"value", "confidence", "uncertain", "box"}
         assert 0.0 <= f["confidence"] <= 1.0 and isinstance(f["uncertain"], bool)
         assert f["box"] is None or set(f["box"]) == {"x", "y", "w", "h"}
     assert body["fields"]["full_name"]["value"] == sheet["fields"]["full_name"]["value"]
+    assert body["fields"]["mobile"]["value"] == sheet["fields"]["mobile"]["value"]
+    assert body["fields"]["age"]["value"] == sheet["fields"]["age"]["value"] and isinstance(body["fields"]["age"]["value"], int)
     # The request is logged, the values are not.
     assert "/ocr/fields" in caplog.text
-    for value in (sheet["fields"]["full_name"]["value"], sheet["fields"]["national_id"]["value"]):
+    for value in (sheet["fields"]["full_name"]["value"], sheet["fields"]["national_id"]["value"], sheet["fields"]["mobile"]["value"]):
         assert value.split()[0] not in caplog.text
 
 

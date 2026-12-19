@@ -9,8 +9,14 @@ Six conditions × five sheets, drawn with Pillow (Raqm shaping) and the bundled 
   blue "ink". **An approximation of handwriting**: no script-like font is available offline, so this tests
   irregular text, not real handwriting.
 
-Every name, ID and file number is synthetic. IDs follow the Saudi format (10 digits, 1 or 2 first); some carry a
-deliberately wrong check digit. Some sheets leave a field blank on purpose: docgen must return it empty.
+Five fields per sheet (docs/dental-consent-api.md §9.3): name, national ID, mobile, age and file number. Every name,
+ID and number is synthetic; mobiles look like `0500000123`. IDs follow the Saudi format (10 digits, 1 or 2 first); some
+carry a deliberately wrong check digit. Mobiles are written in every accepted form (`05…`, `+966 5…`, `00966…`,
+`5…`, with spaces or dashes, Arabic-Indic digits), and some are malformed: docgen returns those as read, uncertain.
+Per condition, sheet 2 leaves the age blank beside its label and sheet 3 has a date of birth and no age at all: docgen
+must return no age for either (it never reads a birth date or works an age out). Some sheets leave other fields blank
+on purpose; every sheet carries the doctor's name, and a clinic phone and an address in its footer, none of which
+may come back.
 
     python scripts/make_ocr_sheets.py [--out tests/fixtures/ocr_sheets]
 """
@@ -76,7 +82,11 @@ def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
 class Sheet:
     condition: str
     language: str  # ar | en | mixed
-    values: dict[str, str | None]
+    values: dict[str, str | int | None]  # what docgen must return (None: nothing)
+    written: dict[str, str | None]  # what is written on the sheet
+    labels: dict[str, tuple[str, str]]  # field → (English label, Arabic label) as printed
+    doctor: str
+    date_of_birth: str | None  # printed in place of the age on DOB-only sheets
     id_valid: bool
     arabic_digits: bool = False
     value_below: bool = False
@@ -101,10 +111,11 @@ class Painter:
 
     def value(self, key: str, xy: tuple[float, float], anchor: str) -> None:
         """A field value at `xy` (anchor 'ls' = starts there going right, 'rs' = ends there), recorded for the truth file."""
-        s = self.sheet.values.get(key)
+        s = self.sheet.written.get(key)
         if s is None:
             return
-        shown = s.translate(TO_ARABIC_INDIC) if key == "national_id" and self.sheet.arabic_digits else s
+        digits = key in ("national_id", "mobile", "age") and self.sheet.arabic_digits
+        shown = s.translate(TO_ARABIC_INDIC) if digits else s
         box = self.handwrite(xy, shown, anchor) if self.sheet.handwritten else self.text(xy, shown, 34, anchor=anchor)
         self.sheet.boxes[key] = [float(v) for v in box]
 
@@ -165,11 +176,14 @@ def paint(sheet: Sheet, rng: random.Random) -> Image.Image:
         p.text((W / 2, 175), "نموذج الفحص السريري", 34, anchor="ms")
         p.rule(215)
         right = W - 80
-        rows = [
+        second: tuple[str, str | None, str | None] = (
+            (sheet.labels["age"][1], "age", None) if sheet.date_of_birth is None else ("تاريخ الميلاد:", None, sheet.date_of_birth)
+        )
+        rows: list[tuple[str, str | None, tuple[str, str | None, str | None] | None]] = [
             ("اسم المريض:", "full_name", None),
-            ("رقم الهوية:", "national_id", ("العمر:", str(rng.randint(18, 70)))),
-            ("رقم الملف:", "medical_file_no", ("الجوال:", "05" + "".join(rng.choice("0123456789") for _ in range(8)))),
-            ("اسم الطبيب:", None, ("التاريخ:", "2026/12/19")),
+            ("رقم الهوية:", "national_id", second),
+            ("رقم الملف:", "medical_file_no", (sheet.labels["mobile"][1], "mobile", None)),
+            ("اسم الطبيب:", None, ("التاريخ:", None, "2026/12/19")),
         ]
         y = 300.0
         for label, key, other in rows:
@@ -177,43 +191,54 @@ def paint(sheet: Sheet, rng: random.Random) -> Image.Image:
             if key:
                 p.value(key, (box[0] - 28, y), "rs")
             else:
-                p.text((box[0] - 28, y), rng.choice(AR_DOCTORS), 32, anchor="rs")
+                p.text((box[0] - 28, y), sheet.doctor, 32, anchor="rs")
             if other:
-                b2 = p.text((470, y), other[0], 32, True, anchor="rs")
-                p.text((b2[0] - 20, y), other[1], 32, anchor="rs")
+                b2 = p.text((560, y), other[0], 32, True, anchor="rs")
+                if other[1]:
+                    p.value(other[1], (b2[0] - 20, y), "rs")
+                elif other[2]:
+                    p.text((b2[0] - 20, y), other[2], 32, anchor="rs", rtl=False)
             y += 95
         p.rule(y - 30, grey=170, width=1)
         p.text((right, y + 40), "الشكوى الرئيسية: ألم عند المضغ في الجهة اليمنى منذ أسبوعين.", 30, anchor="rs")
         p.text((right, y + 100), "التاريخ الطبي: لا يوجد. الحساسية: لا توجد.", 30, anchor="rs")
         p.teeth_chart(y + 170)
         p.text((right, 1650), "توقيع الطبيب: ____________", 28, anchor="rs")
+        p.text((right, 1700), "هاتف العيادة: 0110000123   العنوان: الرياض، حي النخيل", 24, anchor="rs")
     elif lang == "en":
         p.text((W / 2, 110), "Elite Dental Clinic (sample form)", 44, True, anchor="ms")
         p.text((W / 2, 175), "Clinical examination sheet", 34, anchor="ms")
         p.rule(215)
         left = 80
-        rows = [
+        second_en: tuple[str, str | None, str | None] = (
+            (sheet.labels["age"][0], "age", None) if sheet.date_of_birth is None else ("Date of birth:", None, sheet.date_of_birth)
+        )
+        rows_en: list[tuple[str, str | None, tuple[str, str | None, str | None] | None]] = [
             ("Patient name:", "full_name", None),
-            ("National ID:", "national_id", ("Age:", str(rng.randint(18, 70)))),
-            ("File No:", "medical_file_no", ("Mobile:", "05" + "".join(rng.choice("0123456789") for _ in range(8)))),
-            ("Doctor name:", None, ("Date:", "19/12/2026")),
+            ("National ID:", "national_id", second_en),
+            ("File No:", "medical_file_no", (sheet.labels["mobile"][0], "mobile", None)),
+            ("Doctor name:", None, ("Date:", None, "19/12/2026")),
         ]
         y = 300.0
-        for label, key, other in rows:
+        for label, key, other in rows_en:
             box = p.text((left, y), label, 32, True, anchor="ls")
             if key:
                 p.value(key, (box[2] + 28, y), "ls")
             else:
-                p.text((box[2] + 28, y), rng.choice(EN_DOCTORS), 32, anchor="ls")
+                p.text((box[2] + 28, y), sheet.doctor, 32, anchor="ls")
             if other:
-                b2 = p.text((800, y), other[0], 32, True, anchor="ls")
-                p.text((b2[2] + 20, y), other[1], 32, anchor="ls")
+                b2 = p.text((720, y), other[0], 32, True, anchor="ls")
+                if other[1]:
+                    p.value(other[1], (b2[2] + 20, y), "ls")
+                elif other[2]:
+                    p.text((b2[2] + 20, y), other[2], 32, anchor="ls")
             y += 95
         p.rule(y - 30, grey=170, width=1)
         p.text((left, y + 40), "Chief complaint: pain on chewing, right side, for two weeks.", 30, anchor="ls")
         p.text((left, y + 100), "Medical history: none. Allergies: none.", 30, anchor="ls")
         p.teeth_chart(y + 170)
         p.text((left, 1650), "Doctor's signature: ____________", 28, anchor="ls")
+        p.text((left, 1700), "Clinic phone: 0110000123   Address: Riyadh, Al Nakheel district", 24, anchor="ls")
     else:
         p.text((W / 2, 105), "Elite Dental Clinic  |  عيادة النخبة لطب الأسنان", 40, True, anchor="ms")
         p.text((W / 2, 170), "Examination sheet  |  نموذج الفحص", 32, anchor="ms")
@@ -223,25 +248,38 @@ def paint(sheet: Sheet, rng: random.Random) -> Image.Image:
         # Name: a bilingual label line, the value on the line below.
         p.text((left, y), "Patient name", 30, True, anchor="ls")
         p.text((right, y), "اسم المريض", 30, True, anchor="rs")
-        value = sheet.values.get("full_name")
+        value = sheet.written.get("full_name")
         if value is not None and any("\u0600" <= c <= "\u06ff" for c in value):
             p.value("full_name", (right, y + 70), "rs")
         else:
             p.value("full_name", (left, y + 70), "ls")
         p.rule(y + 95, grey=170, width=1)
         y += 170
-        for en, ar, key in (("ID No:", "رقم الهوية:", "national_id"), ("File No:", "رقم الملف:", "medical_file_no")):
+        mixed_rows: list[tuple[str, str, str | None, str | None]] = [
+            ("ID No:", "رقم الهوية:", "national_id", None),
+            (*sheet.labels["mobile"], "mobile", None),
+            (*sheet.labels["age"], "age", None)
+            if sheet.date_of_birth is None
+            else ("Date of birth:", "تاريخ الميلاد:", None, sheet.date_of_birth),
+            ("File No:", "رقم الملف:", "medical_file_no", None),
+        ]
+        for en, ar, key, text in mixed_rows:
             box = p.text((left, y), en, 30, True, anchor="ls")
-            p.value(key, (box[2] + 28, y), "ls")
+            if key:
+                p.value(key, (box[2] + 28, y), "ls")
+            elif text:
+                p.text((box[2] + 28, y), text, 32, anchor="ls")
             p.text((right, y), ar, 30, True, anchor="rs")
             y += 90
-        p.text((left, y), "Doctor name: " + rng.choice(EN_DOCTORS), 30, anchor="ls")
+        p.text((left, y), "Doctor name: " + sheet.doctor, 30, anchor="ls")
         p.text((right, y), "التاريخ: 2026/12/19", 30, anchor="rs")
         y += 90
         p.rule(y - 30, grey=170, width=1)
         p.text((right, y + 40), "الشكوى الرئيسية: ألم عند المضغ.", 30, anchor="rs")
         p.text((left, y + 100), "Chief complaint: pain on chewing.", 30, anchor="ls")
         p.teeth_chart(y + 170)
+        p.text((left, 1650), "Clinic phone: 0110000123", 24, anchor="ls")
+        p.text((right, 1650), "العنوان: الرياض، حي النخيل", 24, anchor="rs")
     return p.img
 
 
@@ -283,6 +321,40 @@ def encode(img: Image.Image, fmt: str, exif_orientation: int | None = None) -> b
     return buf.getvalue()
 
 
+# (English label, Arabic label) for the mobile and the age, varied by sheet.
+MOBILE_LABELS = [("Mobile:", "الجوال:"), ("Mobile No:", "رقم الجوال:"), ("Phone:", "الهاتف:")]
+AGE_LABELS = [("Age:", "العمر:"), ("Age:", "السن:")]
+
+
+def make_mobile(rng: random.Random, i: int, lang: str, condition: str) -> tuple[str, str, bool]:
+    """→ (as written on the sheet, what docgen must return, valid). Synthetic: 05000 00xyz."""
+    core = "500000" + "".join(rng.choice("0123456789") for _ in range(3))  # nine digits after the leading 0
+    if i == 4:
+        # Malformed: too short, or not a mobile prefix. Returned as read, uncertain.
+        bad = "0500" + core[-4:] if condition in ("printed_ar", "mixed", "low_light") else "041" + core[-7:]
+        return bad, bad, False
+    forms = {
+        0: "0" + core,
+        1: f"+966 {core[:2]} {core[2:5]} {core[5:]}",
+        2: f"0{core[:2]}-{core[2:5]}-{core[5:]}",
+        3: "0" + core if lang == "ar" else ("00966" + core if lang == "mixed" else core),
+    }
+    return forms[i], "0" + core, True
+
+
+def make_age(rng: random.Random, i: int, lang: str) -> tuple[str | None, int | None, str | None]:
+    """→ (as written, what docgen must return, date of birth printed instead). Sheet 2: blank; sheet 3: DOB only."""
+    years = rng.randint(3, 85)
+    if i == 1:
+        return None, None, None
+    if i == 2:
+        y, m, d = rng.randint(1950, 2015), rng.randint(1, 12), rng.randint(1, 28)
+        return None, None, (f"{y}/{m:02d}/{d:02d}" if lang == "ar" else f"{d:02d}/{m:02d}/{y}")
+    if i == 4:
+        return (f"{years} سنة" if lang == "ar" else f"{years} years"), years, None
+    return str(years), years, None
+
+
 def names(rng: random.Random, arabic: bool) -> str:
     if arabic:
         return f"{rng.choice(AR_FIRST)} {rng.choice(AR_FATHER)} {rng.choice(AR_FAMILY)}"
@@ -309,17 +381,42 @@ def build(out: Path, seed: int = 20261219) -> list[dict[str, object]]:
         for i, lang in enumerate(langs):
             arabic_name = lang == "ar" or (lang == "mixed" and i % 2 == 0)
             id_valid = i not in (1, 3)  # sheets 1 and 3: a wrong check digit, which docgen must flag but not correct
-            values: dict[str, str | None] = {
-                "full_name": names(rng, arabic_name),
-                "national_id": make_id(rng, id_valid),
-                "medical_file_no": make_file_no(rng),
-            }
+            name = names(rng, arabic_name)
+            national_id: str | None = make_id(rng, id_valid)
+            file_no: str | None = make_file_no(rng)
             if i == 2:
-                values["medical_file_no"] = None  # left blank on the sheet: must come back empty
+                file_no = None  # left blank on the sheet: must come back empty
             if i == 4 and condition in ("printed_ar", "printed_en", "mixed"):
-                values["national_id"] = None
+                national_id = None
+            mobile_written, mobile_value, mobile_valid = make_mobile(rng, i, lang, condition)
+            age_written, age_value, date_of_birth = make_age(rng, i, lang)
+            doctor = rng.choice(AR_DOCTORS if lang == "ar" else EN_DOCTORS)
+            values: dict[str, str | int | None] = {
+                "full_name": name,
+                "national_id": national_id,
+                "mobile": mobile_value,
+                "age": age_value,
+                "medical_file_no": file_no,
+            }
+            written: dict[str, str | None] = {
+                "full_name": name,
+                "national_id": national_id,
+                "mobile": mobile_written,
+                "age": age_written,
+                "medical_file_no": file_no,
+            }
+            labels = {"mobile": MOBILE_LABELS[i % len(MOBILE_LABELS)], "age": AGE_LABELS[i % len(AGE_LABELS)]}
             sheet = Sheet(
-                condition, lang, values, id_valid, arabic_digits=(lang == "ar" and i == 3), handwritten=condition == "handwritten"
+                condition,
+                lang,
+                values,
+                written,
+                labels,
+                doctor,
+                date_of_birth,
+                id_valid,
+                arabic_digits=(lang == "ar" and i == 3),
+                handwritten=condition == "handwritten",
             )
             img = paint(sheet, rng)
             boxes = dict(sheet.boxes)
@@ -350,14 +447,19 @@ def build(out: Path, seed: int = 20261219) -> list[dict[str, object]]:
                     "width": width,
                     "height": height,
                     "national_id_checksum_valid": id_valid if values["national_id"] else None,
-                    "national_id_arabic_digits": sheet.arabic_digits,
+                    "arabic_digits": sheet.arabic_digits,
+                    "mobile_valid": mobile_valid,
+                    "age_on_sheet": "date_of_birth_only" if date_of_birth else ("written" if age_value is not None else "blank"),
                     "exif_orientation": exif,
+                    # Printed on the sheet but never to be returned: synthetic, kept so the tests can check for them.
+                    "not_returned": {"doctor": doctor, "date_of_birth": date_of_birth, "clinic_phone": "0110000123"},
                     "fields": {
                         k: (
                             None
                             if v is None
                             else {
                                 "value": v,
+                                "written": written[k],
                                 "box": [
                                     round(boxes[k][0] / width, 4),
                                     round(boxes[k][1] / height, 4),

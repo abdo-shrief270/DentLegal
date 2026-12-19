@@ -139,6 +139,103 @@ def test_longest_anchor_wins() -> None:
     assert [(a.field, a.start, a.end) for a in anchors] == [("national_id", 0, 2)]
 
 
+# --- mobile ------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        ["0500000123"],
+        ["500000123"],
+        ["+966500000123"],
+        ["+966", "50", "000", "0123"],
+        ["00966500000123"],
+        ["966500000123"],
+        ["050-000-0123"],
+        ["050", "000", "0123"],
+        ["٠٥٠٠٠٠٠١٢٣"],
+        ["966+", "500000123"],
+    ],
+)
+def test_a_saudi_mobile_in_any_written_form_is_returned_as_05(written: list[str]) -> None:
+    row = [word("Mobile:", 40, width=110)]
+    x = 180
+    for part in written:
+        row.append(word(part, x))
+        x = row[-1].right + 12
+    got = fields(row)["mobile"]
+    assert got["value"] == "0500000123" and got["uncertain"] is False
+
+
+@pytest.mark.parametrize(("written", "as_read"), [("05000012", "05000012"), ("0410000123", "0410000123"), ("٠٥٠٠٠١٢", "0500012")])
+def test_a_malformed_mobile_is_returned_as_read_and_uncertain(written: str, as_read: str) -> None:
+    got = fields([word("Phone", 40), word("No:", 130), word(written, 200)])["mobile"]
+    assert got["value"] == as_read and got["uncertain"] is True
+
+
+def test_arabic_mobile_labels_and_someone_elses_phone() -> None:
+    for label in (["الجوال:"], ["الجوال:", "رقم"], ["الهاتف:"]):
+        row = [word("0500000123", 300, width=150)]
+        x = 520
+        for part in label:
+            row.append(word(part, x, width=90))
+            x += 110
+        assert fields(row)["mobile"]["value"] == "0500000123", label
+    # «هاتف العيادة» (the clinic's phone), even with «العيادة» misread, and "Clinic phone" with "Clinic" misread.
+    clinic = [word("0110000123", 300, width=150), word("العيادة:", 520, width=100), word("هاتف", 640, width=60)]
+    misread = [word("0110000123", 300, width=150), word("dae)!", 520, width=60, conf=13), word("هاتف", 640, width=60)]
+    english = [word("Clini¢", 40, width=90), word("phone:", 140, width=90), word("0110000123", 260, width=150)]
+    for row in (clinic, misread, english):
+        assert fields(row)["mobile"] == EMPTY.as_dict()
+
+
+# --- age ---------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("row", "years"),
+    [
+        ([word("Age:", 40), word("34", 110)], 34),
+        ([word("Age:", 40), word("7", 110), word("years", 150)], 7),
+        ([word("Age:", 40), word("0", 110)], 0),
+        ([word("٣٤", 300), word("العمر:", 400, width=80)], 34),
+        ([word("سنة", 240), word("34", 300), word("العمر:", 400, width=80)], 34),
+        ([word("34", 300), word("السن:", 400, width=70)], 34),
+    ],
+)
+def test_an_explicit_age_is_an_integer(row: list[Word], years: int) -> None:
+    got = fields(row)["age"]
+    assert got["value"] == years and got["uncertain"] is False
+
+
+def test_an_odd_age_is_uncertain_and_never_corrected() -> None:
+    too_old = fields([word("Age:", 40), word("134", 110)])["age"]
+    assert too_old["value"] == 134 and too_old["uncertain"] is True
+    words_only = fields([word("Age:", 40), word("thirty", 110)])["age"]
+    assert words_only["value"] == "thirty" and words_only["uncertain"] is True
+    other_unit = fields([word("Age:", 40), word("8", 110), word("months", 150)])["age"]
+    assert other_unit["value"] == "8 months" and other_unit["uncertain"] is True
+
+
+def test_a_birth_date_is_never_read_and_no_age_is_worked_out() -> None:
+    # A date beside the age label is a birth date in the wrong place: nothing is returned.
+    for value in ("12/05/1990", "1990-05-12", "1990"):
+        assert fields([word("Age:", 40), word(value, 110)])["age"] == EMPTY.as_dict(), value
+    # A date of birth with no age label: no age.
+    dob = [word("Date", 40), word("of", 110), word("birth:", 150), word("12/05/1990", 240, width=150)]
+    assert fields(dob) == {f: EMPTY.as_dict() for f in R.FIELDS}
+    arabic = [word("1990/05/12", 300, width=150), word("الميلاد:", 520, width=100), word("تاريخ", 640, width=60)]
+    assert fields(arabic) == {f: EMPTY.as_dict() for f in R.FIELDS}
+
+
+def test_tooth_and_work_are_not_age_labels() -> None:
+    # «رقم السن» is a tooth number; «السن» without its colon is "the tooth"; «العمل» (work) is not «العمر».
+    assert fields([word("16", 300), word("السن:", 400, width=70), word("رقم", 490, width=50)])["age"] == EMPTY.as_dict()
+    assert fields([word("16", 300), word("السن", 400, width=70)])["age"] == EMPTY.as_dict()
+    assert fields([word("16", 300), word("العمل:", 400, width=80)])["age"] == EMPTY.as_dict()
+    assert fields([word("Bone", 40), word("age:", 110), word("12", 180)])["age"] == EMPTY.as_dict()
+
+
 # --- images ------------------------------------------------------------------------------------------------------
 
 
