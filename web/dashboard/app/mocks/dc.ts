@@ -6,6 +6,7 @@
 // a draft exists, or when a section no longer has the same ordinal and type (`proposal_outdated`, no draft left).
 import { ApiError } from '~/types/client'
 import type { DcAdminApi, DcFieldWarning, DcImportIssue, DcProcedure, DcContentProblem, DcProposalDetail, DcProposalRow, DcSection, DcSpecialty, DcTemplateBrief, DcTemplateDetail, DcTemplateKind, DcTemplateRow, DcTemplateSummary, DcVersion, DcVersionRef, DcVersionRow } from '~/types/dc'
+import { DC_NEVER_SELECTABLE } from '~/types/dc'
 import { DC_DEMO_ADMIN, DC_PROCEDURES, DC_PROPOSAL_SEEDS, DC_REVIEW, DC_SPECIALTIES, DC_TEMPLATE_SEEDS, procedureId, specialtyId } from './dcData'
 import { parseTemplateFile } from './dcImport'
 import { bodyChecks, DC_MODULES_ONLY_SPECIALTY, DC_PROCEDURE_CODE, DC_SPECIALTY_CODE, DC_TEMPLATE_CODE, localIsoDate, sectionChecks, validateTemplateInput } from '~/utils/dcRules'
@@ -37,7 +38,7 @@ export function createDcMocks(wait: () => Promise<void>): DcAdminApi {
     const tpl: Template = {
       id: `dc-tpl-${seed.code.toLowerCase()}`, code: seed.code, kind: seed.kind, specialtyId: seed.specialty ? specialtyId(seed.specialty) : null,
       procedureId: seed.procedure ? procedureId(seed.procedure) : null, titleAr: seed.titleAr, titleEn: seed.titleEn,
-      selectable: seed.selectable ?? seed.kind !== 'module', status: seed.status ?? 'active', currentVersionId: null, createdAt: '2026-11-15T09:00:00Z', updatedAt: '2026-12-10T09:00:00Z',
+      selectable: seed.selectable ?? !DC_NEVER_SELECTABLE.includes(seed.kind), status: seed.status ?? 'active', currentVersionId: null, createdAt: '2026-11-15T09:00:00Z', updatedAt: '2026-12-10T09:00:00Z',
     }
     templates.push(tpl)
     seed.versions.forEach((v, i) => {
@@ -84,7 +85,7 @@ export function createDcMocks(wait: () => Promise<void>): DcAdminApi {
     const kindError = validateTemplateInput(input).kind
     if (kindError) errors.kind = kindError
     if (input.kind !== 'module' && specialties.find((s) => s.id === input.specialtyId)?.code === DC_MODULES_ONLY_SPECIALTY) errors.specialty_id = 'تخصص الأشعة للوحدات المشتركة فقط.'
-    if (input.kind === 'module' && input.selectable) errors.selectable = 'الوحدة المشتركة لا تُختار منفردة.'
+    if (DC_NEVER_SELECTABLE.includes(input.kind) && input.selectable) errors.selectable = input.kind === 'module' ? 'الوحدة المشتركة لا تُختار منفردة.' : 'هذا النوع يختاره النظام ولا يُختار منفردًا.'
     if (input.kind === 'procedure' && !input.procedureId) errors.procedure_id = 'قالب الإجراء يحتاج الإجراء.'
     if (input.kind !== 'procedure' && input.procedureId) errors.procedure_id = 'قالب الإجراء وحده يرتبط بإجراء.'
     const proc = input.procedureId ? procedures.find((p) => p.id === input.procedureId) : null

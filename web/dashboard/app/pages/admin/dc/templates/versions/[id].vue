@@ -197,7 +197,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
           <summary class="cursor-pointer font-semibold">صيغة النص</summary>
           <div class="mt-2 leading-7">
             فقرات يفصلها سطر فارغ · <span class="mono">- </span> في أول السطر لبند في قائمة · <span class="mono">**نص**</span> للخط العريض ·
-            <span v-pre class="mono">{{tooth}}</span> رقم السن و<span v-pre class="mono">{{area}}</span> المنطقة، يكتبهما الطبيب عند إعداد الإقرار.
+            <span v-pre class="mono">{{tooth}}</span> رقم السن و<span v-pre class="mono">{{area}}</span> المنطقة، يكتبهما الطبيب عند إعداد الإقرار ·
+            <span v-pre class="mono">{{patient_name}}</span> و<span v-pre class="mono">{{patient_national_id}}</span> و<span v-pre class="mono">{{patient_mobile}}</span> و<span v-pre class="mono">{{patient_age}}</span> و<span v-pre class="mono">{{medical_record_number}}</span> تُملأ من ملف المريض.
             لا نسب مئوية ولا معدلات رقمية للمخاطر. نص التخدير الموضعي والأشعة يكون في أقسام بشرطها.
           </div>
         </details>

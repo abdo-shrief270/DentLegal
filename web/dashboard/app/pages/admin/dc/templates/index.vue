@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DcProcedure, DcSpecialty, DcTemplateInput, DcTemplateKind, DcTemplateRow, DcTemplateStatus } from '~/types/dc'
+import { DC_NEVER_SELECTABLE } from '~/types/dc'
 import { ApiError } from '~/types/client'
 
 definePageMeta({ layout: 'panel' })
@@ -64,7 +65,7 @@ function openCreate() {
   createOpen.value = true
 }
 watch(() => form.kind, (kind) => {
-  if (kind === 'module') form.selectable = false
+  if (DC_NEVER_SELECTABLE.includes(kind)) form.selectable = false
   if (kind !== 'procedure') form.procedureId = null
   if (form.specialtyId && !formSpecialtyOptions.value.some((o) => o.value === form.specialtyId)) form.specialtyId = null
 })
@@ -196,8 +197,8 @@ function retire(t: DcTemplateRow) {
           <InputText id="dc-new-en" v-model="form.titleEn" dir="ltr" lang="en" maxlength="200" :invalid="!!shown('titleEn')" />
           <small v-if="shown('titleEn')" class="danger">{{ shown('titleEn') }}</small></div>
         <div class="flex flex-col gap-1.5">
-          <label class="flex items-center gap-2 text-[13px] font-semibold" :class="{ 'opacity-60': form.kind === 'module' }">
-            <ToggleSwitch v-model="form.selectable" input-id="dc-new-sel" :disabled="form.kind === 'module'" /> يختاره الطبيب منفردًا
+          <label class="flex items-center gap-2 text-[13px] font-semibold" :class="{ 'opacity-60': DC_NEVER_SELECTABLE.includes(form.kind) }">
+            <ToggleSwitch v-model="form.selectable" input-id="dc-new-sel" :disabled="DC_NEVER_SELECTABLE.includes(form.kind)" /> يختاره الطبيب منفردًا
           </label>
           <small v-if="form.kind === 'module'" class="muted">الوحدة المشتركة (مثل التخدير الموضعي أو الأشعة) لا تكون إقرارًا مستقلًا أبدًا: تُضاف تلقائيًا داخل إقرار العلاج عند الحاجة، لذا لا تُختار منفردة.</small>
         </div>

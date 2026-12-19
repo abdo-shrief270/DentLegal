@@ -6,6 +6,8 @@ export const DC_KIND_LABELS: Record<DcTemplateKind, string> = {
   general: 'نموذج عام',
   ga: 'تخدير عام',
   module: 'وحدة مشتركة',
+  withdrawal: 'سحب موافقة',
+  addendum: 'ملحق',
 }
 
 export const DC_TEMPLATE_STATUS: Record<DcTemplateStatus, { label: string; cls: string }> = {

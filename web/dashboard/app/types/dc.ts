@@ -2,7 +2,11 @@
 // as backend/app/Modules/Consent/Library/LibraryPresenter.php and Http/Controllers/Admin/* return them.
 // The API is snake_case; the dashboard works in camelCase like the rest of app/types (app/services/dc.ts converts).
 
-export type DcTemplateKind = 'procedure' | 'general' | 'ga' | 'module'
+export type DcTemplateKind = 'procedure' | 'general' | 'ga' | 'module' | 'withdrawal' | 'addendum'
+
+/** Kinds the server never lets a doctor pick on their own (TemplateKind::neverSelectable): modules, and the
+ * withdrawal and addendum templates the server picks after signing (contract §12.3). */
+export const DC_NEVER_SELECTABLE: readonly DcTemplateKind[] = ['module', 'withdrawal', 'addendum']
 export type DcTemplateStatus = 'active' | 'retired'
 export type DcVersionStatus = 'draft' | 'published' | 'archived'
 export type DcLayout = 'side_by_side' | 'sequential'

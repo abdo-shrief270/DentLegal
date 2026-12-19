@@ -32,7 +32,7 @@ describe('template body syntax', () => {
   })
 
   it('reports placeholders outside the known list', () => {
-    expect(parseDcBody('{{patient_name}} and {{tooth}}').unknownPlaceholders).toEqual(['patient_name'])
+    expect(parseDcBody('{{doctor_fee}} and {{tooth}}').unknownPlaceholders).toEqual(['doctor_fee'])
   })
 })
 

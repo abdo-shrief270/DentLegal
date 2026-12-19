@@ -2,6 +2,7 @@
 // backend/routes/api.php, Consent/Http/Controllers/Admin). The payloads are snake_case; the dashboard types are camelCase.
 import { ApiError } from '~/types/client'
 import type { DcAdminApi, DcFieldWarning, DcImportIssue, DcProcedure, DcContentProblem, DcProposalAcceptResult, DcProposalDetail, DcProposalItem, DcProposalRow, DcProposalStatus, DcSection, DcSectionType, DcSpecialty, DcTemplateDetail, DcTemplateRow, DcVersion } from '~/types/dc'
+import { DC_NEVER_SELECTABLE } from '~/types/dc'
 
 export type DcRequest = <T>(path: string, options?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string> }) => Promise<T>
 
@@ -127,7 +128,7 @@ export function createDcHttpApi(request: DcRequest): DcAdminApi {
     createProcedure: (input) => one('/procedures', { method: 'POST', body: toSnake(input) }),
     updateProcedure: (id, patch) => one(`/procedures/${id}`, { method: 'PATCH', body: toSnake(patch) }),
     listTemplates: (f) => all<DcTemplateRow>('/templates', compact({ kind: f.kind, specialty_id: f.specialtyId, status: f.status, q: f.q?.trim(), per_page: '200' })),
-    createTemplate: (input) => one<DcTemplateDetail>('/templates', { method: 'POST', body: toSnake({ ...input, selectable: input.kind === 'module' ? false : input.selectable }) }),
+    createTemplate: (input) => one<DcTemplateDetail>('/templates', { method: 'POST', body: toSnake({ ...input, selectable: DC_NEVER_SELECTABLE.includes(input.kind) ? false : input.selectable }) }),
     getTemplate: (id) => one(`/templates/${id}`),
     updateTemplate: (id, patch) => one(`/templates/${id}`, { method: 'PATCH', body: toSnake(patch) }),
     retireTemplate: (id) => one(`/templates/${id}/retire`, { method: 'POST' }),

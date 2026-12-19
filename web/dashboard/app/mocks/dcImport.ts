@@ -3,6 +3,7 @@
 // back end's parser and ContentRules (utils/dcRules.ts), with 1-based line numbers. The library lookups (specialty and
 // procedure codes, re-import rules) are done by the fake API in mocks/dc.ts.
 import type { DcCondition, DcEditPolicy, DcImportIssue, DcLayout, DcSection, DcSectionType, DcTemplateKind } from '~/types/dc'
+import { DC_NEVER_SELECTABLE } from '~/types/dc'
 import { DC_CONDITION_LABELS, DC_EDIT_POLICY_LABELS, DC_KIND_LABELS, DC_LAYOUT_LABELS, DC_SECTION_TYPE_LABELS } from '~/utils/dcLabels'
 import { DC_TEMPLATE_CODE, bodyChecks, sectionChecks, validateTemplateInput } from '~/utils/dcRules'
 
@@ -133,10 +134,10 @@ export function parseTemplateFile(input: string): DcParsedFile {
     else if (title.length > 200) error(at(t, key), `«${key}» حتى 200 حرف.`)
   }
   if (titleAr && !/\p{Script=Arabic}/u.test(titleAr)) error(at(t, 'title_ar'), 'العنوان العربي بلا حروف عربية.')
-  const selectable = bool(t, 'selectable', kind !== 'module')
+  const selectable = bool(t, 'selectable', !kind || !DC_NEVER_SELECTABLE.includes(kind))
   const specialtyCode = get(t, 'specialty') || null
   const procedureCode = get(t, 'procedure') || null
-  if (kind === 'module' && selectable) error(at(t, 'selectable'), 'الوحدة المشتركة لا تكون selectable: yes.')
+  if (kind && DC_NEVER_SELECTABLE.includes(kind) && selectable) error(at(t, 'selectable'), kind === 'module' ? 'الوحدة المشتركة لا تكون selectable: yes.' : 'هذا النوع لا يكون selectable: yes.')
   if (kind === 'procedure' && !specialtyCode) error(t.line, 'قالب الإجراء يحتاج «specialty».')
   if (kind === 'procedure' && !procedureCode) error(t.line, 'قالب الإجراء يحتاج «procedure».')
   if (kind && kind !== 'procedure' && procedureCode) error(at(t, 'procedure'), '«procedure» لقالب الإجراء فقط.')

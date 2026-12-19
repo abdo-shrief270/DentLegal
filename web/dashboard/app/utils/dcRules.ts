@@ -2,6 +2,7 @@
 // backend/app/Modules/Consent/Library/ContentRules.php (plan §6.1, §6.2, §6.6) so the admin sees problems while typing:
 // an `error` is refused by the server (the editor won't send it), a `warning` never blocks. The server stays the authority.
 import type { DcPublishInput, DcSection, DcTemplateInput, DcTemplateKind } from '~/types/dc'
+import { DC_NEVER_SELECTABLE } from '~/types/dc'
 import { DC_PLACEHOLDERS } from './dcBody'
 
 export type DcLang = 'ar' | 'en'
@@ -118,7 +119,7 @@ export function normalizeTemplateInput(input: DcTemplateInput): DcTemplateInput 
     titleAr: input.titleAr.trim(),
     titleEn: input.titleEn.trim(),
     procedureId: input.kind === 'procedure' ? input.procedureId : null,
-    selectable: input.kind === 'module' ? false : input.selectable,
+    selectable: DC_NEVER_SELECTABLE.includes(input.kind) ? false : input.selectable,
   }
 }
 

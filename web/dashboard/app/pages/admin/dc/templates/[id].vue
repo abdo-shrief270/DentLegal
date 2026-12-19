@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DcProcedure, DcSpecialty, DcTemplateDetail, DcVersionRow } from '~/types/dc'
+import { DC_NEVER_SELECTABLE } from '~/types/dc'
 
 definePageMeta({ layout: 'panel' })
 
@@ -48,7 +49,7 @@ async function saveInfo() {
   if (!template.value || !form.titleAr.trim() || !form.titleEn.trim()) return
   saving.value = true
   try {
-    apply(await api.dc.updateTemplate(template.value.id, { titleAr: form.titleAr.trim(), titleEn: form.titleEn.trim(), selectable: template.value.kind === 'module' ? false : form.selectable }))
+    apply(await api.dc.updateTemplate(template.value.id, { titleAr: form.titleAr.trim(), titleEn: form.titleEn.trim(), selectable: DC_NEVER_SELECTABLE.includes(template.value.kind) ? false : form.selectable }))
     toast.add({ severity: 'success', summary: 'حُفظ القالب', life: 2500 })
   } catch (e) {
     toast.add({ severity: 'error', summary: errorMessage(e), life: 4000 })
@@ -114,13 +115,14 @@ const openVersion = (v: DcVersionRow) => navigateTo(`/admin/dc/templates/version
             <div class="field"><label for="dc-t-en">العنوان بالإنجليزية</label><InputText id="dc-t-en" v-model="form.titleEn" dir="ltr" lang="en" :disabled="retired" maxlength="200" /></div>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <label class="flex items-center gap-2 text-[13px] font-semibold" :class="{ 'opacity-60': template.kind === 'module' }">
-              <ToggleSwitch v-model="form.selectable" input-id="dc-t-sel" :disabled="template.kind === 'module' || retired" /> يختاره الطبيب منفردًا
+            <label class="flex items-center gap-2 text-[13px] font-semibold" :class="{ 'opacity-60': DC_NEVER_SELECTABLE.includes(template.kind) }">
+              <ToggleSwitch v-model="form.selectable" input-id="dc-t-sel" :disabled="DC_NEVER_SELECTABLE.includes(template.kind) || retired" /> يختاره الطبيب منفردًا
             </label>
             <span class="grow" />
             <Button size="small" label="حفظ" :loading="saving" :disabled="!changed || retired || !form.titleAr.trim() || !form.titleEn.trim()" @click="saveInfo" />
           </div>
           <small v-if="template.kind === 'module'" class="muted">وحدة مشتركة: لا تكون إقرارًا مستقلًا، وتُضاف داخل إقرار العلاج عند الحاجة.</small>
+          <small v-else-if="DC_NEVER_SELECTABLE.includes(template.kind)" class="muted">يختاره النظام تلقائيًا بعد توقيع الإقرار (سحب الموافقة أو الملحق)، ولا يختاره الطبيب منفردًا.</small>
         </section>
         <section class="card text-[13px] leading-8">
           <div><span class="muted">الرمز:</span> <span class="mono">{{ template.code }}</span></div>

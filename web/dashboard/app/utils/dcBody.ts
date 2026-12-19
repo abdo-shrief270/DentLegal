@@ -1,8 +1,9 @@
 // The minimal text syntax of a consent template section (DENTAL_CONSENT_PLAN.md §6.1): paragraphs separated by a blank
-// line, `- ` bullets, **bold**, and the named placeholders the doctor fills in the wizard ({{tooth}}, {{area}}).
+// line, `- ` bullets, **bold**, the procedure placeholders the doctor fills in the wizard ({{tooth}}, {{area}}) and the
+// patient placeholders the server fills from the patient record (§9.5: {{patient_name}}, {{patient_national_id}}, …).
 // Parsed into plain tokens so the preview renders with text interpolation only, never as HTML.
 
-export const DC_PLACEHOLDERS = ['tooth', 'area'] as const
+export const DC_PLACEHOLDERS = ['tooth', 'area', 'patient_name', 'patient_national_id', 'patient_mobile', 'patient_age', 'medical_record_number'] as const
 export type DcPlaceholder = (typeof DC_PLACEHOLDERS)[number]
 
 export interface DcInline { text: string; bold: boolean; placeholder: string | null }
