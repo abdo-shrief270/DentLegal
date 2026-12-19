@@ -6,17 +6,14 @@ use App\Modules\Consent\Enums\ConsentStatus as S;
 use App\Support\Api\ApiException;
 use PHPUnit\Framework\TestCase;
 
-/** DENTAL_CONSENT_PLAN.md §6.5: only the drawn arrows (and the either-order drawing step) are allowed. */
+/** docs/dental-consent-api.md §9.1: only the listed transitions are allowed. */
 class ConsentStatusTest extends TestCase
 {
     /** The full allowed set; every other pair must be refused. */
     private const ALLOWED = [
         ['draft', 'awaiting_patient_review'],
-        ['awaiting_patient_review', 'awaiting_fingerprint'],
+        ['awaiting_patient_review', 'awaiting_signature'],
         ['awaiting_patient_review', 'declined'],
-        ['awaiting_fingerprint', 'awaiting_signature'],
-        ['awaiting_fingerprint', 'awaiting_doctor_finalization'],
-        ['awaiting_fingerprint', 'declined'],
         ['awaiting_signature', 'awaiting_doctor_finalization'],
         ['awaiting_signature', 'declined'],
         ['awaiting_doctor_finalization', 'signed'],
@@ -56,5 +53,16 @@ class ConsentStatusTest extends TestCase
         $this->assertFalse(S::Signed->canBecome(S::Draft));
         $this->assertFalse(S::Draft->canBecome(S::Draft));
         $this->assertTrue(S::Withdrawn->wasSigned());
+    }
+
+    public function test_the_statuses_are_exactly_those_of_the_revised_brief(): void
+    {
+        $this->assertSame([
+            'draft', 'awaiting_patient_review', 'awaiting_signature', 'awaiting_doctor_finalization',
+            'declined', 'signed', 'withdrawn', 'superseded',
+        ], array_map(fn (S $s) => $s->value, S::cases()));
+        // Reading can't skip straight to the doctor, and the patient can't decline once confirmed.
+        $this->assertFalse(S::AwaitingPatientReview->canBecome(S::AwaitingDoctorFinalization));
+        $this->assertFalse(S::AwaitingDoctorFinalization->canBecome(S::Declined));
     }
 }

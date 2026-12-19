@@ -65,26 +65,75 @@ class ConsentIntegrityTest extends TestCase
         $this->assertSame(ConsentStatus::Signed, $consent->refresh()->status);
     }
 
-    public function test_signed_needs_a_patient_or_guardian_with_both_drawings(): void
+    public function test_signed_needs_a_confirmed_patient_guardian_or_representative(): void
     {
         $none = $this->consent($this->patient);
-        $this->assertDatabaseRefuses(fn () => $this->updateConsent($none, $this->signedColumns($none)), 'needs a patient or guardian signature and fingerprint drawing');
+        $this->assertDatabaseRefuses(fn () => $this->updateConsent($none, $this->signedColumns($none)), 'needs a confirmed patient, guardian or representative signature');
 
-        $oneDrawing = $this->consent($this->patient);
-        $signatory = $this->signatory($oneDrawing, 'patient', withDrawings: false);
-        $signatory->update(['signature_file_id' => $this->file($oneDrawing, ConsentFileKind::Signature)->id]);
-        $this->assertDatabaseRefuses(fn () => $this->updateConsent($oneDrawing, $this->signedColumns($oneDrawing)), 'needs a patient or guardian');
+        // Signed, but never confirmed.
+        $unconfirmed = $this->consent($this->patient);
+        $signatory = $this->signatory($unconfirmed, 'patient', confirmed: false);
+        $signature = $this->file($unconfirmed, ConsentFileKind::Signature);
+        $signatory->update(['signature_file_id' => $signature->id, 'signature_sha256' => $signature->sha256, 'signature_captured_at' => now()]);
+        $this->assertDatabaseRefuses(fn () => $this->updateConsent($unconfirmed, $this->signedColumns($unconfirmed)), 'needs a confirmed patient');
 
         $doctorOnly = $this->consent($this->patient);
         $this->signatory($doctorOnly, 'doctor');
-        $this->assertDatabaseRefuses(fn () => $this->updateConsent($doctorOnly, $this->signedColumns($doctorOnly)), 'needs a patient or guardian');
+        $this->assertDatabaseRefuses(fn () => $this->updateConsent($doctorOnly, $this->signedColumns($doctorOnly)), 'needs a confirmed patient');
 
-        // A guardian signs for a minor, with both drawings.
-        $guardian = $this->consent($this->patient);
-        $this->signatory($guardian, 'guardian');
-        $this->updateConsent($guardian, $this->signedColumns($guardian));
-        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
-        $this->assertSame(ConsentStatus::Signed, $guardian->refresh()->status);
+        // A guardian or a representative signs for the patient.
+        foreach (['guardian', 'representative'] as $role) {
+            $consent = $this->consent($this->patient);
+            $this->signatory($consent, $role);
+            $this->updateConsent($consent, $this->signedColumns($consent));
+            DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+            $this->assertSame(ConsentStatus::Signed, $consent->refresh()->status);
+        }
+    }
+
+    public function test_a_confirmation_is_all_or_nothing_and_a_consent_has_one_signing_party(): void
+    {
+        $consent = $this->consent($this->patient);
+        $signatory = $this->signatory($consent, 'patient', confirmed: false);
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->where('id', $signatory->id)->update(['confirmed_at' => now()]), 'consent_signatories_confirmed_check');
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->where('id', $signatory->id)->update(['decline_reason' => 'changed_mind']), 'consent_signatories_decline_reason_check');
+        $this->assertDatabaseRefuses(fn () => $this->signatory($consent, 'guardian', confirmed: false), 'consent_signatories_one_signing_party');
+        // The doctor's own row is not a signing party.
+        $this->signatory($consent, 'doctor', confirmed: false);
+        // A signature file without its hash, or with another one, is refused.
+        $file = $this->file($consent, ConsentFileKind::Signature);
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->where('id', $signatory->id)->update(['signature_file_id' => $file->id]), 'with the same hash');
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->where('id', $signatory->id)
+            ->update(['signature_file_id' => $file->id, 'signature_sha256' => hash('sha256', 'another')]), 'a file of its own kind with the same hash');
+    }
+
+    public function test_signature_hashes_are_kept_for_good(): void
+    {
+        $hash = hash('sha256', 'a synthetic signature');
+        DB::table('consent_signature_hashes')->insert(['sha256' => $hash]);
+
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signature_hashes')->insert(['sha256' => $hash]), 'consent_signature_hashes_pkey');
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signature_hashes')->where('sha256', $hash)->delete(), 'consent_signature_hashes is insert-only');
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signature_hashes')->update(['sha256' => hash('sha256', 'x')]), 'consent_signature_hashes is insert-only');
+        $this->assertDatabaseRefuses(fn () => DB::statement('TRUNCATE consent_signature_hashes'), 'consent_signature_hashes is insert-only');
+    }
+
+    public function test_after_signing_only_the_signature_file_may_be_dropped(): void
+    {
+        $consent = $this->signedConsent($this->patient);
+        $signatory = ConsentSignatory::query()->where('consent_id', $consent->id)->firstOrFail();
+        $fileId = (string) $signatory->signature_file_id;
+
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->where('id', $signatory->id)
+            ->update(['signature_file_id' => null, 'confirmed_revision_no' => 2]), 'consent_signatories: a signed consent is immutable');
+        // While the signatory points at it, the file stays.
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_files')->where('id', $fileId)->delete(), 'foreign key');
+
+        DB::table('consent_signatories')->where('id', $signatory->id)->update(['signature_file_id' => null, 'updated_at' => now()]);
+        DB::table('consent_files')->where('id', $fileId)->delete();
+        $this->assertDatabaseMissing('consent_files', ['id' => $fileId]);
+        $this->assertNotNull($signatory->refresh()->signature_sha256);
+        $this->assertNotNull($signatory->confirmed_at);
     }
 
     public function test_a_signed_consent_only_moves_to_withdrawn_or_superseded(): void
@@ -119,7 +168,7 @@ class ConsentIntegrityTest extends TestCase
     public function test_an_unsigned_consent_can_still_change_and_go(): void
     {
         $consent = $this->consent($this->patient);
-        $signatory = $this->signatory($consent, 'patient', withDrawings: false);
+        $signatory = $this->signatory($consent, 'patient', confirmed: false);
 
         $consent->update(['status' => ConsentStatus::AwaitingPatientReview, 'radiography' => true]);
         // Sent back to draft: the signatory is discarded before anything was signed.
@@ -165,7 +214,7 @@ class ConsentIntegrityTest extends TestCase
         ]), 'consent_signatories: a signed consent is immutable');
         // Moving a signatory of an open consent onto the signed one is refused too.
         $open = $this->consent($this->patient);
-        $other = $this->signatory($open, 'representative', withDrawings: false);
+        $other = $this->signatory($open, 'representative', confirmed: false);
         $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->where('id', $other->id)->update(['consent_id' => $consent->id]), 'consent_signatories: a signed consent is immutable');
 
         $this->assertSame('مريض تجريبي', $signatory->refresh()->full_name);
@@ -176,27 +225,25 @@ class ConsentIntegrityTest extends TestCase
         $first = $this->consent($this->patient);
         $second = $this->consent($this->patient);
         $signature = $this->file($first, ConsentFileKind::Signature, 'the same strokes');
-        $fingerprint = $this->file($first, ConsentFileKind::Fingerprint, 'the same mark');
 
         // The same image again, on another consent or the same one.
         $this->assertDatabaseRefuses(fn () => $this->file($second, ConsentFileKind::Signature, 'the same strokes'), 'consent_files_drawing_unique');
-        $this->assertDatabaseRefuses(fn () => $this->file($first, ConsentFileKind::Fingerprint, 'the same mark'), 'consent_files_drawing_unique');
+        $this->assertDatabaseRefuses(fn () => $this->file($first, ConsentFileKind::Signature, 'the same strokes'), 'consent_files_drawing_unique');
         // Other kinds may repeat: two consents can embed the same logo snapshot.
         $this->file($first, ConsentFileKind::LogoSnapshot, 'logo');
         $this->file($second, ConsentFileKind::LogoSnapshot, 'logo');
-
         // A signatory can't point at another consent's files, or at a file of the wrong kind.
         $row = fn (array $files) => ['id' => (string) Str::uuid7(), 'consent_id' => $second->id, 'role' => 'patient', 'full_name' => 'x', ...$files];
-        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->insert($row(['signature_file_id' => $signature->id])), 'foreign key');
-        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->insert($row(['fingerprint_file_id' => $fingerprint->id])), 'foreign key');
-        $ownFingerprint = $this->file($second, ConsentFileKind::Fingerprint);
-        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->insert($row(['signature_file_id' => $ownFingerprint->id])), 'a file of its own kind');
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->insert($row(['signature_file_id' => $signature->id, 'signature_sha256' => $signature->sha256])), 'foreign key');
+        $ownExport = $this->file($second, ConsentFileKind::JsonExport);
+        $this->assertDatabaseRefuses(fn () => DB::table('consent_signatories')->insert($row(['signature_file_id' => $ownExport->id, 'signature_sha256' => $ownExport->sha256])), 'a file of its own kind');
         // A consent's PDF must be its own file too.
         $pdf = $this->file($first, ConsentFileKind::FinalPdf);
         $this->assertDatabaseRefuses(fn () => $this->updateConsent($second, ['pdf_file_id' => $pdf->id]), 'foreign key');
 
-        DB::table('consent_signatories')->insert($row(['fingerprint_file_id' => $ownFingerprint->id]));
-        $this->assertDatabaseHas('consent_signatories', ['consent_id' => $second->id, 'fingerprint_file_id' => $ownFingerprint->id]);
+        $own = $this->file($second, ConsentFileKind::Signature);
+        DB::table('consent_signatories')->insert($row(['signature_file_id' => $own->id, 'signature_sha256' => $own->sha256]));
+        $this->assertDatabaseHas('consent_signatories', ['consent_id' => $second->id, 'signature_file_id' => $own->id]);
     }
 
     public function test_a_consent_cannot_link_across_doctors_or_clinics(): void

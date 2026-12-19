@@ -22,6 +22,7 @@ use App\Modules\Consent\Http\Controllers\LibraryController;
 use App\Modules\Consent\Http\Controllers\MemberController;
 use App\Modules\Consent\Http\Controllers\OcrJobController;
 use App\Modules\Consent\Http\Controllers\PatientController;
+use App\Modules\Consent\Http\Controllers\SigningController;
 use App\Modules\Consent\Http\Controllers\StaffActivationController;
 use App\Modules\Consultations\Http\Controllers\ConsultationController;
 use App\Modules\Credits\Http\Controllers\AdminAddonPackController;
@@ -143,6 +144,14 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('/', [ConsentController::class, 'store'])->middleware('dc.entitled')->name('dc.consents.store');
         Route::get('{consent}', [ConsentController::class, 'show'])->whereUuid('consent')->name('dc.consents.show');
         Route::post('{consent}/preview', [ConsentController::class, 'preview'])->whereUuid('consent')->name('dc.consents.preview');
+        // The patient signing session (§11).
+        Route::post('{consent}/present', [SigningController::class, 'present'])->whereUuid('consent')->name('dc.consents.present');
+        Route::post('{consent}/review-complete', [SigningController::class, 'reviewComplete'])->whereUuid('consent')->name('dc.consents.review-complete');
+        Route::post('{consent}/signature', [SigningController::class, 'signature'])->whereUuid('consent')->middleware('throttle:uploads')->name('dc.consents.signature');
+        Route::post('{consent}/confirm', [SigningController::class, 'confirm'])->whereUuid('consent')->name('dc.consents.confirm');
+        Route::post('{consent}/decline', [SigningController::class, 'decline'])->whereUuid('consent')->name('dc.consents.decline');
+        Route::post('{consent}/send-back', [SigningController::class, 'sendBack'])->whereUuid('consent')->name('dc.consents.send-back');
+        Route::get('{consent}/signing-evidence', [SigningController::class, 'evidence'])->whereUuid('consent')->name('dc.consents.signing-evidence');
     });
     // A clinic employee's first sign-in with the clinic's access code; throttled like /auth/activate.
     Route::post('dc/staff/activate', StaffActivationController::class)->middleware('throttle:otp')->name('dc.staff.activate');
@@ -159,6 +168,10 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
 // A clinic logo behind a 5-minute signed link (issued with every Clinic and Logo in /dc).
 Route::get('v1/dc/logos/{logo}/file', [BrandingController::class, 'file'])->whereUuid('logo')
     ->middleware(['signed', 'throttle:api'])->name('dc.logos.file');
+
+// A temporary signature behind a 5-minute signed link bound to the viewer (issued by signing-evidence, §11).
+Route::get('v1/dc/signatures/{file}/file', [SigningController::class, 'file'])->whereUuid('file')
+    ->middleware(['signed', 'throttle:api'])->name('dc.signatures.file');
 
 // Dental Consent examination-sheet OCR (docs/dental-consent-api.md §7): one doctor in one clinic (`dc.scope:clinic`);
 // employees need `patients.manage` (checked in the controller). Uploads are throttled like other uploads.

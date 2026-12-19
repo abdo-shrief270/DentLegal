@@ -112,13 +112,17 @@ trait ConsentFixtures
         ]);
     }
 
-    protected function signatory(ConsentRecord $consent, string $role = 'patient', bool $withDrawings = true): ConsentSignatory
+    /** A signing party; with `$confirmed`, the signature and the confirmation the signing session leaves behind. */
+    protected function signatory(ConsentRecord $consent, string $role = 'patient', bool $confirmed = true): ConsentSignatory
     {
+        $signature = $confirmed ? $this->file($consent, ConsentFileKind::Signature) : null;
+
         return ConsentSignatory::query()->create([
             'consent_id' => $consent->id, 'role' => $role, 'full_name' => 'مريض تجريبي',
-            'signature_file_id' => $withDrawings ? $this->file($consent, ConsentFileKind::Signature)->id : null,
-            'fingerprint_file_id' => $withDrawings ? $this->file($consent, ConsentFileKind::Fingerprint)->id : null,
-            'signed_at' => $withDrawings ? now() : null,
+            'signature_file_id' => $signature?->id, 'signature_sha256' => $signature?->sha256,
+            'review_completed_at' => $confirmed ? now() : null, 'signature_captured_at' => $confirmed ? now() : null,
+            'confirmed_at' => $confirmed ? now() : null, 'confirmed_revision_no' => $confirmed ? 1 : null,
+            'document_sha256' => $confirmed ? hash('sha256', 'synthetic document '.$consent->id) : null,
         ]);
     }
 

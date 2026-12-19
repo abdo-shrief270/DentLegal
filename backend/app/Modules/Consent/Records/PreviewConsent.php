@@ -50,6 +50,17 @@ final class PreviewConsent
             return [$record, $revision];
         });
 
+        return $this->document($record, $revision);
+    }
+
+    /**
+     * The ConsentDocument of one revision, as the preview and the signing session show it. Its canonical form is what
+     * the patient's confirmation is bound to (DocumentHash).
+     *
+     * @return array<string, mixed>
+     */
+    public function document(ConsentRecord $record, ConsentCustomization $revision): array
+    {
         return [
             'consent_id' => $record->id,
             'number' => $record->number,
