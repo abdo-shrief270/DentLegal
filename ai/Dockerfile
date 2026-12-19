@@ -9,7 +9,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # OCR (S3.3, D6): Tesseract 5 with Arabic and English. tessdata_best can replace the default models later if the
 # bake-off shows a gain on scanned case documents.
+# docgen mode (APP_MODE=docgen, DENTAL_CONSENT_PLAN.md §11): WeasyPrint needs Pango and HarfBuzz's subsetter; DejaVu
+# Sans is the fallback for the few characters the bundled Tajawal lacks (e.g. the Arabic decimal separator).
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng \
+    libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv/ai
@@ -19,13 +22,16 @@ FROM base AS dev
 COPY pyproject.toml ./
 COPY app ./app
 COPY config ./config
+COPY fonts ./fonts
 RUN pip install -e ".[dev]"
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["uvicorn", "app.entry:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
 FROM base AS prod
 COPY pyproject.toml ./
 COPY app ./app
 COPY config ./config
+# Tajawal (OFL, licence in fonts/OFL.txt) for docgen's PDFs; fonts are never fetched at runtime.
+COPY fonts ./fonts
 # The synthetic eval sets (repo-root eval/datasets) for runs started from the dashboard. They live outside this build
 # context, so the build passes them as a named context: --build-context evaldata=eval/datasets (the workflows do).
 COPY --from=evaldata . ./eval/datasets
@@ -50,7 +56,9 @@ RUN useradd --system --create-home --uid 10001 aisvc && chown -R aisvc /srv/ai
 USER aisvc
 
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=180s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health', timeout=4)"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/' + ('health' if os.environ.get('APP_MODE') == 'docgen' else 'v1/health'), timeout=4)"
 # Workers come from WEB_CONCURRENCY (uvicorn's default); each worker loads the models (~5 GB), so a shared host runs 1.
 ENV WEB_CONCURRENCY=2
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# APP_MODE picks the app (app/entry.py): unset is ai-svc as before; `docgen` is the Dental Consent OCR/PDF service,
+# which loads no models (compose runs it with WEB_CONCURRENCY=1 and 768 MB).
+CMD ["uvicorn", "app.entry:app", "--host", "0.0.0.0", "--port", "8000"]

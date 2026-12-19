@@ -1,0 +1,1103 @@
+{
+ "note": "Synthetic sheets: every name, ID and number is invented.",
+ "sheets": [
+  {
+   "file": "printed_ar_1.png",
+   "condition": "printed_ar",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "تركي إبراهيم العنزي",
+     "box": [
+      0.5444,
+      0.1585,
+      0.2121,
+      0.02
+     ]
+    },
+    "national_id": {
+     "value": "2829235726",
+     "box": [
+      0.6508,
+      0.2127,
+      0.1355,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "MRN-69873",
+     "box": [
+      0.6597,
+      0.2668,
+      0.129,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "printed_ar_2.png",
+   "condition": "printed_ar",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "خالد ناصر الحربي",
+     "box": [
+      0.5766,
+      0.1585,
+      0.1798,
+      0.02
+     ]
+    },
+    "national_id": {
+     "value": "1710069134",
+     "box": [
+      0.6556,
+      0.2127,
+      0.1306,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "MRN-68258",
+     "box": [
+      0.6573,
+      0.2668,
+      0.1315,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "printed_ar_3.png",
+   "condition": "printed_ar",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "فيصل عمر العتيبي",
+     "box": [
+      0.55,
+      0.1585,
+      0.2065,
+      0.02
+     ]
+    },
+    "national_id": {
+     "value": "1811009107",
+     "box": [
+      0.6589,
+      0.2127,
+      0.1274,
+      0.0131
+     ]
+    },
+    "medical_file_no": null
+   }
+  },
+  {
+   "file": "printed_ar_4.png",
+   "condition": "printed_ar",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": true,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "أمل عمر السبيعي",
+     "box": [
+      0.5605,
+      0.1551,
+      0.196,
+      0.0234
+     ]
+    },
+    "national_id": {
+     "value": "1611025482",
+     "box": [
+      0.696,
+      0.2138,
+      0.0903,
+      0.012
+     ]
+    },
+    "medical_file_no": {
+     "value": "702657",
+     "box": [
+      0.7089,
+      0.2668,
+      0.0798,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "printed_ar_5.png",
+   "condition": "printed_ar",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": null,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "هند فهد الشهري",
+     "box": [
+      0.5621,
+      0.1574,
+      0.1944,
+      0.0211
+     ]
+    },
+    "national_id": null,
+    "medical_file_no": {
+     "value": "F-80180",
+     "box": [
+      0.6968,
+      0.2668,
+      0.0919,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "printed_en_1.png",
+   "condition": "printed_en",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Lama Ibrahim Alharbi",
+     "box": [
+      0.2452,
+      0.1585,
+      0.2452,
+      0.0131
+     ]
+    },
+    "national_id": {
+     "value": "1814672315",
+     "box": [
+      0.2202,
+      0.2127,
+      0.1274,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "F-93535",
+     "box": [
+      0.1726,
+      0.2668,
+      0.0911,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "printed_en_2.png",
+   "condition": "printed_en",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Abdullah Ali Alsubaie",
+     "box": [
+      0.2452,
+      0.1585,
+      0.2355,
+      0.0131
+     ]
+    },
+    "national_id": {
+     "value": "2161039391",
+     "box": [
+      0.2202,
+      0.2127,
+      0.129,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "DC-86451",
+     "box": [
+      0.1726,
+      0.2668,
+      0.1081,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "printed_en_3.png",
+   "condition": "printed_en",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Dana Ibrahim Alshehri",
+     "box": [
+      0.2452,
+      0.1585,
+      0.2524,
+      0.0131
+     ]
+    },
+    "national_id": {
+     "value": "2379424092",
+     "box": [
+      0.2202,
+      0.2127,
+      0.1387,
+      0.0131
+     ]
+    },
+    "medical_file_no": null
+   }
+  },
+  {
+   "file": "printed_en_4.png",
+   "condition": "printed_en",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Badr Saad Alghamdi",
+     "box": [
+      0.2452,
+      0.1585,
+      0.2298,
+      0.0165
+     ]
+    },
+    "national_id": {
+     "value": "2257429477",
+     "box": [
+      0.2202,
+      0.2127,
+      0.1323,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "DC-60418",
+     "box": [
+      0.1726,
+      0.2668,
+      0.1089,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "printed_en_5.png",
+   "condition": "printed_en",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": null,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Salma Yousef Alghamdi",
+     "box": [
+      0.2452,
+      0.1585,
+      0.2661,
+      0.0165
+     ]
+    },
+    "national_id": null,
+    "medical_file_no": {
+     "value": "894500",
+     "box": [
+      0.1726,
+      0.2668,
+      0.0887,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "mixed_1.png",
+   "condition": "mixed",
+   "language": "mixed",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "بدر صالح الدوسري",
+     "box": [
+      0.7298,
+      0.1927,
+      0.2056,
+      0.02
+     ]
+    },
+    "national_id": {
+     "value": "2435401050",
+     "box": [
+      0.1524,
+      0.2497,
+      0.1411,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "DC-13307",
+     "box": [
+      0.1669,
+      0.301,
+      0.1032,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "mixed_2.png",
+   "condition": "mixed",
+   "language": "mixed",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Noura Ibrahim Aldosari",
+     "box": [
+      0.0645,
+      0.1927,
+      0.2645,
+      0.0131
+     ]
+    },
+    "national_id": {
+     "value": "1888362651",
+     "box": [
+      0.1524,
+      0.2497,
+      0.1339,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "436584",
+     "box": [
+      0.1669,
+      0.301,
+      0.0871,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "mixed_3.png",
+   "condition": "mixed",
+   "language": "mixed",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "أمل ناصر الحربي",
+     "box": [
+      0.7589,
+      0.1893,
+      0.1766,
+      0.0234
+     ]
+    },
+    "national_id": {
+     "value": "2373722046",
+     "box": [
+      0.1524,
+      0.2497,
+      0.1339,
+      0.0131
+     ]
+    },
+    "medical_file_no": null
+   }
+  },
+  {
+   "file": "mixed_4.png",
+   "condition": "mixed",
+   "language": "mixed",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Dana Fahad Alsubaie",
+     "box": [
+      0.0645,
+      0.1927,
+      0.2355,
+      0.0131
+     ]
+    },
+    "national_id": {
+     "value": "2370405027",
+     "box": [
+      0.1524,
+      0.2497,
+      0.1379,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "301275",
+     "box": [
+      0.1669,
+      0.301,
+      0.0782,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "mixed_5.png",
+   "condition": "mixed",
+   "language": "mixed",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": null,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "ماجد يوسف الشهري",
+     "box": [
+      0.7008,
+      0.1916,
+      0.2347,
+      0.0211
+     ]
+    },
+    "national_id": null,
+    "medical_file_no": {
+     "value": "952199",
+     "box": [
+      0.1669,
+      0.301,
+      0.0806,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "rotated_1.jpg",
+   "condition": "rotated",
+   "language": "ar",
+   "width": 1446,
+   "height": 1894,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "دانة عمر الغامدي",
+     "box": [
+      0.5079,
+      0.1656,
+      0.1629,
+      0.0333
+     ]
+    },
+    "national_id": {
+     "value": "1196312092",
+     "box": [
+      0.5914,
+      0.213,
+      0.1118,
+      0.0223
+     ]
+    },
+    "medical_file_no": {
+     "value": "MRN-65438",
+     "box": [
+      0.5987,
+      0.2626,
+      0.1145,
+      0.0226
+     ]
+    }
+   }
+  },
+  {
+   "file": "rotated_2.jpg",
+   "condition": "rotated",
+   "language": "en",
+   "width": 1446,
+   "height": 1894,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Amal Hamad Alqahtani",
+     "box": [
+      0.3311,
+      0.1658,
+      0.2248,
+      0.036
+     ]
+    },
+    "national_id": {
+     "value": "2678732881",
+     "box": [
+      0.3024,
+      0.2136,
+      0.1145,
+      0.0226
+     ]
+    },
+    "medical_file_no": {
+     "value": "F-81803",
+     "box": [
+      0.2539,
+      0.2595,
+      0.0788,
+      0.0193
+     ]
+    }
+   }
+  },
+  {
+   "file": "rotated_3.jpg",
+   "condition": "rotated",
+   "language": "mixed",
+   "width": 1404,
+   "height": 1866,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "هند محمد القحطاني",
+     "box": [
+      0.649,
+      0.1847,
+      0.1995,
+      0.0329
+     ]
+    },
+    "national_id": {
+     "value": "2042405692",
+     "box": [
+      0.1645,
+      0.2789,
+      0.1271,
+      0.0214
+     ]
+    },
+    "medical_file_no": null
+   }
+  },
+  {
+   "file": "rotated_4.jpg",
+   "condition": "rotated",
+   "language": "ar",
+   "width": 1418,
+   "height": 1876,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": true,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "أمل محمد العنزي",
+     "box": [
+      0.5949,
+      0.1835,
+      0.1728,
+      0.0352
+     ]
+    },
+    "national_id": {
+     "value": "1322616956",
+     "box": [
+      0.6954,
+      0.2466,
+      0.0906,
+      0.0182
+     ]
+    },
+    "medical_file_no": {
+     "value": "DC-46209",
+     "box": [
+      0.6821,
+      0.2954,
+      0.0992,
+      0.0199
+     ]
+    }
+   }
+  },
+  {
+   "file": "rotated_5.jpg",
+   "condition": "rotated",
+   "language": "en",
+   "width": 1432,
+   "height": 1884,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": 6,
+   "fields": {
+    "full_name": {
+     "value": "Reem Fahad Alghamdi",
+     "box": [
+      0.2334,
+      0.1842,
+      0.2209,
+      0.0342
+     ]
+    },
+    "national_id": {
+     "value": "2953292790",
+     "box": [
+      0.2194,
+      0.2448,
+      0.1198,
+      0.0223
+     ]
+    },
+    "medical_file_no": {
+     "value": "F-40814",
+     "box": [
+      0.186,
+      0.3018,
+      0.0809,
+      0.019
+     ]
+    }
+   }
+  },
+  {
+   "file": "low_light_1.webp",
+   "condition": "low_light",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "سعود يوسف الزهراني",
+     "box": [
+      0.5113,
+      0.1585,
+      0.2452,
+      0.02
+     ]
+    },
+    "national_id": {
+     "value": "1368927560",
+     "box": [
+      0.6508,
+      0.2127,
+      0.1355,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "F-95193",
+     "box": [
+      0.7,
+      0.2668,
+      0.0887,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "low_light_2.webp",
+   "condition": "low_light",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Lama Nasser Alharbi",
+     "box": [
+      0.2452,
+      0.1585,
+      0.2339,
+      0.0131
+     ]
+    },
+    "national_id": {
+     "value": "2418611459",
+     "box": [
+      0.2202,
+      0.2127,
+      0.1315,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "MRN-58720",
+     "box": [
+      0.1726,
+      0.2668,
+      0.129,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "low_light_3.webp",
+   "condition": "low_light",
+   "language": "mixed",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "ماجد فهد السبيعي",
+     "box": [
+      0.7242,
+      0.1927,
+      0.2113,
+      0.02
+     ]
+    },
+    "national_id": {
+     "value": "1051617940",
+     "box": [
+      0.1524,
+      0.2497,
+      0.1306,
+      0.0131
+     ]
+    },
+    "medical_file_no": null
+   }
+  },
+  {
+   "file": "low_light_4.webp",
+   "condition": "low_light",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": true,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "بدر محمد الغامدي",
+     "box": [
+      0.5573,
+      0.1585,
+      0.1992,
+      0.02
+     ]
+    },
+    "national_id": {
+     "value": "2595960990",
+     "box": [
+      0.6847,
+      0.2138,
+      0.1016,
+      0.012
+     ]
+    },
+    "medical_file_no": {
+     "value": "MRN-46247",
+     "box": [
+      0.6589,
+      0.2668,
+      0.1298,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "low_light_5.webp",
+   "condition": "low_light",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Reem Hamad Alharbi",
+     "box": [
+      0.2452,
+      0.1585,
+      0.2403,
+      0.0131
+     ]
+    },
+    "national_id": {
+     "value": "2983849593",
+     "box": [
+      0.2202,
+      0.2127,
+      0.1419,
+      0.0131
+     ]
+    },
+    "medical_file_no": {
+     "value": "924645",
+     "box": [
+      0.1726,
+      0.2668,
+      0.0863,
+      0.0131
+     ]
+    }
+   }
+  },
+  {
+   "file": "handwritten_1.jpg",
+   "condition": "handwritten",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "منيرة ناصر السبيعي",
+     "box": [
+      0.4411,
+      0.1482,
+      0.3153,
+      0.0399
+     ]
+    },
+    "national_id": {
+     "value": "1207160092",
+     "box": [
+      0.6121,
+      0.2024,
+      0.1742,
+      0.0348
+     ]
+    },
+    "medical_file_no": {
+     "value": "DC-98940",
+     "box": [
+      0.6427,
+      0.2588,
+      0.146,
+      0.0359
+     ]
+    }
+   }
+  },
+  {
+   "file": "handwritten_2.jpg",
+   "condition": "handwritten",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Salma Fahad Alshehri",
+     "box": [
+      0.2452,
+      0.1488,
+      0.3331,
+      0.0348
+     ]
+    },
+    "national_id": {
+     "value": "2480473797",
+     "box": [
+      0.2202,
+      0.2041,
+      0.1669,
+      0.0371
+     ]
+    },
+    "medical_file_no": {
+     "value": "MRN-16660",
+     "box": [
+      0.1726,
+      0.2634,
+      0.1411,
+      0.0308
+     ]
+    }
+   }
+  },
+  {
+   "file": "handwritten_3.jpg",
+   "condition": "handwritten",
+   "language": "mixed",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "نورة إبراهيم العنزي",
+     "box": [
+      0.6468,
+      0.183,
+      0.2887,
+      0.0439
+     ]
+    },
+    "national_id": {
+     "value": "1558953681",
+     "box": [
+      0.1524,
+      0.2406,
+      0.1556,
+      0.0314
+     ]
+    },
+    "medical_file_no": null
+   }
+  },
+  {
+   "file": "handwritten_4.jpg",
+   "condition": "handwritten",
+   "language": "ar",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": false,
+   "national_id_arabic_digits": true,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "فيصل صالح القحطاني",
+     "box": [
+      0.4032,
+      0.1482,
+      0.3532,
+      0.0393
+     ]
+    },
+    "national_id": {
+     "value": "2901252203",
+     "box": [
+      0.6492,
+      0.203,
+      0.1371,
+      0.0285
+     ]
+    },
+    "medical_file_no": {
+     "value": "DC-99518",
+     "box": [
+      0.6524,
+      0.2571,
+      0.1363,
+      0.0348
+     ]
+    }
+   }
+  },
+  {
+   "file": "handwritten_5.jpg",
+   "condition": "handwritten",
+   "language": "en",
+   "width": 1240,
+   "height": 1754,
+   "national_id_checksum_valid": true,
+   "national_id_arabic_digits": false,
+   "exif_orientation": null,
+   "fields": {
+    "full_name": {
+     "value": "Dana Ibrahim Aldosari",
+     "box": [
+      0.2452,
+      0.1465,
+      0.35,
+      0.0388
+     ]
+    },
+    "national_id": {
+     "value": "1504595909",
+     "box": [
+      0.2202,
+      0.207,
+      0.179,
+      0.0296
+     ]
+    },
+    "medical_file_no": {
+     "value": "DC-95388",
+     "box": [
+      0.1726,
+      0.2617,
+      0.129,
+      0.0279
+     ]
+    }
+   }
+  }
+ ]
+}

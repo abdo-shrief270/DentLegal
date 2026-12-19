@@ -47,8 +47,12 @@ jobs:
       AI_TEST_DATABASE_URL: postgresql://dentlegal:dentlegal@127.0.0.1:5432/dentlegal_test
     steps:
       - uses: actions/checkout@v7
-      - name: Tesseract with Arabic (OCR tests run on pages of the supplied PDFs)
-        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng
+      # OCR tests run on pages of the supplied PDFs and on docgen's synthetic examination sheets; Pango and HarfBuzz's
+      # subsetter are WeasyPrint's (docgen's PDF tests), as in ai/Dockerfile.
+      - name: Tesseract with Arabic, and WeasyPrint's libraries
+        run: >-
+          sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng
+          libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
@@ -58,9 +62,11 @@ jobs:
       - name: Lint (ruff)
         run: ruff check . && ruff format --check .
       - name: Types (mypy, strict)
-        run: mypy app
-      - name: Tests
+        run: mypy app scripts
+      - name: Tests (ai-svc and docgen)
         run: pytest
+      - name: docgen OCR read rate on the synthetic sheets (report only; the thresholds are asserted in pytest)
+        run: python scripts/ocr_report.py
       - name: Dependency audit (pip-audit)
         run: pip-audit --skip-editable
       # PROJECT1_PLAN.md §5.14: masking must not leak any planted identifier (pattern layers; NER runs in staging).
