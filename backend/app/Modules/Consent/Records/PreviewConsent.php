@@ -56,8 +56,9 @@ final class PreviewConsent
     }
 
     /**
-     * The ConsentDocument of one revision, as the preview and the signing session show it. Its canonical form is what
-     * the patient's confirmation is bound to (DocumentHash).
+     * The ConsentDocument of one revision, without recording anything: the customisation routes answer with it, and
+     * the signing session shows it. Its canonical form is what the patient's confirmation is bound to (DocumentHash);
+     * only this class's invocation counts as the preview a later present needs.
      *
      * @return array<string, mixed>
      */
