@@ -69,10 +69,13 @@ class HttpAuthRepository implements AuthRepository {
   }
 
   /// `GET /me` (MeResource) → the session, exactly as the DentLegal app maps it. No completed profile → `profile: null`.
+  /// A `clinic_staff` user (an employee activated with a clinic's access code) has no profile and doesn't need one.
   static Session sessionFromMe(Json me) {
     final profile = me['profile'] as Json?;
     final needsProfile = me['needs_profile'] as bool? ?? profile == null;
     return Session(
+      role: me['role'] == 'clinic_staff' ? SessionRole.clinicStaff : SessionRole.dentist,
+      name: me['name'] as String?,
       phone: (me['phone'] as String? ?? '').replaceFirst('+966', ''),
       profile: needsProfile || profile == null
           ? null

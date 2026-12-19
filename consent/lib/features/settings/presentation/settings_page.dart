@@ -4,12 +4,18 @@ import 'package:dl_core/theme/app_colors.dart';
 import 'package:dl_core/widgets/app_card.dart';
 import 'package:dl_core/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/settings/locale_setting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../clinics/presentation/clinic_details_page.dart' show ClinicLinkTile;
+import '../../clinics/presentation/clinic_picker.dart';
+import '../../clinics/presentation/clinic_providers.dart';
+import '../../clinics/presentation/clinic_routes.dart';
+import '../../clinics/presentation/clinic_ui.dart';
 
 /// Language, appearance, the biometric lock and sign-out. All kept on the device.
 class SettingsPage extends ConsumerWidget {
@@ -22,6 +28,10 @@ class SettingsPage extends ConsumerWidget {
     final theme = ref.watch(themeSettingProvider);
     final lock = ref.watch(appLockProvider);
     final session = ref.watch(authControllerProvider);
+    final scope = ref.watch(clinicScopeProvider);
+    final clinics = ref.watch(clinicContextProvider).value?.clinics ?? const [];
+    final canSwitch = clinics.length > 1 || (scope?.isStaff == true && scope!.access.doctors.length > 1);
+    final lang = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.sectionSettings)),
@@ -73,6 +83,53 @@ class SettingsPage extends ConsumerWidget {
                 subtitle: Text(lock.available ? l10n.settingsBiometricLockHint : l10n.settingsBiometricUnavailable),
               ),
             ),
+            if (scope != null) ...[
+              // The selected clinic: owners and admins manage it, other members see it read-only.
+              SectionTitle(l10n.clinicSettingsSection, icon: LucideIcons.building2),
+              ClinicLinkTile(
+                key: const Key('settings-clinic-details'),
+                icon: LucideIcons.building2,
+                title: scope.clinic.name(lang),
+                subtitle: scope.role.canManage ? l10n.clinicSettingsManage(scope.role.label(l10n)) : l10n.clinicSettingsView(scope.role.label(l10n)),
+                onTap: () => context.push(ClinicLocations.details(scope.clinic.id)),
+              ),
+              const SizedBox(height: 10),
+              ClinicLinkTile(
+                key: const Key('settings-clinic-branding'),
+                icon: LucideIcons.image,
+                title: l10n.brandingTitle,
+                subtitle: l10n.brandingHint,
+                onTap: () => context.push(ClinicLocations.branding(scope.clinic.id)),
+              ),
+              if (scope.role.isDoctor) ...[
+                const SizedBox(height: 10),
+                ClinicLinkTile(
+                  key: const Key('settings-clinic-members'),
+                  icon: LucideIcons.users,
+                  title: l10n.clinicMembersTitle,
+                  subtitle: l10n.clinicMembersHint,
+                  onTap: () => context.push(ClinicLocations.members(scope.clinic.id)),
+                ),
+                const SizedBox(height: 10),
+                ClinicLinkTile(
+                  key: const Key('settings-clinic-grants'),
+                  icon: LucideIcons.keyRound,
+                  title: l10n.staffGrantsTitle,
+                  subtitle: l10n.staffGrantsHint,
+                  onTap: () => context.push(ClinicLocations.grants(scope.clinic.id)),
+                ),
+              ],
+              if (canSwitch || !scope.isStaff) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const Key('settings-clinic-switch'),
+                  onPressed: () => showClinicSwitcher(context, ref),
+                  icon: const Icon(LucideIcons.arrowLeftRight, size: 18),
+                  label: Text(canSwitch ? l10n.clinicSwitch : l10n.clinicCreateAnother),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                ),
+              ],
+            ],
             SectionTitle(l10n.settingsAccount, icon: LucideIcons.userRound),
             if (session != null) ...[
               Text(l10n.settingsSignedInAs(session.displayName), style: TextStyle(color: AppColors.muted, fontSize: 13.5)),

@@ -1,5 +1,6 @@
 import 'package:dental_consent/features/auth/data/http_auth_repository.dart';
 import 'package:dental_consent/features/auth/presentation/auth_controller.dart';
+import 'package:dental_consent/features/clinics/presentation/clinic_providers.dart';
 import 'package:dental_consent/features/entitlement/data/http_entitlement_repository.dart';
 import 'package:dental_consent/features/entitlement/presentation/entitlement_providers.dart';
 import 'package:dl_core/api/api_client.dart';
@@ -71,6 +72,7 @@ void main() {
 
     await tester.runAsync(() => c.read(authControllerProvider.notifier).login('0551234417', 'Dent-pass-2026'));
     await tester.runAsync(() => c.read(entitlementProvider.future));
+    await tester.runAsync(() => c.read(clinicContextProvider.future));
     await waitFor(tester, find.text('إقرار جديد'));
     expect(await tokens.read(), 'tok-1');
     expect(c.read(appSessionProvider).isSignedIn, isTrue);

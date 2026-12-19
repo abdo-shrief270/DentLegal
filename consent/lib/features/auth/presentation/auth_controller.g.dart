@@ -76,7 +76,7 @@ final class AuthControllerProvider extends $NotifierProvider<AuthController, Ses
   }
 }
 
-String _$authControllerHash() => r'c8a438180f98cbb334acc8ce456fcb1d681212b8';
+String _$authControllerHash() => r'07749c1f29de1741c6a421a2341252fccec8db1f';
 
 /// The signed-in doctor (a DentLegal account), or null. The token lives in secure storage, never in state.
 

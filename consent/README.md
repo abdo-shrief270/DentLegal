@@ -6,7 +6,8 @@ doctors sign in with their DentLegal account. It has its own store listings, bun
 `MOCK_DATA=false` it runs on fake data (synthetic, no network), as the CI web preview does.
 
 **Status: app foundation (plan step C1).** Sign-in with the DentLegal account, the subscription (entitlement) gate, the
-app shell with a placeholder dashboard, and settings. The consent features come next.
+app shell with a placeholder dashboard, settings, and clinics with their members, grants and branding. The consent
+features come next.
 
 ## Structure
 
@@ -23,6 +24,19 @@ app shell with a placeholder dashboard, and settings. The consent features come 
   sign-in; not entitled or a failed check stops at the gate (retry, sign-out). Fake data is always entitled.
 - `lib/core/router/app_router.dart`: go_router; `redirectFor` sends signed-out users to sign-in and signed-in ones through
   the check to the gate or home.
+- `lib/features/clinics/`: clinics, members, grants and branding ([`docs/dental-consent-api.md`](../docs/dental-consent-api.md)
+  §1–3). After the entitlement check `GET /dc/me/context` loads; a doctor without a clinic creates the first one
+  (pre-filled from the DentLegal profile's facility name), several clinics (or, for an employee, several doctors) open a
+  picker. The choice is kept on the device as `consent.clinic_id` / `consent.doctor_id`; the dashboard's switcher
+  changes it. Every `/dc/*` call then carries `X-Clinic-Id`, and `X-Doctor-Id` for an employee
+  (`ClinicScopeInterceptor`, installed on dl_core's shared client by `dcApiClientProvider`). Settings → Clinic opens the
+  details, branding (logos, active logo, 12–30 mm height with a live A4 first-page preview), members and grants;
+  owners and admins manage, other members see them read-only. dl_core's client has no PATCH, so `DcRequestInterceptor`
+  turns a marked POST into PATCH.
+- `lib/features/staff/`: employee activation (`POST /dc/staff/activate`, from «لديك رمز دخول من العيادة؟» on sign-in),
+  the one-time access-code sheet (copy, share, shown once) and the grants screen (five permissions per employee and
+  doctor). Fake data: Dr Ahmed owns one clinic and is a doctor in a second; 551230010 has no clinic yet; 551230077 is an
+  employee (same password); 551230088 activates with `RZ7K-4MPQ`.
 - `lib/features/home/`: the dashboard (new consent, records, patients, templates, settings); sections not built yet open
   a «coming soon» page. `lib/features/settings/`: language (Arabic/English, kept on the device as `consent.locale`;
   the direction follows it), theme (dl_core, `consent.theme_mode`), biometric lock, sign-out.

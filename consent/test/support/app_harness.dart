@@ -2,6 +2,8 @@ import 'package:dental_consent/app.dart';
 import 'package:dental_consent/app_overrides.dart';
 import 'package:dental_consent/core/settings/locale_setting.dart';
 import 'package:dental_consent/features/auth/presentation/auth_controller.dart';
+import 'package:dental_consent/features/clinics/data/fake_clinic_store.dart';
+import 'package:dental_consent/features/clinics/presentation/clinic_providers.dart';
 import 'package:dl_core/api/api_providers.dart';
 import 'package:dl_core/api/token_store.dart';
 import 'package:dl_core/connectivity/connectivity.dart';
@@ -13,8 +15,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The app's root container as `main` builds it, without device plugins: no biometrics, the lock off, online, the
-/// token in memory. [extra] adds overrides for one test.
-ProviderContainer makeContainer({List<Override> extra = const [], bool online = true, TokenStore? tokens, Biometrics? biometrics, LockSettings? lockSettings}) {
+/// token in memory, and the demo doctor's main clinic already chosen on the device (so sign-in goes straight home; pass
+/// [selection] to start without a choice). [extra] adds overrides for one test.
+ProviderContainer makeContainer({
+  List<Override> extra = const [],
+  bool online = true,
+  TokenStore? tokens,
+  Biometrics? biometrics,
+  LockSettings? lockSettings,
+  ClinicSelectionStore? selection,
+}) {
   final container = ProviderContainer(
     overrides: [
       ...consentOverrides,
@@ -22,6 +32,7 @@ ProviderContainer makeContainer({List<Override> extra = const [], bool online = 
       lockSettingsProvider.overrideWithValue(lockSettings ?? MemoryLockSettings(false)),
       onlineProvider.overrideWith((ref) => Stream.value(online)),
       tokenStoreProvider.overrideWithValue(tokens ?? MemoryTokenStore()),
+      clinicSelectionStoreProvider.overrideWithValue(selection ?? MemoryClinicSelectionStore(clinicId: FakeClinicStore.mainClinicId)),
       ...extra,
     ],
   );

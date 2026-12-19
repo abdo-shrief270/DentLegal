@@ -36,6 +36,10 @@ class AuthController extends _$AuthController {
     state = await _repo.login(login, password);
   }
 
+  /// A session started outside [login]: an employee's first sign-in with a clinic access code (the token is already
+  /// stored by the activation call).
+  void signedIn(Session session) => state = session;
+
   Future<void> logout() async {
     await _repo.logout();
     state = null;

@@ -3,6 +3,7 @@ import 'package:dl_core/theme/app_colors.dart';
 import 'package:dl_core/utils/bidi.dart';
 import 'package:dl_core/widgets/mock_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/demo_badge.dart';
@@ -166,7 +167,10 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                           ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary))
                           : Text(l10n.signInButton),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
+                    // Clinic employees start here with the one-time code from their clinic.
+                    TextButton(key: const Key('sign-in-staff-activate'), onPressed: () => context.push('/staff-activate'), child: Text(l10n.staffActivateLink)),
+                    const SizedBox(height: 8),
                     Text(
                       l10n.signInNoAccountHint,
                       textAlign: TextAlign.center,

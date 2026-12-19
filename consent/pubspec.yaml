@@ -11,6 +11,7 @@ dependencies:
   # The core shared with the DentLegal app (API client, session, theme, security).
   dl_core:
     path: ../packages/dl_core
+  file_picker: ^13.4.1
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -23,6 +24,7 @@ dependencies:
   material_ui: ^1.12.0
   riverpod_annotation: ^4.0.8
   screen_protector: ^1.5.3
+  share_plus: ^13.3.1
   shared_preferences: ^2.5.6
 
 dev_dependencies:

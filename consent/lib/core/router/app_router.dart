@@ -5,6 +5,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../features/auth/domain/auth_models.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
+import '../../features/clinics/presentation/clinic_providers.dart';
+import '../../features/clinics/presentation/clinic_routes.dart';
+import '../../features/staff/presentation/staff_activation_page.dart';
 import '../../features/entitlement/presentation/checking_page.dart';
 import '../../features/entitlement/presentation/entitlement_gate_page.dart';
 import '../../features/entitlement/presentation/entitlement_providers.dart';
@@ -21,13 +24,20 @@ abstract final class Routes {
   static const gate = '/subscription';
   static const home = '/home';
   static const settings = '/settings';
+
+  /// After the entitlement check: load the clinics, then create the first one or choose (ClinicGatePage).
+  static const clinicGate = ClinicLocations.gate;
+
+  /// Public: an employee's first sign-in with the clinic's access code.
+  static const staffActivate = '/staff-activate';
 }
 
-/// Pure redirect rules, unit-tested in test/router_redirect_test.dart: signed out → sign-in; signed in → the
-/// entitlement check, then the gate (not entitled, or the check failed) or the app.
+/// Pure redirect rules, unit-tested in test/router_redirect_test.dart: signed out → sign-in (or the employee
+/// activation); signed in → the entitlement check, then the gate (not entitled, or the check failed), then the clinic
+/// (create the first one, or choose), then the app.
 @visibleForTesting
-String? redirectFor(Session? session, EntitlementStatus entitlement, String path) {
-  if (session == null) return path == Routes.signIn ? null : Routes.signIn;
+String? redirectFor(Session? session, EntitlementStatus entitlement, String path, {ClinicGate clinic = ClinicGate.ready}) {
+  if (session == null) return path == Routes.signIn || path == Routes.staffActivate ? null : Routes.signIn;
   switch (entitlement) {
     case EntitlementStatus.checking:
       // A retry from the gate keeps the gate on screen (its button shows the progress).
@@ -35,23 +45,26 @@ String? redirectFor(Session? session, EntitlementStatus entitlement, String path
     case EntitlementStatus.denied || EntitlementStatus.failed:
       return path == Routes.gate ? null : Routes.gate;
     case EntitlementStatus.entitled:
-      return const {Routes.signIn, Routes.checking, Routes.gate, '/'}.contains(path) ? Routes.home : null;
+      if (clinic != ClinicGate.ready) return path == Routes.clinicGate ? null : Routes.clinicGate;
+      return const {Routes.signIn, Routes.checking, Routes.gate, Routes.staffActivate, Routes.clinicGate, '/'}.contains(path) ? Routes.home : null;
   }
 }
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
-  (Session?, EntitlementStatus) read() => (ref.read(authControllerProvider), entitlementStatusOf(ref.read(entitlementProvider)));
+  (Session?, EntitlementStatus, ClinicGate) read() =>
+      (ref.read(authControllerProvider), entitlementStatusOf(ref.read(entitlementProvider)), ref.read(clinicGateProvider));
   final gate = ValueNotifier(read());
   ref
     ..listen(authControllerProvider, (_, _) => gate.value = read())
     ..listen(entitlementProvider, (_, _) => gate.value = read())
+    ..listen(clinicGateProvider, (_, _) => gate.value = read())
     ..onDispose(gate.dispose);
 
   return GoRouter(
     initialLocation: Routes.signIn,
     refreshListenable: gate,
-    redirect: (context, state) => redirectFor(gate.value.$1, gate.value.$2, state.uri.path),
+    redirect: (context, state) => redirectFor(gate.value.$1, gate.value.$2, state.uri.path, clinic: gate.value.$3),
     routes: [
       GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
       GoRoute(path: Routes.checking, builder: (_, _) => const CheckingPage()),
@@ -69,6 +82,8 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
+      GoRoute(path: Routes.staffActivate, builder: (_, _) => const StaffActivationPage()),
+      ...clinicRoutes,
     ],
   );
 }

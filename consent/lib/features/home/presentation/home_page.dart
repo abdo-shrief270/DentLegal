@@ -9,6 +9,7 @@ import '../../../core/theme/consent_theme.dart';
 import '../../../core/widgets/demo_badge.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../clinics/presentation/clinic_picker.dart';
 import 'sections.dart';
 
 /// The dashboard: a greeting and one card per section.
@@ -44,7 +45,10 @@ class HomePage extends ConsumerWidget {
             Text(l10n.homeGreeting(session?.displayName ?? ''), style: text.headlineSmall),
             const SizedBox(height: 4),
             Text(l10n.homeSubtitle, style: TextStyle(color: AppColors.muted)),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
+            // The clinic (and, for an employee, the doctor) the app works in; tap to switch.
+            const ClinicSwitcher(),
+            const SizedBox(height: 14),
             _SectionCard(section: HomeSection.newConsent, primary: true),
             const SizedBox(height: 12),
             for (final section in HomeSection.values.skip(1)) ...[_SectionCard(section: section), const SizedBox(height: 10)],
