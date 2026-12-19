@@ -353,6 +353,8 @@ class FinalizationTest extends TestCase
             ->assertJsonPath('data.status', 'superseded')
             ->assertJsonPath('data.superseded_by_id', $correction)
             ->assertJsonPath('data.superseded_at', $parent->superseded_at->toIso8601ZuluString());
+        $this->getJson("/api/v1/dc/consents/{$correction}", $this->headers())->assertOk()
+            ->assertJsonPath('data.supersedes_id', $parentId)->assertJsonPath('data.superseded_by_id', null);
     }
 
     public function test_the_document_before_and_after_signing(): void

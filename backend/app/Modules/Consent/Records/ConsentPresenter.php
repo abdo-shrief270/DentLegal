@@ -61,6 +61,7 @@ final class ConsentPresenter
             'finalized_by' => $c->finalizer === null ? null : ['id' => $c->finalizer->id, 'name' => $c->finalizer->name],
             'withdrawn_at' => $c->withdrawn_at?->toIso8601ZuluString(),
             'superseded_at' => $c->superseded_at?->toIso8601ZuluString(),
+            'supersedes_id' => $c->supersedes_id,
             'superseded_by_id' => $c->supersededBy?->id,
             'children' => $c->children->map(fn (ConsentRecord $child): array => [
                 'id' => $child->id, 'number' => $child->number, 'kind' => $child->kind->value, 'status' => $child->status->value,
