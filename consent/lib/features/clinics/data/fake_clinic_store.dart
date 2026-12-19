@@ -6,6 +6,7 @@ import 'package:dl_core/api/api_error.dart';
 
 import '../../auth/data/fake_auth_repository.dart';
 import '../domain/clinic_models.dart';
+import '../../../core/demo/store_screenshots.dart';
 
 /// The fake back end's clinics, members, grants, logos and access codes (fake mode, synthetic data only), shared by
 /// the fake clinic and employee-activation repositories so an invited employee can activate in the same run.
@@ -58,10 +59,10 @@ class FakeClinicStore {
 
     clinics[mainClinicId] = Clinic(
       id: mainClinicId,
-      nameAr: 'مجمع ابتسامة الطبي (اسم تجريبي)',
-      nameEn: 'Ibtisama Medical Complex (demo)',
+      nameAr: storeText('مجمع ابتسامة الطبي (اسم تجريبي)'),
+      nameEn: storeText('Ibtisama Medical Complex (demo)'),
       city: 'جدة',
-      address: 'حي الروضة، شارع الأمير سلطان (عنوان تجريبي)',
+      address: storeText('حي الروضة، شارع الأمير سلطان (عنوان تجريبي)'),
       phone: '+966 12 000 0417',
       licenceNo: 'DEMO-FAC-0417',
       isDemo: true,
@@ -69,8 +70,8 @@ class FakeClinicStore {
     );
     clinics[branchClinicId] = Clinic(
       id: branchClinicId,
-      nameAr: 'عيادة الروضة لطب الأسنان (تجريبية)',
-      nameEn: 'Al Rawdah Dental Clinic (demo)',
+      nameAr: storeText('عيادة الروضة لطب الأسنان (تجريبية)'),
+      nameEn: storeText('Al Rawdah Dental Clinic (demo)'),
       city: 'جدة',
       logoMaxHeightMm: 15,
       isDemo: true,

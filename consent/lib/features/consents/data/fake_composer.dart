@@ -6,6 +6,7 @@ import '../../customize/domain/word_diff.dart';
 import '../../library/data/fake_library_data.dart';
 import '../../library/domain/library_models.dart';
 import '../domain/consent_models.dart';
+import '../../../core/demo/store_screenshots.dart';
 
 /// What the fake composer produced for one record: the blocks (no header), whether any came from an unpublished
 /// version, and the procedures with the template version behind each.
@@ -163,7 +164,7 @@ class FakeComposer {
     return FakeComposition(blocks: [...body, ..._ordered(general)], usesDraft: _isDraft(t), procedures: const []);
   }
 
-  bool _isDraft(FakeTemplate t) => !published.contains(t.$2);
+  bool _isDraft(FakeTemplate t) => !storeScreenshots && !published.contains(t.$2);
 
   /// General statements (a `dedupe_key`, or `section_type = general`) and the closing blocks leave their procedure.
   static bool _isGeneral(FakeSection s) => s.$6 != null || s.$1 == 'general' || ConsentBlock.closingTypes.contains(s.$1);
@@ -199,8 +200,8 @@ class FakeComposer {
       editPolicy: policy,
       mandatory: mandatory,
       reviewOnChange: review,
-      bodyAr: fillPlaceholders(ar, values),
-      bodyEn: fillPlaceholders(en, values),
+      bodyAr: fillPlaceholders(storeText(ar), values),
+      bodyEn: fillPlaceholders(storeText(en), values),
       source: BlockSource(templateId: t.$1, versionId: '${t.$1}-v1', sectionId: '${t.$1}-s$ordinal'),
     );
   }

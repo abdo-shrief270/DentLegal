@@ -7,6 +7,7 @@ age next to «العمر», never a birth date) and file number at 0.50. The fil
 it unread.
 
     python3 tool/gen_exam_sheet.py /path/to/sheet.png   # needs Pillow with Raqm (Arabic shaping); uses the app's Tajawal
+    python3 tool/gen_exam_sheet.py /path/to/sheet.png --store   # the store screenshots' copy: the demo clinic's name, no «sample» marks
 """
 import os
 import sys
@@ -33,14 +34,14 @@ def box(x, y, w, h):
     return (int(x * W), int(y * H), int((x + w) * W), int((y + h) * H))
 
 
-def main(out):
+def main(out, store=False):
     img = Image.new("RGB", (W, H), (252, 251, 247))
     d = ImageDraw.Draw(img)
     d.rectangle((60, 60, W - 60, 330), outline=(40, 60, 120), width=6)
-    rtl(d, W - 110, 95, "عيادة الأسنان التجريبية", 84, (40, 60, 120), bold=True)
-    rtl(d, W - 110, 215, "ورقة الفحص — نموذج تجريبي", 50, (90, 90, 90))
-    d.text((110, 120), "DEMO DENTAL CLINIC", fill=(40, 60, 120), font=font(56, bold=True))
-    d.text((110, 215), "Examination sheet (sample)", fill=(90, 90, 90), font=font(40))
+    rtl(d, W - 110, 95, "مجمع ابتسامة الطبي" if store else "عيادة الأسنان التجريبية", 84, (40, 60, 120), bold=True)
+    rtl(d, W - 110, 215, "ورقة الفحص" if store else "ورقة الفحص — نموذج تجريبي", 50, (90, 90, 90))
+    d.text((110, 120), "IBTISAMA MEDICAL" if store else "DEMO DENTAL CLINIC", fill=(40, 60, 120), font=font(56, bold=True))
+    d.text((110, 215), "Examination sheet" if store else "Examination sheet (sample)", fill=(90, 90, 90), font=font(40))
     rows = [("الاسم", "Name", 0.18, 0.5, "سلمى فهد العتيبي", True), ("رقم الهوية", "ID No", 0.26, 0.38, "1098765431", False),
             ("الجوال", "Mobile", 0.34, 0.4, "0500000123", False), ("العمر", "Age", 0.42, 0.15, "34", False),
             ("رقم الملف", "File No", 0.50, 0.3, "", False)]
@@ -58,9 +59,10 @@ def main(out):
     for i in range(8):
         yy = int((0.67 + i * 0.035) * H)
         d.line((110, yy, W - 110, yy), fill=(200, 200, 200), width=2)
-    rtl(d, W - 130, int(0.67 * H) - 60, "ألم في الضرس السفلي الأيمن منذ أسبوع (نص تجريبي)", 44, (70, 70, 110))
+    rtl(d, W - 130, int(0.67 * H) - 60, "ألم في الضرس السفلي الأيمن منذ أسبوع" + ("" if store else " (نص تجريبي)"), 44, (70, 70, 110))
     img.save(out)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "exam_sheet_demo.png")
+    args = [a for a in sys.argv[1:] if a != "--store"]
+    main(args[0] if args else "exam_sheet_demo.png", store="--store" in sys.argv[1:])

@@ -32,8 +32,9 @@ one for pubspec's version when there is none):
 - **App Review information:** contact name, phone and email, the synthetic demo account and notes, from the
   `STORE_REVIEW_*` secrets below. Left as it is when none is set.
 - **Screenshots:** the 6.9" iPhone set (`app-store/iphone-69-*.png` → `APP_IPHONE_67`) and the 13" iPad set
-  (`app-store/ipad-13-*.png` → `APP_IPAD_PRO_3GEN_129`), each replaced as a whole in file-name order; a set with no
-  files yet is skipped with a warning.
+  (`app-store/ipad-13-*.png` → `APP_IPAD_PRO_3GEN_129`, 2064×2752, the same six screens as the app shows on an iPad,
+  made by `node tools/store-screens.cjs dentlegal`), each replaced as a whole in file-name order; a set with no files
+  yet is skipped with a warning.
 
 Run it before **Mobile iOS release** with `submit: app_store_review` whenever the listing changed.
 
