@@ -64,6 +64,14 @@ describe('oversight HTTP client', () => {
     expect(request).toHaveBeenLastCalledWith('/api/v1/admin/dc/clinics', { query: { per_page: '25', cursor: 'abc' } })
   })
 
+  it('marks a clinic as demo and returns the saved value', async () => {
+    request.mockResolvedValue({ data: { id: 'c 1', is_demo: true } })
+    expect(await api.setClinicDemo('c 1', true)).toBe(true)
+    expect(request).toHaveBeenLastCalledWith('/api/v1/admin/dc/clinics/c%201', { method: 'PATCH', body: { is_demo: true } })
+    request.mockResolvedValue({ data: { id: 'c 1', is_demo: false } })
+    expect(await api.setClinicDemo('c 1', false)).toBe(false)
+  })
+
   it('sends the audit filters, asks for both spellings of finalised, and keeps metadata keys', async () => {
     expect(auditQuery({ consentNumber: ' dc-2026-0001 ', events: ['finalized', 'created'], from: '2026-12-01', to: null }))
       .toEqual({ consent_number: 'DC-2026-0001', event: 'finalized,finalised,created', from: '2026-12-01' })
@@ -115,6 +123,14 @@ describe('oversight fake API', () => {
     expect(new Set([...first.rows, ...second.rows].map((c) => c.id)).size).toBe(first.rows.length + second.rows.length)
     expect((await api.listClinics('pearl')).rows.map((c) => c.nameEn)).toEqual(['Pearl Orthodontics (demo)'])
     expect((await api.listClinics('اللؤلؤة')).rows).toHaveLength(1)
+  })
+
+  it('toggles a clinic in and out of demo mode', async () => {
+    const [clinic] = (await api.listClinics('')).rows
+    const before = clinic!.isDemo
+    expect(await api.setClinicDemo(clinic!.id, !before)).toBe(!before)
+    expect((await api.listClinics('')).rows.find((c) => c.id === clinic!.id)!.isDemo).toBe(!before)
+    await expect(api.setClinicDemo('missing', true)).rejects.toMatchObject({ code: 'not_found' })
   })
 
   it('filters the trail and never carries patient data', async () => {

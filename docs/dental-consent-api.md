@@ -584,7 +584,8 @@ These records then go through preview → present → sign → finalise like any
 | Method | Path | Result |
 |---|---|---|
 | GET | `/admin/dc/overview` | `{data: {clinics, doctors, staff, consents_by_status: {draft: n, …}, signed_last_30_days, pending_proposals, storage: {files, bytes, by_kind: {final_pdf: {files, bytes}, …}}}}` — counts only, no patient data. |
-| GET | `/admin/dc/clinics?q=&cursor=` | `{data: [{id, name_ar, name_en, members_count, doctors_count, consents_count, storage_bytes, created_at}]}` |
+| GET | `/admin/dc/clinics?q=&cursor=` | `{data: [{id, name_ar, name_en, city, status, is_demo, members_count, doctors_count, consents_count, storage_bytes, created_at}]}` |
+| PATCH | `/admin/dc/clinics/{id}` `{is_demo}` | `{data: {id, is_demo}}`. A demo clinic may use draft template versions and its new documents carry the demo watermark (§6.6); for store-review and acceptance accounts with synthetic patients only. Audited as `dc.admin.clinic_demo_changed` when the value changes; 422 without a boolean, 404 for an unknown clinic |
 | GET | `/admin/dc/audit?consent_number=&event=&from=&to=&cursor=` | Consent events across clinics: `{data: [{consent_number, clinic_name, event, actor: {id, name, role}, occurred_at, metadata}]}`; plus `GET /admin/dc/audit/chain/{number}` → `{data: {ok, events, first_break_id}}`. |
 | GET | `/admin/dc/settings` | `{data: {digital_signature_provider: {id: "none", configured: false}, docgen: {reachable, version}, retention: {exam_sheet: "indefinite"}}}` |
 

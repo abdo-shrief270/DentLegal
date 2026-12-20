@@ -159,6 +159,14 @@ export function createDcOversightMocks(wait: () => Promise<void>): DcOversightAp
       return pageOf(found, cursor, CLINICS_PER_PAGE)
     },
 
+    async setClinicDemo(id, isDemo) {
+      await wait()
+      const clinic = clinics.find((c) => c.id === id)
+      if (!clinic) throw new ApiError('not_found', 'العيادة غير موجودة.')
+      clinic.isDemo = isDemo
+      return isDemo
+    },
+
     async listAudit(f: DcAuditFilters, cursor) {
       await wait()
       if (f.from && f.to && f.to < f.from) {

@@ -318,6 +318,7 @@ Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:ad
 Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:admin', 'throttle:dashboard'])->group(function (): void {
     Route::get('overview', [AdminOversightController::class, 'overview'])->name('admin.dc.overview');
     Route::get('clinics', [AdminOversightController::class, 'clinics'])->name('admin.dc.clinics.index');
+    Route::patch('clinics/{clinic}', [AdminOversightController::class, 'updateClinic'])->whereUuid('clinic')->name('admin.dc.clinics.update');
     Route::get('audit', [AdminOversightController::class, 'audit'])->name('admin.dc.audit.index');
     Route::get('audit/chain/{number}', [AdminOversightController::class, 'chain'])->where('number', '[A-Za-z0-9\-]{1,40}')->name('admin.dc.audit.chain');
     Route::get('settings', [AdminOversightController::class, 'settings'])->name('admin.dc.settings');

@@ -6,6 +6,7 @@
 //                                    pending_proposals, storage: {files, bytes, by_kind: {final_pdf: {files, bytes}, …}}}}
 //   GET /clinics?q=&cursor=       → {data: [{id, name_ar, name_en, city, status, is_demo, members_count, doctors_count,
 //                                    consents_count, storage_bytes, created_at}], meta: {next_cursor}}
+//   PATCH /clinics/{id} {is_demo}   → {data: {id, is_demo}}
 //   GET /audit?consent_number=&event=a,b&from=&to=&cursor=
 //                                 → {data: [{id, consent_number, clinic_name, clinic_name_en, event, actor: {id, name, role} | null,
 //                                    occurred_at, metadata}], meta: {next_cursor}}
@@ -125,6 +126,10 @@ export function createDcOversightHttpApi(request: DcRequest): DcOversightApi {
   return {
     overview: async () => toOverview(await data('/overview')),
     listClinics: (q, cursor) => page('/clinics', { ...(q.trim() ? { q: q.trim() } : {}), per_page: String(CLINICS_PER_PAGE) }, cursor, toClinicRow),
+    setClinicDemo: async (id, isDemo) => {
+      const res = await request<{ data: { is_demo?: unknown } }>(`${BASE}/clinics/${encodeURIComponent(id)}`, { method: 'PATCH', body: { is_demo: isDemo } })
+      return res.data?.is_demo === true
+    },
     listAudit: (filters, cursor) => page('/audit', { ...auditQuery(filters), per_page: String(AUDIT_PER_PAGE) }, cursor, toAuditRow),
     checkChain: async (number) => toChainResult(await data(`/audit/chain/${encodeURIComponent(number.trim().toUpperCase())}`)),
     settings: async () => toSettings(await data('/settings')),

@@ -232,6 +232,31 @@ class AdminOversightTest extends TestCase
         $this->assertStringNotContainsString($this->number, (string) json_encode(AuditLog::query()->latest('id')->firstOrFail()->toArray()));
     }
 
+    public function test_admin_marks_a_clinic_as_demo_and_back_audited_once_per_change(): void
+    {
+        $admin = $this->signInAdmin();
+        $this->assertFalse((bool) $this->clinicA->fresh()->is_demo);
+
+        $this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => true])
+            ->assertOk()->assertExactJson(['data' => ['id' => $this->clinicA->id, 'is_demo' => true]]);
+        $this->assertTrue((bool) $this->clinicA->fresh()->is_demo);
+        $log = AuditLog::query()->where('action', 'dc.admin.clinic_demo_changed')->sole();
+        $this->assertSame([$admin->id, 'admin', $this->clinicA->id, ['is_demo' => true]], [$log->actor_id, $log->actor_role, $log->subject_id, $log->metadata]);
+
+        // The same value again changes nothing and logs nothing.
+        $this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => true])->assertOk();
+        $this->assertSame(1, AuditLog::query()->where('action', 'dc.admin.clinic_demo_changed')->count());
+
+        $this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => false])->assertOk()->assertJsonPath('data.is_demo', false);
+        $this->assertFalse((bool) $this->clinicA->fresh()->is_demo);
+        $this->assertSame(2, AuditLog::query()->where('action', 'dc.admin.clinic_demo_changed')->count());
+
+        $this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, [])->assertUnprocessable();
+        $this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => 'maybe'])->assertUnprocessable();
+        $this->patchJson(self::BASE.'/clinics/00000000-0000-0000-0000-000000000000', ['is_demo' => true])->assertNotFound();
+        $this->getJson(self::BASE.'/clinics')->assertOk()->assertJsonPath('data.0.is_demo', false);
+    }
+
     public function test_oversight_is_for_portal_admins_only(): void
     {
         $paths = ['/overview', '/clinics', '/audit', '/audit/chain/'.$this->number, '/settings'];
@@ -239,6 +264,7 @@ class AdminOversightTest extends TestCase
         foreach ($paths as $path) {
             $this->assertContains($this->getJson(self::BASE.$path)->status(), [401, 403], $path);
         }
+        $this->assertContains($this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => true])->status(), [401, 403]);
         // An admin without the session's two-factor step is refused too.
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-oversight-2fa@dentlegal.test']);
         $admin->assignRole('admin');
@@ -247,6 +273,8 @@ class AdminOversightTest extends TestCase
         foreach ($paths as $path) {
             $this->assertContains($this->getJson(self::BASE.$path)->status(), [401, 403], $path);
         }
+        $this->assertContains($this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => true])->status(), [401, 403]);
+        $this->assertFalse((bool) $this->clinicA->fresh()->is_demo);
         $this->assertSame(0, AuditLog::query()->where('action', 'dc.admin.viewed')->count());
         $this->assertSame(1, ConsentRecord::query()->count());
     }

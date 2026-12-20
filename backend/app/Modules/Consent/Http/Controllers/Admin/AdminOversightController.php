@@ -12,6 +12,7 @@ use App\Modules\Consent\Enums\ConsentStatus;
 use App\Modules\Consent\Enums\MembershipRole;
 use App\Modules\Consent\Enums\MembershipStatus;
 use App\Modules\Consent\Enums\ProposalStatus;
+use App\Modules\Consent\Models\Clinic;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Records\ConsentEvents;
 use App\Modules\Consent\Support\CursorMeta;
@@ -115,6 +116,23 @@ final class AdminOversightController
             ])->values(),
             'meta' => CursorMeta::of($page),
         ]);
+    }
+
+    /**
+     * PATCH /admin/dc/clinics/{clinic}: marks a clinic as a demo clinic or not (§6.6, §17.1). A demo clinic may use
+     * draft template versions and its documents carry the demo watermark; used for the store-review and acceptance
+     * demo accounts with synthetic patients. Existing consents keep the watermark they were made with.
+     */
+    public function updateClinic(Request $request, Clinic $clinic): JsonResponse
+    {
+        $data = $request->validate(['is_demo' => ['required', 'boolean']], ValidationMessages::with());
+        $before = (bool) $clinic->is_demo;
+        $clinic->forceFill(['is_demo' => (bool) $data['is_demo']])->save();
+        if ($before !== (bool) $clinic->is_demo) {
+            $this->audit->record('dc.admin.clinic_demo_changed', null, $clinic, ['is_demo' => (bool) $clinic->is_demo]);
+        }
+
+        return response()->json(['data' => ['id' => (string) $clinic->id, 'is_demo' => (bool) $clinic->is_demo]]);
     }
 
     public function audit(Request $request): JsonResponse

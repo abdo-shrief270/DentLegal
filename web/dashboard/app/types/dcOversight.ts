@@ -75,6 +75,8 @@ export interface DcPage<T> { rows: T[]; nextCursor: string | null }
 export interface DcOversightApi {
   overview(): Promise<DcOverview>
   listClinics(q: string, cursor?: string | null): Promise<DcPage<DcClinicRow>>
+  /** Marks a clinic as a demo clinic (draft templates, watermarked documents) or not; answers the saved value. */
+  setClinicDemo(id: string, isDemo: boolean): Promise<boolean>
   listAudit(filters: DcAuditFilters, cursor?: string | null): Promise<DcPage<DcAuditRow>>
   /** 404 `not_found` for an unknown number. */
   checkChain(consentNumber: string): Promise<DcChainResult>
