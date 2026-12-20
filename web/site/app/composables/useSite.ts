@@ -7,6 +7,8 @@ export function useSite() {
     email: String(c.contactEmail),
     whatsappUrl,
     company: String(c.companyName),
+    crHolder: String(c.crHolder),
+    crNumber: String(c.crNumber),
     appStoreUrl: String(c.appStoreUrl),
     playStoreUrl: String(c.playStoreUrl),
     webAppUrl: String(c.webAppUrl),

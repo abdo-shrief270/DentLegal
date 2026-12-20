@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { company } = useSite()
+const { company, crHolder, crNumber } = useSite()
 const year = new Date().getFullYear()
 const solid = ref(false)
 const open = ref(false)
@@ -56,7 +56,10 @@ const links = [
       </div>
       <div class="border-t border-white/10">
         <div class="container-page py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p class="order-last sm:order-none">© {{ year }} {{ company }}. جميع الحقوق محفوظة.</p>
+          <div class="order-last sm:order-none">
+            <p>© {{ year }} {{ company }}. جميع الحقوق محفوظة.</p>
+            <p v-if="crNumber" data-testid="footer-cr" class="mt-1 text-teal-100/80">{{ crHolder }} · سجل تجاري رقم <bdi dir="ltr">{{ crNumber }}</bdi></p>
+          </div>
           <ul class="grid grid-cols-2 gap-x-5 sm:flex sm:flex-wrap">
             <li><NuxtLink to="/how-it-works" class="footer-link">كيف يعمل</NuxtLink></li>
             <li><NuxtLink to="/privacy" class="footer-link">سياسة الخصوصية</NuxtLink></li>

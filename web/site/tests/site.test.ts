@@ -25,6 +25,10 @@ describe.skipIf(!existsSync(out))('pre-rendered site', () => {
     for (const route of routes) expect(page(route)).not.toMatch(/googletagmanager|google-analytics|gtag\(|facebook\.net|hotjar/i)
   })
 
+  it('shows the commercial registration in the footer of every page', () => {
+    for (const route of routes) expect(page(route)).toMatch(/data-testid="footer-cr"[^>]*>رصد الحدث · سجل تجاري رقم <bdi dir="ltr"[^>]*>7054159871<\/bdi>/)
+  })
+
   it('shows the legal-review notice until the texts are approved', () => {
     expect(page('privacy')).toContain('قيد المراجعة القانونية')
     expect(page('terms')).toContain('قيد المراجعة القانونية')

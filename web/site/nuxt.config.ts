@@ -30,6 +30,9 @@ export default defineNuxtConfig({
       contactEmail: '',
       whatsapp: '', // international digits only, e.g. 9665XXXXXXXX
       companyName: 'DentLegal',
+      // Commercial registration shown in the footer, as Saudi e-commerce rules require.
+      crHolder: 'رصد الحدث',
+      crNumber: '7054159871',
       appStoreUrl: '', // badges appear once the apps are live (§7.3)
       playStoreUrl: '',
       // The dentist app in the browser (app.<domain>); shown next to the store badges while set.

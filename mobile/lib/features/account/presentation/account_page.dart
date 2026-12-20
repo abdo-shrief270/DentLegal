@@ -1,3 +1,5 @@
+import 'package:dl_core/api/api_config.dart';
+import 'package:dl_core/legal/legal_info.dart';
 import 'package:dl_core/security/app_lock.dart';
 import 'package:dl_core/settings/theme_setting.dart';
 import 'package:dl_core/theme/app_colors.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/presentation/auth_controller.dart';
 import '../../credits/presentation/credits_card.dart';
@@ -46,7 +49,12 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     if (ok == true) await ref.read(authControllerProvider.notifier).deleteAccount();
   }
 
-  void _soon(String what) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$what — تُضاف الصفحة مع النصوص المعتمدة.')));
+  Future<void> _open(String url) async {
+    final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذّر فتح الصفحة. افتح ${ltr(url)} من المتصفح.')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -149,9 +157,16 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               children: [
                 _tile(LucideIcons.messageSquareText, 'ملاحظاتك', 'أبلغ عن مشكلة أو اقترح تحسينًا', () => context.push('/account/feedback')),
                 const Divider(height: 1),
-                _tile(LucideIcons.lock, 'سياسة الخصوصية', null, () => _soon('سياسة الخصوصية')),
+                _tile(LucideIcons.lock, 'سياسة الخصوصية', null, () => _open(LegalInfo.privacyUrl)),
                 const Divider(height: 1),
-                _tile(LucideIcons.fileText, 'الشروط والأحكام', null, () => _soon('الشروط والأحكام')),
+                _tile(LucideIcons.fileText, 'الشروط والأحكام', null, () => _open(LegalInfo.termsUrl)),
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('account-lawyer'),
+                  leading: const Icon(LucideIcons.scale),
+                  title: const Text('المحامي المعتمد'),
+                  subtitle: Text('${LegalInfo.lawyerName} · ترخيص رقم ${ltr(LegalInfo.lawyerLicence)}'),
+                ),
               ],
             ),
           ),
@@ -170,9 +185,10 @@ class _AccountPageState extends ConsumerState<AccountPage> {
           ),
           const SizedBox(height: 12),
           Text(
-            'DentLegal · الإصدار 0.1.0',
+            'DentLegal · الإصدار ${ltr(ApiConfig.appVersion)}\n${LegalInfo.crHolder} · سجل تجاري رقم ${ltr(LegalInfo.crNumber)}',
+            key: const Key('account-legal-footer'),
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.faint, fontSize: 12),
+            style: TextStyle(color: AppColors.faint, fontSize: 12, height: 1.6),
           ),
         ],
       ),
