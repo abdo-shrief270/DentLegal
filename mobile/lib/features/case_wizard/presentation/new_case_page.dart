@@ -302,11 +302,12 @@ class _StepDocuments extends ConsumerWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            // A browser has no document scanner, and on a computer «صورة» opens the file chooser for an image.
-            if (!kIsWeb) ...[source(PickSource.scanner, LucideIcons.scanText, 'مسح'), const SizedBox(width: 8)],
+            // «مسح» takes a photo with the camera and «المعرض» picks one from the gallery. A browser has no camera
+            // source here, and on a computer the image button opens the file chooser.
+            if (!kIsWeb) ...[source(PickSource.scanner, LucideIcons.camera, 'مسح'), const SizedBox(width: 8)],
             source(PickSource.pdf, LucideIcons.fileText, 'PDF'),
             const SizedBox(width: 8),
-            source(PickSource.photo, kIsWeb ? LucideIcons.image : LucideIcons.camera, kIsWeb ? 'صورة (JPG/PNG)' : 'صورة'),
+            source(PickSource.photo, LucideIcons.image, kIsWeb ? 'صورة (JPG/PNG)' : 'المعرض'),
           ],
         ),
         if (s.picking) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
