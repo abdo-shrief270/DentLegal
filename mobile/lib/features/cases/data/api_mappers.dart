@@ -32,6 +32,7 @@ abstract final class ApiMappers {
 
   static DentalCase dentalCase(Json c) {
     final docs = (c['documents'] as List?)?.cast<Json>() ?? const [];
+    final actions = (c['actions'] as Map?)?.cast<String, dynamic>();
     return DentalCase(
       id: c['id'] as String,
       code: c['code'] as String,
@@ -54,7 +55,42 @@ abstract final class ApiMappers {
       lawyerName: c['lawyer_name'] as String?,
       submittedAt: _dateOrNull(c['submitted_for_review_at']),
       approvedAt: _dateOrNull(c['approved_at']),
+      rootCaseId: c['root_case_id'] as String?,
+      stage: _stage(c['stage']),
+      stages: [for (final s in (c['stages'] as List?)?.cast<Json>() ?? const <Json>[]) stageSummary(s)],
+      outcome: outcome(c['outcome']),
+      canAddStage: actions?['can_add_stage'] as bool? ?? false,
+      availableStages: {
+        for (final t in (actions?['stage_types'] as List?)?.cast<Json>() ?? const <Json>[])
+          if (t['available'] == true && _stage(t['value']) != null) _stage(t['value'])!,
+      },
+      canRecordOutcome: actions?['can_record_outcome'] as bool? ?? false,
     );
+  }
+
+  static T? _enumOrNull<T extends Enum>(List<T> values, Object? wire) {
+    if (wire is! String) return null;
+    final camel = wire.replaceAllMapped(RegExp(r'_([a-z])'), (m) => m[1]!.toUpperCase());
+    return values.where((v) => v.name == camel).firstOrNull;
+  }
+
+  static CaseStage? _stage(Object? wire) => _enumOrNull(CaseStage.values, wire);
+
+  static StageSummary stageSummary(Json s) => StageSummary(
+    id: s['id'] as String,
+    no: (s['no'] as num?)?.toInt() ?? 1,
+    code: s['code'] as String? ?? '',
+    stage: _stage(s['stage']),
+    status: _enum(CaseStatus.values, s['status'] as String?, CaseStatus.draft),
+    receivedOn: _date(s['received_on']),
+    approvedAt: _dateOrNull(s['approved_at']),
+  );
+
+  static OutcomeRecord? outcome(Object? o) {
+    if (o is! Map) return null;
+    final value = _enumOrNull(CaseOutcome.values, o['value']);
+    if (value == null) return null;
+    return OutcomeRecord(outcome: value, note: o['note'] as String?, recordedAt: _dateOrNull(o['recorded_at']));
   }
 
   /// A citation as the verifier returns it: `{ref, kind, label, quote, verified, chunk_id?}`.
@@ -123,6 +159,16 @@ abstract final class ApiMappers {
       attachments: ((v['attachments'] as List?) ?? const []).cast<String>(),
       approvedBy: approval?['approved_by'] as String?,
       approvedAt: _dateOrNull(approval?['approved_at']),
+      gaps: [
+        for (final g in (d['gaps'] as List?)?.cast<Json>() ?? const <Json>[])
+          DraftGap(
+            field: g['field'] as String? ?? '',
+            index: (g['index'] as num?)?.toInt() ?? 0,
+            before: g['before'] as String? ?? '',
+            after: g['after'] as String? ?? '',
+          ),
+      ],
+      canFillGaps: d['can_fill_gaps'] as bool? ?? false,
     );
   }
 

@@ -109,3 +109,50 @@ extension DocumentKindLabel on DocumentKind {
     DocumentKind.other => 'مستند آخر',
   };
 }
+
+extension CaseStageLabel on CaseStage {
+  String get label => switch (this) {
+    CaseStage.statement => 'إفادة',
+    CaseStage.investigation => 'تحقيق',
+    CaseStage.settlement => 'صلح',
+    CaseStage.defenseMemo => 'مذكرة الدفاع',
+    CaseStage.appeal => 'استئناف',
+    CaseStage.disciplinary => 'حق عام (مخالفة مهنية)',
+    CaseStage.grievance => 'تظلم',
+    CaseStage.insuranceClaim => 'مطالبة التأمين',
+  };
+
+  String get hint => switch (this) {
+    CaseStage.statement => 'إفادة الطبيب للخبير أو اللجنة، وقد تُطلب مرة أخرى أثناء التحقيق',
+    CaseStage.investigation => 'الرد على المخالفات المنسوبة أثناء التحقيق',
+    CaseStage.settlement => 'الصلح عبر ناجز قبل جلسة القضية',
+    CaseStage.defenseMemo => 'الدفاع والمذكرات في الجلسة القضائية',
+    CaseStage.appeal => 'الاعتراض على الحكم الابتدائي أو طلب النقض',
+    CaseStage.disciplinary => 'الدفاع في المخالفة المهنية أمام الجهة المختصة',
+    CaseStage.grievance => 'التظلم من القرار التأديبي أمام ديوان المظالم',
+    CaseStage.insuranceClaim => 'مطالبة شركة التأمين أو النزاع معها',
+  };
+}
+
+/// The stage name shown for a stage summary: the first stage of a type without a statement is simply «الرد».
+String stageName(CaseStage? stage) => stage?.label ?? 'الرد';
+
+extension CaseOutcomeLabel on CaseOutcome {
+  String get label => switch (this) {
+    CaseOutcome.dismissed => 'حفظ الشكوى',
+    CaseOutcome.settled => 'الصلح والتسوية',
+    CaseOutcome.liabilityFound => 'الحكم بثبوت الخطأ الطبي',
+    CaseOutcome.noLiability => 'الحكم بعدم ثبوت الخطأ الطبي',
+    CaseOutcome.appealed => 'الاستئناف والنقض',
+    CaseOutcome.professionalViolation => 'مخالفة مهنية',
+    CaseOutcome.grievance => 'التظلم أمام ديوان المظالم',
+    CaseOutcome.insuranceClaim => 'المطالبة التأمينية',
+    CaseOutcome.insuranceDispute => 'النزاع التأميني',
+  };
+
+  Tone get tone => switch (this) {
+    CaseOutcome.dismissed || CaseOutcome.noLiability || CaseOutcome.settled => Tone.green,
+    CaseOutcome.liabilityFound || CaseOutcome.professionalViolation => Tone.red,
+    _ => Tone.blue,
+  };
+}

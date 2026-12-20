@@ -58,8 +58,8 @@ class HomePage extends ConsumerWidget {
                 value: cases,
                 onRetry: () => ref.invalidate(casesListProvider),
                 builder: (list) {
-                  final approved = list.where((c) => c.status == CaseStatus.approved).toList();
-                  final active = list.where((c) => c.status != CaseStatus.approved).firstOrNull;
+                  final approved = list.where((c) => c.currentStatus == CaseStatus.approved).toList();
+                  final active = list.where((c) => c.currentStatus != CaseStatus.approved).firstOrNull;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -68,7 +68,7 @@ class HomePage extends ConsumerWidget {
                         AppCard(
                           color: AppColors.navy900,
                           borderColor: AppColors.navy900,
-                          onTap: () => context.push('/cases/${approved.first.id}/approved'),
+                          onTap: () => context.push('/cases/${approved.first.latestStage?.id ?? approved.first.id}/approved'),
                           child: Row(
                             children: [
                               Icon(LucideIcons.stamp, color: AppColors.gold500, size: 26),
@@ -102,7 +102,7 @@ class HomePage extends ConsumerWidget {
                         ),
                         CaseCard(dentalCase: active),
                         const SizedBox(height: 10),
-                        CaseActionCard(dentalCase: active),
+                        LatestStageActionCard(dentalCase: active),
                       ],
                     ],
                   );

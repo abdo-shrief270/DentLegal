@@ -26,11 +26,22 @@ class CaseCard extends StatelessWidget {
             children: [
               Text(ltr(c.code), style: TextStyle(fontSize: 12, color: AppColors.muted)),
               const Spacer(),
-              ToneBadge(c.status.label, tone: c.status.tone, icon: c.status.icon),
+              ToneBadge(c.currentStatus.label, tone: c.currentStatus.tone, icon: c.currentStatus.icon),
             ],
           ),
           const SizedBox(height: 4),
           Text(c.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          if (c.outcome != null || c.stages.length > 1) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (c.stages.length > 1) ToneBadge('المرحلة ${c.stages.length}: ${stageName(c.latestStage?.stage)}', icon: LucideIcons.layers),
+                if (c.outcome != null) ToneBadge(c.outcome!.outcome.label, tone: c.outcome!.outcome.tone, icon: LucideIcons.flag),
+              ],
+            ),
+          ],
           const SizedBox(height: 4),
           Row(
             children: [

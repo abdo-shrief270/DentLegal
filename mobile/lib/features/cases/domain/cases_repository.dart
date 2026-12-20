@@ -23,6 +23,15 @@ abstract interface class CasesRepository {
   Future<CaseDraft> getDraft(String caseId);
   Future<void> submitForReview(String caseId);
 
+  /// Fills the draft's «(…)» gaps (`POST /cases/{id}/draft/gaps`), keyed by [DraftGap.key]; returns the new draft.
+  Future<CaseDraft> fillGaps(String caseId, Map<DraftGap, String> values);
+
+  /// «إضافة مرحلة» (`POST /cases/{id}/stages`): the next stage, as a new draft case to add documents to and analyse.
+  Future<DentalCase> addStage(String caseId, NewStageInput input);
+
+  /// «النتيجة النهائية» (`PUT /cases/{id}/outcome`); null clears it.
+  Future<DentalCase> recordOutcome(String caseId, CaseOutcome? outcome, {String note = ''});
+
   /// Regulation text behind a citation (`GET /knowledge/chunks/{id}`), for the «نص المادة» sheet.
   Future<RegulationSource> getSource(Citation citation);
 

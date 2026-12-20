@@ -204,6 +204,92 @@ void main() {
       expect(c.documents.single.sizeLabel, '2.0 م.ب');
     });
 
+    test('stages, outcome and draft gaps: mapping and request bodies', () async {
+      final stageCase = {
+        ...caseJson,
+        'status': 'approved',
+        'stages': [
+          {
+            'id': 'c1',
+            'no': 1,
+            'code': 'DL-2026-0001',
+            'stage': 'statement',
+            'status': 'approved',
+            'received_on': '2026-11-01',
+            'approved_at': '2026-11-05T08:00:00Z',
+          },
+          {'id': 'c2', 'no': 2, 'code': 'DL-2026-0001-2', 'stage': 'statement', 'status': 'draft', 'received_on': '2026-11-20', 'approved_at': null},
+        ],
+        'outcome': {'value': 'settled', 'note': 'تسوية ودية', 'recorded_at': '2026-12-01T08:00:00Z'},
+        'actions': {
+          'can_add_stage': false,
+          'stage_types': [
+            {'value': 'statement', 'available': true},
+            {'value': 'defense_memo', 'available': false},
+          ],
+          'can_record_outcome': true,
+        },
+      };
+      final repo = HttpCasesRepository(
+        client({
+          'GET /cases/c1': (_) => {'data': stageCase},
+          'POST /cases/c1/stages': (_) => (
+            201,
+            {
+              'data': {...caseJson, 'id': 'c2', 'root_case_id': 'c1', 'stage': 'statement', 'status': 'draft'},
+            },
+          ),
+          'PUT /cases/c1/outcome': (_) => {'data': stageCase},
+          'POST /cases/c2/draft/gaps': (_) => {
+            'data': {
+              'draft_id': 'dr2',
+              'status': 'ai_generated',
+              'version': {'id': 'v2', 'no': 2, 'author': 'dentist', 'title': 'إفادة', 'sections': []},
+              'gaps': [
+                {'field': 'intro', 'index': 1, 'before': 'السن رقم', 'after': 'في الفك العلوي'},
+              ],
+              'can_fill_gaps': true,
+            },
+          },
+        }),
+      );
+
+      final c = await repo.getCase('c1');
+      expect(c.stages.map((s) => s.stage), [CaseStage.statement, CaseStage.statement]);
+      expect(c.latestStage?.id, 'c2');
+      expect(c.outcome?.outcome, CaseOutcome.settled);
+      expect(c.outcome?.note, 'تسوية ودية');
+      expect(c.availableStages, [CaseStage.statement]);
+      expect(c.canRecordOutcome, isTrue);
+      expect(c.canAddStage, isFalse);
+
+      final created = await repo.addStage(
+        'c1',
+        NewStageInput(stage: CaseStage.statement, receivedOn: DateTime(2026, 11, 20), referenceNo: ' 7/1448 ', notes: '  '),
+      );
+      expect(created.rootCaseId, 'c1');
+      expect(created.stage, CaseStage.statement);
+      expect(adapter.bodies('POST', '/cases/c1/stages').single, {'stage': 'statement', 'received_on': '2026-11-20', 'reference_no': '7/1448'});
+
+      await repo.recordOutcome('c1', CaseOutcome.liabilityFound, note: 'غرامة');
+      await repo.recordOutcome('c1', null);
+      expect(adapter.bodies('PUT', '/cases/c1/outcome'), [
+        {'outcome': 'liability_found', 'note': 'غرامة'},
+        {'outcome': null},
+      ]);
+
+      const gap = DraftGap(field: 'sections.0.paragraphs.2', index: 0, before: 'أ', after: 'ب');
+      final d = await repo.fillGaps('c2', {gap: ' 2026-10-01 '});
+      expect(adapter.bodies('POST', '/cases/c2/draft/gaps').single, {
+        'fills': [
+          {'field': 'sections.0.paragraphs.2', 'index': 0, 'value': '2026-10-01'},
+        ],
+      });
+      expect(d.gaps.single.field, 'intro');
+      expect(d.gaps.single.before, 'السن رقم');
+      expect(d.canFillGaps, isTrue);
+    });
+
     test('pipeline polling stops when the run succeeds', () async {
       var calls = 0;
       final repo = HttpCasesRepository(

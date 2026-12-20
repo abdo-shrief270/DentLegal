@@ -38,7 +38,7 @@ final class CaseActionsProvider extends $NotifierProvider<CaseActions, void> {
   }
 }
 
-String _$caseActionsHash() => r'56fadbfc4d369442c8886cdd7e5d3545d484b3fb';
+String _$caseActionsHash() => r'c83884793f9145981b37d2f1294ae14a2d371665';
 
 /// Commands on a case. Kept out of widgets so screens only render state and call these.
 /// Kept alive: screens only `read` it, so an auto-disposed instance was gone by the time a request returned, and the

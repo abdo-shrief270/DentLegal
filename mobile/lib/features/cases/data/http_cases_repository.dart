@@ -125,6 +125,43 @@ class HttpCasesRepository implements CasesRepository {
   }
 
   @override
+  Future<CaseDraft> fillGaps(String caseId, Map<DraftGap, String> values) async {
+    final d = await _api.post<Json>(
+      '/cases/$caseId/draft/gaps',
+      body: {
+        'fills': [
+          for (final MapEntry(key: gap, :value) in values.entries) {'field': gap.field, 'index': gap.index, 'value': value.trim()},
+        ],
+      },
+    );
+    return ApiMappers.draft(caseId, d);
+  }
+
+  @override
+  Future<DentalCase> addStage(String caseId, NewStageInput input) async {
+    final created = await _api.post<Json>(
+      '/cases/$caseId/stages',
+      body: {
+        'stage': ApiMappers.wire(input.stage),
+        'received_on': _day(input.receivedOn),
+        if (input.referenceNo.trim().isNotEmpty) 'reference_no': input.referenceNo.trim(),
+        if (input.notes.trim().isNotEmpty) 'notes': input.notes.trim(),
+      },
+    );
+    return ApiMappers.dentalCase(created);
+  }
+
+  @override
+  Future<DentalCase> recordOutcome(String caseId, CaseOutcome? outcome, {String note = ''}) async => ApiMappers.dentalCase(
+    await _api.put<Json>(
+      '/cases/$caseId/outcome',
+      body: {'outcome': outcome == null ? null : ApiMappers.wire(outcome), if (note.trim().isNotEmpty) 'note': note.trim()},
+    ),
+  );
+
+  static String _day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
   Future<RegulationSource> getSource(Citation citation) => fetchRegulationSource(_api, citation);
 
   /// «نص المادة» for a regulation citation (`GET /knowledge/chunks/{id}`), also used by the consultant.

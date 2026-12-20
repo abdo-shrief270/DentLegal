@@ -10,6 +10,7 @@ import '../domain/case_models.dart';
 import 'case_actions.dart';
 import 'cases_providers.dart';
 import 'widgets/draft_paper.dart';
+import 'widgets/gaps_sheet.dart';
 
 /// «مسودة الرد» (m10) + «تأكيد الإرسال» (m12). No «طلب تعديل» in Project 1.
 class DraftPage extends ConsumerStatefulWidget {
@@ -23,7 +24,11 @@ class _DraftPageState extends ConsumerState<DraftPage> {
   bool _submitting = false;
 
   Future<void> _submit() async {
-    final confirmed = await showDialog<bool>(context: context, builder: (_) => const _ConfirmDialog());
+    final gaps = ref.read(caseDraftProvider(widget.caseId)).value?.gaps.length ?? 0;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _ConfirmDialog(gaps: gaps),
+    );
     if (confirmed != true || !mounted) return;
     setState(() => _submitting = true);
     try {
@@ -53,6 +58,7 @@ class _DraftPageState extends ConsumerState<DraftPage> {
             _Banner(status: status),
             const SizedBox(height: 10),
             const _Legend(),
+            if (draft.gaps.isNotEmpty) ...[const SizedBox(height: 10), GapsCard(caseId: widget.caseId, draft: draft)],
             const SizedBox(height: 10),
             DraftPaper(draft: draft),
             const SizedBox(height: 8),
@@ -133,7 +139,10 @@ class _Legend extends StatelessWidget {
 }
 
 class _ConfirmDialog extends StatefulWidget {
-  const _ConfirmDialog();
+  const _ConfirmDialog({required this.gaps});
+
+  /// «(…)» details still empty: the lawyer can complete them, but the dentist should know.
+  final int gaps;
   @override
   State<_ConfirmDialog> createState() => _ConfirmDialogState();
 }
@@ -149,6 +158,10 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('سيطّلع المحامي المراجِع على القضية ومستنداتها ومسودة الرد ليعدّلها ويعتمدها.'),
+        if (widget.gaps > 0) ...[
+          const SizedBox(height: 8),
+          Text('تبقّت ${widget.gaps} من البيانات الناقصة «(…)» في المسودة؛ سيكملها المحامي معك.', style: TextStyle(fontSize: 13, color: AppColors.amber600)),
+        ],
         const SizedBox(height: 8),
         CheckboxListTile(
           value: _consent,

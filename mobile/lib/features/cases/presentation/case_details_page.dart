@@ -13,8 +13,9 @@ import '../domain/case_models.dart';
 import 'case_labels.dart';
 import 'cases_providers.dart';
 import 'widgets/case_action_card.dart';
+import 'widgets/case_stages_card.dart';
 
-/// «تفاصيل القضية» (m05, simplified): no legal-stage stepper or timeline (Project 2).
+/// «تفاصيل القضية» (m05): one stage of the case, with the list of all its stages.
 class CaseDetailsPage extends ConsumerWidget {
   const CaseDetailsPage({super.key, required this.caseId});
   final String caseId;
@@ -44,6 +45,7 @@ class CaseDetailsPage extends ConsumerWidget {
                             runSpacing: 6,
                             children: [
                               ToneBadge(c.caseType.label),
+                              if (c.stages.length > 1) ToneBadge('المرحلة ${c.stageNo}: ${stageName(c.stages[c.stageNo - 1].stage)}', icon: LucideIcons.layers),
                               ToneBadge(c.status.label, tone: c.status.tone, icon: c.status.icon),
                               if (c.risk != null) ToneBadge(c.risk!.label, tone: c.risk!.tone),
                             ],
@@ -56,6 +58,8 @@ class CaseDetailsPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     CaseActionCard(dentalCase: c),
+                    const SizedBox(height: 8),
+                    CaseStagesCard(dentalCase: c),
                     // Follow-up questions need the analysis; they stay open after the lawyer approves.
                     if (c.status case CaseStatus.aiReady || CaseStatus.lawyerReview || CaseStatus.approved)
                       Padding(

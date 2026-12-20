@@ -27,6 +27,22 @@ class CaseActions extends _$CaseActions {
 
   Future<void> analysisFinished(String caseId) async => invalidateCases(ref, caseId);
 
+  /// Fills the draft's «(…)» gaps; empty values are skipped.
+  Future<void> fillGaps(String caseId, Map<DraftGap, String> values) async {
+    await ref.read(casesRepositoryProvider).fillGaps(caseId, values);
+    ref.invalidate(caseDraftProvider(caseId));
+  }
+
+  /// Records (or clears, with null) the case's final outcome; every stage shows it.
+  Future<void> recordOutcome(DentalCase c, CaseOutcome? outcome, {String note = ''}) async {
+    await ref.read(casesRepositoryProvider).recordOutcome(c.id, outcome, note: note);
+    ref.invalidate(casesListProvider);
+    for (final s in c.stages) {
+      ref.invalidate(caseDetailProvider(s.id));
+    }
+    ref.invalidate(caseDetailProvider(c.id));
+  }
+
   Future<void> rate(RatingTarget target, String targetId, {required bool useful, String? comment}) =>
       ref.read(casesRepositoryProvider).rate(target: target, targetId: targetId, useful: useful, comment: comment);
 }

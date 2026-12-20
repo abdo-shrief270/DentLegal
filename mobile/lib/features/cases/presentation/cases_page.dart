@@ -32,7 +32,7 @@ class _CasesPageState extends ConsumerState<CasesPage> {
       value: ref.watch(casesListProvider),
       onRetry: () => ref.invalidate(casesListProvider),
       builder: (all) {
-        final actionable = all.where((c) => c.status.needsAction).toList();
+        final actionable = all.where((c) => c.currentStatus.needsAction).toList();
         final shown = (_needsAction ? actionable : all).where((c) => _query.isEmpty || c.title.contains(_query) || c.code.contains(_query)).toList();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:async';
 
+import 'package:dl_core/api/api_error.dart';
 import 'package:dl_core/fake/fake_latency.dart';
 
 import '../../auth/domain/auth_models.dart';
@@ -29,18 +30,49 @@ class FakeCasesRepository implements CasesRepository {
 
   DentalCase _find(String id) => _cases.firstWhere((c) => c.id == id, orElse: () => throw StateError('case not found: $id'));
 
+  /// Fake gap values typed by the dentist, per case.
+  final Map<String, String> _gapFills = {};
+
+  static const _gapField = 'sections.0.paragraphs.0';
+
+  /// The stages, outcome and actions the API adds to a case.
+  DentalCase _decorate(DentalCase c) {
+    final rootId = c.rootCaseId ?? c.id;
+    final chain = [_find(rootId), ..._cases.where((x) => x.rootCaseId == rootId)];
+    final root = chain.first;
+    final latest = chain.last;
+    return c.copyWith(
+      stages: [
+        for (final (i, s) in chain.indexed)
+          StageSummary(
+            id: s.id,
+            no: i + 1,
+            code: s.code,
+            stage: s.stage ?? (s.caseType == CaseType.complaint || s.caseType == CaseType.officialNotice ? CaseStage.statement : null),
+            status: s.status,
+            receivedOn: s.receivedOn,
+            approvedAt: s.approvedAt,
+          ),
+      ],
+      outcome: root.outcome,
+      canAddStage: root.outcome == null && latest.status == CaseStatus.approved && chain.length < 10,
+      availableStages: const {CaseStage.statement},
+      canRecordOutcome: chain.any((s) => s.status == CaseStatus.approved),
+    );
+  }
+
   void _replace(DentalCase updated) => _cases[_cases.indexWhere((c) => c.id == updated.id)] = updated;
 
   @override
   Future<List<DentalCase>> listCases() async {
     await fakeLatency();
-    return [..._cases]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return [for (final c in _cases.where((c) => c.rootCaseId == null)) _decorate(c)]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   }
 
   @override
   Future<DentalCase> getCase(String id) async {
     await fakeLatency(250);
-    return _find(id);
+    return _decorate(_find(id));
   }
 
   @override
@@ -120,7 +152,80 @@ class FakeCasesRepository implements CasesRepository {
   Future<CaseDraft> getDraft(String caseId) async {
     await fakeLatency();
     final profile = _currentProfile();
-    return draftFor(_find(caseId), dentistName: profile?.name ?? 'الممارس الصحي', licenseNo: profile?.licenseNo);
+    final c = _find(caseId);
+    final draft = draftFor(c, dentistName: profile?.name ?? 'الممارس الصحي', licenseNo: profile?.licenseNo);
+    if (c.status == CaseStatus.approved) return draft;
+    // The demo draft leaves one detail for the dentist: the date of the first visit.
+    final filled = _gapFills[caseId];
+    final first = draft.sections.first.paragraphs.first;
+    final text = first.text.replaceFirst('راجع المريض العيادة', 'راجع المريض العيادة بتاريخ ${filled ?? '(…)'}');
+    return draft.copyWith(
+      sections: [
+        draft.sections.first.copyWith(
+          paragraphs: [
+            first.copyWith(text: text),
+            ...draft.sections.first.paragraphs.skip(1),
+          ],
+        ),
+        ...draft.sections.skip(1),
+      ],
+      gaps: filled == null
+          ? const [DraftGap(field: _gapField, index: 0, before: 'راجع المريض العيادة بتاريخ', after: 'لتقييم الحالة، وأُجريت له أشعة…')]
+          : const [],
+      canFillGaps: c.status == CaseStatus.aiReady,
+    );
+  }
+
+  @override
+  Future<CaseDraft> fillGaps(String caseId, Map<DraftGap, String> values) async {
+    await fakeLatency(400);
+    final value = values.entries.where((e) => e.key.field == _gapField && e.key.index == 0).firstOrNull?.value.trim() ?? '';
+    if (value.isNotEmpty) _gapFills[caseId] = value;
+    return getDraft(caseId);
+  }
+
+  @override
+  Future<DentalCase> addStage(String caseId, NewStageInput input) async {
+    await fakeLatency(500);
+    final rootId = _find(caseId).rootCaseId ?? caseId;
+    final root = _find(rootId);
+    final decorated = _decorate(root);
+    if (!decorated.canAddStage) throw const ApiError('invalid_state', 'أكمل المرحلة الحالية حتى يعتمدها المحامي قبل إضافة مرحلة جديدة.', status: 409);
+    if (input.stage != CaseStage.statement) throw const ApiError('stage_template_pending', 'نموذج هذه المرحلة لم يُعتمد بعد.', status: 422);
+    final now = _clock();
+    final stage = root.copyWith(
+      id: 'c-${_next++}',
+      code: '${root.code}-${decorated.stages.length + 1}',
+      rootCaseId: rootId,
+      stage: input.stage,
+      receivedOn: input.receivedOn,
+      complaintNo: input.referenceNo.trim().isEmpty ? root.complaintNo : input.referenceNo.trim(),
+      facts: input.notes.trim(),
+      status: CaseStatus.draft,
+      documents: const [],
+      risk: null,
+      positionStrength: null,
+      lawyerName: null,
+      submittedAt: null,
+      approvedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    );
+    _cases.add(stage);
+    _replace(root.copyWith(updatedAt: now));
+    return _decorate(stage);
+  }
+
+  @override
+  Future<DentalCase> recordOutcome(String caseId, CaseOutcome? outcome, {String note = ''}) async {
+    await fakeLatency(400);
+    final root = _find(_find(caseId).rootCaseId ?? caseId);
+    _replace(
+      root.copyWith(
+        outcome: outcome == null ? null : OutcomeRecord(outcome: outcome, note: note.trim().isEmpty ? null : note.trim(), recordedAt: _clock()),
+      ),
+    );
+    return _decorate(_find(caseId));
   }
 
   @override
