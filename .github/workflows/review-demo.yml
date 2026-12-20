@@ -1,0 +1,44 @@
+# Synthetic demo data for the store review account (tools/demo/review_demo.py): a review clinic, five invented
+# patients with scanned sample exam sheets, and three consents (signed, awaiting the doctor, draft), all through the
+# production API with the STORE_REVIEW_DEMO_LOGIN / STORE_REVIEW_DEMO_PASSWORD secrets. Safe to run again: it only
+# adds what is missing.
+#
+# First run: the clinic is created but is not a demo clinic yet, so draft templates are not usable and the run stops
+# after the patients with a notice. Mark it «عرض توضيحي» in the portal (Clinics), then run this again.
+name: Review demo data
+
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: API base URL
+        type: string
+        default: https://api.dent-legal.com
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-demo
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add the demo data
+        env:
+          DEMO_API: ${{ inputs.api }}
+          DEMO_LOGIN: ${{ secrets.STORE_REVIEW_DEMO_LOGIN }}
+          DEMO_PASSWORD: ${{ secrets.STORE_REVIEW_DEMO_PASSWORD }}
+        run: |
+          code=0
+          python3 tools/demo/review_demo.py | tee "$RUNNER_TEMP/out.txt" || code=${PIPESTATUS[0]}
+          { echo '```'; cat "$RUNNER_TEMP/out.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 3 ]; then
+            echo "::notice::Mark «عيادة المراجعة التجريبية» as «عرض توضيحي» in the portal (Clinics), then run this workflow again."
+            exit 0
+          fi
+          exit "$code"
