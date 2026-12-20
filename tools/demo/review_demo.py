@@ -104,6 +104,8 @@ class Client:
             "Accept": "application/json",
             "X-App-Version": VERSION,
             "Accept-Language": "ar",
+            # Cloudflare in front of the API refuses Python's default User-Agent (error 1010).
+            "User-Agent": "DentalConsent-review-demo/1.0",
         }
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
