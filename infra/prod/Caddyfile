@@ -17,12 +17,14 @@
 
 (common) {
 	encode zstd gzip
+	# Its own line: a header block that deletes a field is deferred to the end of the response, and would then
+	# overwrite what a site sets after `import common` (the web apps' camera=(self) came back as camera=()).
+	header -Server
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-		-Server
 	}
 }
 
