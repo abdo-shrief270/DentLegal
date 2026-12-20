@@ -70,6 +70,10 @@ services:
     <<: *app
     command: ["php", "artisan", "horizon"]
     healthcheck: { disable: true }
+    # On a deploy, Horizon stops gracefully: running jobs finish first. A case-analysis step runs up to 15 minutes; with
+    # Docker's default 10 s the worker was killed mid-job and the job waited out the long queue's retry_after (33 min)
+    # before another worker took it. A deploy now waits for a running step instead (usually 1-3 minutes).
+    stop_grace_period: 16m
     # OCR runs as a queued job, so the workers reach docgen too.
     networks: [default, docgen]
     depends_on:
