@@ -1,5 +1,5 @@
 # Dental Consent app and the shared Flutter package (packages/dl_core): format, analysis and tests on every change
-# (consent-android.yml builds the Android release when the build setup changes; the deploy builds the web app).
+# (store-release.yml builds the store releases on a v* tag; the deploy builds the web app).
 # The DentLegal app depends on dl_core too, so mobile.yml also runs on packages/ changes.
 name: Consent
 

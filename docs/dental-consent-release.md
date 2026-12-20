@@ -7,16 +7,15 @@ workflow below is a copy of its DentLegal counterpart with the app folder, bundl
 | Workflow | DentLegal counterpart | What it does |
 |---|---|---|
 | `consent.yml` (**Consent**) | `mobile.yml` | Format, analyze and test `consent/` and the shared package `packages/dl_core` on every change to them |
-| `consent-android.yml` (**Consent Android build**) | `mobile-android.yml` | Release build check (prod App Bundle + staging APK, debug-signed) when the Android setup, dependencies, `lib/main.dart` or the build script change; weekly; by hand |
-| `consent-release.yml` (**Consent release**) | `mobile-release.yml` | By hand: signed App Bundle / APK, optional upload to a Google Play track for `sa.dentlegal.consent` |
+| `store-release.yml` (**Store release**) | the same workflow | On a `v*` tag (or by hand): both apps to the Google Play closed-testing track and TestFlight; see [`store-release.md`](store-release.md) |
+| `consent-release.yml` (**Consent release**) | `mobile-release.yml` | By hand or from **Store release**: signed App Bundle / APK, optional upload to a Google Play track for `sa.dentlegal.consent` |
 | `consent-ios-release.yml` (**Consent iOS release**) | `mobile-ios-release.yml` | By hand: signed IPA, TestFlight upload, or App Store review submission for `sa.dentlegal.consent` |
 | `store-listing.yml` (**Store listing**) | the same workflow, `app: consent` | By hand: pushes the Play and App Store listings (texts, category, age rating, review information, screenshots) from `consent/store/listing.json`; dry run by default |
 | `store-tools.yml` (**Store tools**) | the same workflow | Lint and tests of `tools/store`, and a dry run of both apps' listings, on changes to a `store/` folder |
 | `deploy-env.yml` (via **Deploy**) | — | Also builds the consent web app and serves it at `consent.<SITE_HOST>` (staging on `main`, production on a `v*` tag, as before) |
 | `preview.yml` (**UI preview**) | — | Also builds the consent web app with fake data at `https://<PREVIEW_HOST>/consent/` |
 
-`mobile.yml` also runs on changes to `packages/`, since the DentLegal app depends on `packages/dl_core` too;
-`mobile-android.yml` and `consent-android.yml` run when a package's `pubspec.yaml` changes.
+`mobile.yml` also runs on changes to `packages/`, since the DentLegal app depends on `packages/dl_core` too.
 
 ## What the workflows expect from `consent/`
 

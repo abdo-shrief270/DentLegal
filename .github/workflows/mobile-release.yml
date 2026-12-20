@@ -38,6 +38,14 @@ on:
         description: What's new (Arabic, shown to testers/users; optional)
         type: string
         default: ""
+  # Also called by store-release.yml (a v* tag releases both apps); the inputs mirror the ones above.
+  workflow_call:
+    inputs:
+      environment: { type: string, default: production }
+      target: { type: string, default: appbundle }
+      play_track: { type: string, default: internal }
+      play_status: { type: string, default: completed }
+      release_notes: { type: string, default: "" }
 
 permissions:
   contents: read
@@ -112,8 +120,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ERROR_TRACKING_DSN: ${{ secrets.ERROR_TRACKING_DSN }}
         run: |
-          # Google Play needs a larger version code on every upload; pubspec holds 1.x.y+2 (the first upload).
-          export BUILD_NUMBER=$(( GITHUB_RUN_NUMBER + 2 ))
+          # The stores need a larger build number on every upload; the number in pubspec is replaced by the minutes since
+          # 2026-01-01 UTC, which grow across runs of this workflow and of store-release.yml alike (run numbers restart
+          # per workflow, so a tag release after a manual run would reuse a number). Builds before this used 3–9.
+          export BUILD_NUMBER=$(( ($(date -u +%s) - 1767225600) / 60 ))
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
           API_BASE_URL="https://$API_HOST" tool/build_release.sh "$FLAVOR" "$TARGET"
 

@@ -1,5 +1,5 @@
 # Dentist app: format, analysis and tests on every change (the preview workflow builds the web preview on main;
-# mobile-android.yml builds the Android release when the build setup changes).
+# store-release.yml builds the store releases on a v* tag).
 name: Mobile
 
 on:
