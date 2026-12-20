@@ -161,7 +161,10 @@ jobs:
           printf '%s' "${NOTES:-تحسينات وإصلاحات.}" | head -c 500 > "$RUNNER_TEMP/whatsnew/whatsnew-ar"
 
       - name: Upload to Google Play
+        id: play
         if: inputs.play_track != 'none'
+        # Until the app's first release is published, Play accepts only drafts; the step below retries as one.
+        continue-on-error: ${{ inputs.play_status == 'completed' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -171,4 +174,17 @@ jobs:
           # «closed» is the closed-testing track Play calls alpha.
           track: ${{ inputs.play_track == 'closed' && 'alpha' || inputs.play_track }}
           status: ${{ inputs.play_status }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+
+      - name: Upload to Google Play as a draft (app not published yet)
+        if: steps.play.outcome == 'failure'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: sa.dentlegal.dentlegal
+          releaseFiles: ${{ runner.temp }}/out/${{ steps.out.outputs.name }}.aab
+          releaseName: ${{ steps.out.outputs.name }}
+          # «closed» is the closed-testing track Play calls alpha.
+          track: ${{ inputs.play_track == 'closed' && 'alpha' || inputs.play_track }}
+          status: draft
           whatsNewDirectory: ${{ runner.temp }}/whatsnew

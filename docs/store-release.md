@@ -49,10 +49,11 @@ minutes since 2026-01-01 UTC, so it grows across all the workflows above.
    target audience, health features declaration, data safety, government app (no), financial features (none); and
    the category under Store settings.
 5. **First upload of each app**: until an app has a published release, Play accepts only `draft` releases from the
-   API. Run **Mobile release** and **Consent release** once with `play_track: closed` and `play_status: draft`, then
-   open the draft in Play Console and roll it out (this also enrols the app in Play App Signing). If Play refuses the
-   API upload for the new app, upload that run's `.aab` artifact by hand once. From then on a tag uploads with
-   `completed`.
+   API. The release workflows handle this: when Play answers «Only releases with status draft may be created on
+   draft app» they upload the same bundle again as a draft, so a tag still succeeds. Open the draft in Play Console
+   and roll it out (the first one also enrols the app in Play App Signing). If Play refuses the API upload for a
+   brand-new app, upload that run's `.aab` artifact by hand once. Once the app has a published release, a tag rolls
+   out to the track with `completed` on its own.
 6. **Store listing** (`app: dentlegal` and `app: consent`, store `google_play`) pushes the texts and images.
 
 ### App Store Connect
