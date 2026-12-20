@@ -7,6 +7,8 @@ use App\Modules\Identity\Http\Controllers\Dashboard\DashboardAuthController;
 use App\Modules\Identity\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -165,5 +167,18 @@ class PasswordAuthTest extends TestCase
         $this->asApp();
         $this->postJson('/api/v1/auth/otp/request', ['phone' => '0551110001'])->assertNotFound();
         $this->postJson('/api/v1/auth/otp/verify', ['phone' => '0551110001', 'code' => '123456', 'device' => self::DEVICE])->assertNotFound();
+    }
+
+    public function test_login_answers_normally_once_the_roles_migration_creates_a_missing_role(): void
+    {
+        // Production had no `clinic_staff` role (seeders never run there), and every login answered 500.
+        Role::query()->where('name', 'clinic_staff')->delete();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->asApp();
+        $this->login('0559990001')->assertStatus(500);
+
+        (require database_path('migrations/2026_12_20_180000_ensure_all_roles_exist.php'))->up();
+
+        $this->login('0559990001')->assertStatus(422)->assertJsonPath('error.code', 'invalid_credentials');
     }
 }
