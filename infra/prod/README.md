@@ -37,7 +37,8 @@ As root on a fresh Ubuntu 24.04 VPS:
    ```
 
    Use a separate value for each password and token. `APP_KEY` is `base64:` followed by `openssl rand -base64 32`.
-   `DOCUMENT_MASTER_KEY` is also `openssl rand -base64 32` (no prefix). `AI_SERVICE_TOKEN` must be the same in
+   `DOCUMENT_MASTER_KEY` is also `openssl rand -base64 32` (no prefix). `DC_BLIND_INDEX_KEY` (in `app.env`) is
+   `base64:` followed by `openssl rand -base64 32`, and must never change once patients exist. `AI_SERVICE_TOKEN` must be the same in
    `app.env` and `ai.env`. `DOCGEN_TOKEN` goes in `.env` only (32+ characters): `compose.yaml` passes it to both
    `docgen` and Laravel, and docgen refuses to start without it. Copy every value into the shared password manager, and keep `DOCUMENT_MASTER_KEY` offline
    as well: without it the stored documents can't be read.
