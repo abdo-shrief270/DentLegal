@@ -201,6 +201,12 @@ void main() {
 
       body = {'reason': null};
       expect((await repo.check()).entitled, isFalse);
+
+      // The live API's shape (backend ConsentAccessTest): `allowed`, which the app once ignored and so refused everyone.
+      body = {'allowed': true, 'reason': null};
+      expect(await repo.check(), const Entitlement(entitled: true));
+      body = {'allowed': false, 'entitled': false, 'reason': 'account_inactive'};
+      expect(await repo.check(), const Entitlement(entitled: false, reason: 'account_inactive'));
     });
 
     test('the entitlement middleware\'s refusal is «not entitled»; other failures throw', () async {

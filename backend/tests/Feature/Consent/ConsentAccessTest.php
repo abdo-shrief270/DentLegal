@@ -55,7 +55,7 @@ class ConsentAccessTest extends TestCase
     {
         $this->actingAsDentist();
 
-        $this->getJson('/api/v1/dc/entitlement')->assertOk()->assertExactJson(['data' => ['allowed' => true, 'reason' => null]]);
+        $this->getJson('/api/v1/dc/entitlement')->assertOk()->assertExactJson(['data' => ['allowed' => true, 'entitled' => true, 'reason' => null]]);
         $this->postJson('/api/v1/dc/_test/write')->assertCreated();
     }
 
@@ -64,7 +64,7 @@ class ConsentAccessTest extends TestCase
         foreach ([UserStatus::Disabled, UserStatus::Invited] as $status) {
             $this->actingAsDentist(User::factory()->dentist()->create(['status' => $status]));
 
-            $this->getJson('/api/v1/dc/entitlement')->assertOk()->assertExactJson(['data' => ['allowed' => false, 'reason' => 'account_inactive']]);
+            $this->getJson('/api/v1/dc/entitlement')->assertOk()->assertExactJson(['data' => ['allowed' => false, 'entitled' => false, 'reason' => 'account_inactive']]);
             $this->postJson('/api/v1/dc/_test/write')->assertForbidden()
                 ->assertJsonPath('error.code', 'entitlement_required')->assertJsonPath('error.details.reason', 'account_inactive');
         }
@@ -99,7 +99,7 @@ class ConsentAccessTest extends TestCase
 
         $this->postJson('/api/v1/dc/_test/write')->assertForbidden()
             ->assertJsonPath('error.code', 'entitlement_required')->assertJsonPath('error.details.reason', 'subscription_expired');
-        $this->getJson('/api/v1/dc/entitlement')->assertOk()->assertExactJson(['data' => ['allowed' => false, 'reason' => 'subscription_expired']]);
+        $this->getJson('/api/v1/dc/entitlement')->assertOk()->assertExactJson(['data' => ['allowed' => false, 'entitled' => false, 'reason' => 'subscription_expired']]);
         $this->getJson('/api/v1/dc/_test/scope')->assertOk();
     }
 

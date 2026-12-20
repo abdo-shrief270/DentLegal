@@ -2,9 +2,11 @@
 class Entitlement {
   const Entitlement({required this.entitled, this.reason});
 
-  /// `{"entitled": bool, "reason": string|null}`, the `data` of the response. A missing or non-boolean
-  /// `entitled` counts as not entitled.
-  factory Entitlement.fromJson(Map<String, dynamic> data) => Entitlement(entitled: data['entitled'] == true, reason: data['reason'] as String?);
+  /// `{"allowed": bool, "entitled": bool, "reason": string|null}`, the `data` of the response. The API has always
+  /// sent `allowed` (`entitled` was added later as an alias); either being true is enough. Anything else, missing
+  /// or not a boolean, counts as not entitled.
+  factory Entitlement.fromJson(Map<String, dynamic> data) =>
+      Entitlement(entitled: data['allowed'] == true || data['entitled'] == true, reason: data['reason'] as String?);
 
   final bool entitled;
 

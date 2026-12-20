@@ -16,6 +16,7 @@ final class EntitlementController
     {
         $result = $entitlement->allows(ConsentScope::from($request)->doctor());
 
-        return response()->json(['data' => ['allowed' => $result->allowed, 'reason' => $result->reason]]);
+        // `entitled` is the name the Dental Consent app reads; builds up to 1.9.1 read only that, so both are sent.
+        return response()->json(['data' => ['allowed' => $result->allowed, 'entitled' => $result->allowed, 'reason' => $result->reason]]);
     }
 }

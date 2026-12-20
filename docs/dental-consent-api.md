@@ -46,6 +46,12 @@ The contract the back end (`backend/`), the consent app (`consent/`) and the por
 | 422 | `logo_invalid` | Unsupported type, too large, or dimensions out of range; `details.reason` |
 | 422 | `access_code_invalid` | Wrong, used or expired staff access code |
 
+## 0. Entitlement
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/dc/entitlement` | `{data: {allowed: bool, entitled: bool, reason: string\|null}}`. `allowed` and `entitled` always hold the same value (`entitled` is what the app reads; builds up to 1.9.1 read only it). `reason` when refused: `account_inactive`, `subscription_expired`, … |
+
 ## 1. Clinics (C1.1)
 
 Doctors create their own clinics (Q-C9 default). The creator becomes `owner`. A doctor's first clinic is offered pre-filled from `dentist_profiles` facility name; the app does this, the API just accepts the values.
