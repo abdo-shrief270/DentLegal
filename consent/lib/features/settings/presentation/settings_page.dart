@@ -1,12 +1,16 @@
+import 'package:dl_core/api/api_config.dart';
+import 'package:dl_core/legal/legal_info.dart';
 import 'package:dl_core/security/app_lock.dart';
 import 'package:dl_core/settings/theme_setting.dart';
 import 'package:dl_core/theme/app_colors.dart';
+import 'package:dl_core/utils/bidi.dart';
 import 'package:dl_core/widgets/app_card.dart';
 import 'package:dl_core/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/settings/locale_setting.dart';
 import '../../../l10n/app_localizations.dart';
@@ -37,6 +41,7 @@ class SettingsPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.sectionSettings)),
       body: SafeArea(
         child: ListView(
+          key: const Key('settings-list'),
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           children: [
             SectionTitle(l10n.settingsLanguage, icon: LucideIcons.languages),
@@ -130,6 +135,31 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ],
             ],
+            // Saudi rules: the approving lawyer and the commercial registration are shown in the app.
+            SectionTitle(l10n.settingsLegal, icon: LucideIcons.scale),
+            ClinicLinkTile(
+              key: const Key('settings-lawyer'),
+              icon: LucideIcons.gavel,
+              title: l10n.settingsLawyer,
+              subtitle: l10n.settingsLawyerDetails(LegalInfo.lawyerName, ltr(LegalInfo.lawyerLicence)),
+              onTap: null,
+            ),
+            const SizedBox(height: 10),
+            ClinicLinkTile(
+              key: const Key('settings-privacy'),
+              icon: LucideIcons.shieldCheck,
+              title: l10n.settingsPrivacy,
+              subtitle: l10n.settingsOpensInBrowser,
+              onTap: () => _open(context, LegalInfo.consentPrivacyUrl),
+            ),
+            const SizedBox(height: 10),
+            ClinicLinkTile(
+              key: const Key('settings-terms'),
+              icon: LucideIcons.fileText,
+              title: l10n.settingsTerms,
+              subtitle: l10n.settingsOpensInBrowser,
+              onTap: () => _open(context, LegalInfo.termsUrl),
+            ),
             SectionTitle(l10n.settingsAccount, icon: LucideIcons.userRound),
             if (session != null) ...[
               Text(l10n.settingsSignedInAs(session.displayName), style: TextStyle(color: AppColors.muted, fontSize: 13.5)),
@@ -142,9 +172,23 @@ class SettingsPage extends ConsumerWidget {
               label: Text(l10n.signOut, style: TextStyle(color: AppColors.red600)),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.settingsLegalFooter(ltr(ApiConfig.appVersion), LegalInfo.crHolder, ltr(LegalInfo.crNumber)),
+              key: const Key('settings-legal-footer'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+Future<void> _open(BuildContext context, String url) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final failed = AppLocalizations.of(context).settingsLinkFailed;
+  final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).catchError((_) => false);
+  if (!ok) messenger.showSnackBar(SnackBar(content: Text(failed)));
 }

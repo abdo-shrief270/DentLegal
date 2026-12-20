@@ -184,11 +184,13 @@ class ClinicLinkTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+
+  /// Null shows the tile as plain information, without the arrow.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
+    button: onTap != null,
     child: AppCard(
       onTap: onTap,
       child: Row(
@@ -209,7 +211,7 @@ class ClinicLinkTile extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, color: AppColors.faint),
+          if (onTap != null) Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, color: AppColors.faint),
         ],
       ),
     ),

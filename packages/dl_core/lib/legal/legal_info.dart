@@ -10,5 +10,6 @@ abstract final class LegalInfo {
   static const lawyerLicence = '45891';
 
   static const privacyUrl = 'https://dent-legal.com/privacy';
+  static const consentPrivacyUrl = 'https://dent-legal.com/privacy#dental-consent';
   static const termsUrl = 'https://dent-legal.com/terms';
 }
