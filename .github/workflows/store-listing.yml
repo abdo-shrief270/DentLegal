@@ -4,9 +4,11 @@
 # anything; turn it off to apply them. Builds and releases stay in the release workflows; run this before a store
 # submission whenever the listing changed (mobile/store/*/README.md lists what it sets and what stays manual).
 #
-# Uses the "production" environment and these values (repository or environment level), none needed for a dry run:
+# Runs from main (or any branch): a listing change is not a deploy, so it does not use the "production" environment,
+# whose rules allow v* tags only and ask for approval. It reads these repository-level values, none needed for a dry run:
 #   PLAY_SERVICE_ACCOUNT_JSON       secret, Google Play (the same one the Android releases use)
-#   CONTACT_EMAIL                   variable, optional: the Play listing's support email (the deploy's variable)
+#   CONTACT_EMAIL                   repository variable, optional: the Play listing's support email; when unset, the
+#                                   email already in Play Console stays
 #   APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_P8
 #                                   secrets, App Store (the same API key the iOS releases use; App Manager role)
 #   STORE_REVIEW_CONTACT_FIRST_NAME, STORE_REVIEW_CONTACT_LAST_NAME, STORE_REVIEW_CONTACT_PHONE,
@@ -62,7 +64,6 @@ jobs:
   listing:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    environment: production
     env:
       APP: ${{ inputs.app }}
       ONLY: ${{ inputs.only }}

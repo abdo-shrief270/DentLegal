@@ -46,7 +46,7 @@ Nothing new is required. The Dental Consent workflows read the same values as De
 | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8` | secrets | Consent iOS release | the API key is team-wide |
 | `IOS_CERTIFICATE_PRIVATE_KEY` | secret | Consent iOS release | reuses DentLegal's Apple Distribution certificate (a team has only a few); only a new profile is made |
 | `ERROR_TRACKING_DSN` | secret, optional | all builds | crash reporting |
-| `CONTACT_EMAIL` | `production` environment variable, optional | Store listing | the Play listing's support email (the deploy's variable) |
+| `CONTACT_EMAIL` | repository variable, optional | Store listing | the Play listing's support email; unchanged in Play when unset |
 | `STORE_REVIEW_CONTACT_FIRST_NAME`, `STORE_REVIEW_CONTACT_LAST_NAME`, `STORE_REVIEW_CONTACT_PHONE`, `STORE_REVIEW_CONTACT_EMAIL`, `STORE_REVIEW_DEMO_LOGIN`, `STORE_REVIEW_DEMO_PASSWORD`, `STORE_REVIEW_NOTES` | secrets, optional | Store listing | App Review information (contact, synthetic demo account, notes); shared by both apps, left unchanged in App Store Connect when unset |
 | `CONSENT_WEB_HOST` | environment variable, optional | Deploy | default `consent.<SITE_HOST>` |
 
