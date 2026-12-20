@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Review\Support;
 
+use App\Modules\Cases\Models\DentalCase;
 use App\Modules\Pipeline\Models\Analysis;
 use App\Modules\Pipeline\Models\Draft;
 use App\Modules\Pipeline\Models\DraftVersion;
+use App\Modules\Pipeline\Support\CaseBundle;
 use App\Modules\Review\Actions\ApproveDraft;
 use App\Modules\Review\Models\ReviewNote;
 
@@ -29,6 +31,7 @@ final class ReviewPresenter
             'title' => $case->title,
             'case_type' => $case->case_type->value,
             'response_type' => $draft->response_type,
+            'stage' => $case->stageKind()?->value,
             'dentist_name' => $case->dentist->name,
             'risk' => $analysis?->risk_level,
             'position_strength' => $analysis?->position_strength,
@@ -67,7 +70,11 @@ final class ReviewPresenter
             'procedure' => $case->procedure,
             'procedure_date' => $case->procedure_date->toDateString(),
             'patient_code' => $case->patient_code,
-            'facts_masked' => $case->facts_masked,
+            // A later stage: the first stage's facts followed by what is new, as the model saw them.
+            'facts_masked' => CaseBundle::case($case)['facts'],
+            'stages' => $case->chain()->values()->map(fn (DentalCase $c, int $i): array => [
+                'no' => $i + 1, 'code' => $c->code, 'stage' => $c->stageKind()?->value, 'status' => $c->status->value, 'current' => $c->id === $case->id,
+            ])->all(),
             'dentist' => ['name' => $case->dentist->name, 'specialty' => $profile?->specialty, 'city' => $profile?->city],
             'approved_by' => $draft->status === 'approved' ? $draft->reviewer?->name : null,
             'analysis' => $analysis === null ? null : [

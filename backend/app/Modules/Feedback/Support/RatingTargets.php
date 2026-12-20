@@ -23,7 +23,7 @@ final class RatingTargets
             'analysis' => Analysis::query()->whereKey($id)->whereIn('case_id', $dentist->cases()->select('id'))->exists(),
             'draft_version' => DraftVersion::query()->whereKey($id)
                 ->whereHas('draft', fn ($q) => $q->whereIn('case_id', $dentist->cases()->select('id')))
-                ->where(fn ($q) => $q->where('author_type', 'ai')->orWhereNotNull('locked_at'))->exists(),
+                ->where(fn ($q) => $q->whereIn('author_type', ['ai', 'dentist'])->orWhereNotNull('locked_at'))->exists(),
             default => false,
         };
     }

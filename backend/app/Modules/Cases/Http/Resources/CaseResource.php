@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Cases\Http\Resources;
 
+use App\Modules\Cases\Actions\AddCaseStage;
+use App\Modules\Cases\Enums\CaseStage;
+use App\Modules\Cases\Enums\CaseStatus;
 use App\Modules\Cases\Models\DentalCase;
 use App\Modules\Documents\Http\Resources\DocumentResource;
 use App\Modules\Documents\Models\Document;
@@ -16,7 +19,7 @@ final class CaseResource extends JsonResource
     /** @return array<int|string, mixed> */
     public function toArray(Request $request): array
     {
-        $detail = $request->routeIs('cases.show', 'cases.store');
+        $detail = $request->routeIs('cases.show', 'cases.store', 'cases.stages.store', 'cases.outcome');
 
         return [
             'id' => $this->id,
@@ -36,6 +39,10 @@ final class CaseResource extends JsonResource
             'risk' => $this->whenLoaded('currentAnalysis', fn () => $this->currentAnalysis?->risk_level),
             'position_strength' => $this->whenLoaded('currentAnalysis', fn () => $this->currentAnalysis?->position_strength),
             'lawyer_name' => $this->whenLoaded('draft', fn () => $this->draft?->reviewer?->name),
+            'root_case_id' => $this->root_case_id,
+            'stage' => $this->stageKind()?->value,
+            // The case list shows one card per case: its stages, so the card can show where the latest one is.
+            'stages' => $this->when($detail || $this->relationLoaded('laterStages'), fn (): array => $this->stagesSummary($detail)),
             $this->mergeWhen($detail, fn (): array => [
                 'complaint_no' => $this->complaint_no,
                 'procedure' => $this->procedure,
@@ -44,11 +51,56 @@ final class CaseResource extends JsonResource
                 'facts' => $this->facts_masked,
                 'masked_entities' => (object) $this->facts_entity_counts,
                 'documents' => DocumentResource::collection(Document::query()->where('case_id', $this->id)->orderBy('created_at')->get()),
+                'outcome' => $this->outcomeOf(),
                 'actions' => [
                     'can_upload_documents' => $this->status->acceptsDocuments(),
                     'next_statuses' => array_map(fn ($s) => $s->value, $this->status->allowedNext()),
+                    ...$this->stageActions(),
                 ],
             ]),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function stagesSummary(bool $detail): array
+    {
+        $chain = $detail ? $this->resource->chain() : collect([$this->resource])->concat($this->laterStages);
+
+        return $chain->values()->map(fn (DentalCase $c, int $i): array => [
+            'id' => $c->id,
+            'no' => $i + 1,
+            'code' => $c->code,
+            'stage' => $c->stageKind()?->value,
+            'status' => $c->status->value,
+            'received_on' => $c->received_on->toDateString(),
+            'approved_at' => $c->approved_at?->toIso8601ZuluString(),
+        ])->all();
+    }
+
+    /** @return array{value: string, note: string|null, recorded_at: string|null}|null */
+    private function outcomeOf(): ?array
+    {
+        $root = $this->resource->isFirstStage() ? $this->resource : $this->resource->root()->first();
+        if ($root?->outcome === null) {
+            return null;
+        }
+
+        return ['value' => $root->outcome->value, 'note' => $root->outcome_note, 'recorded_at' => $root->outcome_at?->toIso8601ZuluString()];
+    }
+
+    /** @return array{can_add_stage: bool, stage_types: list<array{value: string, available: bool}>, can_record_outcome: bool} */
+    private function stageActions(): array
+    {
+        $chain = $this->resource->chain();
+        $root = $chain->first();
+        $latest = $chain->last();
+        $open = $root?->outcome === null;
+
+        return [
+            'can_add_stage' => $open && $latest?->status === CaseStatus::Approved && $chain->count() < AddCaseStage::MAX_STAGES,
+            'stage_types' => array_map(fn (CaseStage $s): array => ['value' => $s->value, 'available' => $s->available()], CaseStage::cases()),
+            // The outcome can be recorded (or changed) once a stage has an approved reply.
+            'can_record_outcome' => $chain->contains(fn (DentalCase $c): bool => $c->status === CaseStatus::Approved),
         ];
     }
 }

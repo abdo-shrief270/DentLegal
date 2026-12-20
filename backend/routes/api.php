@@ -84,6 +84,8 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::get('cases', [CaseController::class, 'index'])->name('cases.index');
         Route::post('cases', [CaseController::class, 'store'])->name('cases.store');
         Route::get('cases/{case}', [CaseController::class, 'show'])->name('cases.show');
+        Route::post('cases/{case}/stages', [CaseController::class, 'addStage'])->name('cases.stages.store');
+        Route::put('cases/{case}/outcome', [CaseController::class, 'outcome'])->name('cases.outcome');
         Route::post('cases/{case}/documents', [DocumentController::class, 'store'])->middleware('throttle:uploads')->name('documents.store');
         Route::delete('cases/{case}/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
         Route::get('documents/{document}/view-url', [DocumentViewController::class, 'forDentist'])->whereUuid('document')->name('documents.view-url');
@@ -91,6 +93,7 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::get('cases/{case}/analysis/status', [AnalysisController::class, 'status'])->name('analysis.status');
         Route::get('cases/{case}/analysis', [AnalysisController::class, 'show'])->name('analysis.show');
         Route::get('cases/{case}/draft', [DraftController::class, 'show'])->name('draft.show');
+        Route::post('cases/{case}/draft/gaps', [DraftController::class, 'fillGaps'])->name('draft.gaps');
         Route::get('cases/{case}/questions', [ConsultationController::class, 'caseThread'])->name('cases.questions');
         Route::post('cases/{case}/questions', [ConsultationController::class, 'askAboutCase'])->name('cases.questions.ask');
         Route::post('cases/{case}/submit-review', [DraftController::class, 'submitReview'])->name('draft.submit');

@@ -35,7 +35,8 @@ final class DocumentViewController
     public function forLawyer(Request $request, Document $document): JsonResponse
     {
         $lawyer = $this->user($request);
-        $claimed = Draft::query()->where('case_id', $document->case_id)->where('status', 'in_review')->where('reviewer_id', $lawyer->id)->exists();
+        // A later stage's draft cites the earlier stages' documents too: any stage of the same case under review counts.
+        $claimed = Draft::query()->whereIn('case_id', $document->case->chain()->pluck('id'))->where('status', 'in_review')->where('reviewer_id', $lawyer->id)->exists();
         abort_unless($claimed, 404);
 
         return $this->issue($lawyer, $document);

@@ -30,7 +30,7 @@ final class DraftCaseResponse extends PipelineStepJob
         $analysis = Analysis::query()->where('case_id', $case->id)->where('is_current', true)->firstOrFail();
         $started = hrtime(true);
         $job->stepStarted(PipelineStep::Drafting);
-        $responseType = $case->case_type->responseType();
+        $responseType = $case->responseType();
         $response = app(AiService::class)->draftCase(
             CaseBundle::case($case), CaseBundle::documents($case), $analysis->result_json['raw'] ?? [], $analysis->source_chunk_ids,
             AiCharges::budgetUsd(CreditHold::forSubject($job)), $responseType,

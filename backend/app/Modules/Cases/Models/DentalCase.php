@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Cases\Models;
 
+use App\Modules\Cases\Enums\CaseOutcome;
+use App\Modules\Cases\Enums\CaseStage;
 use App\Modules\Cases\Enums\CaseStatus;
 use App\Modules\Cases\Enums\CaseType;
 use App\Modules\Cases\Enums\ClaimType;
@@ -11,10 +13,12 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Pipeline\Models\Analysis;
 use App\Modules\Pipeline\Models\Draft;
 use Database\Factories\DentalCaseFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -25,6 +29,12 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $code
  * @property string $dentist_id
+ * @property string|null $root_case_id
+ * @property string|null $parent_case_id
+ * @property CaseStage|null $stage
+ * @property CaseOutcome|null $outcome
+ * @property string|null $outcome_note
+ * @property Carbon|null $outcome_at
  * @property CaseType $case_type
  * @property ClaimType $claim_type
  * @property CaseStatus $status
@@ -47,6 +57,7 @@ class DentalCase extends Model
     protected $fillable = [
         'code', 'dentist_id', 'case_type', 'authority', 'complaint_no', 'received_on', 'title', 'procedure',
         'procedure_date', 'patient_code', 'claim_type', 'facts_masked', 'facts_entity_counts', 'status',
+        'root_case_id', 'parent_case_id', 'stage', 'outcome', 'outcome_note', 'outcome_at',
     ];
 
     protected $attributes = ['status' => 'draft', 'facts_entity_counts' => '{}'];
@@ -57,6 +68,9 @@ class DentalCase extends Model
             'case_type' => CaseType::class,
             'claim_type' => ClaimType::class,
             'status' => CaseStatus::class,
+            'stage' => CaseStage::class,
+            'outcome' => CaseOutcome::class,
+            'outcome_at' => 'datetime',
             'facts_masked' => 'encrypted',
             'facts_entity_counts' => 'array',
             'received_on' => 'date',
@@ -87,5 +101,74 @@ class DentalCase extends Model
     public function draft(): HasOne
     {
         return $this->hasOne(Draft::class, 'case_id');
+    }
+
+    /** @return BelongsTo<DentalCase, $this> */
+    public function root(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'root_case_id');
+    }
+
+    /**
+     * The later stages of a first stage, oldest first.
+     *
+     * @return HasMany<DentalCase, $this>
+     */
+    public function laterStages(): HasMany
+    {
+        return $this->hasMany(self::class, 'root_case_id')->orderBy('created_at')->orderBy('id');
+    }
+
+    public function isFirstStage(): bool
+    {
+        return $this->root_case_id === null;
+    }
+
+    public function rootId(): string
+    {
+        return $this->root_case_id ?? $this->id;
+    }
+
+    /** The stage this case answers: its own for a later stage; for the first, the إفادة when its type drafts one. */
+    public function stageKind(): ?CaseStage
+    {
+        return $this->stage ?? ($this->case_type->responseType() === 'statement' ? CaseStage::Statement : null);
+    }
+
+    /** The draft format the pipeline writes. */
+    public function responseType(): string
+    {
+        return $this->stage?->responseType() ?? $this->case_type->responseType();
+    }
+
+    /**
+     * The whole chain, first stage first: every stage of the case this one belongs to.
+     *
+     * @return Collection<int, DentalCase>
+     */
+    public function chain(): Collection
+    {
+        $rootId = $this->rootId();
+
+        return self::query()->where(fn ($q) => $q->whereKey($rootId)->orWhere('root_case_id', $rootId))
+            ->orderByRaw('root_case_id IS NOT NULL')->orderBy('created_at')->orderBy('id')->get();
+    }
+
+    /**
+     * Ids of this stage and the ones before it (their documents are part of this stage's file).
+     *
+     * @return list<string>
+     */
+    public function chainIdsUpToHere(): array
+    {
+        $ids = [];
+        foreach ($this->chain() as $stage) {
+            $ids[] = $stage->id;
+            if ($stage->id === $this->id) {
+                break;
+            }
+        }
+
+        return $ids;
     }
 }

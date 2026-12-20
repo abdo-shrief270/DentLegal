@@ -47,7 +47,8 @@ final class StartAnalysis
         if (! $dentist->hasConsent(ConsentType::AiProcessing)) {
             throw ApiException::forbidden('consent_required', 'يلزم الموافقة على المعالجة الآلية للمستندات قبل بدء التحليل.');
         }
-        if (Document::query()->where('case_id', $case->id)->doesntExist()) {
+        // A later stage may go on the documents of the stages before it.
+        if (Document::query()->whereIn('case_id', $case->chainIdsUpToHere())->doesntExist()) {
             throw new ApiException(422, 'documents_required', 'أضف مستندًا واحدًا على الأقل قبل بدء التحليل.');
         }
         $key = 'analysis:'.$dentist->id;
