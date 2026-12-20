@@ -7,6 +7,7 @@ const emit = defineEmits<{ openDocument: [doc: CaseDocumentRef] }>()
 const facts = computed(() => [
   { label: 'نوع القضية', value: CASE_TYPE_LABELS[props.detail.caseType] },
   { label: 'نوع الرد', value: RESPONSE_TYPE_LABELS[props.detail.responseType] ?? RESPONSE_TYPE_LABELS.general },
+  ...(props.detail.stage && (props.detail.stages?.length ?? 0) > 1 ? [{ label: 'المرحلة', value: CASE_STAGE_LABELS[props.detail.stage] }] : []),
   { label: 'الجهة', value: props.detail.authority },
   { label: 'رقم الشكوى', value: props.detail.complaintNo },
   { label: 'الإجراء', value: props.detail.procedure },
@@ -33,6 +34,18 @@ const facts = computed(() => [
         <div v-for="f in facts" :key="f.label"><dt class="inline muted">{{ f.label }}: </dt><dd class="inline m-0 font-semibold">{{ f.value }}</dd></div>
         <div><dt class="inline muted">تاريخ الإجراء: </dt><dd class="inline m-0 font-semibold"><DualDate :value="detail.procedureDate" inline /></dd></div>
       </dl>
+      <div v-if="(detail.stages?.length ?? 0) > 1">
+        <div class="mb-1.5 text-xs font-bold muted">مراحل القضية</div>
+        <ol class="m-0 flex list-none flex-col gap-1 p-0 text-[12.5px]">
+          <li v-for="s in detail.stages" :key="s.code" class="flex items-center gap-2" :class="{ 'font-bold': s.current }">
+            <span class="badge" :class="s.current ? 'b-blue' : 'b-gray'">{{ s.no }}</span>
+            <span>{{ s.stage ? CASE_STAGE_LABELS[s.stage] : 'رد' }}</span>
+            <span class="muted text-[11.5px]">{{ s.code }}</span>
+            <span v-if="s.current" class="text-[11.5px] muted">(قيد المراجعة الآن)</span>
+          </li>
+        </ol>
+        <p class="m-0 mt-1 text-[11.5px] muted">مستندات المراحل السابقة ضمن المستندات أدناه، والوقائع تشمل مستجدات هذه المرحلة.</p>
+      </div>
       <div>
         <div class="mb-1 text-xs font-bold muted">الوقائع كما أدخلها الطبيب</div>
         <p class="m-0 text-[12.5px] leading-7"><MaskedText :text="detail.factsMasked" /></p>

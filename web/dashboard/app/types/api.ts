@@ -22,12 +22,24 @@ export type ReviewTab = 'unclaimed' | 'mine' | 'approved'
 
 export type ResponseType = 'general' | 'statement'
 
+// A stage within one case (backend CaseStage): a later stage is its own reviewed draft on the same file.
+export type CaseStage = 'statement' | 'investigation' | 'settlement' | 'defense_memo' | 'appeal' | 'disciplinary' | 'grievance' | 'insurance_claim'
+
+export interface CaseStageItem {
+  no: number
+  code: string
+  stage: CaseStage | null
+  status: string
+  current: boolean
+}
+
 export interface ReviewListItem {
   draftId: string
   caseCode: string
   title: string
   caseType: CaseType
   responseType: ResponseType
+  stage?: CaseStage | null
   dentistName: string
   risk: RiskLevel
   positionStrength: number
@@ -73,7 +85,7 @@ export interface DraftContent {
 export interface DraftVersion {
   id: string
   no: number
-  authorType: 'ai' | 'lawyer'
+  authorType: 'ai' | 'lawyer' | 'dentist' // dentist: filled the draft's «(…)» gaps before review
   authorName: string
   createdAt: string
   note: string | null
@@ -120,6 +132,8 @@ export interface ReviewDetail {
   title: string
   caseType: CaseType
   responseType: ResponseType
+  stage?: CaseStage | null
+  stages?: CaseStageItem[]
   claimType: ClaimType
   authority: string
   complaintNo: string

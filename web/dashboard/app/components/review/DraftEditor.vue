@@ -7,7 +7,7 @@ const store = useReviewStore()
 const detail = computed(() => store.detail!)
 const versionOptions = computed(() => detail.value.versions.map((v) => ({
   value: v.no,
-  label: `الإصدار ${v.no} · ${v.authorType === 'ai' ? 'مسودة آلية' : v.authorName}`,
+  label: `الإصدار ${v.no} · ${v.authorType === 'ai' ? 'مسودة آلية' : v.authorType === 'dentist' ? `أكمل الطبيب البيانات الناقصة` : v.authorName}`,
 })))
 
 const sourceByRef = computed(() => new Map(detail.value.sources.map((s) => [s.ref, s])))
@@ -71,7 +71,7 @@ function onAdd(paragraph: DraftParagraph, ref: string | null) {
       <article v-if="store.content" class="paper">
         <div class="meta">
           {{ store.content.title }} · الإصدار {{ store.editing ? `${(store.latest?.no ?? 0) + 1} (قيد التحرير)` : store.viewed?.no }}
-          · {{ store.viewed?.authorType === 'ai' && !store.editing ? 'أنشأها الذكاء الاصطناعي — غير معتمدة' : 'تعديل المحامي' }}
+          · {{ store.editing || store.viewed?.authorType === 'lawyer' ? 'تعديل المحامي' : store.viewed?.authorType === 'dentist' ? 'آلية أكمل الطبيب بياناتها الناقصة — غير معتمدة' : 'أنشأها الذكاء الاصطناعي — غير معتمدة' }}
         </div>
         <p class="m-0 font-bold">{{ store.content.addressee }}</p>
         <p class="m-0">{{ store.content.salutation }}</p>
