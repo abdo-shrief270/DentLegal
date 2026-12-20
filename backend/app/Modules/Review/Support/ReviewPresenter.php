@@ -28,6 +28,7 @@ final class ReviewPresenter
             'case_code' => $case->code,
             'title' => $case->title,
             'case_type' => $case->case_type->value,
+            'response_type' => $draft->response_type,
             'dentist_name' => $case->dentist->name,
             'risk' => $analysis?->risk_level,
             'position_strength' => $analysis?->position_strength,

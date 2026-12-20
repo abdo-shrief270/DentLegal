@@ -61,10 +61,11 @@ final class HttpAiService implements AiService
         return $this->post('/v1/case/analyze', ['case' => $case, 'documents' => $documents, 'budget_usd' => $budgetUsd, 'llm' => AiSettings::for('case_analysis')], (int) config('dentlegal.ai_service.case_timeout'));
     }
 
-    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds, ?float $budgetUsd = null): array
+    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds, ?float $budgetUsd = null, string $responseType = 'general'): array
     {
         return $this->post('/v1/case/draft', [
             'case' => $case, 'documents' => $documents, 'analysis' => $analysis, 'source_chunk_ids' => $sourceChunkIds, 'budget_usd' => $budgetUsd,
+            'response_type' => $responseType,
             'llm' => AiSettings::for('case_draft'),
         ], (int) config('dentlegal.ai_service.case_timeout'));
     }

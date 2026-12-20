@@ -121,6 +121,7 @@ class AnalysisPipelineTest extends TestCase
             ->assertJsonPath('data.position_strength', 72)
             ->assertJsonMissingPath('data.raw');
         $this->getJson("/api/v1/cases/{$this->case->id}/draft")->assertOk()
+            ->assertJsonPath('data.response_type', 'statement')
             ->assertJsonPath('data.version.no', 1)
             ->assertJsonPath('data.version.intro.text', "أتقدم أنا {$this->dentist->name} بشأن المريض (الرمز P-7731).");
 
@@ -128,7 +129,9 @@ class AnalysisPipelineTest extends TestCase
         $this->assertStringContainsString('[PATIENT]', $this->case->facts_masked);
         $this->assertDatabaseCount('ai_runs', 2);
         $this->assertDatabaseHas('ai_run_sources', ['chunk_id' => 412, 'local_ref' => 'S1']);
-        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/case/draft') && $r['source_chunk_ids'] === [412]);
+        // A patient complaint is answered with the dentist's إفادة (the client's template).
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/case/draft') && $r['source_chunk_ids'] === [412] && $r['response_type'] === 'statement');
+        $this->assertDatabaseHas('drafts', ['case_id' => $this->case->id, 'response_type' => 'statement']);
         // Only masked text goes to the analysis: the bundle carries the masked page, never the file.
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/case/analyze') && $r['documents'][0]['pages'][0]['text'] === 'يطالب [PATIENT] بالتعويض. جواله [PHONE_1].');
 

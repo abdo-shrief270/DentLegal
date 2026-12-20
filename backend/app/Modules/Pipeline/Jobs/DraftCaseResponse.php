@@ -30,9 +30,10 @@ final class DraftCaseResponse extends PipelineStepJob
         $analysis = Analysis::query()->where('case_id', $case->id)->where('is_current', true)->firstOrFail();
         $started = hrtime(true);
         $job->stepStarted(PipelineStep::Drafting);
+        $responseType = $case->case_type->responseType();
         $response = app(AiService::class)->draftCase(
             CaseBundle::case($case), CaseBundle::documents($case), $analysis->result_json['raw'] ?? [], $analysis->source_chunk_ids,
-            AiCharges::budgetUsd(CreditHold::forSubject($job)),
+            AiCharges::budgetUsd(CreditHold::forSubject($job)), $responseType,
         );
         if (($response['status'] ?? null) === 'refused' || empty($response['draft'])) {
             $this->recordRun($job, $response['run'] ?? [], $response['sources'] ?? [], 'refused', $case, false);
@@ -41,7 +42,7 @@ final class DraftCaseResponse extends PipelineStepJob
         $job->stepDone(PipelineStep::Drafting, (int) ((hrtime(true) - $started) / 1_000_000));
 
         $job->stepStarted(PipelineStep::Verification);
-        DB::transaction(function () use ($job, $case, $analysis, $response): void {
+        DB::transaction(function () use ($job, $case, $analysis, $response, $responseType): void {
             /** @var Draft $draft */
             $draft = Draft::query()->lockForUpdate()->firstOrCreate(['case_id' => $case->id], ['status' => 'ai_generated']);
             $versionNo = (int) $draft->versions()->max('version_no') + 1;
@@ -50,7 +51,7 @@ final class DraftCaseResponse extends PipelineStepJob
                 'version_no' => $versionNo, 'author_type' => 'ai', 'content_json' => $response['draft'] + ['needs_attention' => $response['status'] === 'needs_attention'],
                 'ai_run_id' => $run?->id,
             ]);
-            $draft->update(['current_version_id' => $version->id, 'analysis_id' => $analysis->id, 'status' => 'ai_generated']);
+            $draft->update(['current_version_id' => $version->id, 'analysis_id' => $analysis->id, 'response_type' => $responseType, 'status' => 'ai_generated']);
             CitationRecorder::draft($version->id, $case->id, $version->content_json);
         });
         $job->stepDone(PipelineStep::Verification, null);

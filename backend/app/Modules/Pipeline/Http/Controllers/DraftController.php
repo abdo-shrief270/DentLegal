@@ -36,6 +36,7 @@ final class DraftController
         return response()->json(['data' => [
             'draft_id' => $draft->id,
             'status' => $draft->status,
+            'response_type' => $draft->response_type,
             'version' => [
                 'id' => $version->id,
                 'no' => $version->version_no,

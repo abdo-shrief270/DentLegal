@@ -204,4 +204,25 @@ class ReviewApiTest extends TestCase
         $this->postJson($this->url('/versions'), ['content' => $content])->assertUnprocessable()
             ->assertJsonValidationErrors(['content.title', 'content.sections.1.paragraphs.0.citations.0.ref']);
     }
+
+    public function test_a_lawyer_can_edit_a_statement_with_its_four_sections(): void
+    {
+        $this->asLawyer();
+        $this->postJson($this->url('/claim'));
+        $content = $this->content('الموضوع: إفادة الطبيب بشأن الشكوى');
+        [$facts, $defense] = $content['sections'];
+        $content['sections'] = [
+            ['kind' => 'facts', 'heading' => 'أولًا: الوقائع والفحص والتشخيص', 'paragraphs' => $facts['paragraphs']],
+            ['kind' => 'treatment', 'heading' => 'ثانيًا: الخطة العلاجية والموافقة', 'paragraphs' => $facts['paragraphs']],
+            ['kind' => 'complaint_response', 'heading' => 'ثالثًا: الإيضاح بشأن الشكوى', 'paragraphs' => $defense['paragraphs']],
+            ['kind' => 'documents', 'heading' => 'رابعًا: المستندات المؤيدة', 'paragraphs' => $facts['paragraphs']],
+        ];
+
+        $this->postJson($this->url('/versions'), ['content' => $content])->assertCreated();
+
+        $content['sections'][] = $content['sections'][0];
+        $content['sections'][0]['kind'] = 'appeal';
+        $this->postJson($this->url('/versions'), ['content' => $content])->assertUnprocessable()
+            ->assertJsonValidationErrors(['content.sections', 'content.sections.0.kind']);
+    }
 }

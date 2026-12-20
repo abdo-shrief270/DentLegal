@@ -1,5 +1,5 @@
 // Arabic labels for API enums (kept in one place so screens stay consistent).
-import type { CaseType, ExtractionMethod, SourceType, FeedbackStatus, RatingTarget, RiskLevel, SourceVersionStatus, UserStatus } from '~/types/api'
+import type { CaseType, ResponseType, ExtractionMethod, SourceType, FeedbackStatus, RatingTarget, RiskLevel, SourceVersionStatus, UserStatus } from '~/types/api'
 
 export const RISK_LABELS: Record<RiskLevel, { label: string; cls: string }> = {
   low: { label: 'منخفضة', cls: 'b-green' },
@@ -12,6 +12,12 @@ export const CASE_TYPE_LABELS: Record<CaseType, string> = {
   official_notice: 'استدعاء أو إشعار رسمي',
   sharia_board: 'دعوى أمام الهيئة الصحية الشرعية',
   preventive: 'استشارة وقائية',
+}
+
+// The draft's response type: the procedural stage it answers (backend CaseType::responseType()).
+export const RESPONSE_TYPE_LABELS: Record<ResponseType, string> = {
+  general: 'رد (وقائع، دفوع، طلبات)',
+  statement: 'إفادة الطبيب',
 }
 
 export const USER_STATUS: Record<UserStatus, { label: string; cls: string }> = {

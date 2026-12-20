@@ -56,7 +56,7 @@ interface AiService
      * @param  list<int>  $sourceChunkIds
      * @return array<string, mixed> {status, draft, sources, run}
      */
-    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds, ?float $budgetUsd = null): array;
+    public function draftCase(array $case, array $documents, array $analysis, array $sourceChunkIds, ?float $budgetUsd = null, string $responseType = 'general'): array;
 
     /**
      * A case document (PDF, JPEG, PNG) → masked text per page (raw text never leaves ai-svc), OCR confidence,

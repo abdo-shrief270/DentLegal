@@ -20,11 +20,14 @@ export interface SessionUser {
 
 export type ReviewTab = 'unclaimed' | 'mine' | 'approved'
 
+export type ResponseType = 'general' | 'statement'
+
 export interface ReviewListItem {
   draftId: string
   caseCode: string
   title: string
   caseType: CaseType
+  responseType: ResponseType
   dentistName: string
   risk: RiskLevel
   positionStrength: number
@@ -51,7 +54,8 @@ export interface DraftParagraph {
 }
 
 export interface DraftSection {
-  kind: 'facts' | 'defenses' | 'requests'
+  // general: facts, defenses, requests; statement (إفادة): facts, treatment, complaint_response, documents
+  kind: 'facts' | 'defenses' | 'requests' | 'treatment' | 'complaint_response' | 'documents'
   heading: string
   paragraphs: DraftParagraph[]
 }
@@ -115,6 +119,7 @@ export interface ReviewDetail {
   caseCode: string
   title: string
   caseType: CaseType
+  responseType: ResponseType
   claimType: ClaimType
   authority: string
   complaintNo: string

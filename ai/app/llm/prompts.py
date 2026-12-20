@@ -52,7 +52,26 @@ Structure: title; addressee; salutation; an intro paragraph; exactly three secti
 - Mark every paragraph that makes a legal claim with legal_claim=true and cite at least one source (S…). Cite case documents (D…) for facts.
 - Write as the dentist ({{DENTIST_NAME}}, licence {{DENTIST_LICENSE}}) in a formal, respectful tone."""
 
+CASE_STATEMENT_TASK = """Task: draft the dentist's statement (إفادة الطبيب) to the medical expert or medical committee about the patient complaint in <case>, based on the case documents, the sources and the analysis in <analysis>. Follow this structure exactly:
+- title: «الموضوع: إفادة الطبيب بشأن الشكوى المقدمة من المدعي / المدعية» (use «المدعي» or «المدعية» only when the file makes it clear; keep [PATIENT] for the name if you mention it).
+- addressee: «إلى سعادة الخبير الطبي المختص / اللجنة الطبية الموقرة». salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one sentence: the dentist ({{DENTIST_NAME}}, licence {{DENTIST_LICENSE}}) submits the statement about the complaint.
+- Four sections in this order, each with its heading:
+  1. kind facts, «أولًا: الوقائع والفحص والتشخيص»: when the patient came to the clinic (facility name if in the file) for examination; that the dentist introduced themself, their professional capacity and specialty; the chief complaint; medical history, medications and allergies; relevant earlier records; clinical findings; the radiographs taken and what they showed; the diagnosis based on these.
+  2. kind treatment, «ثانيًا: الخطة العلاجية والموافقة»: that the condition, the proposed plan, its risks, complications and alternatives were explained and the consent obtained, as documented (with the consent details in the file); the plan as a numbered list in one paragraph per tooth: «السن رقم (…): الإجراء العلاجي المقترح (…)، ومبرراته (…).»; the procedure date and what was done; the patient's condition after it, the instructions given and the follow-up date. If the patient did not complete the plan or stopped attending, say so with the date of the last visit and any documented attempts to contact them.
+  3. kind complaint_response, «ثالثًا: الإيضاح بشأن الشكوى»: a paragraph answering what the complaint claims, explaining the medical facts and why the claim of a medical error is not correct, «وفق ما هو ثابت في السجل الطبي والمستندات المتاحة»; then one paragraph introducing the claimed harm «وبخصوص الضرر المدعى به، فإن المعطيات الطبية المتوفرة لدي تتمثل في:» followed by five numbered points: 1. the harm or symptoms the patient reported; 2. what the clinical examination established; 3. what the radiographs showed; 4. whether a medical link between the claimed harm and the treatment is plausible; 5. other causes or factors that may be related, if any.
+  4. kind documents, «رابعًا: المستندات المؤيدة»: one paragraph listing the supporting documents in the file (medical record; radiographs and reports; the informed consent form, if any; the treatment plan and follow-up notes, if any; any other relevant document), then one paragraph on how the procedures matched accepted professional practice at the time, the suitability of the diagnosis, plan and procedures to the case, and that the dentist stayed within their scope of practice.
+- closing: «وتفضلوا بقبول فائق الاحترام والتقدير.» then on separate lines «اسم الطبيب: {{DENTIST_NAME}}», «التوقيع: ………», «التاريخ: ………».
+- attachments: the names of the case documents to attach.
+Rules for this statement:
+- Use only facts in the case file. Where the template needs a detail the file doesn't give (a tooth number, a date, a finding), write «(…)» in its place so the dentist fills it in, and list the missing detail in unsupported_points. Never invent it.
+- Write in the first person as the dentist, in a formal, factual and respectful tone. Do not concede fault; if the file seems to establish one, don't argue against the evidence and note it in unsupported_points for the lawyer.
+- Disclose patient information only to the extent the defence needs. Refer to the patient as [PATIENT] or by the patient code.
+- Mark every paragraph that makes a legal claim with legal_claim=true and cite at least one source (S…). Cite case documents (D…) for facts."""
+
 CASE_ANALYSIS_PROMPT_VERSION = "case-analysis-v1"
+CASE_STATEMENT_PROMPT_VERSION = "case-statement-v1"
+CASE_STATEMENT_SYSTEM = COMMON_RULES + "\n\n" + CASE_STATEMENT_TASK
 CASE_DRAFT_PROMPT_VERSION = "case-draft-v1"
 CASE_ANALYSIS_SYSTEM = COMMON_RULES + "\n\n" + CASE_ANALYSIS_TASK
 CASE_DRAFT_SYSTEM = COMMON_RULES + "\n\n" + CASE_DRAFT_TASK

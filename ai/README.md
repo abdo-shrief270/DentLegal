@@ -35,6 +35,7 @@ Request and response shapes match `backend/app/Modules/Ai/` (the Laravel client)
 3. **Bundle:** `<sources>`, `<case>` fields and `<case_document id="D1" kind=… pages=… ocr_confidence=…>` with page markers. Everything is escaped.
 4. **Size guard:** large bundles are token-counted with the API and refused above 150k tokens (`bundle_too_large`), never truncated.
 5. **Claude** with effort `high`, up to 32k output tokens, same request shape as the consultant.
+   The draft takes a `response_type`: `general` (facts, defenses, requests) or `statement`, the dentist's «إفادة» to the medical expert or committee (facts and diagnosis, treatment and consent, response to the complaint, supporting documents), with «(…)» where the dentist must fill a detail. The backend picks `statement` for complaints and official notices.
 6. **Verification:** document citations resolve to the page the quote is on (`document_page_id`). Analysis points may rest on a document alone; draft paragraphs with `legal_claim` need a source. One repair call when the gate fails.
 7. **Analysis** returns `source_chunk_ids`; the **draft** call passes them back so the draft sees the same sources under the same S refs as the analysis it builds on. `sources_sufficient` is false when retrieval found too little, whatever the model said.
 

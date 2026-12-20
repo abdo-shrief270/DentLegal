@@ -17,9 +17,16 @@ from app.core.errors import ServiceError
 from app.llm.client import Budget, ClaudeClient, LlmCall, LlmChoice
 from app.llm.consult import para_json, sources_json
 from app.llm.context import DocPage, DocumentEntry, Manifest, build_documents, build_sources, escape
-from app.llm.prompts import CASE_ANALYSIS_PROMPT_VERSION, CASE_ANALYSIS_SYSTEM, CASE_DRAFT_PROMPT_VERSION, CASE_DRAFT_SYSTEM
+from app.llm.prompts import (
+    CASE_ANALYSIS_PROMPT_VERSION,
+    CASE_ANALYSIS_SYSTEM,
+    CASE_DRAFT_PROMPT_VERSION,
+    CASE_DRAFT_SYSTEM,
+    CASE_STATEMENT_PROMPT_VERSION,
+    CASE_STATEMENT_SYSTEM,
+)
 from app.llm.runner import Outcome, StructuredRunner
-from app.llm.schemas import CASE_ANALYSIS_SCHEMA, DRAFT_SCHEMA, SCHEMA_VERSION, CaseAnalysis, DraftResponse
+from app.llm.schemas import CASE_ANALYSIS_SCHEMA, DRAFT_MODELS, SCHEMA_VERSION, CaseAnalysis, DraftResponse, draft_schema
 from app.masking.masker import Masker, PlaceholderState
 from app.retrieval.hybrid import HybridRetriever, RetrievalResult, RetrievedChunk
 from app.retrieval.repository import ChunkRepository
@@ -121,8 +128,15 @@ class CaseService:
         source_chunk_ids: list[int],
         budget: Budget | None = None,
         llm: LlmChoice | None = None,
+        response_type: str = "general",
     ) -> dict[str, Any]:
+        """`response_type`: «general» (facts, defenses, requests) or «statement» (the dentist's إفادة, the client's template)."""
         llm = llm or LlmChoice()
+        system, version = (
+            (CASE_STATEMENT_SYSTEM, CASE_STATEMENT_PROMPT_VERSION)
+            if response_type == "statement"
+            else (CASE_DRAFT_SYSTEM, CASE_DRAFT_PROMPT_VERSION)
+        )
         case, documents, residual = self._guard(case, documents)
         rows = self._repo.fetch(source_chunk_ids)
         if source_chunk_ids and not rows:
@@ -133,14 +147,14 @@ class CaseService:
         manifest: Manifest = {**sources, **{d.ref: d for d in documents}}
         messages = self._messages(source_block, case, documents, extra=f"\n<analysis>\n{_analysis_block(analysis)}\n</analysis>")
         effort = llm.effort or self._s.draft_effort
-        call = LlmCall(CASE_DRAFT_SYSTEM, messages, DRAFT_SCHEMA, effort, self._s.case_max_tokens, llm.model)
+        call = LlmCall(system, messages, draft_schema(response_type), effort, self._s.case_max_tokens, llm.model)
         counted = self._size_guard(call)
 
         outcome = self._runner.run(
             system=call.system,
             messages=messages,
             schema=call.schema,
-            model=DraftResponse,
+            model=DRAFT_MODELS[response_type],
             effort=call.effort,
             max_tokens=call.max_tokens,
             verify=lambda d: verify([Claim(p.text, p.legal_claim, p.citations) for p in d.paragraphs()], manifest),
@@ -149,7 +163,7 @@ class CaseService:
             input_tokens=counted,
             llm_model=call.model,
         )
-        run = self._run_meta("case_draft", CASE_DRAFT_PROMPT_VERSION, retrieval, outcome, residual)
+        run = self._run_meta("case_draft", version, retrieval, outcome, residual)
         base = {"sources": sources_json(retrieval, sources), "run": run}
         if outcome.refused or outcome.parsed is None or outcome.verification is None:
             return {"status": "refused", "draft": None, **base}
@@ -158,6 +172,7 @@ class CaseService:
         checks = iter(v.paragraphs)
         intro_check = next(checks)
         draft = {
+            "response_type": response_type,
             "title": d.title,
             "addressee": d.addressee,
             "salutation": d.salutation,

@@ -6,6 +6,7 @@ const emit = defineEmits<{ openDocument: [doc: CaseDocumentRef] }>()
 
 const facts = computed(() => [
   { label: 'نوع القضية', value: CASE_TYPE_LABELS[props.detail.caseType] },
+  { label: 'نوع الرد', value: RESPONSE_TYPE_LABELS[props.detail.responseType] ?? RESPONSE_TYPE_LABELS.general },
   { label: 'الجهة', value: props.detail.authority },
   { label: 'رقم الشكوى', value: props.detail.complaintNo },
   { label: 'الإجراء', value: props.detail.procedure },

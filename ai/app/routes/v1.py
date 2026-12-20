@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import StreamingResponse
@@ -268,6 +268,8 @@ class DraftIn(AnalyzeIn):
     analysis: CaseAnalysis  # the `raw` analysis returned by /v1/case/analyze
     # Empty when the analysis found no relevant sources; legal claims in the draft are then flagged «غير مسند».
     source_chunk_ids: list[int] = Field(max_length=30)
+    # The procedural stage the draft answers (app/llm/schemas.py RESPONSE_SECTIONS): «statement» is the إفادة.
+    response_type: Literal["general", "statement"] = "general"
 
 
 def _case_inputs(body: AnalyzeIn) -> tuple[CaseFacts, list[DocumentEntry]]:
@@ -316,7 +318,9 @@ def case_draft(body: DraftIn, c: C) -> dict[str, Any]:
     case, docs = _case_inputs(body)
     with c.pool.connection() as conn:
         budget, llm = Budget(body.budget_usd), _choice(body.llm)
-        return _run_case(lambda: _case_service(c, conn).draft(case, docs, body.analysis, body.source_chunk_ids, budget, llm))
+        return _run_case(
+            lambda: _case_service(c, conn).draft(case, docs, body.analysis, body.source_chunk_ids, budget, llm, body.response_type)
+        )
 
 
 # --- documents and knowledge sources ----------------------------------------------------------------------------------

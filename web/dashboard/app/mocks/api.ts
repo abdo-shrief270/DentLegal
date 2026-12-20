@@ -137,7 +137,7 @@ export function createMockApi(): DashboardApi {
     return review
   }
   const toListItem = (r: ReviewDetail): ReviewListItem => ({
-    draftId: r.draftId, caseCode: r.caseCode, title: r.title, caseType: r.caseType, dentistName: r.dentist.name, risk: r.risk,
+    draftId: r.draftId, caseCode: r.caseCode, title: r.title, caseType: r.caseType, responseType: r.responseType, dentistName: r.dentist.name, risk: r.risk,
     positionStrength: r.positionStrength, submittedAt: r.versions[0]!.createdAt, claimedBy: r.claimedBy,
     claimedAt: r.claimedBy ? r.versions[0]!.createdAt : null, approvedAt: r.approvedAt, status: r.status,
     flagsCount: r.checks.filter((c) => !c.ok).length,

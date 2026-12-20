@@ -7,7 +7,8 @@ checks the schema can't express. A Pydantic failure is retried once, then the ru
 
 from __future__ import annotations
 
-from typing import Any, Literal
+import copy
+from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -164,6 +165,24 @@ class CaseAnalysis(_Strict):
 
 # --- draft ------------------------------------------------------------------------------------------------------------
 
+# Response types (the client's procedural stages) and the sections each one's draft has, in order. «general» is the
+# original free-form reply (facts, defenses, requests); «statement» is the dentist's إفادة to the medical expert or
+# committee, following the template agreed with the client. The other stages get their types when their templates arrive.
+RESPONSE_SECTIONS: dict[str, tuple[str, ...]] = {
+    "general": ("facts", "defenses", "requests"),
+    "statement": ("facts", "treatment", "complaint_response", "documents"),
+}
+SECTION_ORDER = RESPONSE_SECTIONS["general"]
+SECTION_KINDS: tuple[str, ...] = tuple(dict.fromkeys(k for kinds in RESPONSE_SECTIONS.values() for k in kinds))
+
+
+def draft_schema(response_type: str = "general") -> dict[str, Any]:
+    """The draft JSON schema with the section kinds of `response_type` only."""
+    schema = copy.deepcopy(DRAFT_SCHEMA)
+    schema["properties"]["sections"]["items"]["properties"]["kind"]["enum"] = list(RESPONSE_SECTIONS[response_type])
+    return schema
+
+
 DRAFT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
@@ -180,7 +199,7 @@ DRAFT_SCHEMA: dict[str, Any] = {
                 "additionalProperties": False,
                 "required": ["kind", "heading", "paragraphs"],
                 "properties": {
-                    "kind": {"type": "string", "enum": ["facts", "defenses", "requests"]},
+                    "kind": {"type": "string", "enum": list(SECTION_ORDER)},
                     "heading": {"type": "string"},
                     "paragraphs": {"type": "array", "items": {"$ref": "#/$defs/para"}},
                 },
@@ -193,11 +212,9 @@ DRAFT_SCHEMA: dict[str, Any] = {
     "$defs": _DEFS,
 }
 
-SECTION_ORDER = ("facts", "defenses", "requests")
-
 
 class DraftSection(_Strict):
-    kind: Literal["facts", "defenses", "requests"]
+    kind: Literal["facts", "defenses", "requests", "treatment", "complaint_response", "documents"]
     heading: str = Field(min_length=3, max_length=120)
     paragraphs: list[Para] = Field(min_length=1, max_length=15)
 
@@ -208,6 +225,8 @@ class DraftSection(_Strict):
 
 
 class DraftResponse(_Strict):
+    ORDER: ClassVar[tuple[str, ...]] = RESPONSE_SECTIONS["general"]
+
     title: str = Field(min_length=5, max_length=300)
     addressee: str = Field(min_length=3, max_length=400)
     salutation: str = Field(max_length=200)
@@ -219,10 +238,19 @@ class DraftResponse(_Strict):
 
     @field_validator("sections")
     @classmethod
-    def _three_sections_in_order(cls, v: list[DraftSection]) -> list[DraftSection]:
-        if tuple(s.kind for s in v) != SECTION_ORDER:
-            raise ValueError("sections must be facts, defenses, requests in this order")
+    def _sections_in_order(cls, v: list[DraftSection]) -> list[DraftSection]:
+        if tuple(s.kind for s in v) != cls.ORDER:
+            raise ValueError(f"sections must be {', '.join(cls.ORDER)} in this order")
         return v
 
     def paragraphs(self) -> list[Para]:
         return [self.intro, *(p for s in self.sections for p in s.paragraphs)]
+
+
+class StatementDraft(DraftResponse):
+    """The dentist's إفادة (response type «statement»)."""
+
+    ORDER: ClassVar[tuple[str, ...]] = RESPONSE_SECTIONS["statement"]
+
+
+DRAFT_MODELS: dict[str, type[DraftResponse]] = {"general": DraftResponse, "statement": StatementDraft}

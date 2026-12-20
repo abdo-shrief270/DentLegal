@@ -32,7 +32,7 @@ class Draft extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['case_id', 'analysis_id', 'status', 'current_version_id', 'approved_version_id', 'reviewer_id', 'claimed_at', 'approved_at'];
+    protected $fillable = ['case_id', 'analysis_id', 'response_type', 'status', 'current_version_id', 'approved_version_id', 'reviewer_id', 'claimed_at', 'approved_at'];
 
     protected function casts(): array
     {

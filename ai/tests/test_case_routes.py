@@ -212,6 +212,76 @@ def test_draft_uses_the_analysis_sources_and_verifies_paragraphs(make_client: An
     assert "<analysis>" in str(fake.calls[0]["messages"]) and fake.calls[0]["output_config"]["effort"] == "high"
 
 
+STATEMENT = ("facts", "treatment", "complaint_response", "documents")
+
+
+def statement_payload(kw: dict[str, Any], sections: tuple[str, ...] = STATEMENT) -> dict[str, Any]:
+    """The إفادة: the same paragraphs, in the statement's four sections."""
+    base = draft_payload(kw)
+    by_kind = {s["kind"]: s["paragraphs"] for s in base["sections"]}
+    paras = {
+        "facts": by_kind["facts"],
+        "treatment": by_kind["facts"],
+        "complaint_response": by_kind["defenses"],
+        "documents": by_kind["requests"],
+    }
+    headings = {
+        "facts": "أولًا: الوقائع والفحص والتشخيص",
+        "treatment": "ثانيًا: الخطة العلاجية والموافقة",
+        "complaint_response": "ثالثًا: الإيضاح بشأن الشكوى",
+        "documents": "رابعًا: المستندات المؤيدة",
+    }
+    return {
+        **base,
+        "title": "الموضوع: إفادة الطبيب بشأن الشكوى المقدمة من المدعي",
+        "addressee": "إلى سعادة الخبير الطبي المختص / اللجنة الطبية الموقرة",
+        "sections": [{"kind": k, "heading": headings[k], "paragraphs": paras[k]} for k in sections],
+        "unsupported_points": ["رقم السن محل الشكوى"],
+    }
+
+
+def test_a_statement_follows_the_template_sections(make_client: Any) -> None:
+    raw, ids = _analysis_and_ids(make_client)
+    tc, fake = make_client(lambda kw, n: message(statement_payload(kw)))
+    body = tc.post(
+        "/v1/case/draft",
+        headers=AUTH,
+        json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": "statement"},
+    ).json()
+    assert body["status"] == "ok" and body["run"]["prompt_version"] == "case-statement-v1"
+    d = body["draft"]
+    assert d["response_type"] == "statement" and [s["kind"] for s in d["sections"]] == list(STATEMENT)
+    assert d["unsupported_points"] == ["رقم السن محل الشكوى"]
+    system = fake.calls[0]["system"][0]["text"]
+    assert "إلى سعادة الخبير الطبي المختص" in system and "«(…)»" in system
+    kinds = fake.calls[0]["output_config"]["format"]["schema"]["properties"]["sections"]["items"]["properties"]["kind"]["enum"]
+    assert kinds == list(STATEMENT)
+
+
+def test_a_statement_in_the_general_shape_is_retried(make_client: Any) -> None:
+    raw, ids = _analysis_and_ids(make_client)
+    tc, fake = make_client(lambda kw, n: message(draft_payload(kw) if n == 1 else statement_payload(kw)))
+    body = tc.post(
+        "/v1/case/draft",
+        headers=AUTH,
+        json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": "statement"},
+    ).json()
+    assert len(fake.calls) == 2 and body["status"] == "ok"
+
+
+def test_the_general_draft_stays_the_default(make_client: Any) -> None:
+    raw, ids = _analysis_and_ids(make_client)
+    tc, _ = make_client(lambda kw, n: message(draft_payload(kw)))
+    body = tc.post("/v1/case/draft", headers=AUTH, json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids}).json()
+    assert body["draft"]["response_type"] == "general" and body["run"]["prompt_version"] == "case-draft-v1"
+    r = tc.post(
+        "/v1/case/draft",
+        headers=AUTH,
+        json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": "appeal"},
+    )
+    assert r.status_code == 422  # not built yet: waits for the client's template
+
+
 def test_legal_claims_resting_only_on_documents_are_flagged(make_client: Any) -> None:
     raw, ids = _analysis_and_ids(make_client)
 

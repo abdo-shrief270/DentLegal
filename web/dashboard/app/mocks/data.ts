@@ -199,7 +199,7 @@ export function buildReviews(): ReviewDetail[] {
       versions.push({ id: 'v2', no: 2, authorType: 'lawyer', authorName: 'أ. سارة العتيبي', createdAt: c.approvedAt!, note: 'تعديل صياغة الوقائع', locked: true, content: v2content })
     }
     return {
-      draftId: c.draftId, caseCode: c.caseCode, title: c.title, caseType: c.caseType, claimType: c.claimType, authority: c.authority,
+      draftId: c.draftId, caseCode: c.caseCode, title: c.title, caseType: c.caseType, responseType: 'general', claimType: c.claimType, authority: c.authority,
       complaintNo: c.complaintNo, procedure: c.procedure, procedureDate: c.procedureDate, patientCode: c.patientCode,
       factsMasked: isMain
         ? 'يدّعي المريض [PATIENT] استمرار تنميل في الشفة السفلية والذقن (الجهة اليسرى) منذ إجراء الزراعة، ويطالب بالتعويض عن الضرر وتكاليف العلاج. موعد أخذ الإفادة 29 أكتوبر 2026.'

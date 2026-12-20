@@ -31,8 +31,9 @@ final class SaveVersionRequest extends FormRequest
             'content.attachments' => ['present', 'array', 'max:20'],
             'content.attachments.*' => ['string', 'max:200'],
             ...$paragraph('content.intro'),
-            'content.sections' => ['required', 'array', 'min:1', 'max:3'],
-            'content.sections.*.kind' => ['required', 'in:facts,defenses,requests'],
+            // The general reply has 3 sections (facts, defenses, requests), the إفادة 4 (facts, treatment, complaint_response, documents).
+            'content.sections' => ['required', 'array', 'min:1', 'max:4'],
+            'content.sections.*.kind' => ['required', 'in:facts,defenses,requests,treatment,complaint_response,documents'],
             'content.sections.*.heading' => ['required', 'string', 'max:120'],
             'content.sections.*.paragraphs' => ['required', 'array', 'min:1', 'max:20'],
             ...$paragraph('content.sections.*.paragraphs.*'),
