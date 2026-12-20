@@ -86,7 +86,8 @@ def conn(db_url: str) -> Iterator[psycopg.Connection[Any]]:
 
 @pytest.fixture
 def settings(db_url: str) -> Settings:
-    return Settings(database_url=db_url)
+    # Query rewriting is off here so each test's fake Claude sees only the answer call; tests/test_rewrite.py turns it on.
+    return Settings(database_url=db_url, consult_query_variants=0)
 
 
 # --- fake Claude -------------------------------------------------------------------------------------------------

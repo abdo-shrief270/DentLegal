@@ -13,6 +13,6 @@ trigram_min_hits: 5          # add pg_trgm similarity when full-text search find
 trigram_threshold: 0.2
 tau_keep: 0.20               # sigmoid reranker score to keep a chunk
 tau_answer: 0.35             # best score below this → refuse without calling the LLM
-top_consult: 8
+top_consult: 10                # sources in the prompt; the question and its rewordings (app/llm/rewrite.py) feed one ranking
 top_case: 15
 hnsw_ef_search: 100

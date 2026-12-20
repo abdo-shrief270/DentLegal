@@ -1,6 +1,7 @@
 """The consultant route (PROJECT1_PLAN.md §5.5–5.9, story S2.5).
 
-masked question → residual PII guard → hybrid retrieval → refusal gate (no LLM call below τ_answer)
+masked question → residual PII guard → query rewriting (a few rewordings, app/llm/rewrite.py) → hybrid retrieval over
+the question and its rewordings together → refusal gate (no LLM call below τ_answer)
 → Claude (ConsultAnswer) → validation → citation verification → one repair call → answer with verified citations.
 """
 
@@ -20,7 +21,9 @@ from app.llm.prompts import (
     CONSULT_PROMPT_VERSION,
     CONSULT_SYSTEM,
     REFUSAL_TEXT,
+    REWRITE_PROMPT_VERSION,
 )
+from app.llm.rewrite import QueryRewriter
 from app.llm.runner import StructuredRunner
 from app.llm.schemas import CONSULT_SCHEMA, SCHEMA_VERSION, ConsultAnswer
 from app.masking.masker import Masker, PlaceholderState
@@ -39,6 +42,7 @@ class CaseContext:
     source_chunk_ids: tuple[int, ...] = ()
 
 
+ANSWER_INPUT_ESTIMATE = 15_000  # tokens of a consult prompt at most (sources + case + history), for the rewrite's budget reserve
 CASE_SOURCES_KEPT = 5  # analysis sources added to the question's own; the prompt stays near a plain answer's size
 
 
@@ -83,6 +87,8 @@ class ConsultService:
         self._retriever = retriever
         self._repo = repo  # needed for case follow-ups (the analysis's sources by id)
         self._runner = StructuredRunner(claude)
+        self._claude = claude
+        self._rewriter = QueryRewriter(claude, settings)
         self._masker = masker
         self._s = settings
 
@@ -108,17 +114,31 @@ class ConsultService:
         if case is not None:
             case = CaseContext(guarded.texts[1 + 2 * n], guarded.texts[2 + 2 * n], case.source_chunk_ids)
 
-        retrieval = self._retriever.retrieve(question, self._s.retrieval.top_consult)
+        reserve = self._claude.worst_cost(ANSWER_INPUT_ESTIMATE, self._s.consult_max_tokens, llm.model)
+        rewrite = self._rewriter.rewrite(question, [(t.question, t.answer) for t in history], budget, case.facts if case else None, reserve)
+        # Dense scoring keeps each chunk's best similarity over all the queries; a cross-encoder scores against the
+        # question and its first rewording (the standalone restatement), keeping the better: the dentist's own wording
+        # isn't the only judge, and the slow reranker runs at most twice.
+        rerank_query = [question, *rewrite.queries[:1]]
+        retrieval = self._retriever.retrieve_many(
+            [question, *rewrite.queries], rerank_query, self._s.retrieval.top_consult, scorer=self._s.retrieval.consult_scorer
+        )
         if case is not None:
             retrieval = self._with_case_sources(retrieval, case)
         run: dict[str, Any] = {
             "run_type": "case_followup" if case else "consult",
             "prompt_version": CASE_FOLLOWUP_PROMPT_VERSION if case else CONSULT_PROMPT_VERSION,
             "schema_version": SCHEMA_VERSION,
-            "retrieval": {**retrieval.params, "best_score": round(retrieval.best_score, 4), "explicit_refs": retrieval.explicit_refs},
+            "retrieval": {
+                **retrieval.params,
+                "best_score": round(retrieval.best_score, 4),
+                "explicit_refs": retrieval.explicit_refs,
+                "query_variants": len(rewrite.queries),
+            },
             "residual_pii": guarded.residual_pii,
-            "llm": [],
-            "cost_usd": 0.0,
+            "rewrite_prompt_version": REWRITE_PROMPT_VERSION if rewrite.calls else None,
+            "llm": list(rewrite.calls),
+            "cost_usd": round(sum(float(c["cost_usd"]) for c in rewrite.calls), 6),
         }
         if not retrieval.answerable or not retrieval.chunks:
             return self._refusal("refused_retrieval", retrieval, {}, run)
@@ -136,7 +156,12 @@ class ConsultService:
             llm_model=llm.model,
             preview=PartialText(on_preview) if on_preview else None,
         )
-        run.update(llm=outcome.calls, cost_usd=outcome.cost_usd, repaired=outcome.repaired, repair_skipped=outcome.repair_skipped)
+        run.update(
+            llm=[*rewrite.calls, *outcome.calls],
+            cost_usd=round(run["cost_usd"] + outcome.cost_usd, 6),
+            repaired=outcome.repaired,
+            repair_skipped=outcome.repair_skipped,
+        )
         if outcome.refused or outcome.parsed is None or outcome.verification is None:
             run["refusal_category"] = outcome.refusal_category
             return self._refusal("refused_model", retrieval, manifest, run)

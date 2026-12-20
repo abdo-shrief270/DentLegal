@@ -26,7 +26,7 @@ class RetrievalParams(BaseModel):
     trigram_threshold: float = 0.2
     tau_keep: float = 0.20
     tau_answer: float = 0.35
-    top_consult: int = 8
+    top_consult: int = 10
     # Reranker input per passage (title › headings + text), in tokens. The cross-encoder runs on CPU: its time grows with
     # k_rerank × this, so both are kept small (about 2 s per 500-token passage on the production VPS).
     rerank_max_tokens: int = 256
@@ -129,6 +129,12 @@ class Settings(BaseSettings):
     anthropic_max_retries: int = 3
     consult_effort: Effort = "low"
     consult_max_tokens: int = 8000
+    # Consultant query rewriting: a small, fast model rewords the question into this many search queries, searched
+    # together with the question itself (0 turns it off).
+    consult_query_variants: int = 4
+    rewrite_model: str = "claude-haiku-5-5"
+    rewrite_effort: Effort = "low"
+    rewrite_max_tokens: int = 2000
     analysis_effort: Effort = "high"
     draft_effort: Effort = "high"
     transcribe_effort: Effort = "low"

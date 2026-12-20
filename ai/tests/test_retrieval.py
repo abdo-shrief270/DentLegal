@@ -72,7 +72,7 @@ def test_retrieval_knobs_can_be_tuned_from_the_environment(monkeypatch: Any) -> 
     monkeypatch.setenv("AI_RETRIEVAL_K_RERANK", "8")
     monkeypatch.setenv("AI_RETRIEVAL_RERANK_MAX_TOKENS", "192")
     params = load_retrieval_params()
-    assert (params.k_rerank, params.rerank_max_tokens, params.top_consult) == (8, 192, 8)
+    assert (params.k_rerank, params.rerank_max_tokens, params.top_consult) == (8, 192, 10)
 
 
 def test_dense_scoring_uses_the_similarity_search_and_no_model(conn: psycopg.Connection[Any]) -> None:

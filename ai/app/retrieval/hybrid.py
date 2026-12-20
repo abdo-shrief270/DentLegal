@@ -62,10 +62,15 @@ class HybridRetriever:
         return self.retrieve_many([masked_query], masked_query, top_k, source_codes, scorer=self._p.consult_scorer)
 
     def retrieve_many(
-        self, queries: list[str], rerank_query: str, top_k: int, source_codes: list[str] | None = None, scorer: str | None = None
+        self,
+        queries: list[str],
+        rerank_query: str | list[str],
+        top_k: int,
+        source_codes: list[str] | None = None,
+        scorer: str | None = None,
     ) -> RetrievalResult:
-        """Several queries (case facts, complaint letter, playbook) fused into one ranking, reranked against `rerank_query`.
-        `scorer` defaults to `case_scorer`."""
+        """Several queries (case facts, complaint letter, playbook) fused into one ranking, reranked against `rerank_query`
+        (several: each passage keeps its best score). `scorer` defaults to `case_scorer`."""
         p = self._p
         scorer = scorer or p.case_scorer
         dense_scoring = scorer == "dense"
@@ -111,7 +116,9 @@ class HybridRetriever:
             similarity = self._repo.similarity(candidates, vectors)
             scores = [similarity.get(cid, 0.0) for cid in candidates]
         else:
-            scores = self._reranker.score(rerank_query, passages)
+            rerank_queries = [rerank_query] if isinstance(rerank_query, str) else rerank_query
+            per_query = [self._reranker.score(q, passages) for q in rerank_queries]
+            scores = [max(col) for col in zip(*per_query, strict=True)] if passages else []
         reranked = time.perf_counter()
         timings = {
             "embed_ms": round((embedded - started) * 1000),
