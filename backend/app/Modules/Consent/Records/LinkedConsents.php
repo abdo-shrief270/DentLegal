@@ -135,10 +135,10 @@ final class LinkedConsents
     {
         $parent = $consents->query()->whereKey($parentId)->lockForUpdate()->first() ?? throw new ModelNotFoundException;
         if (! in_array($parent->kind, $kinds, true)) {
-            throw new ApiException(409, 'parent_kind_not_allowed', 'لا يمكن إنشاء هذا الإجراء على هذا النوع من الإقرارات.', ['kind' => $parent->kind->value]);
+            throw new ApiException(409, 'parent_kind_not_allowed', 'لا يمكن إنشاء هذا النوع من الإقرارات المرتبطة على هذا الإقرار.', ['kind' => $parent->kind->value]);
         }
         if ($parent->status !== ConsentStatus::Signed) {
-            throw new ApiException(409, 'consent_not_signed', 'هذا الإجراء متاح للإقرار الموقّع فقط.', ['status' => $parent->status->value]);
+            throw new ApiException(409, 'consent_not_signed', 'هذه العملية متاحة للإقرارات الموقّعة فقط.', ['status' => $parent->status->value]);
         }
 
         return $parent;

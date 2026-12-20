@@ -108,6 +108,6 @@ final class RegisterPatient
 
     private static function duplicate(?string $patientId): ApiException
     {
-        return new ApiException(409, 'patient_duplicate', 'رقم الهوية مسجل لمريض لديك في هذه العيادة.', $patientId === null ? [] : ['patient_id' => $patientId]);
+        return new ApiException(409, 'patient_duplicate', 'رقم الهوية مسجّل مسبقًا لمريض في هذه العيادة.', $patientId === null ? [] : ['patient_id' => $patientId]);
     }
 }

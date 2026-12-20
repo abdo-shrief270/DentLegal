@@ -27,7 +27,7 @@ void main() {
 
     expect(find.text('Root canal treatment consent (demo template)'), findsOneWidget);
     expect(find.text('الإصدار 1'), findsOneWidget);
-    expect(find.text('اعتُمد في \u20662026-12-01\u2069'), findsOneWidget);
+    expect(find.text('اعتُمد بتاريخ \u20662026-12-01\u2069'), findsOneWidget);
     expect(find.byKey(const Key('library-draft-badge')), findsNothing);
     expect(find.byKey(const Key('library-draft-banner')), findsNothing);
     expect(find.byKey(const Key('library-layout-toggle')), findsNothing);
@@ -42,8 +42,8 @@ void main() {
     for (final (n, label, policy) in [
       (2, 'الفوائد', 'editable'),
       (3, 'المخاطر والمضاعفات', 'deletionRestricted'),
-      (5, 'عواقب الرفض', 'locked'),
-      (6, 'التعليمات بعد العلاج', 'editable'),
+      (5, 'عواقب رفض العلاج', 'locked'),
+      (6, 'تعليمات ما بعد العلاج', 'editable'),
     ]) {
       await tester.scrollUntilVisible(section(n), 250, scrollable: scrollable);
       expect(inSection(n, find.text(label)), findsOneWidget, reason: label);
@@ -99,7 +99,7 @@ void main() {
     expect(find.byKey(const Key('library-draft-watermark')), findsOneWidget);
     expect(find.text('تخدير عام'), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('library-condition-minor')), 250, scrollable: find.byType(Scrollable).last);
-    expect(find.text('ولي الأمر أو الممثل النظامي'), findsOneWidget);
+    expect(find.text('وليّ الأمر أو الممثل النظامي'), findsOneWidget);
   });
 
   testWidgets('a template not published for this clinic (409) says so', (tester) async {

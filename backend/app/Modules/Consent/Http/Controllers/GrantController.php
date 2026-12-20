@@ -90,7 +90,7 @@ final class GrantController
         $doctor = ClinicMembership::query()->where('clinic_id', $clinicId)->where('user_id', $doctorId)
             ->where('status', MembershipStatus::Active->value)->first();
         if ($doctor === null || ! $doctor->role->actsAsDoctor()) {
-            FieldErrors::fail('doctor_user_id', 'not_a_clinic_doctor', 'هذا الطبيب ليس طبيبًا فعّالًا في العيادة.');
+            FieldErrors::fail('doctor_user_id', 'not_a_clinic_doctor', 'هذا الشخص ليس طبيبًا فعّالًا في العيادة.');
         }
         $staff = ClinicMembership::query()->where('clinic_id', $clinicId)->where('user_id', $staffId)
             ->where('role', MembershipRole::Staff->value)->exists();

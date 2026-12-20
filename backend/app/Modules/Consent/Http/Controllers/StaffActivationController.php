@@ -26,9 +26,9 @@ final class StaffActivationController
             ...PasswordAuthController::deviceRules(),
         ], ValidationMessages::with([
             'password.required' => 'اكتب كلمة المرور.',
-            'password.min' => 'كلمة المرور 10 أحرف على الأقل.',
+            'password.min' => 'يجب ألا تقل كلمة المرور عن 10 أحرف.',
             'password.max' => 'كلمة المرور أطول من المسموح.',
-            'password.confirmed' => 'تأكيد كلمة المرور لا يطابقها.',
+            'password.confirmed' => 'كلمة المرور وتأكيدها غير متطابقتين.',
             'password.password.letters' => 'يجب أن تحتوي كلمة المرور على حرف واحد على الأقل.',
             'password.password.numbers' => 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.',
             'phone.required' => 'اكتب رقم الجوال.',

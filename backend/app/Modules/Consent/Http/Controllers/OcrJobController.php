@@ -66,7 +66,7 @@ final class OcrJobController
             'patient_id.required' => 'اختر المريض.',
             'patient_id.uuid' => 'معرّف المريض غير صالح.',
             'corrected_fields.*' => 'اسم حقل غير معروف.',
-            'corrected_fields.array' => 'أرسل الحقول التي صُحّحت كقائمة.',
+            'corrected_fields.array' => 'أرسل الحقول المصحّحة في صورة قائمة.',
         ]);
         /** @var list<string> $corrected */
         $corrected = array_values(array_intersect(OcrFields::NAMES, $data['corrected_fields'] ?? []));

@@ -112,7 +112,7 @@ class ConsentPdfHtmlTest extends TestCase
         $this->assertSame([
             'اسم المريض / Patient name خالد مريض تجريبي',
             'رقم الهوية / National ID 1000000017',
-            "جوال ولي الأمر / Guardian's mobile 05• ••• 0101",
+            "جوال وليّ الأمر / Guardian's mobile 05• ••• 0101",
         ], $rows);
         $html = $this->html(self::snapshot(['age' => null, 'medical_file_no' => null]));
         $this->assertStringNotContainsString('Age', $html);
@@ -136,10 +136,10 @@ class ConsentPdfHtmlTest extends TestCase
         $img = $children[2]->getElementsByTagName('img')->item(0);
         $this->assertSame('data:image/png;base64,'.base64_encode(self::SIGNATURE_PNG), $img?->getAttribute('src'), 'The next thing after the name is the signature.');
         $this->assertSame([
-            'صلة القرابة / Relation الأب',
+            'صلة الموقّع بالمريض / Relation الأب',
             'آخر 4 أرقام من الهوية / ID last 4 0025',
-            'تم التأكيد في / Confirmed at 2026-12-19 13:03 (Asia/Riyadh)',
-            'رقم المراجعة / Revision no. 2',
+            'وقت التأكيد / Confirmed at 2026-12-19 13:03 (Asia/Riyadh)',
+            'رقم النسخة / Revision no. 2',
         ], array_map(self::rowText(...), iterator_to_array($children[3]->getElementsByTagName('tr'))));
         // The doctor's acknowledgement with the finalisation time in the clinic's zone.
         $this->assertContains('وقت الاعتماد / Finalised at 2026-12-19 13:10 (Asia/Riyadh)', $this->rows($html, 'doctor-ack-facts'));

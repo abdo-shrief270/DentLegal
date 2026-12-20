@@ -126,7 +126,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('patient-age-field')), '130');
       await tester.tap(find.byKey(const Key('patient-age-apply')));
       await tester.pump();
-      expect(find.text('العمر عدد سنوات صحيح من 0 إلى 120.'), findsOneWidget);
+      expect(find.text('أدخل العمر بالسنوات عددًا صحيحًا من 0 إلى 120.'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('patient-age-field')), '٤٢');
       await tester.tap(find.byKey(const Key('patient-age-apply')));
       await tester.pumpAndSettle();

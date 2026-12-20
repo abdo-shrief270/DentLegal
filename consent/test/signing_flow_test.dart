@@ -61,7 +61,11 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('signatory-start')));
     // The page transition finishes: only patient mode is left.
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.ensureVisible(find.byKey(const Key('signatory-start')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('signatory-start')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const Key('signatory-form')), matching: find.byType(Scrollable)).first,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('signatory-start')));
     await pumpUntil(tester, find.byKey(const Key('reading-continue')));
@@ -342,7 +346,11 @@ void main() {
     await tester.tap(find.byKey(const Key('signatory-role-representative')), warnIfMissed: false);
     await tester.pump();
 
-    await tester.ensureVisible(find.byKey(const Key('signatory-start')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('signatory-start')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const Key('signatory-form')), matching: find.byType(Scrollable)).first,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('signatory-start')));
     await tester.pump();
@@ -352,13 +360,21 @@ void main() {
     await tester.enterText(find.byKey(const Key('signatory-name')), 'سعد مريض تجريبي');
     await tester.enterText(find.byKey(const Key('signatory-relation')), 'الأب');
     await tester.enterText(find.byKey(const Key('signatory-id')), '12345');
-    await tester.ensureVisible(find.byKey(const Key('signatory-start')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('signatory-start')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const Key('signatory-form')), matching: find.byType(Scrollable)).first,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('signatory-start')));
     await tester.pump();
-    expect(find.text('أدخل ١٠ أرقام تبدأ بـ 1 أو 2.'), findsOneWidget);
+    expect(find.text('أدخل 10 أرقام تبدأ بالرقم 1 أو 2.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('signatory-id')), '1000004417');
-    await tester.ensureVisible(find.byKey(const Key('signatory-start')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('signatory-start')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const Key('signatory-form')), matching: find.byType(Scrollable)).first,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('signatory-start')));
     await pumpUntil(tester, find.byKey(const Key('reading-continue')));
@@ -417,7 +433,11 @@ void main() {
     await tester.tap(find.byKey(const Key('consent-present')));
     await pumpUntil(tester, find.byKey(const Key('signatory-start')));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.ensureVisible(find.byKey(const Key('signatory-start')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('signatory-start')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const Key('signatory-form')), matching: find.byType(Scrollable)).first,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('signatory-start')));
     await pumpUntil(tester, find.byKey(const Key('patient-mode-exit')));

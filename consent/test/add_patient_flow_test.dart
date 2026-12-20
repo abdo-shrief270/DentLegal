@@ -52,7 +52,7 @@ void main() {
     await fill(tester, name: '', nationalId: '3012345678');
     await submit(tester);
     expect(find.text('اكتب اسم المريض الكامل.'), findsOneWidget);
-    expect(find.text('رقم الهوية ١٠ أرقام تبدأ بـ 1 أو 2.'), findsOneWidget);
+    expect(find.text('يتكوّن رقم الهوية من 10 أرقام، ويبدأ بالرقم 1 أو 2.'), findsOneWidget);
     expect(repo.creates, isEmpty);
 
     await tester.enterText(find.byKey(const Key('patient-field-nationalId')), '٢٠٤٤٥٥٦٦٧٧');

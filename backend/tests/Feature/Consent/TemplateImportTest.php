@@ -229,7 +229,7 @@ class TemplateImportTest extends TestCase
         $this->assertStringContainsString('يجب أن يكون من النوع ga', $errors[3][0]);
 
         $errors = $this->errors($header("code: MOD-X\nkind: module\ntitle_ar: نموذج\ntitle_en: Test\nselectable: yes"));
-        $this->assertStringContainsString('لا تُختار وحدها', $errors[6][0]);
+        $this->assertStringContainsString('لا يمكن اختيار الوحدة منفردة', $errors[6][0]);
 
         $errors = $this->errors($header("code: LA-X\nkind: general\ntitle_ar: إقرار التخدير الموضعي\ntitle_en: Local anaesthesia consent"));
         $this->assertStringContainsString('وحدات فقط', $errors[3][0]);

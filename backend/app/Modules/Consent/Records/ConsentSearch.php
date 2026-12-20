@@ -63,14 +63,14 @@ final class ConsentSearch
             'sort' => ['sometimes', 'nullable', 'in:created_at,signed_at'],
             'per_page' => ['sometimes', 'integer', 'between:1,'.self::PER_PAGE_MAX],
         ], ValidationMessages::with([
-            'to.after_or_equal' => 'تاريخ النهاية يكون في تاريخ البداية أو بعده.',
-            'signed_to.after_or_equal' => 'تاريخ النهاية يكون في تاريخ البداية أو بعده.',
+            'to.after_or_equal' => 'يجب ألا يسبق تاريخ النهاية تاريخ البداية.',
+            'signed_to.after_or_equal' => 'يجب ألا يسبق تاريخ النهاية تاريخ البداية.',
             'date_format' => 'التاريخ يُكتب بالصيغة YYYY-MM-DD.',
         ]));
 
         $errors = FieldErrors::make();
         if (isset($data['age_min'], $data['age_max']) && (int) $data['age_max'] < (int) $data['age_min']) {
-            $errors->add('age_max', 'gte', 'العمر الأعلى لا يكون أقل من العمر الأدنى.');
+            $errors->add('age_max', 'gte', 'يجب ألا يقل الحد الأعلى للعمر عن الحد الأدنى.');
         }
         $data['status'] = self::list($data['status'] ?? null, array_map(fn (ConsentStatus $s): string => $s->value, ConsentStatus::cases()), 'status', $errors);
         $data['kind'] = self::list($data['kind'] ?? null, array_map(fn (ConsentKind $k): string => $k->value, ConsentKind::cases()), 'kind', $errors);

@@ -192,7 +192,7 @@ void main() {
     const conflict = ApiError('revision_conflict', 'x', status: 409, details: {'current_revision_no': 4});
     expect(conflictRevision(conflict), 4);
     expect(conflictRevision(refused), isNull);
-    expect(customErrorMessage(l10n, conflict), 'تغيّر نص الإقرار منذ فتحه. أعد التحميل ثم احفظ.');
+    expect(customErrorMessage(l10n, conflict), 'تغيّر نص الإقرار منذ أن فتحته. أعد التحميل ثم احفظ.');
     expect(customErrorMessage(l10n, const ApiError('consent_not_draft', 'x', status: 409)), 'لم يعد هذا الإقرار مسودة، فلا يمكن تخصيصه.');
 
     final r = repo({

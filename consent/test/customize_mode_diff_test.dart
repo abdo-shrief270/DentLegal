@@ -100,7 +100,7 @@ void main() {
       await tester.pumpAndSettle();
       final a = tester.widget<RadioListTile<CustomizationMode>>(find.byKey(const Key('custom-save-mode-option-additional_text')));
       expect(a.enabled, isFalse);
-      expect(find.text('غير متاح: بين التعديلات إعادة صياغة أو حذف لنص القالب.'), findsOneWidget);
+      expect(find.text('غير متاح: تتضمن التعديلات إعادة صياغة لنص القالب أو حذفاً منه.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('custom-save-mode-option-advanced')));
       await tester.pumpAndSettle();
 

@@ -206,7 +206,7 @@ final class FinalizeConsent
         }
         if (! hash_equals((string) $party->document_sha256, $documentSha256)
             || ! hash_equals((string) $party->document_sha256, DocumentHash::of($this->preview->document($record, $revision)))) {
-            throw new ApiException(409, 'document_changed', 'تغيّر محتوى الإقرار عمّا وافق عليه الموقّع. أعده إلى المسودة وأعد جلسة التوقيع.', ['revision_no' => $revision->revision_no]);
+            throw new ApiException(409, 'document_changed', 'تغيّر محتوى الإقرار عمّا وافق عليه الموقّع. أعِده إلى حالة المسودة وأعد جلسة التوقيع.', ['revision_no' => $revision->revision_no]);
         }
         if ($record->kind === ConsentKind::Treatment && $record->episode()->value('ga_planned')) {
             $ga = ConsentRecord::query()->where('parent_id', $record->id)->where('kind', ConsentKind::Ga->value)->first(['id', 'status']);

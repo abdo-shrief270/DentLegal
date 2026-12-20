@@ -76,7 +76,7 @@ void main() {
       await pumpFeature(tester, location: ConsentRoutes.preview('cs-4'), consents: seeded());
       await pumpUntil(tester, find.byKey(const Key('consent-header')));
       final header = find.byKey(const Key('consent-header-patient'));
-      expect(find.descendant(of: header, matching: find.textContaining('جوال ولي الأمر \u206605• ••• 0205\u2069')), findsOneWidget);
+      expect(find.descendant(of: header, matching: find.textContaining('جوال وليّ الأمر \u206605• ••• 0205\u2069')), findsOneWidget);
       expect(find.descendant(of: header, matching: find.textContaining('العمر 9 سنوات')), findsOneWidget);
       expect(find.descendant(of: header, matching: find.textContaining('0500000205')), findsNothing);
     });

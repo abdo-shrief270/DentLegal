@@ -236,7 +236,7 @@ void main() {
       await tester.enterText(find.descendant(of: find.byKey(const Key('search-age-max')), matching: find.byType(EditableText)), '٦٥');
       await tester.tap(find.byKey(const Key('search-apply')));
       await tester.pumpAndSettle();
-      expect(find.text('عمر المريض: 50–65 سنة'), findsOneWidget);
+      expect(find.text('عمر المريض: من 50 إلى 65'), findsOneWidget);
       expect(shown(tester).map((c) => c.id), ['cs-15', 'cs-9', 'cs-5']);
     });
 

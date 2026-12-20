@@ -65,7 +65,7 @@ final class ClinicAccess
 
     public static function roleRequired(): ApiException
     {
-        return ApiException::forbidden('clinic_role_required', 'هذا الإجراء لمالك العيادة أو مديرها.');
+        return ApiException::forbidden('clinic_role_required', 'هذه العملية مقصورة على مالك العيادة أو مديرها.');
     }
 
     public static function notFound(): ApiException

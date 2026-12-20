@@ -315,7 +315,7 @@ const fakeTemplates = <FakeTemplate>[
         true,
         false,
         null,
-        'بصفتي ولي أمر المريض أو ممثله النظامي، أوافق على إجراء العلاج تحت التخدير العام.',
+        'بصفتي وليّ أمر المريض أو ممثله النظامي، أوافق على إجراء العلاج تحت التخدير العام.',
         'As the patient\'s parent or legal representative, I agree to the treatment under general anaesthesia.',
       ),
       (

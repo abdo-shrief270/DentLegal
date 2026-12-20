@@ -36,7 +36,7 @@ final class ContentRules
     {
         $errors = [];
         if ($kind === TemplateKind::Module && $selectable) {
-            $errors[] = ['field' => 'selectable', 'code' => 'module_not_selectable', 'message' => 'الوحدة لا تُختار وحدها أبدًا.'];
+            $errors[] = ['field' => 'selectable', 'code' => 'module_not_selectable', 'message' => 'لا يمكن اختيار الوحدة منفردة.'];
         } elseif ($kind->neverSelectable() && $selectable) {
             // §12.3: the server picks the withdrawal or addendum template; the doctor never chooses one.
             $errors[] = ['field' => 'selectable', 'code' => 'kind_not_selectable', 'message' => 'نموذج سحب الموافقة أو الملحق لا يُختار من المكتبة، بل يستخدمه النظام تلقائيًا.'];
@@ -78,14 +78,14 @@ final class ContentRules
         $text = $bodyAr."\n".$bodyEn;
         if (! $isModule && $condition === SectionCondition::Always) {
             if (preg_match('/local\s+an(a)?esthe|تخدير\s*موضعي|التخدير\s*الموضعي|البنج\s*الموضعي/iu', $text) === 1) {
-                $warnings[] = 'يذكر التخدير الموضعي في قسم بلا شرط؛ النص العام للتخدير مكانه الوحدة، والملاحظات الخاصة بالإجراء في قسم بالشرط local_anaesthesia.';
+                $warnings[] = 'النص يذكر التخدير الموضعي في قسم بلا شرط؛ النص العام للتخدير مكانه الوحدة، والملاحظات الخاصة بالإجراء توضع في قسم بالشرط local_anaesthesia.';
             }
             if (preg_match('/x-?ray|radiograph|\bCBCT\b|cone[\s-]beam|الأشعة|أشعة/iu', $text) === 1) {
-                $warnings[] = 'يذكر الأشعة في قسم بلا شرط؛ النص العام للتصوير مكانه الوحدة، والملاحظات الخاصة بالإجراء في قسم بالشرط radiography.';
+                $warnings[] = 'النص يذكر الأشعة في قسم بلا شرط؛ النص العام للتصوير مكانه الوحدة، والملاحظات الخاصة بالإجراء توضع في قسم بالشرط radiography.';
             }
         }
         if ($kind !== TemplateKind::Ga && preg_match('/general\s+an(a)?esthe|تخدير\s*عام|التخدير\s*العام/iu', $text) === 1) {
-            $warnings[] = 'يذكر التخدير العام: له إقرار مستقل (النوع ga) ولا يُدمج في هذا الإقرار أبدًا.';
+            $warnings[] = 'النص يذكر التخدير العام، وله إقرار مستقل (النوع ga) ولا يُدمج في هذا الإقرار.';
         }
 
         return ['errors' => $errors, 'warnings' => $warnings];
@@ -122,7 +122,7 @@ final class ContentRules
                 || preg_match("/{$d}+\\s*(من\\s*كل|من\\s*أصل|في\\s*كل|لكل)\\s*{$d}/u", $line) === 1) {
                 $errors[] = ['line' => $i, 'code' => 'risk_rate_not_allowed', 'message' => 'معدلات المخاطر الرقمية (مثل «1 من كل 1000») غير مسموحة: صِف المخاطر وصفًا نوعيًا.'];
             } elseif (preg_match('/\b(one|a)\s+in\s+(every\s+)?(ten|hundred|a\s+hundred|thousand|a\s+thousand)\b|واحد\s+(من\s+كل|من\s+أصل|في\s+كل)/iu', $line) === 1) {
-                $warnings[] = ['line' => $i, 'message' => 'يبدو معدلَ خطر مكتوبًا بالكلمات؛ صِف المخاطر وصفًا نوعيًا.'];
+                $warnings[] = ['line' => $i, 'message' => 'يبدو أن النص يتضمن معدلَ خطر مكتوبًا بالكلمات؛ صِف المخاطر وصفًا نوعيًا.'];
             }
 
             $rest = preg_replace_callback('/\{\{\s*([^{}]*?)\s*\}\}/u', function (array $m) use (&$errors, $i): string {

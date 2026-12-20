@@ -52,7 +52,7 @@ void main() {
     final repo = seeded();
     await openEditor(tester, repo, 'cs-1');
     expect(find.byKey(const Key('custom-base-revision')), findsOneWidget);
-    expect(find.text('تعدّل على النسخة 1'), findsOneWidget);
+    expect(find.text('تعديل النسخة 1'), findsOneWidget);
     // Policy badges on the blocks.
     expect(find.descendant(of: find.byKey(const Key('custom-block-p1.s1')), matching: find.byKey(const Key('consent-policy-additionOnly'))), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('custom-block-p1.s1')), matching: find.byKey(const Key('consent-mandatory'))), findsOneWidget);
@@ -169,7 +169,7 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('custom-conflict-dialog')));
     expect(find.textContaining('(2)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('custom-conflict-reload')));
-    await pumpUntil(tester, find.text('تعدّل على النسخة 2'));
+    await pumpUntil(tester, find.text('تعديل النسخة 2'));
     expect(find.text('تغيير واحد غير محفوظ'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('custom-save')));
@@ -204,7 +204,7 @@ void main() {
       changes: const [ReplaceChange(key: 'p1.s2', lang: BlockLanguage.ar, text: 'فوائد معدلة.')],
     );
     await openEditor(tester, repo, 'cs-1');
-    expect(find.text('تعدّل على النسخة 2'), findsOneWidget);
+    expect(find.text('تعديل النسخة 2'), findsOneWidget);
     await tester.tap(find.byKey(const Key('custom-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('custom-menu-reset')));
@@ -219,7 +219,7 @@ void main() {
     await tester.tap(find.byKey(const Key('custom-menu-reset')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('custom-reset-confirm')));
-    await pumpUntil(tester, find.text('تعدّل على النسخة 3'));
+    await pumpUntil(tester, find.text('تعديل النسخة 3'));
     expect(find.text('أُعيد النص إلى الأصل في النسخة 3.'), findsOneWidget);
     expect((await repo.revisions('cs-1')).last.mode, CustomizationMode.savedVersion);
     expect((await repo.diff('cs-1')).blocks, isEmpty);
@@ -301,10 +301,10 @@ void main() {
     await tester.tap(find.byKey(const Key('custom-bold-en')));
     await tester.pump();
     expect(c.text, '- **Rest** today');
-    expect(find.text('16 / 4000'), findsOneWidget);
+    expect(find.text('16 من 4000'), findsOneWidget);
     await tester.enterText(field, 'x' * 4001);
     await tester.pump();
-    expect(find.text('4001 / 4000'), findsOneWidget);
+    expect(find.text('4001 من 4000'), findsOneWidget);
   });
 }
 

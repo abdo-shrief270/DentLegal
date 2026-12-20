@@ -242,7 +242,7 @@ class FakeClinicRepository implements ClinicRepository {
       if (doctor == null || doctor.status != MemberStatus.active || !doctor.role.actsAsDoctor) {
         throw FakeClinicStore.error('validation_failed', 422, {
           'fields': {
-            'doctor_user_id': ['هذا الطبيب ليس طبيبًا فعّالًا في العيادة.'],
+            'doctor_user_id': ['هذا الشخص ليس طبيبًا فعّالًا في العيادة.'],
           },
         });
       }

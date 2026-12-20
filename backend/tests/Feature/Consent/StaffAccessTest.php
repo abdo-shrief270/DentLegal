@@ -66,12 +66,12 @@ class StaffAccessTest extends TestCase
         $this->activate('0540002222', 'AAAA-BBBB')->assertStatus(422)->assertJsonPath('error.code', 'access_code_invalid');
         $this->activate('0540003333', $code)->assertStatus(422)->assertJsonPath('error.code', 'access_code_invalid');
         $this->activate('0540002222', $code, 'short')->assertUnprocessable()->assertJsonValidationErrors('password')
-            ->assertJsonPath('error.details.fields.password', ['كلمة المرور 10 أحرف على الأقل.', 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.'])
+            ->assertJsonPath('error.details.fields.password', ['يجب ألا تقل كلمة المرور عن 10 أحرف.', 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.'])
             ->assertJsonPath('error.details.codes.password', ['password_weak']);
         $this->activate('0540002222', $code, '1234567890')->assertUnprocessable()
             ->assertJsonPath('error.details.fields.password', ['يجب أن تحتوي كلمة المرور على حرف واحد على الأقل.']);
         $this->activate('0540002222', $code, self::PASSWORD, 'Other-pass-2026')->assertUnprocessable()->assertJsonValidationErrors('password')
-            ->assertJsonPath('error.details.fields.password', ['تأكيد كلمة المرور لا يطابقها.'])->assertJsonPath('error.details.codes.password', ['confirmed']);
+            ->assertJsonPath('error.details.fields.password', ['كلمة المرور وتأكيدها غير متطابقتين.'])->assertJsonPath('error.details.codes.password', ['confirmed']);
         $this->activate('not-a-phone', $code)->assertUnprocessable()->assertJsonPath('error.details.codes.phone', ['invalid']);
 
         $response = $this->activate('+966 54 000 2222', strtolower(str_replace('-', ' ', $code)))->assertOk()

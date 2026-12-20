@@ -75,10 +75,10 @@ export function sectionChecks(section: Pick<DcSection, 'sectionType' | 'conditio
   }
   const text = `${section.bodyAr}\n${section.bodyEn}`
   if (!isModule && section.condition === 'always') {
-    if (mentionsLocalAnaesthesia(text)) out.push(warn('la_outside_condition', 'يذكر التخدير الموضعي في قسم بلا شرط: النص العام مكانه الوحدة المشتركة، والملاحظة الخاصة بالإجراء في قسم شرطه «عند التخدير الموضعي».'))
-    if (mentionsRadiography(text)) out.push(warn('radiography_outside_condition', 'يذكر الأشعة في قسم بلا شرط: النص العام مكانه الوحدة المشتركة، والملاحظة الخاصة بالإجراء في قسم شرطه «عند التصوير الشعاعي».'))
+    if (mentionsLocalAnaesthesia(text)) out.push(warn('la_outside_condition', 'النص يذكر التخدير الموضعي في قسم بلا شرط: النص العام مكانه الوحدة المشتركة، والملاحظة الخاصة بالإجراء في قسم شرطه «عند التخدير الموضعي».'))
+    if (mentionsRadiography(text)) out.push(warn('radiography_outside_condition', 'النص يذكر الأشعة في قسم بلا شرط: النص العام مكانه الوحدة المشتركة، والملاحظة الخاصة بالإجراء في قسم شرطه «عند التصوير الشعاعي».'))
   }
-  if (kind !== 'ga' && GA_TEXT.test(text)) out.push(warn('ga_mention', 'يذكر التخدير العام: له إقرار مستقل (نوع «تخدير عام») ولا يُدمج في هذا الإقرار.'))
+  if (kind !== 'ga' && GA_TEXT.test(text)) out.push(warn('ga_mention', 'النص يذكر التخدير العام، وله إقرار مستقل (نوع «تخدير عام») ولا يُدمج في هذا الإقرار.'))
   if (section.bodyAr.trim() && section.bodyEn.trim() && placeholdersIn(section.bodyAr) !== placeholdersIn(section.bodyEn)) {
     out.push(warn('placeholder_mismatch', 'الحقول ({{…}}) في النص العربي لا تطابق الحقول في النص الإنجليزي.'))
   }

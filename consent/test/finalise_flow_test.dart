@@ -450,7 +450,11 @@ void main() {
     await tester.tap(find.byKey(const Key('consent-present')));
     await pumpUntil(tester, find.byKey(const Key('signatory-start')));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.ensureVisible(find.byKey(const Key('signatory-start')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('signatory-start')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const Key('signatory-form')), matching: find.byType(Scrollable)).first,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('signatory-start')));
     await pumpUntil(tester, find.byKey(const Key('patient-mode-exit')));

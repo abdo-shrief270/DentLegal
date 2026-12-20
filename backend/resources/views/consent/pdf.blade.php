@@ -128,10 +128,10 @@ table.block td.en { border-right: 0.3pt solid #ddd; }
     <div class="name">{{ $signatory['name'] }}</div>
     <div class="signature"><img src="{{ $signatory['signature'] }}" alt=""></div>
     <table class="facts">
-        @if ($signatory['relation'] !== null)<tr><td class="label">صلة القرابة / <span class="en">Relation</span></td><td class="value">{{ $signatory['relation'] }}</td></tr>@endif
+        @if ($signatory['relation'] !== null)<tr><td class="label">صلة الموقّع بالمريض / <span class="en">Relation</span></td><td class="value">{{ $signatory['relation'] }}</td></tr>@endif
         @if ($signatory['id_last4'] !== null)<tr><td class="label">آخر 4 أرقام من الهوية / <span class="en">ID last 4</span></td><td class="value">{{ $signatory['id_last4'] }}</td></tr>@endif
-        <tr><td class="label">تم التأكيد في / <span class="en">Confirmed at</span></td><td class="value">{{ $signatory['confirmed_at'] }}</td></tr>
-        <tr><td class="label">رقم المراجعة / <span class="en">Revision no.</span></td><td class="value">{{ $signatory['revision_no'] }}</td></tr>
+        <tr><td class="label">وقت التأكيد / <span class="en">Confirmed at</span></td><td class="value">{{ $signatory['confirmed_at'] }}</td></tr>
+        <tr><td class="label">رقم النسخة / <span class="en">Revision no.</span></td><td class="value">{{ $signatory['revision_no'] }}</td></tr>
     </table>
 </div>
 

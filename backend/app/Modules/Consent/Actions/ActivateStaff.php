@@ -87,7 +87,7 @@ final class ActivateStaff
             RateLimiter::hit($key, 3600);
             $this->audit->record('dc.staff.activation_failed', null, null, []);
 
-            throw new ApiException(422, 'access_code_invalid', 'رمز الدخول غير صحيح أو مستخدم أو منتهي الصلاحية. اطلب رمزًا جديدًا من العيادة.');
+            throw new ApiException(422, 'access_code_invalid', 'رمز الدخول غير صحيح أو سبق استخدامه أو انتهت صلاحيته. اطلب رمزًا جديدًا من العيادة.');
         }
         RateLimiter::clear($key);
 

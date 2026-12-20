@@ -65,7 +65,7 @@ final class TemplateProposals
             $sectionId = $block['source']['section_id'] ?? null;
             $section = is_string($sectionId) ? TemplateSection::query()->find($sectionId) : null;
             if ($section === null || ! isset($firstByKey[$key])) {
-                $errors->add("block_keys.{$i}", 'not_proposable', 'يُقترح تعديل أقسام النموذج فقط، لا الأقسام المضافة.');
+                $errors->add("block_keys.{$i}", 'not_proposable', 'يمكن اقتراح تعديلات على أقسام النموذج فقط، لا على الأقسام المضافة.');
 
                 continue;
             }
@@ -85,7 +85,7 @@ final class TemplateProposals
                 ];
             }
             if (! $changed) {
-                $errors->add("block_keys.{$i}", 'unchanged', 'لم يُعدَّل هذا القسم عن نص النموذج.');
+                $errors->add("block_keys.{$i}", 'unchanged', 'نص هذا القسم مطابق لنص النموذج، فلا يوجد تعديل لاقتراحه.');
 
                 continue;
             }
@@ -93,7 +93,7 @@ final class TemplateProposals
             $versionId ??= (string) $block['source']['version_id'];
         }
         if (count($templateIds) > 1) {
-            $errors->add('block_keys', 'mixed_templates', 'اقترح تعديلات نموذج واحد في كل مرة.');
+            $errors->add('block_keys', 'mixed_templates', 'اقترح تعديلات على نموذج واحد في كل مرة.');
         }
         $errors->throwIfAny();
 

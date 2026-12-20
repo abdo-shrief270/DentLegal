@@ -53,14 +53,14 @@ void main() {
     expect(find.text('اكتب اسم المريض الكامل.'), findsOneWidget);
     expect(find.text('رقم الهوية مطلوب.'), findsOneWidget);
     expect(find.text('رقم الجوال مطلوب.'), findsOneWidget);
-    expect(find.text('العمر عدد سنوات صحيح من 0 إلى 120.'), findsNothing);
+    expect(find.text('أدخل العمر بالسنوات عددًا صحيحًا من 0 إلى 120.'), findsNothing);
     expect(submitted, isEmpty);
 
     await enter(tester, PatientField.fullName, 'ليان مازن الحربي');
     await enter(tester, PatientField.nationalId, '2044556677');
     await enter(tester, PatientField.mobile, '0400000123');
     await submit(tester);
-    expect(find.text('رقم جوال سعودي يبدأ بـ 05، مثل 0500000123.'), findsOneWidget);
+    expect(find.text('أدخل رقم جوال سعوديًا يبدأ بـ 05، مثل 0500000123.'), findsOneWidget);
     expect(submitted, isEmpty);
 
     await enter(tester, PatientField.mobile, '٠٥٠٠٠٠٠١٢٣');
@@ -88,7 +88,7 @@ void main() {
 
     await enter(tester, PatientField.age, '121');
     await submit(tester);
-    expect(find.text('العمر عدد سنوات صحيح من 0 إلى 120.'), findsOneWidget);
+    expect(find.text('أدخل العمر بالسنوات عددًا صحيحًا من 0 إلى 120.'), findsOneWidget);
     expect(submitted, isEmpty);
 
     await enter(tester, PatientField.age, '٣٤');
@@ -107,8 +107,8 @@ void main() {
     await enter(tester, PatientField.age, '9');
     expect(find.byKey(const Key('patient-mobile-guardian')), findsOneWidget);
     expect(tester.widget<SwitchListTile>(find.byKey(const Key('patient-mobile-guardian'))).value, isTrue);
-    expect(find.text('هذا الرقم لولي الأمر'), findsOneWidget);
-    expect(find.text('جوال ولي الأمر *'), findsOneWidget, reason: 'the field says whose number it is');
+    expect(find.text('هذا الرقم لوليّ الأمر'), findsOneWidget);
+    expect(find.text('جوال وليّ الأمر *'), findsOneWidget, reason: 'the field says whose number it is');
 
     await submit(tester);
     expect(submitted.last.mobileOwner, MobileOwner.guardian);
@@ -179,12 +179,12 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('patient-add-error')));
 
     expect(find.text('تحقق من الحقول المعلّمة.'), findsOneWidget);
-    expect(find.text('رقم جوال سعودي يبدأ بـ 05، مثل 0500000123.'), findsOneWidget);
-    expect(find.text('العمر عدد سنوات صحيح من 0 إلى 120.'), findsOneWidget);
+    expect(find.text('أدخل رقم جوال سعوديًا يبدأ بـ 05، مثل 0500000123.'), findsOneWidget);
+    expect(find.text('أدخل العمر بالسنوات عددًا صحيحًا من 0 إلى 120.'), findsOneWidget);
     expect(find.text('رقم الهوية مطلوب.'), findsOneWidget);
 
     await enter(tester, PatientField.mobile, '0500000124');
-    expect(find.text('رقم جوال سعودي يبدأ بـ 05، مثل 0500000123.'), findsNothing, reason: 'edited: the server message goes');
-    expect(find.text('العمر عدد سنوات صحيح من 0 إلى 120.'), findsOneWidget);
+    expect(find.text('أدخل رقم جوال سعوديًا يبدأ بـ 05، مثل 0500000123.'), findsNothing, reason: 'edited: the server message goes');
+    expect(find.text('أدخل العمر بالسنوات عددًا صحيحًا من 0 إلى 120.'), findsOneWidget);
   });
 }

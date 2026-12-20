@@ -29,10 +29,10 @@ final class LogoInvalid
         self::UNSUPPORTED_TYPE => 'يقبل النظام شعارات PNG أو JPEG أو WebP أو SVG فقط.',
         self::TOO_LARGE => 'حجم ملف الشعار أكبر من 2 ميجابايت.',
         self::TOO_SMALL => 'الشعار صغير جدًا: يجب ألا يقل الضلع الأطول عن 200 بكسل.',
-        self::DIMENSIONS_TOO_LARGE => 'أبعاد الشعار كبيرة جدًا: يجب ألا يزيد الضلع الأطول عن 4000 بكسل.',
+        self::DIMENSIONS_TOO_LARGE => 'أبعاد الشعار كبيرة جدًا: يجب ألا يزيد الضلع الأطول على 4000 بكسل.',
         self::UNREADABLE => 'تعذّرت قراءة ملف الشعار. جرّب حفظه بصيغة PNG.',
         self::SVG_UNSAFE => 'ملف SVG يحتوي على عناصر غير مسموح بها (نصوص برمجية أو مراجع خارجية).',
-        self::SVG_NO_SIZE => 'ملف SVG بلا أبعاد. احفظه مع viewBox أو استخدم PNG.',
+        self::SVG_NO_SIZE => 'ملف SVG بلا أبعاد. احفظه مع تحديد viewBox أو استخدم PNG.',
         self::SVG_UNAVAILABLE => 'تعذّرت معالجة ملفات SVG حاليًا. استخدم PNG.',
     ];
 

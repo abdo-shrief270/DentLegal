@@ -123,7 +123,7 @@ final class ConsentPdf
         $rows = [
             ['اسم المريض', 'Patient name', $p['full_name'] ?? null],
             ['رقم الهوية', 'National ID', $p['national_id'] ?? null],
-            [$guardianMobile ? 'جوال ولي الأمر' : 'الجوال', $guardianMobile ? "Guardian's mobile" : 'Mobile', $p['mobile_masked'] ?? null],
+            [$guardianMobile ? 'جوال وليّ الأمر' : 'الجوال', $guardianMobile ? "Guardian's mobile" : 'Mobile', $p['mobile_masked'] ?? null],
             ['العمر', 'Age', isset($p['age']) ? (string) $p['age'] : null],
             ['رقم الملف الطبي', 'Medical file no.', $p['medical_file_no'] ?? null],
         ];
@@ -162,7 +162,7 @@ final class ConsentPdf
         $by = $identity['confirmed_by']['name'] ?? null;
         if (is_string($by) && is_string($identity['confirmed_at'] ?? null)) {
             $rows[] = ['مصدر بيانات المريض', 'Source of patient details', $identity['source'] === 'ocr' ? 'ورقة الفحص · Examination sheet' : 'إدخال يدوي · Typed in'];
-            $rows[] = ['راجعها وأكّدها', 'Reviewed and confirmed by', $by];
+            $rows[] = ['راجع البيانات وأكّدها', 'Reviewed and confirmed by', $by];
             $rows[] = ['وقت المراجعة', 'Reviewed at', self::time($identity['confirmed_at'], $tz)];
         }
         $checkedBy = $identity['document_checked_by']['name'] ?? null;

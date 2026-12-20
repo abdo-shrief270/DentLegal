@@ -170,7 +170,7 @@ final class ClinicMembers
     {
         $ownerInvolved = $member->role === MembershipRole::Owner || $newRole === MembershipRole::Owner;
         if ($ownerInvolved && $by->role !== MembershipRole::Owner) {
-            throw ApiException::forbidden('clinic_role_required', 'هذا الإجراء لمالك العيادة فقط.');
+            throw ApiException::forbidden('clinic_role_required', 'هذه العملية مقصورة على مالك العيادة.');
         }
     }
 
