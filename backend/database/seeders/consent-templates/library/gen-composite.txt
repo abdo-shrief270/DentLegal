@@ -1,0 +1,62 @@
+# Client form (Informed_Consent_Cosmetic_Restoration), transcribed for the library. Loads as a draft: the client's dentist and lawyer approve
+# it and the admin publishes it in the portal (plan section 6.6).
+
+@template
+code: GEN-COMPOSITE
+kind: procedure
+specialty: general
+procedure: GEN-COMPOSITE
+title_ar: إقرار الموافقة على إجراءات الأسنان — الحشوات التجميلية
+title_en: Informed Consent Form For Dental Procedure — Cosmetic Restoration
+layout: side_by_side
+selectable: yes
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**الحشوات التجميلية:**
+
+- **حساسية الأسنان:** في كثير من الأحيان بعد إعداد الأسنان لوضع أي ترميم قد تبدو الأسنان حساسة (خفيفة أو شديدة)؛ يمكن أن تستمر الحساسية لفترة قصيرة من الوقت. إذا كانت الحساسية مستمرة أو تدوم لفترة أطول من الوقت، فمن المفروض إخبار طبيب الأسنان لأن هذا يمكن أن يكون علامة على وجود مشكلات أو تضرر في العصب.
+- الكسر.
+- **ضرورة علاج قناة الجذر:** في كثير من الأحيان يكون التسوس عميقاً جداً مما يتسبب في حساسية مفرطة بالسن فنتجه لعلاج الجذور قبل وضع الحشوة النهائية.
+
+[en]
+**Cosmetic Restoration:**
+
+- **Tooth sensitivity:** Often after preparing the teeth for any restoration, mild or severe sensitivity can last for a short period of time. If the sensitivity is persistent or lasts for a longer period of time, it is necessary to inform the dentist because this can be a sign of a nerve problem.
+- Fracture.
+- **The necessity of root canal treatment:** In many cases, the decay is very deep, which causes excessive sensitivity of the teeth, requiring root canal treatment before placing the final filling.
+
+@section
+type: alternatives
+dedupe_key: client.alternatives
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم إطلاعي ومناقشتي بالحلول البديلة لهذا الإجراء.
+
+[en]
+- Alternative methods of treatment have been discussed with me.
+
+@section
+type: patient_ack
+dedupe_key: client.declaration
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم شرح المخاطر والمضاعفات المحتملة لي وأتقبل أنها قد تحصل من هذا الإجراء وأفوضكم بالبدء به.
+- قرأت وفهمت جميع النقاط السابقة.
+- حصلت على الفرصة الكافية لطرح جميع أسئلتي المتعلقة بقراري وتمت الإجابة عليها.
+- تم إحاطتي بطبيعة هذا الإجراء من قبل الطبيب المعالج.
+
+[en]
+- The risks and complications of the procedure have been explained to me. I accept these risks and authorize you to proceed.
+- I have read the above and understand what it says.
+- I have had an opportunity to ask questions and all my questions about my decision have been answered to my full satisfaction.
+- The nature of the procedure has been explained to me by the treating physician.

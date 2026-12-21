@@ -98,21 +98,19 @@ class ConsentPdfHtmlTest extends TestCase
 
     public function test_the_patient_block_follows_the_document_rules(): void
     {
+        // Two facts per row, as on the client's forms; the teeth marked for the procedures close the table.
         $rows = $this->rows($this->html(self::snapshot()), 'patient');
         $this->assertSame([
-            'اسم المريض / Patient name خالد مريض تجريبي',
-            'رقم الهوية / National ID 1000000017',
-            'الجوال / Mobile 05• ••• 0101',
-            'العمر / Age 34',
-            'رقم الملف الطبي / Medical file no. F-7781',
+            'اسم المريض Patient name خالد مريض تجريبي رقم الهوية National ID 1000000017',
+            'الجوال Mobile 05• ••• 0101 العمر Age 34',
+            'رقم الملف الطبي Medical file no. F-7781 رقم السن Tooth No. 36',
         ], $rows);
 
-        // No age, no file number, the guardian's mobile: no empty rows, and the guardian's label.
+        // No age, no file number, the guardian's mobile: no empty facts, and the guardian's label.
         $rows = $this->rows($this->html(self::snapshot(['age' => null, 'medical_file_no' => null, 'mobile_owner' => 'guardian'])), 'patient');
         $this->assertSame([
-            'اسم المريض / Patient name خالد مريض تجريبي',
-            'رقم الهوية / National ID 1000000017',
-            "جوال وليّ الأمر / Guardian's mobile 05• ••• 0101",
+            'اسم المريض Patient name خالد مريض تجريبي رقم الهوية National ID 1000000017',
+            "جوال وليّ الأمر Guardian's mobile 05• ••• 0101 رقم السن Tooth No. 36",
         ], $rows);
         $html = $this->html(self::snapshot(['age' => null, 'medical_file_no' => null]));
         $this->assertStringNotContainsString('Age', $html);
@@ -132,6 +130,9 @@ class ConsentPdfHtmlTest extends TestCase
             }
         }
         $this->assertSame('وليّ الأمر / Guardian', trim($children[0]->textContent));
+        // «أنا الموقع أدناه»: the guardian's box is the ticked one.
+        $this->assertStringContainsString('<span class="cb on"></span>ولي الأمر', $html);
+        $this->assertStringContainsString('<span class="cb"></span>المريض', $html);
         $this->assertSame('وليّ أمر تجريبي', trim($children[1]->textContent));
         $img = $children[2]->getElementsByTagName('img')->item(0);
         $this->assertSame('data:image/png;base64,'.base64_encode(self::SIGNATURE_PNG), $img?->getAttribute('src'), 'The next thing after the name is the signature.');
@@ -180,6 +181,62 @@ class ConsentPdfHtmlTest extends TestCase
         $this->assertStringNotContainsString('class="block"', $html);
         $this->assertStringContainsString('<img src="data:image/png;base64,'.base64_encode('logo-bytes').'" alt="" style="max-height: 18mm;">', $html);
         $this->assertStringContainsString('.brand img { max-width: 120mm; width: auto; height: auto; }', $html);
+    }
+
+    /** @param  array<int, array<string, mixed>>  $procedures */
+    private static function withProcedures(array $procedures, array $clinic = []): FinalSnapshot
+    {
+        $s = self::snapshot();
+        $doc = $s->document;
+        $doc['header']['procedures'] = $procedures;
+        $doc['header']['clinic'] = [...$doc['header']['clinic'], ...$clinic];
+
+        return new FinalSnapshot($doc, $s->documentSha256, $s->signatory, $s->doctor, $s->clinic, $s->identity, $s->templateVersions, $s->logo);
+    }
+
+    public function test_tooth_charts_shade_the_teeth_marked_for_the_procedures(): void
+    {
+        $html = $this->html(self::withProcedures([
+            ['name_ar' => 'علاج عصب', 'name_en' => 'Root canal treatment', 'placeholders' => ['tooth' => '36, 37']],
+            ['name_ar' => 'تاج', 'name_en' => 'Crown', 'placeholders' => ['tooth' => '21, 11, 55']],
+        ]));
+        $doc = new \DOMDocument;
+        @$doc->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        $shaded = function (string $id) use ($doc): array {
+            $chart = $doc->getElementById($id);
+            $this->assertNotNull($chart, "#{$id} is on the page");
+            $out = [];
+            foreach ($chart->getElementsByTagName('span') as $span) {
+                if ($span->getAttribute('class') === 't on') {
+                    $out[] = (int) $span->textContent;
+                }
+            }
+
+            return $out;
+        };
+        // Drawn from the patient's view: the upper right quadrant (18 … 11) first, then 21 … 28, then the lower jaw.
+        $this->assertSame([11, 21, 36, 37], $shaded('chart-permanent'));
+        $this->assertSame([55], $shaded('chart-primary'));
+        $this->assertStringContainsString('<strong class="ltr">11, 21, 36, 37</strong>', $html);
+        $this->assertContains('رقم الملف الطبي Medical file no. F-7781 رقم السن Tooth No. 11, 21, 36, 37, 55', $this->rows($html, 'patient'));
+        $this->assertLessThan(strpos($html, '>11</span>'), strpos($html, '>18</span>'));
+
+        // Only the dentition that has a marked tooth is drawn; no tooth, no chart.
+        $html = $this->html(self::withProcedures([['name_ar' => 'تاج', 'name_en' => 'Crown', 'placeholders' => ['tooth' => '46']]]));
+        $this->assertStringContainsString('id="chart-permanent"', $html);
+        $this->assertStringNotContainsString('id="chart-primary"', $html);
+        $html = $this->html(self::withProcedures([['name_ar' => 'تنظيف', 'name_en' => 'Cleaning', 'placeholders' => ['area' => 'الفك العلوي']]]));
+        $this->assertStringNotContainsString('class="chart', $html);
+        $this->assertStringNotContainsString('Tooth No.', $html);
+    }
+
+    public function test_the_clinic_header_has_the_city_and_licence_when_the_clinic_has_them(): void
+    {
+        $html = $this->html(self::withProcedures([], ['city' => 'الرياض', 'licence_no' => 'TEST-LIC-77']));
+        $this->assertStringContainsString('<span class="label">المدينة / الفرع:</span> الرياض', $html);
+        $this->assertStringContainsString('<span class="label">License:</span> TEST-LIC-77', $html);
+        $this->assertStringNotContainsString('1- My Physician', $html, 'No procedures, no procedure line.');
+        $this->assertStringNotContainsString('City / Branch', $this->html(self::snapshot()));
     }
 
     public function test_markup(): void

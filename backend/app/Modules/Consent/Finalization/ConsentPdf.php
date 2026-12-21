@@ -55,6 +55,8 @@ final class ConsentPdf
             'title_en' => (string) $header['title_en'],
             'clinic_ar' => (string) $clinic['name_ar'],
             'clinic_en' => $clinic['name_en'] === null ? null : (string) $clinic['name_en'],
+            'clinic_city' => self::optional($clinic['city'] ?? null),
+            'clinic_licence' => self::optional($clinic['licence_no'] ?? null),
             'logo' => $logoPng === null ? null : [
                 'src' => 'data:image/png;base64,'.base64_encode($logoPng),
                 'height_mm' => (int) (((array) ($clinic['logo'] ?? []))['height_mm'] ?? $snapshot->clinic['logo_max_height_mm']),
@@ -75,6 +77,7 @@ final class ConsentPdf
                 'name_en' => (string) ((array) $p)['name_en'],
                 'details' => $this->placeholders((array) (((array) $p)['placeholders'] ?? [])),
             ], (array) $header['procedures']),
+            'teeth' => $this->teeth((array) $header['procedures']),
             'blocks' => array_map(fn (mixed $b): array => [
                 'key' => (string) ((array) $b)['key'],
                 'ar' => PdfMarkup::html(((array) $b)['body_ar'] ?? null),
@@ -132,6 +135,42 @@ final class ConsentPdf
             fn (array $r): array => [$r[0], $r[1], (string) $r[2]],
             array_filter($rows, fn (array $r): bool => is_string($r[2]) && trim($r[2]) !== ''),
         ));
+    }
+
+    /**
+     * The teeth marked for the procedures, for the tooth charts: FDI numbers read from each procedure's tooth blank,
+     * split into the permanent (11–48) and primary (51–85) dentitions, plus the list as written on the form.
+     *
+     * @param  array<int|string, mixed>  $procedures
+     * @return array{permanent: list<int>, primary: list<int>, list: string}|null null when no tooth is marked
+     */
+    private function teeth(array $procedures): ?array
+    {
+        $marked = [];
+        foreach ($procedures as $p) {
+            $tooth = ((array) (((array) $p)['placeholders'] ?? []))['tooth'] ?? null;
+            if (is_string($tooth) && preg_match_all('/(?<!\d)([1-4][1-8]|[5-8][1-5])(?!\d)/', $tooth, $m) > 0) {
+                foreach ($m[1] as $n) {
+                    $marked[(int) $n] = true;
+                }
+            }
+        }
+        if ($marked === []) {
+            return null;
+        }
+        $numbers = array_keys($marked);
+        usort($numbers, fn (int $a, int $b): int => [intdiv($a, 10), $a % 10] <=> [intdiv($b, 10), $b % 10]);
+
+        return [
+            'permanent' => array_values(array_filter($numbers, fn (int $n): bool => $n < 50)),
+            'primary' => array_values(array_filter($numbers, fn (int $n): bool => $n > 50)),
+            'list' => implode(', ', $numbers),
+        ];
+    }
+
+    private static function optional(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     /**

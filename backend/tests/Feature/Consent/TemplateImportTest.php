@@ -319,6 +319,13 @@ class TemplateImportTest extends TestCase
         }
         $this->assertSame($radiology->id, $modules[1]->specialty_id);
 
+        // The client's own forms load in every environment, as drafts only: nothing is usable for real patients until
+        // the admin publishes it with both reviewers' names (§6.6).
+        $library = ConsentTemplate::query()->where('kind', 'procedure')->get();
+        $this->assertCount(18, $library);
+        $this->assertContains('ENDO-RCT', $library->pluck('code')->all());
+        $this->assertTrue($library->every(fn (ConsentTemplate $t) => $t->current_version_id === null && $t->selectable));
+
         $this->seed(ConsentDemoTemplateSeeder::class);
         $demo = ConsentTemplate::query()->where('code', 'like', 'DEMO-%')->get()->keyBy('code');
         $this->assertEqualsCanonicalizing(['DEMO-ENDO-RCT', 'DEMO-GEN-EXTRACTION', 'DEMO-PERIO-DEEP-CLEANING', 'DEMO-GA', 'DEMO-WITHDRAWAL', 'DEMO-ADDENDUM'], $demo->keys()->all());
@@ -336,7 +343,7 @@ class TemplateImportTest extends TestCase
         $this->seed(ConsentDemoTemplateSeeder::class);
         $this->assertSame(14, DentalSpecialty::query()->count());
         $this->assertSame(90, Procedure::query()->count());
-        $this->assertSame(8, ConsentTemplate::query()->count());
+        $this->assertSame(26, ConsentTemplate::query()->count());
         $this->assertSame(1, $modules[0]->versions()->count());
         $this->assertSame('published', $published->refresh()->status->value);
     }

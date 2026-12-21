@@ -23,6 +23,9 @@ class StoreConsentRequest extends FormRequest
 
     public const PLACEHOLDER_MAX = 40;
 
+    /** The tooth blank holds the teeth marked on the chart: all 52 FDI numbers, `11, 12, …`, fit. */
+    public const TOOTH_MAX = 220;
+
     /** Checked before validation, so a caller without the grant learns nothing from validation errors. */
     public function authorize(): bool
     {
@@ -42,7 +45,8 @@ class StoreConsentRequest extends FormRequest
             'procedures.*' => ['required', 'array:procedure_id,placeholders'],
             'procedures.*.procedure_id' => ['required', 'uuid'],
             'procedures.*.placeholders' => ['nullable', 'array:'.implode(',', ContentRules::PROCEDURE_PLACEHOLDERS)],
-            'procedures.*.placeholders.*' => ['nullable', 'string', 'max:'.self::PLACEHOLDER_MAX],
+            'procedures.*.placeholders.tooth' => ['nullable', 'string', 'max:'.self::TOOTH_MAX],
+            'procedures.*.placeholders.area' => ['nullable', 'string', 'max:'.self::PLACEHOLDER_MAX],
             'local_anaesthesia' => ['required', 'boolean'],
             'radiography' => ['required', 'boolean'],
             // A GA record hangs off a treatment record (plan §4.4), so GA is planned only with a treatment consent.

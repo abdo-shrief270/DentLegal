@@ -1,0 +1,63 @@
+# Client form (Informed_Consent_Oral_Surgery_Extraction), transcribed for the library. Loads as a draft: the client's dentist and lawyer approve
+# it and the admin publishes it in the portal (plan section 6.6).
+
+@template
+code: GEN-EXTRACTION
+kind: procedure
+specialty: general
+procedure: GEN-EXTRACTION
+title_ar: إقرار الموافقة على جراحة الأسنان وخلع الأسنان
+title_en: Informed Consent Form For Dental Surgery & Tooth Extraction
+layout: side_by_side
+selectable: yes
+
+@section
+type: risks
+dedupe_key: client.extraction.risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**جراحة الأسنان وخلع الأسنان — المخاطر والمضاعفات المحتملة:**
+
+- **النزيف والألم والتورم والعدوى:** من المتوقع حدوث ألم أو تورم أو كدمات أو نزيف مؤقت بعد الخلع أو الجراحة، وقد تحدث عدوى أو التهاب في موضع الجرح أو السنخ الجاف.
+- **كسر الجذور أو العظم أو الأسنان المجاورة:** قد يتكسر جزء من جذر السن أو طبقة رقيقة من العظم أثناء الإجراء مما يستدعي إزالته أو فتحاً جراحياً، أو قد تتأثر حشوات أو تركيبات أو أسنان مجاورة.
+- **تأثر الأعصاب أو الجيوب الأنفية والتخدير:** في الفك السفلي قد يمتد خدر أو تنميل مؤقت أو نادرًا دائم في الشفة أو اللسان أو الذقن، وفي الفك العلوي قد يتأثر الجيب الأنفي أو تنشأ فتحة بين الفم والجيب، كما قد يحدث تحدد مؤقت في فتح الفم أو خدر وتورم نتيجة التخدير.
+
+[en]
+**Dental Surgery & Tooth Extraction — Risks & Potential Complications:**
+
+- **Bleeding, pain, swelling, and infection:** Post-extraction or surgical pain, swelling, bruising, or temporary bleeding are expected, and infection or localized osteitis (dry socket) may occur.
+- **Root, bone, or adjacent tooth injury:** A root tip or thin bone fragment may fracture and require removal or surgical flap access, or adjacent fillings, crowns, or teeth may be affected.
+- **Nerve, sinus, and anesthesia effects:** In the lower jaw temporary or rarely permanent numbness/tingling of the lip, tongue, or chin may occur; in the upper jaw the maxillary sinus may be affected or an oroantral communication may develop, alongside temporary trismus (limited mouth opening) or anesthesia-related numbness/swelling.
+
+@section
+type: alternatives
+dedupe_key: client.alternatives.extraction
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم إطلاعي ومناقشتي بالحلول البديلة لهذا الإجراء وتعليمات ما بعد الخلع / الجراحة.
+
+[en]
+- Alternative methods of treatment and post-extraction/surgical instructions have been discussed with me.
+
+@section
+type: patient_ack
+dedupe_key: client.declaration
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم شرح المخاطر والمضاعفات المحتملة لي وأتقبل أنها قد تحصل من هذا الإجراء وأفوضكم بالبدء به.
+- قرأت وفهمت جميع النقاط السابقة.
+- حصلت على الفرصة الكافية لطرح جميع أسئلتي المتعلقة بقراري وتمت الإجابة عليها.
+- تم إحاطتي بطبيعة هذا الإجراء من قبل الطبيب المعالج.
+
+[en]
+- The risks and complications of the procedure have been explained to me. I accept these risks and authorize you to proceed.
+- I have read the above and understand what it says.
+- I have had an opportunity to ask questions and all my questions about my decision have been answered to my full satisfaction.
+- The nature of the procedure has been explained to me by the treating physician.

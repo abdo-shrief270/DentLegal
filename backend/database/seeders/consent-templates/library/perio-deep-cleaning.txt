@@ -1,0 +1,62 @@
+# Client form (Informed_Consent_Gum_Cleaning), transcribed for the library. Loads as a draft: the client's dentist and lawyer approve
+# it and the admin publishes it in the portal (plan section 6.6).
+
+@template
+code: PERIO-DEEP-CLEANING
+kind: procedure
+specialty: periodontics
+procedure: PERIO-DEEP-CLEANING
+title_ar: إقرار الموافقة على إجراءات الأسنان — اللثة
+title_en: Informed Consent Form For Dental Procedure — Gum Cleaning
+layout: side_by_side
+selectable: yes
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**اللثة (تنظيف اللثة):**
+
+- في بعض الأحيان سوف تنحسر اللثة أكثر عندما يتم تنظيفها، وسيتم كشف جزء من الجذور بعد التنظيف.
+- تكون الجذور المكشوفة أكثر حساسية للحار والبارد والهواء والحلويات؛ هذه المشكلة تزول من تلقاء نفسها في حوالي ستة أشهر كحد أقصى.
+- إن الجذور المكشوفة سوف تتصبغ بسهولة أكبر من تيجان الأسنان.
+
+[en]
+**Gum Cleaning:**
+
+- Sometimes the gingiva will recede more when it is cleaned, and part of the roots will be exposed after cleaning.
+- The exposed roots are more sensitive to hot, cold, air, and sweets; this problem resolves on its own in about six months maximum.
+- Exposed roots will stain more easily than dental crowns.
+
+@section
+type: alternatives
+dedupe_key: client.alternatives
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم إطلاعي ومناقشتي بالحلول البديلة لهذا الإجراء.
+
+[en]
+- Alternative methods of treatment have been discussed with me.
+
+@section
+type: patient_ack
+dedupe_key: client.declaration
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم شرح المخاطر والمضاعفات المحتملة لي وأتقبل أنها قد تحصل من هذا الإجراء وأفوضكم بالبدء به.
+- قرأت وفهمت جميع النقاط السابقة.
+- حصلت على الفرصة الكافية لطرح جميع أسئلتي المتعلقة بقراري وتمت الإجابة عليها.
+- تم إحاطتي بطبيعة هذا الإجراء من قبل الطبيب المعالج.
+
+[en]
+- The risks and complications of the procedure have been explained to me. I accept these risks and authorize you to proceed.
+- I have read the above and understand what it says.
+- I have had an opportunity to ask questions and all my questions about my decision have been answered to my full satisfaction.
+- The nature of the procedure has been explained to me by the treating physician.

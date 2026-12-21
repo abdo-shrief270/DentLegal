@@ -1,0 +1,89 @@
+# Client form (Informed_Consent_Pediatric_Dental), transcribed for the library. Loads as a draft: the client's dentist and lawyer approve
+# it and the admin publishes it in the portal (plan section 6.6).
+
+@template
+code: PED-PULPECTOMY
+kind: procedure
+specialty: pediatric
+procedure: PED-PULPECTOMY
+title_ar: إقرار ولي أمر الطفل لعمل علاج أسنان أطفال
+title_en: Parent / Legal Guardian Informed Consent Form For Pediatric Dental Treatment
+layout: side_by_side
+selectable: yes
+
+@section
+type: guardian
+dedupe_key: client.ped.guardian
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقر بصفتي ولي أمر الطفل المذكورة بياناته أعلاه بأنني مفوض قانونياً بالموافقة على الإجراءات العلاجية والتشخيصية اللازمة لأسنان الطفل.
+
+[en]
+I declare that as the parent or legal guardian of the child named above, I am legally authorized to consent to the necessary dental diagnostic and treatment procedures for the child.
+
+@section
+type: risks
+dedupe_key: client.ped.risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**المخاطر والمضاعفات المحتملة لعلاج أسنان الأطفال:**
+
+- **حساسية الأسنان واللثة:** قد تظهر حساسية مؤقتة للبارد أو الحار أو الضغط بعد تحضير السن أو وضع الحشوات أو التيجان أو تنظيف اللثة، وتزول تدريجياً.
+- **علاج العصب أو الخلع:** في حالات التسوس العميق أو الالتهاب قد يستدعي الأمر علاج عصب السن اللبني أو خلعه إذا تعذر إبقاؤه، مع احتمالية تأثر السن الدائم الكامن تحت الجذر في حالات نادرة.
+- **كسر الحشوات أو التيجان أو تساقط الأسنان:** قد تتعرض الحشوات أو التيجان للكسر أو الانفصال بسبب مضغ المواد الصلبة أو العادات الفموية أو السقوط، كما يتساقط السن اللبني طبيعياً عند بزوغ السن الدائم.
+- **سلوك الطفل:** قد يتأثر تعاون الطفل أثناء الجلسة أو تتغير خطة العلاج تبعاً لاستجابته أو الفحص السريري والأشعة.
+
+[en]
+**Risks & Complications of Pediatric Dental Treatment:**
+
+- **Tooth and gum sensitivity:** Temporary sensitivity to cold, heat, or pressure may occur after tooth preparation, fillings, crowns, or gum cleaning and usually subsides gradually.
+- **Pulp therapy or extraction:** In deep decay or infection, pulp therapy or extraction of the primary tooth may be required if it cannot be retained, with rare potential effects on the underlying permanent tooth bud.
+- **Fracture, dislodgement, or exfoliation:** Fillings or crowns may fracture or dislodge due to hard chewing, oral habits, or trauma, and primary teeth naturally exfoliate as permanent teeth erupt.
+- **Child behavior:** Child cooperation may affect treatment, and findings during examination or radiographs may require adjusting the treatment plan.
+
+@section
+type: local_anaesthesia
+condition: local_anaesthesia
+edit_policy: locked
+dedupe_key: client.ped.la
+
+[ar]
+**التخدير الموضعي:** نتيجة استخدام التخدير الموضعي قد يحدث خدر مؤقت في الشفة أو اللسان أو الخد أو تورم بسيط، مما يستدعي مراقبة الطفل لتجنب عض شفته أو لسانه حتى يزول الخدر.
+
+[en]
+**Local anesthesia:** Following local anesthesia, temporary numbness of the lip, tongue, or cheek or mild swelling may occur, requiring supervision to prevent lip/tongue biting until numbness wears off.
+
+@section
+type: alternatives
+dedupe_key: client.alternatives.ped
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم إطلاعي ومناقشتي بالحلول البديلة لهذا الإجراء وتعليمات ما بعد العلاج والوقاية للطفل.
+
+[en]
+- Alternative methods of treatment and post-treatment/preventive care instructions for the child have been discussed with me.
+
+@section
+type: patient_ack
+dedupe_key: client.declaration.child
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم شرح المخاطر والمضاعفات المحتملة لطفلي وأتقبل أنها قد تحصل من هذا الإجراء وأفوضكم بالبدء به.
+- قرأت وفهمت جميع النقاط السابقة.
+- حصلت على الفرصة الكافية لطرح جميع أسئلتي المتعلقة بقراري وتمت الإجابة عليها.
+- تم إحاطتي بطبيعة هذا الإجراء من قبل الطبيب المعالج.
+
+[en]
+- The risks and complications of the procedure for my child have been explained to me. I accept these risks and authorize you to proceed.
+- I have read the above and understand what it says.
+- I have had an opportunity to ask questions and all my questions about my decision have been answered to my full satisfaction.
+- The nature of the procedure has been explained to me by the treating physician.

@@ -1,0 +1,73 @@
+# Client form (Informed_Consent_Endodontic), transcribed for the library. Loads as a draft: the client's dentist and lawyer approve
+# it and the admin publishes it in the portal (plan section 6.6).
+
+@template
+code: ENDO-RCT
+kind: procedure
+specialty: endodontics
+procedure: ENDO-RCT
+title_ar: إقرار الموافقة على إجراءات الأسنان — علاج العصب
+title_en: Informed Consent Form For Dental Procedure — Endodontic Treatment
+layout: side_by_side
+selectable: yes
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**علاج العصب:**
+
+- عدم القدرة على حشو قناة الجذور بشكل كامل لأن القناة متكلسة أو لها انحناء شديد (قد يتطلب ذلك جراحة لبية).
+- الكسر غير المقصود للأدوات داخل قناة الجذر.
+- انثقاب السن أو جذر السن أثناء المعالجة.
+
+[en]
+**Endodontic Treatment:**
+
+- Inability to completely fill the root canal because the canal is calcified or has a severe curvature (may require endodontic surgery).
+- Unintended breakage of instruments within the root canal.
+- Perforation of the tooth or the root of the tooth during treatment.
+
+@section
+type: local_anaesthesia
+condition: local_anaesthesia
+edit_policy: locked
+
+[ar]
+نتيجة استخدام التخدير، في بعض الأحيان قد يكون هناك تورم أو ألم في الفك أو حتى خدر تحت اللسان، الشفتين، الأسنان، الفكين، وأنسجة الوجه؛ عادة ما تكون مؤقتة وفي حالات نادرة قد تكون دائمة.
+
+[en]
+As a result of using anesthesia, in some cases there may be swelling or pain in the jaw or even temporary numbness under the tongue, lips, teeth, jaws, and facial tissues; in rare cases the numbness may be permanent.
+
+@section
+type: alternatives
+dedupe_key: client.alternatives
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم إطلاعي ومناقشتي بالحلول البديلة لهذا الإجراء.
+
+[en]
+- Alternative methods of treatment have been discussed with me.
+
+@section
+type: patient_ack
+dedupe_key: client.declaration
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم شرح المخاطر والمضاعفات المحتملة لي وأتقبل أنها قد تحصل من هذا الإجراء وأفوضكم بالبدء به.
+- قرأت وفهمت جميع النقاط السابقة.
+- حصلت على الفرصة الكافية لطرح جميع أسئلتي المتعلقة بقراري وتمت الإجابة عليها.
+- تم إحاطتي بطبيعة هذا الإجراء من قبل الطبيب المعالج.
+
+[en]
+- The risks and complications of the procedure have been explained to me. I accept these risks and authorize you to proceed.
+- I have read the above and understand what it says.
+- I have had an opportunity to ask questions and all my questions about my decision have been answered to my full satisfaction.
+- The nature of the procedure has been explained to me by the treating physician.

@@ -12,7 +12,8 @@ use RuntimeException;
 /**
  * Dental Consent reference data (DENTAL_CONSENT_PLAN.md Appendix B), safe in every environment: the 14 specialties,
  * the procedure catalogue with its local anaesthesia and radiography defaults, and the general local anaesthesia
- * and radiography modules (kind `module`, never selectable) as draft placeholders.
+ * and radiography modules (kind `module`, never selectable) as draft placeholders, and the client's own consent forms
+ * (`consent-templates/library`) as drafts.
  *
  * Re-running only adds what is missing: names edited in the portal and published module versions are never
  * overwritten. Radiology holds modules only.
@@ -20,6 +21,9 @@ use RuntimeException;
 class ConsentLibrarySeeder extends Seeder
 {
     public const MODULES_DIR = __DIR__.'/consent-templates/modules';
+
+    /** The client's own consent forms, transcribed as drafts: usable for real patients only once published (§6.6). */
+    public const LIBRARY_DIR = __DIR__.'/consent-templates/library';
 
     /**
      * code => [name_ar, name_en, procedures: [code => [name_ar, name_en, la_default, radiography_default]]]
@@ -163,6 +167,7 @@ class ConsentLibrarySeeder extends Seeder
         }
 
         self::importOnce($importer, self::MODULES_DIR);
+        self::importOnce($importer, self::LIBRARY_DIR);
     }
 
     /** Imports each file whose template doesn't exist yet; a template already in the library is left alone. */

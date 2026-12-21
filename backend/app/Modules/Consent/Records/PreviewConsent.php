@@ -114,6 +114,9 @@ final class PreviewConsent
             'clinic' => [
                 'name_ar' => $clinic->name_ar,
                 'name_en' => $clinic->name_en,
+                // The form's header line: «المدينة / الفرع» and «الترخيص» (older documents have neither key).
+                'city' => $clinic->city,
+                'licence_no' => $clinic->licence_no,
                 'logo' => $clinic->activeLogo === null ? null : ['url' => LogoResource::url($clinic->activeLogo), 'height_mm' => $clinic->logo_max_height_mm],
             ],
             'doctor' => ['name' => $doctor->name, 'licence_no' => $doctor->dentistProfile?->scfhs_license_no],

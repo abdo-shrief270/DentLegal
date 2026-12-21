@@ -126,7 +126,8 @@ block.
 - Each file is one transaction. The import is recorded in the audit log.
 
 The seeders load `backend/database/seeders/consent-templates/modules/*.txt` (the general local anaesthesia and
-radiography modules, in every environment) and `backend/database/seeders/consent-templates/*.txt` (synthetic demo
+radiography modules, in every environment), `backend/database/seeders/consent-templates/library/*.txt` (the client's
+own consent forms, transcribed as drafts, in every environment; usable for real patients once published) and `backend/database/seeders/consent-templates/*.txt` (synthetic demo
 drafts, never in production). They import a file only when its code is not in the library yet.
 
 ## Specialty codes

@@ -1,0 +1,63 @@
+# Client form (إقرار_وعقد_تقويم_الأسنان_المتكامل), transcribed for the library. Loads as a draft: the client's dentist and lawyer approve
+# it and the admin publishes it in the portal (plan section 6.6).
+
+@template
+code: ORTHO-ALIGNERS
+kind: procedure
+specialty: orthodontics
+procedure: ORTHO-ALIGNERS
+title_ar: إقرار الموافقة على إجراءات تقويم الأسنان
+title_en: Informed Consent Form For Orthodontic Treatment
+layout: side_by_side
+selectable: yes
+
+@section
+type: risks
+dedupe_key: client.ortho.risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**تقويم الأسنان — المتطلبات والمخاطر والمضاعفات المحتملة:**
+
+- **الألم والتهيج والتعود:** من المتوقع حدوث ألم أو ضغط أو حساسية في الأسنان بعد التركيب أو الشد، وتهيج مؤقت في الشفاه أو الخدود أو اللسان، وفترة تعود في البداية، كما قد يتطلب الأمر أحياناً خلع أسنان أو أجهزة مساعدة حسب الخطة العلاجية.
+- **تسوس الأسنان والتهاب اللثة وتصبغ المينا:** قد يؤدي إهمال تنظيف الأسنان والأجهزة أو الإكثار من السكريات والأطعمة الصلبة أو اللزجة إلى تسوس أو التهاب اللثة أو بقع/تصبغات على سطح المينا أو انفصال أو كسر بعض قطع التقويم.
+- **قصر الجذور ومفصل الفك والانتكاس:** قد يحدث تقصير بسيط أو أحياناً ملحوظ في جذور الأسنان أثناء تحريكها، أو اضطرابات في مفصل الفك الصدغي، أو تغير في نمو الفكين أو الحاجة لإعادة تقييم؛ كما أن عدم الالتزام بالمواعيد أو استخدام المثبت بعد انتهاء التقويم قد يؤدي إلى عودة جزئية أو كلية لتحرك الأسنان.
+
+[en]
+**Orthodontic Treatment — Requirements, Risks & Potential Complications:**
+
+- **Discomfort, irritation, and adaptation:** Tooth soreness, pressure, or sensitivity after placement or adjustments, temporary irritation of the lips, cheeks, or tongue, and an initial adaptation period are expected; tooth extractions or auxiliary appliances may also be required per the treatment plan.
+- **Decay, gingival inflammation, and enamel markings:** Inadequate oral hygiene around appliances or excessive intake of sugars and hard or sticky foods can lead to tooth decay, gum inflammation, enamel decalcification/staining, or debonding/breakage of orthodontic components.
+- **Root resorption, TMJ, and relapse:** Minor or occasionally notable root shortening can occur during tooth movement, along with temporomandibular joint (TMJ) symptoms, jaw growth variations, or plan adjustments; missing appointments or not wearing retainers after treatment can result in partial or full relapse of tooth alignment.
+
+@section
+type: alternatives
+dedupe_key: client.alternatives.ortho
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم إطلاعي ومناقشتي بالحلول البديلة لهذا الإجراء وتعليمات العناية والالتزام بالمواعيد والمثبتات.
+
+[en]
+- Alternative methods of treatment and instructions on oral hygiene, appointment compliance, and retainers have been discussed with me.
+
+@section
+type: patient_ack
+dedupe_key: client.declaration
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم شرح المخاطر والمضاعفات المحتملة لي وأتقبل أنها قد تحصل من هذا الإجراء وأفوضكم بالبدء به.
+- قرأت وفهمت جميع النقاط السابقة.
+- حصلت على الفرصة الكافية لطرح جميع أسئلتي المتعلقة بقراري وتمت الإجابة عليها.
+- تم إحاطتي بطبيعة هذا الإجراء من قبل الطبيب المعالج.
+
+[en]
+- The risks and complications of the procedure have been explained to me. I accept these risks and authorize you to proceed.
+- I have read the above and understand what it says.
+- I have had an opportunity to ask questions and all my questions about my decision have been answered to my full satisfaction.
+- The nature of the procedure has been explained to me by the treating physician.

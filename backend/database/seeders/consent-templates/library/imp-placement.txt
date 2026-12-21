@@ -1,0 +1,64 @@
+# Client form (Informed_Consent_Dental_Implant), transcribed for the library. Loads as a draft: the client's dentist and lawyer approve
+# it and the admin publishes it in the portal (plan section 6.6).
+
+@template
+code: IMP-PLACEMENT
+kind: procedure
+specialty: implants
+procedure: IMP-PLACEMENT
+title_ar: إقرار الموافقة على إجراءات زراعة الأسنان
+title_en: Informed Consent Form For Dental Implant Procedure
+layout: side_by_side
+selectable: yes
+
+@section
+type: risks
+edit_policy: deletion_restricted
+mandatory: yes
+review_on_change: yes
+
+[ar]
+**متطلبات ومخاطر ومضاعفات زراعة الأسنان:**
+
+- **المتطلبات التشخيصية والتحضيرية:** تتطلب الزراعة تقييماً طبياً وعظمياً مسبقاً (فحص سريري، أشعة تشخيصية/مقطعية، وإفصاح كامل عن الأمراض والأدوية والتدخين)، وقد تستدعي إجراءات إضافية كالخلع أو التطعيم العظمي أو رفع الجيب الأنفي وفترات التئام قبل التركيبة النهائية.
+- **فشل الاندماج العظمي أو فقدان الزرعة:** قد لا تندمج الغرسة مع العظم أو يحدث التهاب حول الزرعة أو ارتخاء أو كسر في الغرسة أو مكوناتها أو التركيبة، مما قد يستدعي إزالتها أو إعادة تقييم الخطة العلاجية.
+- **إصابة الأعصاب أو الجيوب الأنفية أو الأسنان المجاورة:** قد يحدث ألم أو تورم أو نزيف أو كدمات أو عدوى بعد الجراحة، وفي الفك السفلي قد يمتد خدر أو تنميل مؤقت أو نادرًا دائم في الشفة أو الذقن أو اللسان، وفي الفك العلوي قد يتأثر الجيب الأنفي، كما قد تتأثر الجذور أو الأنسجة المجاورة أو يظهر تراجع بسيط في اللثة أو اختلاف تجميلي.
+- **العناية والالتزام بالمواعيد:** نجاح الزراعة واستمراريتها يعتمدان على العناية الفموية الدقيقة والالتزام بتعليمات ما بعد الجراحة والمراجعات الدورية المنتظمة للطبيب.
+
+[en]
+**Requirements, Risks & Complications of Dental Implant Procedure:**
+
+- **Diagnostic and preparatory requirements:** Implant treatment requires prior medical and bone evaluation (clinical exam, diagnostic/CT imaging, full disclosure of medical conditions, medications, and smoking) and may involve extraction, bone grafting, sinus elevation, and healing periods before the final restoration.
+- **Osseointegration failure or implant loss:** The implant may fail to integrate with bone, or peri-implantitis, loosening, or fracture of the implant, components, or prosthesis may occur, potentially requiring removal or plan revision.
+- **Nerve, sinus, or adjacent structure effects:** Post-operative pain, swelling, bleeding, bruising, or infection may occur; in the lower jaw temporary or rarely permanent numbness/tingling of the lip, chin, or tongue may occur, in the upper jaw the maxillary sinus may be affected, and adjacent roots/tissues, mild gum recession, or esthetic outcomes may be affected.
+- **Care and follow-up compliance:** Implant success and longevity depend on meticulous oral hygiene, adherence to post-operative instructions, and regular follow-up visits with the dentist.
+
+@section
+type: alternatives
+dedupe_key: client.alternatives.implant
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم إطلاعي ومناقشتي بالحلول البديلة لهذا الإجراء (مثل الجسور أو الأطقم المتحركة أو عدم التعويض).
+
+[en]
+- Alternative methods of treatment (such as bridges, removable dentures, or no replacement) have been discussed with me.
+
+@section
+type: patient_ack
+dedupe_key: client.declaration
+edit_policy: locked
+mandatory: yes
+
+[ar]
+- تم شرح المخاطر والمضاعفات المحتملة لي وأتقبل أنها قد تحصل من هذا الإجراء وأفوضكم بالبدء به.
+- قرأت وفهمت جميع النقاط السابقة.
+- حصلت على الفرصة الكافية لطرح جميع أسئلتي المتعلقة بقراري وتمت الإجابة عليها.
+- تم إحاطتي بطبيعة هذا الإجراء من قبل الطبيب المعالج.
+
+[en]
+- The risks and complications of the procedure have been explained to me. I accept these risks and authorize you to proceed.
+- I have read the above and understand what it says.
+- I have had an opportunity to ask questions and all my questions about my decision have been answered to my full satisfaction.
+- The nature of the procedure has been explained to me by the treating physician.
