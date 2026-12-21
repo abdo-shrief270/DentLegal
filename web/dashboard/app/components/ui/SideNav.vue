@@ -21,6 +21,7 @@ function persist() {
 
 // The group of the page on screen always opens, on load and on every navigation.
 watch(() => route.path, (path) => {
+  query.value = ''
   const id = activeGroupId(props.groups, path)
   if (id && !open.value.has(id)) {
     open.value = new Set([...open.value, id])

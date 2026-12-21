@@ -27,6 +27,13 @@ function account(role: Role) {
   return { email: env('EMAIL'), password: env('PASSWORD'), code: () => totp(env('TOTP_SECRET')) }
 }
 
+/** Sidebar groups start closed: find the page through the menu search, as an admin with a long menu would. */
+async function openPage(page: Page, label: string) {
+  const search = page.getByLabel('ابحث في القائمة')
+  if (await search.count()) await search.fill(label)
+  await page.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: label, exact: true }).click()
+}
+
 function watchErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -130,7 +137,7 @@ test('admin: every page loads', async ({ page }) => {
     ['نظرة عامة', '/admin'],
   ]
   for (const [label, path] of pages) {
-    await page.getByRole('link', { name: label, exact: true }).click()
+    await openPage(page, label)
     await page.waitForURL(`**${path}`)
     await expect(page.locator('h1, .topbar h1, header').first()).toBeVisible()
     await expect(page.getByRole('alert').filter({ hasText: /تعذّر|خطأ/ })).toHaveCount(0)
@@ -144,7 +151,7 @@ test('admin: a dentist\'s credits — grant a pack and see it in the history', a
   test.skip(external, 'changes a real dentist\'s credits')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'الأطباء', exact: true }).click()
+  await openPage(page, 'الأطباء')
   await page.getByRole('link', { name: 'د. أحمد بن سعد الغامدي' }).click()
   await page.waitForURL('**/admin/dentists/D-1042')
   await expect(page.getByText('نقاط AI')).toBeVisible()
@@ -170,7 +177,7 @@ test('admin: a dentist\'s credits — grant a pack and see it in the history', a
 test('admin: pick another model and effort for a use of AI', async ({ page }) => {
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'نماذج AI' }).click()
+  await openPage(page, 'نماذج AI')
   await page.waitForURL('**/admin/ai-settings')
   const row = page.locator('.use-row').filter({ hasText: 'الاستشارة' })
   await expect(row.getByRole('button', { name: 'حفظ' })).toBeDisabled()
@@ -189,7 +196,7 @@ test('admin: change the daily AI spend alert limit', async ({ page }) => {
   test.skip(external, 'changes the real spend limit')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'تكاليف AI' }).click()
+  await openPage(page, 'تكاليف AI')
   await page.waitForURL('**/admin/ai-costs')
   await expect(page.getByText('إجمالي التكلفة')).toBeVisible()
   const save = page.getByRole('button', { name: 'حفظ' })
@@ -207,7 +214,7 @@ test('admin: turn a wrong-answer rating into an eval question and see its AI run
   test.skip(external, 'adds a real eval question')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'تقييمات الأطباء' }).click()
+  await openPage(page, 'تقييمات الأطباء')
   await page.waitForURL('**/admin/ratings')
   await page.getByRole('button', { name: 'غير مفيدة' }).click()
   await page.locator('tbody tr').first().click()
@@ -226,7 +233,7 @@ test('admin: turn a wrong-answer rating into an eval question and see its AI run
   await page.getByRole('button', { name: 'تصدير YAML' }).click()
   expect((await download).suggestedFilename()).toBe('feedback_v1.yaml')
 
-  await page.getByRole('link', { name: 'تقييمات الأطباء' }).click()
+  await openPage(page, 'تقييمات الأطباء')
   await page.getByRole('button', { name: 'غير مفيدة' }).click()
   await page.locator('tbody tr').first().click()
   await page.getByRole('button', { name: 'عرض تشغيل AI' }).click()
@@ -239,7 +246,7 @@ test('admin: run a free eval and open its result', async ({ page }) => {
   test.skip(external, 'starts a real eval run')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Evals', exact: true }).click()
+  await openPage(page, 'Evals')
   await page.waitForURL('**/admin/evals')
   await page.getByTestId('eval-start').click()
   const dialog = page.getByRole('dialog', { name: 'تشغيل eval' })
@@ -262,7 +269,7 @@ test('admin: a paid eval needs the cost cap approved', async ({ page }) => {
   test.skip(external, 'would spend real money')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Evals', exact: true }).click()
+  await openPage(page, 'Evals')
   await page.getByTestId('eval-start').click()
   const dialog = page.getByRole('dialog', { name: 'تشغيل eval' })
   await dialog.getByRole('button', { name: 'المستشار (end-to-end)' }).click()
@@ -282,7 +289,7 @@ test('admin: run several model/effort settings one after another and cancel the 
   test.skip(external, 'would spend real money')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Evals', exact: true }).click()
+  await openPage(page, 'Evals')
   await page.getByTestId('eval-start').click()
   const dialog = page.getByRole('dialog', { name: 'تشغيل eval' })
   await dialog.getByRole('button', { name: 'المستشار (end-to-end)' }).click()
@@ -306,7 +313,7 @@ test('admin: run several model/effort settings one after another and cancel the 
 test('admin: compare eval runs of the same set and route', async ({ page }) => {
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Evals', exact: true }).click()
+  await openPage(page, 'Evals')
   await page.waitForURL('**/admin/evals')
   const compare = page.getByTestId('eval-compare')
   await expect(compare).toBeDisabled()
@@ -325,7 +332,7 @@ test('admin: run a load test on the scratch database', async ({ page }) => {
   test.skip(external, 'loads the real server')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Load test' }).click()
+  await openPage(page, 'Load test')
   await page.waitForURL('**/admin/load-tests')
   await expect(page.getByText(/قاعدة بيانات منفصلة/)).toBeVisible()
   await page.getByTestId('lt-start').click()
@@ -342,7 +349,7 @@ test('admin: Dental Consent — create a template, edit its sections, publish on
   test.skip(external, 'creates and publishes a template on the server')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'قوالب الإقرارات' }).click()
+  await openPage(page, 'قوالب الإقرارات')
   await page.waitForURL('**/admin/dc/templates')
   await expect(page.locator('tbody tr').first()).toBeVisible()
 
@@ -413,7 +420,7 @@ test('admin: Dental Consent — review doctors\' proposals: a draft in the way, 
   test.skip(external, 'decides proposals and creates a draft version on the server')
   const errors = watchErrors(page)
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'اقتراحات الأطباء' }).click()
+  await openPage(page, 'اقتراحات الأطباء')
   await page.waitForURL('**/admin/dc/proposals')
   await expect(page.locator('tbody tr')).toHaveCount(3)
 
