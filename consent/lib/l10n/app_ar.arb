@@ -729,7 +729,7 @@
   "@wizardToothChartOpen": {},
   "toothChartTitle": "مخطط الأسنان",
   "@toothChartTitle": {},
-  "toothChartIntro": "اضغط على الأسنان لتحديدها. المخطط كما تواجه المريض: يمين المريض على يسار الشاشة.",
+  "toothChartIntro": "اضغط على السن لتحديده، أو على اسم الربع لتحديد أسنانه كلها. المخطط كما تواجه المريض: يمين المريض على يسار الشاشة.",
   "@toothChartIntro": {},
   "toothChartPermanent": "الدائمة",
   "@toothChartPermanent": {},

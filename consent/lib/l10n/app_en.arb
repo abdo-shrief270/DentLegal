@@ -366,7 +366,7 @@
   "wizardAreaTooLong": "The area takes up to 40 characters.",
   "wizardToothChartOpen": "Mark teeth on the chart",
   "toothChartTitle": "Tooth chart",
-  "toothChartIntro": "Tap the teeth to mark them. The chart faces the patient: the patient's right is on the left of the screen.",
+  "toothChartIntro": "Tap a tooth to mark it, or a quadrant's name to mark all its teeth. The chart faces the patient: the patient's right is on the left of the screen.",
   "toothChartPermanent": "Permanent",
   "toothChartPrimary": "Primary",
   "toothChartUpperRight": "Upper right",

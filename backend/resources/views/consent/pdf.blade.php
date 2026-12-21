@@ -93,6 +93,8 @@ table.teeth tr.jaw td.side { border-bottom: none; }
 table.teeth td.side { width: 7mm; }
 .t { display: inline-block; min-width: 6.6mm; padding: 0.5mm 0; border: 0.6pt solid #12467a; border-radius: 1.2mm; font-size: 8pt; font-weight: bold; color: #12467a; background: #fff; }
 .t.on { background: #12467a; color: #fff; }
+td.tooth-cell { line-height: 1; padding: 0.6mm 0; }
+svg.tooth { margin: 0.6mm 0; }
 .primary .t { border-color: #1f86c8; color: #1f86c8; background: #eaf5fc; }
 .primary .t.on { background: #1f86c8; color: #fff; }
 .lr { display: inline-block; background: #12467a; color: #fff; font-size: 7.5pt; font-weight: bold; border-radius: 1mm; padding: 0.3mm 1.5mm; }
@@ -270,12 +272,12 @@ table.teeth td.side { width: 7mm; }
     if ($teeth['permanent'] !== []) {
         $charts[] = ['class' => '', 'id' => 'chart-permanent', 'ar' => 'الرسم البياني للأسنان الدائمة', 'en' => 'Permanent Teeth Chart',
             'rows' => [[[18, 17, 16, 15, 14, 13, 12, 11], [21, 22, 23, 24, 25, 26, 27, 28]], [[48, 47, 46, 45, 44, 43, 42, 41], [31, 32, 33, 34, 35, 36, 37, 38]]],
-            'marked' => $teeth['permanent']];
+            'marked' => $teeth['permanent'], 'ink' => '#12467a'];
     }
     if ($teeth['primary'] !== []) {
         $charts[] = ['class' => 'primary', 'id' => 'chart-primary', 'ar' => 'الرسم البياني للأسنان اللبنية', 'en' => 'Primary Teeth Chart',
             'rows' => [[[55, 54, 53, 52, 51], [61, 62, 63, 64, 65]], [[85, 84, 83, 82, 81], [71, 72, 73, 74, 75]]],
-            'marked' => $teeth['primary']];
+            'marked' => $teeth['primary'], 'ink' => '#1f86c8'];
     }
 @endphp
 @foreach ($charts as $chart)
@@ -293,9 +295,22 @@ table.teeth td.side { width: 7mm; }
         @foreach ($chart['rows'] as $i => [$right, $left])
         <tr class="{{ $i === 0 ? 'jaw' : '' }}">
             <td class="side">@if ($i === 0)<span class="lr">R</span>@endif</td>
-            @foreach ($right as $n)<td><span class="t{{ in_array($n, $chart['marked'], true) ? ' on' : '' }}">{{ $n }}</span></td>@endforeach
-            <td class="mid"></td>
-            @foreach ($left as $n)<td><span class="t{{ in_array($n, $chart['marked'], true) ? ' on' : '' }}">{{ $n }}</span></td>@endforeach
+            @foreach ([...$right, 0, ...$left] as $n)
+                @if ($n === 0)<td class="mid"></td>@continue @endif
+                @php
+                    $on = in_array($n, $chart['marked'], true);
+                    $chip = '<span class="t'.($on ? ' on' : '').'">'.$n.'</span>';
+                    // Colours as SVG attributes: the PDF renderer doesn't apply the page's CSS inside inline SVG.
+                    [$fill, $stroke, $neck] = $on ? [$chart['ink'], $chart['ink'], '#9fbfe0'] : ['#ffffff', '#4a5a6e', '#c9d6e6'];
+                    $glyph = '<svg class="tooth'.($on ? ' on' : '').'" viewBox="0 0 24 36" width="6.4mm" height="9.6mm">'
+                        .'<path d="'.\App\Modules\Consent\Finalization\ToothGlyph::outline($n).'" fill="'.$fill.'" stroke="'.$stroke.'" stroke-width="1.3" stroke-linejoin="round"/>'
+                        .'<path d="'.\App\Modules\Consent\Finalization\ToothGlyph::neck($n).'" fill="none" stroke="'.$neck.'" stroke-width="1"/></svg>';
+                    $back = in_array(\App\Modules\Consent\Finalization\ToothGlyph::kind($n), ['premolar', 'molar'], true);
+                    $mark = '<svg class="occl" viewBox="0 0 12 12" width="3.2mm" height="3.2mm"><circle cx="6" cy="6" r="5" fill="#ffffff" stroke="#4a5a6e" stroke-width="0.9"/>'
+                        .'<path d="'.($back ? 'M3.2,3.2 L8.8,8.8 M8.8,3.2 L3.2,8.8' : 'M1.5,6 L10.5,6').'" fill="none" stroke="#4a5a6e" stroke-width="0.9"/></svg>';
+                @endphp
+                <td class="tooth-cell">{!! $i === 0 ? $chip.'<br>'.$glyph.'<br>'.$mark : $mark.'<br>'.$glyph.'<br>'.$chip !!}</td>
+            @endforeach
             <td class="side">@if ($i === 0)<span class="lr">L</span>@endif</td>
         </tr>
         @endforeach

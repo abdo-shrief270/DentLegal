@@ -2,6 +2,7 @@ import 'package:dental_consent/features/library/data/fake_library_repository.dar
 import 'package:dental_consent/features/patients/domain/patient.dart';
 import 'package:dental_consent/features/wizard/domain/wizard_state.dart';
 import 'package:dental_consent/features/wizard/presentation/widgets/tooth_chart.dart';
+import 'package:dental_consent/features/wizard/presentation/widgets/tooth_glyph.dart';
 import 'package:dental_consent/features/wizard/presentation/wizard_controller.dart';
 import 'package:dental_consent/features/wizard/presentation/wizard_routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,6 +98,37 @@ void main() {
     expect(toothText(tester), '11, 18, 21, 55');
     expect(stateTooth(c), '11, 18, 21, 55');
     expect(c.read(newConsentWizardProvider).procedures.single.placeholders.tooth, '11, 18, 21, 55');
+  });
+
+  testWidgets('tapping a quadrant\'s name marks all its teeth, and tapping it again clears them', (tester) async {
+    final c = await openProcedures(tester);
+    await openChart(tester);
+    await tapTooth(tester, 12);
+    await tester.tap(find.text('العلوي الأيمن'));
+    await tester.pumpAndSettle();
+    expect(summary(tester), 'المحدد (8): 11, 12, 13, 14, 15, 16, 17, 18');
+    await tester.tap(find.text('العلوي الأيمن'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('السفلي الأيسر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tooth-chart-done')));
+    await tester.pumpAndSettle();
+    expect(stateTooth(c), '31, 32, 33, 34, 35, 36, 37, 38');
+  });
+
+  test('each tooth is drawn with the outline of its kind', () {
+    expect([11, 22, 13, 14, 25, 16, 38, 51, 53, 54, 85].map(ToothKind.of).toList(), [
+      ToothKind.incisor, ToothKind.incisor, ToothKind.canine, ToothKind.premolar, ToothKind.premolar, ToothKind.molar, ToothKind.molar, //
+      ToothKind.incisor, ToothKind.canine, ToothKind.molar, ToothKind.molar,
+    ]);
+    for (final kind in ToothKind.values) {
+      final p = ToothGlyph.outlines[kind]!;
+      expect((p.length - 2) % 6, 0, reason: '$kind: a start point and whole cubic segments');
+      expect([p[p.length - 2], p.last], [p[0], p[1]], reason: '$kind closes where it starts');
+      final upper = ToothGlyph.outline(kind, const Size(24, 36), upper: true).getBounds();
+      final lower = ToothGlyph.outline(kind, const Size(24, 36), upper: false).getBounds();
+      expect(lower.top, closeTo(36 - upper.bottom, 0.01), reason: 'the lower tooth is the upper one flipped');
+    }
   });
 
   testWidgets('the chart opens with the typed numbers marked; Clear and a dismissed sheet', (tester) async {

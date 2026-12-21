@@ -33,6 +33,8 @@ class _ToothChartSheetState extends State<ToothChartSheet> {
 
   void _toggle(int n) => setState(() => _selected.contains(n) ? _selected.remove(n) : _selected.add(n));
 
+  void _toggleQuadrant(List<int> teeth) => setState(() => _selected.containsAll(teeth) ? _selected.removeAll(teeth) : _selected.addAll(teeth));
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -94,7 +96,7 @@ class _ToothChartSheetState extends State<ToothChartSheet> {
                 border: Border.all(color: AppColors.line),
               ),
               padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-              child: ToothChart(dentition: _dentition, selected: _selected, onToggle: _toggle),
+              child: ToothChart(dentition: _dentition, selected: _selected, onToggle: _toggle, onToggleQuadrant: _toggleQuadrant),
             ),
             const SizedBox(height: 10),
             Text(

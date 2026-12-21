@@ -5,6 +5,7 @@ namespace Tests\Feature\Consent;
 use App\Modules\Consent\Finalization\ConsentPdf;
 use App\Modules\Consent\Finalization\FinalSnapshot;
 use App\Modules\Consent\Finalization\PdfMarkup;
+use App\Modules\Consent\Finalization\ToothGlyph;
 use Carbon\CarbonImmutable;
 use Tests\TestCase;
 
@@ -220,6 +221,16 @@ class ConsentPdfHtmlTest extends TestCase
         $this->assertStringContainsString('<strong class="ltr">11, 21, 36, 37</strong>', $html);
         $this->assertContains('رقم الملف الطبي Medical file no. F-7781 رقم السن Tooth No. 11, 21, 36, 37, 55', $this->rows($html, 'patient'));
         $this->assertLessThan(strpos($html, '>11</span>'), strpos($html, '>18</span>'));
+
+        // Each tooth is drawn with its outline (the app's shapes), the lower jaw flipped, and the form's occlusal mark.
+        $this->assertSame(['incisor', 'canine', 'premolar', 'premolar', 'molar', 'molar', 'molar'], array_map(ToothGlyph::kind(...), [11, 13, 14, 25, 36, 48, 54]));
+        $this->assertTrue(ToothGlyph::upper(21));
+        $this->assertFalse(ToothGlyph::upper(36));
+        $this->assertStringStartsWith('M3,22 C2,15', ToothGlyph::outline(16));
+        $this->assertStringStartsWith('M3,14 C2,21', ToothGlyph::outline(36));
+        $this->assertStringContainsString('<path d="'.ToothGlyph::outline(36).'" fill="#12467a"', $html);
+        $this->assertStringContainsString('<path d="'.ToothGlyph::outline(46).'" fill="#ffffff"', $html);
+        $this->assertSame(52, substr_count($html, 'class="occl"'));
 
         // Only the dentition that has a marked tooth is drawn; no tooth, no chart.
         $html = $this->html(self::withProcedures([['name_ar' => 'تاج', 'name_en' => 'Crown', 'placeholders' => ['tooth' => '46']]]));
