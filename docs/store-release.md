@@ -66,8 +66,8 @@ minutes since 2026-01-01 UTC, so it grows across all the workflows above.
 4. Export compliance is already answered in both `Info.plist` files (`ITSAppUsesNonExemptEncryption` false), so builds
    don't wait for the encryption question.
 5. **Store listing** (`app: …`, store `app_store`) for the category, age rating, texts, copyright, review information
-   and screenshots. An iOS release with `submit: app_store_review` runs the texts part itself before the build (and
-   stops at once when a `STORE_REVIEW_*` value is missing), so only the screenshots need a separate run.
+   and screenshots. An iOS release with `submit: app_store_review` does all of it itself before the build (screenshots are
+   uploaded only when the files changed) and stops at once when a `STORE_REVIEW_*` value or a screenshot is missing.
 6. **Not in Apple's API, so by hand once per app**: App Privacy (Publish), Pricing and Availability, and the Digital
    Services Act trader status (App Information; needed when the app is offered in an EU country). A submission blocked
    with "unfulfilled compliance requirement" points at one of these.

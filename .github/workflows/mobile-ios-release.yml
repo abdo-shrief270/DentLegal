@@ -92,8 +92,8 @@ jobs:
           fi
           xcodebuild -version
 
-      # Before the 20-minute build: a submission for App Review first syncs the listing texts, copyright, age rating and
-      # App Review information (contact and demo account from the STORE_REVIEW_* secrets) to the version, and stops
+      # Before the 20-minute build: a submission for App Review first syncs the listing texts, screenshots (only when
+      # they changed), copyright, age rating and App Review information (contact and demo account from the STORE_REVIEW_* secrets) to the version, and stops
       # here with the missing values named if any is not set, instead of at Apple after the build.
       - uses: actions/setup-python@v7
         if: inputs.upload && inputs.submit == 'app_store_review'
@@ -116,7 +116,7 @@ jobs:
         run: |
           if [ "$FLAVOR" != prod ]; then echo "::error::Only the production build can be submitted to the App Store."; exit 1; fi
           pip install -q -r tools/store/requirements.txt
-          python tools/store/asc_listing.py --app mobile --only texts --for-submission --whats-new "$WHATS_NEW"
+          python tools/store/asc_listing.py --app mobile --only all --strict --for-submission --whats-new "$WHATS_NEW"
 
       - uses: subosito/flutter-action@v2
         with:

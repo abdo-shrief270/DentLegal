@@ -372,6 +372,11 @@ def _sync_screenshots(client: AscClient, vloc_id: str, display_type: str, files:
             raise StoreError(f"App Store Connect created no screenshot set for {display_type}")
     set_id = shot_set["id"]
     current = client.call("GET", f"/v1/appScreenshotSets/{set_id}/appScreenshots", query={"limit": "50"}).get("data") or []
+    # The same files in the same order are already there: nothing to upload (a release re-runs this every time).
+    wanted = [hashlib.md5(f.read_bytes()).hexdigest() for f in files]  # noqa: S324 (Apple's checksum is MD5)
+    if current and [(c.get("attributes") or {}).get("sourceFileChecksum") for c in current] == wanted:
+        client.log.info(f"{display_type}: the {len(files)} screenshots are already up to date")
+        return
     for old in current:
         client.call("DELETE", f"/v1/appScreenshots/{old['id']}", note="remove the current screenshot")
 

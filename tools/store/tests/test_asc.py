@@ -373,3 +373,19 @@ def test_a_submission_needs_every_review_value_and_a_valid_phone():
         review_detail_from_env({**full, "STORE_REVIEW_CONTACT_PHONE": "0500000000"})
     with pytest.raises(StoreError, match="not an email"):
         review_detail_from_env({**full, "STORE_REVIEW_CONTACT_EMAIL": "review"})
+
+
+def test_screenshots_already_uploaded_are_not_sent_again(tmp_path):
+    listing = app_listing(tmp_path, iphone=2)
+    files = sorted((listing.base / "app-store").glob("iphone-69-*.png"))
+    sums = [hashlib.md5(f.read_bytes()).hexdigest() for f in files]
+
+    class Same(Store):
+        def __call__(self, call):
+            if call.method == "GET" and call.path.startswith("/v1/appScreenshotSets/SET1/appScreenshots"):
+                return js({"data": [{"id": f"OLD{i}", "attributes": {"sourceFileChecksum": s}} for i, s in enumerate(sums)]})
+            return super().__call__(call)
+
+    t = FakeTransport(route=Same())
+    sync(listing, client(t), only="images")
+    assert not any(c.method in ("POST", "DELETE") and "appScreenshot" in c.url for c in t.calls)
