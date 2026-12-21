@@ -1,58 +1,12 @@
 <script setup lang="ts">
-import type { IconName } from '~/utils/icons'
-
-interface NavItem { to: string; label: string; icon: IconName; exact?: boolean }
-interface NavGroup { title?: string; items: NavItem[] }
+import { ADMIN_NAV, LAWYER_NAV } from '~/utils/nav'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const drawerOpen = ref(false)
 
-const groups = computed<NavGroup[]>(() =>
-  auth.role === 'admin'
-    ? [
-        { title: 'التشغيل', items: [
-          { to: '/admin', label: 'نظرة عامة', icon: 'grid', exact: true },
-          { to: '/admin/dentists', label: 'الأطباء', icon: 'users' },
-          { to: '/admin/lawyers', label: 'المحامون', icon: 'scale' },
-          { to: '/admin/addons', label: 'باقات النقاط', icon: 'layers' },
-          { to: '/admin/review-times', label: 'زمن المراجعة', icon: 'hourglass' },
-        ] },
-        { title: 'المحتوى', items: [{ to: '/admin/knowledge', label: 'قاعدة المعرفة', icon: 'database' }] },
-        // Dental Consent: the template library of the second app on the platform (DENTAL_CONSENT_PLAN.md §10).
-        { title: 'الإقرارات', items: [
-          { to: '/admin/dc/overview', label: 'ملخص الإقرارات', icon: 'grid' },
-          { to: '/admin/dc/templates', label: 'قوالب الإقرارات', icon: 'fileCheck' },
-          { to: '/admin/dc/proposals', label: 'اقتراحات الأطباء', icon: 'pen' },
-          { to: '/admin/dc/catalogue', label: 'التخصصات والإجراءات', icon: 'stethoscope' },
-          { to: '/admin/dc/import', label: 'استيراد قالب', icon: 'upload' },
-          { to: '/admin/dc/clinics', label: 'العيادات', icon: 'building' },
-          { to: '/admin/dc/audit', label: 'سجل الإقرارات', icon: 'history' },
-          { to: '/admin/dc/settings', label: 'الإعدادات', icon: 'settings' },
-        ] },
-        { title: 'الجودة', items: [
-          { to: '/admin/ratings', label: 'تقييمات الأطباء', icon: 'checkCircle' },
-          { to: '/admin/feedback', label: 'الملاحظات', icon: 'chats' },
-          { to: '/admin/eval-questions', label: 'أسئلة الـ Evals', icon: 'listChecks' },
-          { to: '/admin/evals', label: 'Evals', icon: 'chart' },
-          { to: '/admin/load-tests', label: 'Load test', icon: 'zap' },
-          { to: '/admin/ai-runs', label: 'سجل AI', icon: 'sparkles' },
-          { to: '/admin/ai-costs', label: 'تكاليف AI', icon: 'activity' },
-          { to: '/admin/ai-settings', label: 'نماذج AI', icon: 'settings' },
-        ] },
-      ]
-    : [
-        { items: [
-          { to: '/lawyer', label: 'قائمة المراجعة', icon: 'listChecks', exact: true },
-          { to: '/lawyer/samples', label: 'عينة الاستشهادات', icon: 'badge' },
-        ] },
-      ],
-)
-
-function isActive(item: NavItem) {
-  return item.exact ? route.path === item.to || (item.to === '/lawyer' && route.path.startsWith('/lawyer/reviews')) : route.path.startsWith(item.to)
-}
+const groups = computed(() => (auth.role === 'admin' ? ADMIN_NAV : LAWYER_NAV))
 
 watch(() => route.fullPath, () => { drawerOpen.value = false })
 
@@ -82,20 +36,7 @@ async function logout() {
           <div class="truncate text-[11px]" style="color: #8fb3bb">{{ auth.user.subtitle }}</div>
         </div>
       </div>
-      <nav aria-label="القائمة الرئيسية" class="flex flex-col gap-1">
-        <template v-for="(group, gi) in groups" :key="gi">
-          <div v-if="group.title" class="px-3 pt-3 pb-1 text-[11px] font-semibold" style="color: #6f949d">{{ group.title }}</div>
-          <NuxtLink
-            v-for="item in group.items" :key="item.to" :to="item.to"
-            class="flex items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-[13.5px] font-medium no-underline transition-colors"
-            :class="isActive(item) ? 'text-white' : 'hover:bg-white/5'"
-            :style="isActive(item) ? 'background: rgba(22,160,138,.22)' : 'color: #cfe0e4'"
-          >
-            <AppIcon :name="item.icon" />
-            {{ item.label }}
-          </NuxtLink>
-        </template>
-      </nav>
+      <SideNav :groups="groups" :searchable="auth.role === 'admin'" />
       <div class="grow" />
       <button type="button" class="flex items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-[13.5px] hover:bg-white/5" style="color: #cfe0e4" @click="logout">
         <AppIcon name="logout" /> تسجيل الخروج
