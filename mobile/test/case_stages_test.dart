@@ -2,7 +2,8 @@ import 'package:dentlegal/features/cases/data/fake_cases_repository.dart';
 import 'package:dentlegal/features/cases/domain/case_models.dart';
 import 'package:dentlegal/features/cases/presentation/cases_providers.dart';
 import 'package:dentlegal/features/cases/presentation/new_stage_page.dart';
-import 'package:dentlegal/features/cases/presentation/widgets/case_stages_card.dart';
+import 'package:dentlegal/features/cases/presentation/widgets/case_journey.dart';
+import 'package:dentlegal/features/cases/presentation/widgets/journey_stepper.dart';
 import 'package:dentlegal/features/cases/presentation/widgets/gaps_sheet.dart';
 import 'package:dl_core/api/api_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,15 +21,21 @@ void main() {
       final repo = _Cases();
 
       await expectLater(
-        repo.addStage(readyId, NewStageInput(stage: CaseStage.statement, receivedOn: DateTime(2026, 12, 1))),
+        repo.addStage(readyId, NewStageInput(stage: CaseStage.investigationStatement, receivedOn: DateTime(2026, 12, 1))),
         throwsA(isA<ApiError>().having((e) => e.status, 'status', 409)),
       );
-      await expectLater(
-        repo.addStage(approvedId, NewStageInput(stage: CaseStage.defenseMemo, receivedOn: DateTime(2026, 12, 1))),
-        throwsA(isA<ApiError>().having((e) => e.code, 'code', 'stage_template_pending')),
-      );
 
-      final stage = await repo.addStage(approvedId, NewStageInput(stage: CaseStage.statement, receivedOn: DateTime(2026, 12, 1), notes: 'طلب إفادة ثانية.'));
+      final stage = await repo.addStage(
+        approvedId,
+        NewStageInput(
+          stage: CaseStage.investigationStatement,
+          receivedOn: DateTime(2026, 12, 1),
+          notes: 'طلب إفادة ثانية.',
+          stageData: const {'investigation_date': '2026-12-03'},
+        ),
+      );
+      expect(stage.stageData, {'investigation_date': '2026-12-03'});
+      expect(stage.requirements.first.key, 'summons');
       expect(stage.rootCaseId, approvedId);
       expect(stage.status, CaseStatus.draft);
 
@@ -39,9 +46,21 @@ void main() {
       expect((await repo.listCases()).where((c) => c.id == stage.id), isEmpty);
 
       await expectLater(
-        repo.addStage(approvedId, NewStageInput(stage: CaseStage.statement, receivedOn: DateTime(2026, 12, 2))),
+        repo.addStage(approvedId, NewStageInput(stage: CaseStage.courtMemo, receivedOn: DateTime(2026, 12, 2))),
         throwsA(isA<ApiError>().having((e) => e.status, 'status', 409)),
       );
+    });
+
+    test('a settlement is guidance only: no analysis, and the next stage or the outcome needs no approval', () async {
+      final repo = FakeCasesRepository(currentProfile: () => null);
+      final settlement = await repo.addStage(approvedId, const NewStageInput(stage: CaseStage.settlement));
+      expect(settlement.guidanceOnly, isTrue);
+      expect(settlement.canUploadDocuments, isFalse);
+      expect(settlement.nextStages, [CaseStage.courtMemo]);
+      expect(settlement.outcomeOptions.first, CaseOutcome.settled);
+      await expectLater(repo.startAnalysis(settlement.id), throwsA(isA<ApiError>().having((e) => e.code, 'code', 'stage_guidance_only')));
+      expect(settlement.canAddStage, isTrue);
+      expect(settlement.canRecordOutcome, isTrue);
     });
 
     test('the outcome is stored on the first stage and can be cleared', () async {
@@ -91,36 +110,64 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('an approved case offers «إضافة مرحلة» and «تسجيل النتيجة»', (tester) async {
+    testWidgets('the history offers «إضافة مرحلة» and the outcome once the stage is approved', (tester) async {
       final repo = _Cases();
       final c = await tester.runAsync(() => repo.getCase(approvedId));
       await pump(
         tester,
         repo,
         Scaffold(
-          body: SingleChildScrollView(child: CaseStagesCard(dentalCase: c!)),
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                JourneyStepper(stages: c!.stages),
+                StageHistory(dentalCase: c),
+              ],
+            ),
+          ),
         ),
       );
 
+      expect(find.byKey(const Key('journey')), findsOneWidget);
+      expect(find.textContaining(RegExp('[0-9٠-٩]+ *:')), findsNothing, reason: 'stages are never numbered');
       expect(find.byKey(const Key('record-outcome')), findsOneWidget);
       await tester.tap(find.byKey(const Key('add-stage')));
       await tester.pumpAndSettle();
       expect(find.text('new stage $approvedId'), findsOneWidget);
     });
 
-    testWidgets('a new stage (dated today by default) needs documents or some notes, then starts its analysis', (tester) async {
+    testWidgets('a new stage: the group, then the step, then its tasks; it starts its analysis', (tester) async {
       final repo = _Cases();
+      await tester.runAsync(() => repo.getCase(approvedId));
       await pump(tester, repo, const NewStagePage(caseId: approvedId));
 
-      FilledButton submit() => tester.widget<FilledButton>(find.byKey(const Key('submit-stage')));
-      expect(submit().onPressed, isNull);
+      await tester.tap(find.byKey(const Key('group-court')));
+      await tester.pumpAndSettle();
+      expect(find.text('القضاء والاعتراض: أي خطوة بالتحديد؟'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('stage-courtMemo')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('pick-stage')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('stage-next')));
+      await tester.pumpAndSettle();
 
-      expect(find.text('بانتظار النموذج'), findsNWidgets(CaseStage.values.length - 1), reason: 'only the statement template is ready');
-      await tester.enterText(find.byKey(const Key('stage-notes')), 'قصير');
+      FilledButton submit() => tester.widget<FilledButton>(find.byKey(const Key('submit-stage')));
+      expect(submit().onPressed, isNull, reason: 'the claim sheet is required');
+      expect(find.text('أكمل المهام المتبقية (1)'), findsOneWidget, reason: 'the body and reference carry over from the case');
+      await tester.enterText(find.byKey(const Key('stage-reference')), ' ');
       await tester.pump();
-      expect(submit().onPressed, isNull, reason: 'no documents and too few notes');
-      await tester.enterText(find.byKey(const Key('stage-notes')), 'طلبت الجهة إفادة إضافية عن الزيارة الثانية.');
+      expect(find.text('أكمل المهام المتبقية (2)'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('stage-authority')), 'المحكمة العامة بجدة');
+      await tester.enterText(find.byKey(const Key('stage-reference')), '5512/1448');
       await tester.pump();
+      expect(find.text('أكمل المهام المتبقية (1)'), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('attach-claim')));
+      await tester.tap(find.byKey(const Key('attach-claim')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ملف PDF'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
       expect(submit().onPressed, isNotNull);
 
       await tester.tap(find.byKey(const Key('submit-stage')));
@@ -129,7 +176,29 @@ void main() {
 
       expect(repo.started, hasLength(1));
       expect(find.text('progress ${repo.started.single}'), findsOneWidget);
-      expect((await tester.runAsync(() => repo.getCase(repo.started.single)))!.rootCaseId, approvedId);
+      final created = (await tester.runAsync(() => repo.getCase(repo.started.single)))!;
+      expect(created.rootCaseId, approvedId);
+      expect(created.stage, CaseStage.courtMemo);
+      expect(created.authority, 'المحكمة العامة بجدة');
+    });
+
+    testWidgets('a settlement shows its guidance and closes the case when settled', (tester) async {
+      final repo = _Cases();
+      final settlement = (await tester.runAsync(() => repo.addStage(approvedId, const NewStageInput(stage: CaseStage.settlement))))!;
+      await pump(
+        tester,
+        repo,
+        Scaffold(
+          body: SingleChildScrollView(child: SettlementGuidance(dentalCase: settlement)),
+        ),
+      );
+
+      expect(find.text('لا تحتاج هذه المرحلة بيانات'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('settled')));
+      await tester.tap(find.byKey(const Key('settled')));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect((await tester.runAsync(() => repo.getCase(approvedId)))!.outcome?.outcome, CaseOutcome.settled);
     });
 
     testWidgets('the dentist fills the «(…)» gaps from the draft page card', (tester) async {

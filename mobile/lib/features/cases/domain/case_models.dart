@@ -13,11 +13,31 @@ enum ClaimType { compensation, disciplinary, unknown }
 
 enum RiskLevel { low, medium, high }
 
-/// The client's eight response types, one per procedural stage. Only those with an approved template can be added.
-enum CaseStage { statement, investigation, settlement, defenseMemo, appeal, disciplinary, grievance, insuranceClaim }
+/// The stages of a complaint, in the order they usually come (backend CaseStage). The app never numbers them.
+enum CaseStage {
+  reportStatement,
+  investigationStatement,
+  settlement,
+  courtMemo,
+  convictionAppeal,
+  convictionSupremeCourt,
+  violationObjection,
+  disciplineAppeal,
+  disciplineSupremeCourt,
+  insuranceClaim,
+}
 
-/// How the case ended (the client's nine final outcomes).
-enum CaseOutcome { dismissed, settled, liabilityFound, noLiability, appealed, professionalViolation, grievance, insuranceClaim, insuranceDispute }
+/// The four parts of the complaint's path; each shares one data form and ends in its own outcomes.
+enum StageGroup { statement, settlement, court, insurance }
+
+/// How the case ended (backend CaseOutcome).
+enum CaseOutcome { dismissed, settled, acquitted, convicted, compensated }
+
+/// A document a stage's file needs (the checklist of «المتطلبات»).
+@freezed
+abstract class StageRequirement with _$StageRequirement {
+  const factory StageRequirement({required String key, required String label, @Default(false) bool required}) = _StageRequirement;
+}
 
 /// One stage of a case as the case screen lists it. Each stage is its own case on the server, with its own documents,
 /// analysis, draft and review.
@@ -92,8 +112,20 @@ abstract class DentalCase with _$DentalCase {
     @Default([]) List<StageSummary> stages,
     OutcomeRecord? outcome,
     @Default(false) bool canAddStage,
-    @Default(<CaseStage>{}) Set<CaseStage> availableStages,
     @Default(false) bool canRecordOutcome,
+
+    /// The details only this stage asks for (wire keys, e.g. `hearing_date`; dates as yyyy-MM-dd).
+    @Default(<String, String>{}) Map<String, String> stageData,
+
+    /// The documents this stage's file needs.
+    @Default([]) List<StageRequirement> requirements,
+
+    /// Where the complaint usually goes from the latest stage (suggested first when adding one).
+    @Default([]) List<CaseStage> nextStages,
+
+    /// The outcomes that fit the latest stage first, then the rest.
+    @Default([]) List<CaseOutcome> outcomeOptions,
+    @Default(true) bool canUploadDocuments,
   }) = _DentalCase;
 
   const DentalCase._();
@@ -104,7 +136,8 @@ abstract class DentalCase with _$DentalCase {
   /// The status the case card shows: the latest stage's.
   CaseStatus get currentStatus => latestStage?.status ?? status;
 
-  int get stageNo => stages.where((s) => s.id == id).firstOrNull?.no ?? 1;
+  /// The settlement: guidance only, no documents, analysis or draft.
+  bool get guidanceOnly => stage == CaseStage.settlement;
 }
 
 /// A regulation excerpt retrieved by the engine (shown in the «نص المادة» sheet).
@@ -209,8 +242,16 @@ abstract class DraftGap with _$DraftGap {
 /// What the dentist enters in «إضافة مرحلة».
 @freezed
 abstract class NewStageInput with _$NewStageInput {
-  const factory NewStageInput({required CaseStage stage, required DateTime receivedOn, @Default('') String referenceNo, @Default('') String notes}) =
-      _NewStageInput;
+  const factory NewStageInput({
+    required CaseStage stage,
+
+    /// Null for a settlement: the server dates it today.
+    DateTime? receivedOn,
+    @Default('') String authority,
+    @Default('') String referenceNo,
+    @Default('') String notes,
+    @Default(<String, String>{}) Map<String, String> stageData,
+  }) = _NewStageInput;
 }
 
 enum PipelineStep { ocr, masking, retrieval, analysis, drafting, verification }
@@ -226,11 +267,15 @@ abstract class PipelineProgress with _$PipelineProgress {
   double get fraction => steps.values.where((s) => s == PipelineStepState.done).length / steps.length;
 }
 
-/// What the dentist enters in the four-step wizard.
+/// What the dentist enters in the new-case wizard.
 @freezed
 abstract class NewCaseInput with _$NewCaseInput {
   const factory NewCaseInput({
     required CaseType caseType,
+
+    /// The stage the complaint is at; its details go in [stageData].
+    CaseStage? stage,
+    @Default(<String, String>{}) Map<String, String> stageData,
     required String authority,
     required String complaintNo,
     required DateTime receivedOn,

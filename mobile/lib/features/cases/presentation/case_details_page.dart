@@ -13,9 +13,12 @@ import '../domain/case_models.dart';
 import 'case_labels.dart';
 import 'cases_providers.dart';
 import 'widgets/case_action_card.dart';
-import 'widgets/case_stages_card.dart';
+import '../domain/case_stages.dart';
+import 'widgets/case_journey.dart';
+import 'widgets/journey_stepper.dart';
 
-/// «تفاصيل القضية» (m05): one stage of the case, with the list of all its stages.
+/// «تفاصيل القضية» (m05) as a timeline: the journey map, the stage shown here, what may come next and the history.
+/// A settlement shows its guidance instead of documents and a draft.
 class CaseDetailsPage extends ConsumerWidget {
   const CaseDetailsPage({super.key, required this.caseId});
   final String caseId;
@@ -38,28 +41,29 @@ class CaseDetailsPage extends ConsumerWidget {
                   children: [
                     AppCard(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
                             children: [
                               ToneBadge(c.caseType.label),
-                              if (c.stages.length > 1) ToneBadge('المرحلة ${c.stageNo}: ${stageName(c.stages[c.stageNo - 1].stage)}', icon: LucideIcons.layers),
-                              ToneBadge(c.status.label, tone: c.status.tone, icon: c.status.icon),
+                              if (c.stage case final stage?) ToneBadge(stage.group.label, tone: stage.group.tone, icon: stage.group.icon),
                               if (c.risk != null) ToneBadge(c.risk!.label, tone: c.risk!.tone),
                             ],
                           ),
                           const SizedBox(height: 8),
                           Text(c.title, style: Theme.of(context).textTheme.titleLarge),
                           Text(c.authority, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                          if (c.stages.isNotEmpty) ...[const SizedBox(height: 14), JourneyStepper(stages: c.stages, outcome: c.outcome)],
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
-                    CaseActionCard(dentalCase: c),
+                    CurrentStageCard(dentalCase: c),
                     const SizedBox(height: 8),
-                    CaseStagesCard(dentalCase: c),
+                    if (c.guidanceOnly) SettlementGuidance(dentalCase: c) else CaseActionCard(dentalCase: c),
+                    StageHistory(dentalCase: c),
                     // Follow-up questions need the analysis; they stay open after the lawyer approves.
                     if (c.status case CaseStatus.aiReady || CaseStatus.lawyerReview || CaseStatus.approved)
                       Padding(
@@ -71,17 +75,18 @@ class CaseDetailsPage extends ConsumerWidget {
                         ),
                       ),
                     const SizedBox(height: 8),
-                    const TabBar(
-                      tabs: [
-                        Tab(text: 'نظرة عامة'),
-                        Tab(text: 'المستندات'),
-                      ],
-                    ),
+                    if (!c.guidanceOnly)
+                      const TabBar(
+                        tabs: [
+                          Tab(text: 'نظرة عامة'),
+                          Tab(text: 'المستندات'),
+                        ],
+                      ),
                   ],
                 ),
               ),
             ],
-            body: TabBarView(children: [_Overview(c), _Documents(c)]),
+            body: c.guidanceOnly ? const SizedBox.shrink() : TabBarView(children: [_Overview(c), _Documents(c)]),
           ),
         ),
       ),
@@ -95,9 +100,14 @@ class _Overview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (authorityLabel, referenceLabel, _) = c.stage?.commonLabels ?? ('الجهة', 'رقم الشكوى', '');
+    String show(StageField f, String v) => f.kind == StageFieldKind.date ? AppDates.both(DateTime.tryParse(v) ?? DateTime.now()) : v;
     final rows = <(IconData, String, String)>[
-      (LucideIcons.landmark, 'الجهة', c.authority),
-      (LucideIcons.fileText, 'رقم الشكوى', c.complaintNo),
+      (LucideIcons.landmark, authorityLabel, c.authority),
+      (LucideIcons.fileText, referenceLabel, c.complaintNo),
+      for (final f in c.stage?.fields ?? const <StageField>[])
+        if ((c.stageData[f.key] ?? '').isNotEmpty)
+          (f.kind == StageFieldKind.date ? LucideIcons.calendarClock : LucideIcons.notebookText, f.label, show(f, c.stageData[f.key]!)),
       (LucideIcons.stethoscope, 'الإجراء الطبي', c.procedure),
       (LucideIcons.calendar, 'تاريخ الإجراء', AppDates.both(c.procedureDate)),
       (LucideIcons.lock, 'رمز المريض', '${c.patientCode} (مرمّز لحماية الخصوصية)'),

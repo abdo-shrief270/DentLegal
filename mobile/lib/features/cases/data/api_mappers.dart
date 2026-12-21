@@ -60,11 +60,18 @@ abstract final class ApiMappers {
       stages: [for (final s in (c['stages'] as List?)?.cast<Json>() ?? const <Json>[]) stageSummary(s)],
       outcome: outcome(c['outcome']),
       canAddStage: actions?['can_add_stage'] as bool? ?? false,
-      availableStages: {
-        for (final t in (actions?['stage_types'] as List?)?.cast<Json>() ?? const <Json>[])
-          if (t['available'] == true && _stage(t['value']) != null) _stage(t['value'])!,
-      },
       canRecordOutcome: actions?['can_record_outcome'] as bool? ?? false,
+      canUploadDocuments: actions?['can_upload_documents'] as bool? ?? true,
+      stageData: {
+        for (final MapEntry(:key, :value) in ((c['stage_data'] as Map?) ?? const {}).entries)
+          if (value != null) key.toString(): value.toString(),
+      },
+      requirements: [
+        for (final r in (c['requirements'] as List?)?.cast<Json>() ?? const <Json>[])
+          StageRequirement(key: r['key'] as String? ?? '', label: r['label'] as String? ?? '', required: r['required'] as bool? ?? false),
+      ],
+      nextStages: [for (final v in (actions?['next_stages'] as List?) ?? const []) ?_stage(v)],
+      outcomeOptions: [for (final v in (actions?['outcome_options'] as List?) ?? const []) ?_enumOrNull(CaseOutcome.values, v)],
     );
   }
 

@@ -72,7 +72,7 @@ final class WizardControllerProvider extends $NotifierProvider<WizardController,
   }
 }
 
-String _$wizardControllerHash() => r'fbd3b6fb4a39467d4388c2fa36a560356848c99d';
+String _$wizardControllerHash() => r'257b7156ad34441d4bfae3c24c02232452194895';
 
 abstract class _$WizardController extends $Notifier<WizardState> {
   WizardState build();

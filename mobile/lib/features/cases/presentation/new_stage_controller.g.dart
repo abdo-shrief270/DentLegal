@@ -8,14 +8,17 @@ part of 'new_stage_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// «إضافة مرحلة»: creates the stage (once), uploads its documents, then starts its analysis, like the case wizard.
+/// Creates the stage (once), uploads its documents, then starts its analysis, like the case wizard. A settlement
+/// stops after creating the stage: it is guidance only.
 
 @ProviderFor(NewStageController)
 final newStageControllerProvider = NewStageControllerFamily._();
 
-/// «إضافة مرحلة»: creates the stage (once), uploads its documents, then starts its analysis, like the case wizard.
+/// Creates the stage (once), uploads its documents, then starts its analysis, like the case wizard. A settlement
+/// stops after creating the stage: it is guidance only.
 final class NewStageControllerProvider extends $NotifierProvider<NewStageController, NewStageState> {
-  /// «إضافة مرحلة»: creates the stage (once), uploads its documents, then starts its analysis, like the case wizard.
+  /// Creates the stage (once), uploads its documents, then starts its analysis, like the case wizard. A settlement
+  /// stops after creating the stage: it is guidance only.
   NewStageControllerProvider._({required NewStageControllerFamily super.from, required String super.argument})
     : super(retry: null, name: r'newStageControllerProvider', isAutoDispose: true, dependencies: null, $allTransitiveDependencies: null);
 
@@ -49,15 +52,17 @@ final class NewStageControllerProvider extends $NotifierProvider<NewStageControl
   }
 }
 
-String _$newStageControllerHash() => r'4133ef675657a118d2c0f6f432b66d9532cf9172';
+String _$newStageControllerHash() => r'ae7bf4d92aaaac51380746d3ef2e5a3e7ae28142';
 
-/// «إضافة مرحلة»: creates the stage (once), uploads its documents, then starts its analysis, like the case wizard.
+/// Creates the stage (once), uploads its documents, then starts its analysis, like the case wizard. A settlement
+/// stops after creating the stage: it is guidance only.
 
 final class NewStageControllerFamily extends $Family with $ClassFamilyOverride<NewStageController, NewStageState, NewStageState, NewStageState, String> {
   NewStageControllerFamily._()
     : super(retry: null, name: r'newStageControllerProvider', dependencies: null, $allTransitiveDependencies: null, isAutoDispose: true);
 
-  /// «إضافة مرحلة»: creates the stage (once), uploads its documents, then starts its analysis, like the case wizard.
+  /// Creates the stage (once), uploads its documents, then starts its analysis, like the case wizard. A settlement
+  /// stops after creating the stage: it is guidance only.
 
   NewStageControllerProvider call(String caseId) => NewStageControllerProvider._(argument: caseId, from: this);
 
@@ -65,7 +70,8 @@ final class NewStageControllerFamily extends $Family with $ClassFamilyOverride<N
   String toString() => r'newStageControllerProvider';
 }
 
-/// «إضافة مرحلة»: creates the stage (once), uploads its documents, then starts its analysis, like the case wizard.
+/// Creates the stage (once), uploads its documents, then starts its analysis, like the case wizard. A settlement
+/// stops after creating the stage: it is guidance only.
 
 abstract class _$NewStageController extends $Notifier<NewStageState> {
   late final _$args = ref.$arg as String;

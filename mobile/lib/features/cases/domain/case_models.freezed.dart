@@ -13,6 +13,276 @@ part of 'case_models.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$StageRequirement {
+
+ String get key; String get label; bool get required;
+/// Create a copy of StageRequirement
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$StageRequirementCopyWith<StageRequirement> get copyWith => _$StageRequirementCopyWithImpl<StageRequirement>(this as StageRequirement, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as StageRequirement;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StageRequirement&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.required, _this.required) || other.required == _this.required));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as StageRequirement;
+  return Object.hash(runtimeType,_this.key,_this.label,_this.required);
+}
+
+@override
+String toString() {
+  final _this = this as StageRequirement;
+  return 'StageRequirement(key: ${_this.key}, label: ${_this.label}, required: ${_this.required})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $StageRequirementCopyWith<$Res>  {
+  factory $StageRequirementCopyWith(StageRequirement value, $Res Function(StageRequirement) _then) = _$StageRequirementCopyWithImpl;
+@useResult
+$Res call({
+ String key, String label, bool required
+});
+
+
+
+
+}
+/// @nodoc
+class _$StageRequirementCopyWithImpl<$Res>
+    implements $StageRequirementCopyWith<$Res> {
+  _$StageRequirementCopyWithImpl(this._self, this._then);
+
+  final StageRequirement _self;
+  final $Res Function(StageRequirement) _then;
+
+/// Create a copy of StageRequirement
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? label = null,Object? required = null,}) {
+  return _then(StageRequirement(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String,required: null == required ? _self.required : required // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [StageRequirement].
+extension StageRequirementPatterns on StageRequirement {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _StageRequirement value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _StageRequirement() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _StageRequirement value)  $default,){
+final _that = this;
+switch (_that) {
+case _StageRequirement():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _StageRequirement value)?  $default,){
+final _that = this;
+switch (_that) {
+case _StageRequirement() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  String label,  bool required)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _StageRequirement() when $default != null:
+return $default(_that.key,_that.label,_that.required);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  String label,  bool required)  $default,) {final _that = this;
+switch (_that) {
+case _StageRequirement():
+return $default(_that.key,_that.label,_that.required);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  String label,  bool required)?  $default,) {final _that = this;
+switch (_that) {
+case _StageRequirement() when $default != null:
+return $default(_that.key,_that.label,_that.required);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _StageRequirement implements StageRequirement {
+  const _StageRequirement({required this.key, required this.label, this.required = false});
+  
+
+@override final  String key;
+@override final  String label;
+@override@JsonKey() final  bool required;
+
+/// Create a copy of StageRequirement
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$StageRequirementCopyWith<_StageRequirement> get copyWith => __$StageRequirementCopyWithImpl<_StageRequirement>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StageRequirement&&(identical(other.key, key) || other.key == key)&&(identical(other.label, label) || other.label == label)&&(identical(other.required, required) || other.required == required));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,key,label,required);
+}
+
+@override
+String toString() {
+    return 'StageRequirement(key: $key, label: $label, required: $required)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$StageRequirementCopyWith<$Res> implements $StageRequirementCopyWith<$Res> {
+  factory _$StageRequirementCopyWith(_StageRequirement value, $Res Function(_StageRequirement) _then) = __$StageRequirementCopyWithImpl;
+@override @useResult
+$Res call({
+ String key, String label, bool required
+});
+
+
+
+
+}
+/// @nodoc
+class __$StageRequirementCopyWithImpl<$Res>
+    implements _$StageRequirementCopyWith<$Res> {
+  __$StageRequirementCopyWithImpl(this._self, this._then);
+
+  final _StageRequirement _self;
+  final $Res Function(_StageRequirement) _then;
+
+/// Create a copy of StageRequirement
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? label = null,Object? required = null,}) {
+  return _then(_StageRequirement(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String,required: null == required ? _self.required : required // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$StageSummary {
 
  String get id; int get no; String get code; CaseStage? get stage; CaseStatus get status; DateTime get receivedOn; DateTime? get approvedAt;
@@ -862,7 +1132,11 @@ mixin _$DentalCase {
 
  String get id; String get code; String get title; CaseType get caseType; ClaimType get claimType; String get authority; String get complaintNo; DateTime get receivedOn; String get procedure; DateTime get procedureDate; String get patientCode; String get facts; CaseStatus get status; DateTime get createdAt; DateTime get updatedAt; List<CaseDocument> get documents; RiskLevel? get risk; int? get positionStrength; String? get lawyerName; DateTime? get submittedAt; DateTime? get approvedAt;/// Set on a later stage: the first stage's id. Null on the first stage.
  String? get rootCaseId; CaseStage? get stage;/// The whole case, first stage first (one entry when it has a single stage).
- List<StageSummary> get stages; OutcomeRecord? get outcome; bool get canAddStage; Set<CaseStage> get availableStages; bool get canRecordOutcome;
+ List<StageSummary> get stages; OutcomeRecord? get outcome; bool get canAddStage; bool get canRecordOutcome;/// The details only this stage asks for (wire keys, e.g. `hearing_date`; dates as yyyy-MM-dd).
+ Map<String, String> get stageData;/// The documents this stage's file needs.
+ List<StageRequirement> get requirements;/// Where the complaint usually goes from the latest stage (suggested first when adding one).
+ List<CaseStage> get nextStages;/// The outcomes that fit the latest stage first, then the rest.
+ List<CaseOutcome> get outcomeOptions; bool get canUploadDocuments;
 /// Create a copy of DentalCase
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -874,20 +1148,20 @@ $DentalCaseCopyWith<DentalCase> get copyWith => _$DentalCaseCopyWithImpl<DentalC
 @override
 bool operator ==(Object other) {
   final _this = this as DentalCase;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DentalCase&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.caseType, _this.caseType) || other.caseType == _this.caseType)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.facts, _this.facts) || other.facts == _this.facts)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&const DeepCollectionEquality().equals(other.documents, _this.documents)&&(identical(other.risk, _this.risk) || other.risk == _this.risk)&&(identical(other.positionStrength, _this.positionStrength) || other.positionStrength == _this.positionStrength)&&(identical(other.lawyerName, _this.lawyerName) || other.lawyerName == _this.lawyerName)&&(identical(other.submittedAt, _this.submittedAt) || other.submittedAt == _this.submittedAt)&&(identical(other.approvedAt, _this.approvedAt) || other.approvedAt == _this.approvedAt)&&(identical(other.rootCaseId, _this.rootCaseId) || other.rootCaseId == _this.rootCaseId)&&(identical(other.stage, _this.stage) || other.stage == _this.stage)&&const DeepCollectionEquality().equals(other.stages, _this.stages)&&(identical(other.outcome, _this.outcome) || other.outcome == _this.outcome)&&(identical(other.canAddStage, _this.canAddStage) || other.canAddStage == _this.canAddStage)&&const DeepCollectionEquality().equals(other.availableStages, _this.availableStages)&&(identical(other.canRecordOutcome, _this.canRecordOutcome) || other.canRecordOutcome == _this.canRecordOutcome));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DentalCase&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.caseType, _this.caseType) || other.caseType == _this.caseType)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.facts, _this.facts) || other.facts == _this.facts)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&const DeepCollectionEquality().equals(other.documents, _this.documents)&&(identical(other.risk, _this.risk) || other.risk == _this.risk)&&(identical(other.positionStrength, _this.positionStrength) || other.positionStrength == _this.positionStrength)&&(identical(other.lawyerName, _this.lawyerName) || other.lawyerName == _this.lawyerName)&&(identical(other.submittedAt, _this.submittedAt) || other.submittedAt == _this.submittedAt)&&(identical(other.approvedAt, _this.approvedAt) || other.approvedAt == _this.approvedAt)&&(identical(other.rootCaseId, _this.rootCaseId) || other.rootCaseId == _this.rootCaseId)&&(identical(other.stage, _this.stage) || other.stage == _this.stage)&&const DeepCollectionEquality().equals(other.stages, _this.stages)&&(identical(other.outcome, _this.outcome) || other.outcome == _this.outcome)&&(identical(other.canAddStage, _this.canAddStage) || other.canAddStage == _this.canAddStage)&&(identical(other.canRecordOutcome, _this.canRecordOutcome) || other.canRecordOutcome == _this.canRecordOutcome)&&const DeepCollectionEquality().equals(other.stageData, _this.stageData)&&const DeepCollectionEquality().equals(other.requirements, _this.requirements)&&const DeepCollectionEquality().equals(other.nextStages, _this.nextStages)&&const DeepCollectionEquality().equals(other.outcomeOptions, _this.outcomeOptions)&&(identical(other.canUploadDocuments, _this.canUploadDocuments) || other.canUploadDocuments == _this.canUploadDocuments));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DentalCase;
-  return Object.hashAll([runtimeType,_this.id,_this.code,_this.title,_this.caseType,_this.claimType,_this.authority,_this.complaintNo,_this.receivedOn,_this.procedure,_this.procedureDate,_this.patientCode,_this.facts,_this.status,_this.createdAt,_this.updatedAt,const DeepCollectionEquality().hash(_this.documents),_this.risk,_this.positionStrength,_this.lawyerName,_this.submittedAt,_this.approvedAt,_this.rootCaseId,_this.stage,const DeepCollectionEquality().hash(_this.stages),_this.outcome,_this.canAddStage,const DeepCollectionEquality().hash(_this.availableStages),_this.canRecordOutcome]);
+  return Object.hashAll([runtimeType,_this.id,_this.code,_this.title,_this.caseType,_this.claimType,_this.authority,_this.complaintNo,_this.receivedOn,_this.procedure,_this.procedureDate,_this.patientCode,_this.facts,_this.status,_this.createdAt,_this.updatedAt,const DeepCollectionEquality().hash(_this.documents),_this.risk,_this.positionStrength,_this.lawyerName,_this.submittedAt,_this.approvedAt,_this.rootCaseId,_this.stage,const DeepCollectionEquality().hash(_this.stages),_this.outcome,_this.canAddStage,_this.canRecordOutcome,const DeepCollectionEquality().hash(_this.stageData),const DeepCollectionEquality().hash(_this.requirements),const DeepCollectionEquality().hash(_this.nextStages),const DeepCollectionEquality().hash(_this.outcomeOptions),_this.canUploadDocuments]);
 }
 
 @override
 String toString() {
   final _this = this as DentalCase;
-  return 'DentalCase(id: ${_this.id}, code: ${_this.code}, title: ${_this.title}, caseType: ${_this.caseType}, claimType: ${_this.claimType}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, facts: ${_this.facts}, status: ${_this.status}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, documents: ${_this.documents}, risk: ${_this.risk}, positionStrength: ${_this.positionStrength}, lawyerName: ${_this.lawyerName}, submittedAt: ${_this.submittedAt}, approvedAt: ${_this.approvedAt}, rootCaseId: ${_this.rootCaseId}, stage: ${_this.stage}, stages: ${_this.stages}, outcome: ${_this.outcome}, canAddStage: ${_this.canAddStage}, availableStages: ${_this.availableStages}, canRecordOutcome: ${_this.canRecordOutcome})';
+  return 'DentalCase(id: ${_this.id}, code: ${_this.code}, title: ${_this.title}, caseType: ${_this.caseType}, claimType: ${_this.claimType}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, facts: ${_this.facts}, status: ${_this.status}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, documents: ${_this.documents}, risk: ${_this.risk}, positionStrength: ${_this.positionStrength}, lawyerName: ${_this.lawyerName}, submittedAt: ${_this.submittedAt}, approvedAt: ${_this.approvedAt}, rootCaseId: ${_this.rootCaseId}, stage: ${_this.stage}, stages: ${_this.stages}, outcome: ${_this.outcome}, canAddStage: ${_this.canAddStage}, canRecordOutcome: ${_this.canRecordOutcome}, stageData: ${_this.stageData}, requirements: ${_this.requirements}, nextStages: ${_this.nextStages}, outcomeOptions: ${_this.outcomeOptions}, canUploadDocuments: ${_this.canUploadDocuments})';
 }
 
 
@@ -898,7 +1172,7 @@ abstract mixin class $DentalCaseCopyWith<$Res>  {
   factory $DentalCaseCopyWith(DentalCase value, $Res Function(DentalCase) _then) = _$DentalCaseCopyWithImpl;
 @useResult
 $Res call({
- String id, String code, String title, CaseType caseType, ClaimType claimType, String authority, String complaintNo, DateTime receivedOn, String procedure, DateTime procedureDate, String patientCode, String facts, CaseStatus status, DateTime createdAt, DateTime updatedAt, List<CaseDocument> documents, RiskLevel? risk, int? positionStrength, String? lawyerName, DateTime? submittedAt, DateTime? approvedAt, String? rootCaseId, CaseStage? stage, List<StageSummary> stages, OutcomeRecord? outcome, bool canAddStage, Set<CaseStage> availableStages, bool canRecordOutcome
+ String id, String code, String title, CaseType caseType, ClaimType claimType, String authority, String complaintNo, DateTime receivedOn, String procedure, DateTime procedureDate, String patientCode, String facts, CaseStatus status, DateTime createdAt, DateTime updatedAt, List<CaseDocument> documents, RiskLevel? risk, int? positionStrength, String? lawyerName, DateTime? submittedAt, DateTime? approvedAt, String? rootCaseId, CaseStage? stage, List<StageSummary> stages, OutcomeRecord? outcome, bool canAddStage, bool canRecordOutcome, Map<String, String> stageData, List<StageRequirement> requirements, List<CaseStage> nextStages, List<CaseOutcome> outcomeOptions, bool canUploadDocuments
 });
 
 
@@ -915,7 +1189,7 @@ class _$DentalCaseCopyWithImpl<$Res>
 
 /// Create a copy of DentalCase
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? title = null,Object? caseType = null,Object? claimType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? facts = null,Object? status = null,Object? createdAt = null,Object? updatedAt = null,Object? documents = null,Object? risk = freezed,Object? positionStrength = freezed,Object? lawyerName = freezed,Object? submittedAt = freezed,Object? approvedAt = freezed,Object? rootCaseId = freezed,Object? stage = freezed,Object? stages = null,Object? outcome = freezed,Object? canAddStage = null,Object? availableStages = null,Object? canRecordOutcome = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? title = null,Object? caseType = null,Object? claimType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? facts = null,Object? status = null,Object? createdAt = null,Object? updatedAt = null,Object? documents = null,Object? risk = freezed,Object? positionStrength = freezed,Object? lawyerName = freezed,Object? submittedAt = freezed,Object? approvedAt = freezed,Object? rootCaseId = freezed,Object? stage = freezed,Object? stages = null,Object? outcome = freezed,Object? canAddStage = null,Object? canRecordOutcome = null,Object? stageData = null,Object? requirements = null,Object? nextStages = null,Object? outcomeOptions = null,Object? canUploadDocuments = null,}) {
   return _then(DentalCase(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
@@ -943,8 +1217,12 @@ as String?,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullabl
 as CaseStage?,stages: null == stages ? _self.stages : stages // ignore: cast_nullable_to_non_nullable
 as List<StageSummary>,outcome: freezed == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
 as OutcomeRecord?,canAddStage: null == canAddStage ? _self.canAddStage : canAddStage // ignore: cast_nullable_to_non_nullable
-as bool,availableStages: null == availableStages ? _self.availableStages : availableStages // ignore: cast_nullable_to_non_nullable
-as Set<CaseStage>,canRecordOutcome: null == canRecordOutcome ? _self.canRecordOutcome : canRecordOutcome // ignore: cast_nullable_to_non_nullable
+as bool,canRecordOutcome: null == canRecordOutcome ? _self.canRecordOutcome : canRecordOutcome // ignore: cast_nullable_to_non_nullable
+as bool,stageData: null == stageData ? _self.stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,requirements: null == requirements ? _self.requirements : requirements // ignore: cast_nullable_to_non_nullable
+as List<StageRequirement>,nextStages: null == nextStages ? _self.nextStages : nextStages // ignore: cast_nullable_to_non_nullable
+as List<CaseStage>,outcomeOptions: null == outcomeOptions ? _self.outcomeOptions : outcomeOptions // ignore: cast_nullable_to_non_nullable
+as List<CaseOutcome>,canUploadDocuments: null == canUploadDocuments ? _self.canUploadDocuments : canUploadDocuments // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -1042,10 +1320,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String title,  CaseType caseType,  ClaimType claimType,  String authority,  String complaintNo,  DateTime receivedOn,  String procedure,  DateTime procedureDate,  String patientCode,  String facts,  CaseStatus status,  DateTime createdAt,  DateTime updatedAt,  List<CaseDocument> documents,  RiskLevel? risk,  int? positionStrength,  String? lawyerName,  DateTime? submittedAt,  DateTime? approvedAt,  String? rootCaseId,  CaseStage? stage,  List<StageSummary> stages,  OutcomeRecord? outcome,  bool canAddStage,  Set<CaseStage> availableStages,  bool canRecordOutcome)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String title,  CaseType caseType,  ClaimType claimType,  String authority,  String complaintNo,  DateTime receivedOn,  String procedure,  DateTime procedureDate,  String patientCode,  String facts,  CaseStatus status,  DateTime createdAt,  DateTime updatedAt,  List<CaseDocument> documents,  RiskLevel? risk,  int? positionStrength,  String? lawyerName,  DateTime? submittedAt,  DateTime? approvedAt,  String? rootCaseId,  CaseStage? stage,  List<StageSummary> stages,  OutcomeRecord? outcome,  bool canAddStage,  bool canRecordOutcome,  Map<String, String> stageData,  List<StageRequirement> requirements,  List<CaseStage> nextStages,  List<CaseOutcome> outcomeOptions,  bool canUploadDocuments)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DentalCase() when $default != null:
-return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_that.authority,_that.complaintNo,_that.receivedOn,_that.procedure,_that.procedureDate,_that.patientCode,_that.facts,_that.status,_that.createdAt,_that.updatedAt,_that.documents,_that.risk,_that.positionStrength,_that.lawyerName,_that.submittedAt,_that.approvedAt,_that.rootCaseId,_that.stage,_that.stages,_that.outcome,_that.canAddStage,_that.availableStages,_that.canRecordOutcome);case _:
+return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_that.authority,_that.complaintNo,_that.receivedOn,_that.procedure,_that.procedureDate,_that.patientCode,_that.facts,_that.status,_that.createdAt,_that.updatedAt,_that.documents,_that.risk,_that.positionStrength,_that.lawyerName,_that.submittedAt,_that.approvedAt,_that.rootCaseId,_that.stage,_that.stages,_that.outcome,_that.canAddStage,_that.canRecordOutcome,_that.stageData,_that.requirements,_that.nextStages,_that.outcomeOptions,_that.canUploadDocuments);case _:
   return orElse();
 
 }
@@ -1063,10 +1341,10 @@ return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String title,  CaseType caseType,  ClaimType claimType,  String authority,  String complaintNo,  DateTime receivedOn,  String procedure,  DateTime procedureDate,  String patientCode,  String facts,  CaseStatus status,  DateTime createdAt,  DateTime updatedAt,  List<CaseDocument> documents,  RiskLevel? risk,  int? positionStrength,  String? lawyerName,  DateTime? submittedAt,  DateTime? approvedAt,  String? rootCaseId,  CaseStage? stage,  List<StageSummary> stages,  OutcomeRecord? outcome,  bool canAddStage,  Set<CaseStage> availableStages,  bool canRecordOutcome)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String title,  CaseType caseType,  ClaimType claimType,  String authority,  String complaintNo,  DateTime receivedOn,  String procedure,  DateTime procedureDate,  String patientCode,  String facts,  CaseStatus status,  DateTime createdAt,  DateTime updatedAt,  List<CaseDocument> documents,  RiskLevel? risk,  int? positionStrength,  String? lawyerName,  DateTime? submittedAt,  DateTime? approvedAt,  String? rootCaseId,  CaseStage? stage,  List<StageSummary> stages,  OutcomeRecord? outcome,  bool canAddStage,  bool canRecordOutcome,  Map<String, String> stageData,  List<StageRequirement> requirements,  List<CaseStage> nextStages,  List<CaseOutcome> outcomeOptions,  bool canUploadDocuments)  $default,) {final _that = this;
 switch (_that) {
 case _DentalCase():
-return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_that.authority,_that.complaintNo,_that.receivedOn,_that.procedure,_that.procedureDate,_that.patientCode,_that.facts,_that.status,_that.createdAt,_that.updatedAt,_that.documents,_that.risk,_that.positionStrength,_that.lawyerName,_that.submittedAt,_that.approvedAt,_that.rootCaseId,_that.stage,_that.stages,_that.outcome,_that.canAddStage,_that.availableStages,_that.canRecordOutcome);case _:
+return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_that.authority,_that.complaintNo,_that.receivedOn,_that.procedure,_that.procedureDate,_that.patientCode,_that.facts,_that.status,_that.createdAt,_that.updatedAt,_that.documents,_that.risk,_that.positionStrength,_that.lawyerName,_that.submittedAt,_that.approvedAt,_that.rootCaseId,_that.stage,_that.stages,_that.outcome,_that.canAddStage,_that.canRecordOutcome,_that.stageData,_that.requirements,_that.nextStages,_that.outcomeOptions,_that.canUploadDocuments);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1083,10 +1361,10 @@ return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String title,  CaseType caseType,  ClaimType claimType,  String authority,  String complaintNo,  DateTime receivedOn,  String procedure,  DateTime procedureDate,  String patientCode,  String facts,  CaseStatus status,  DateTime createdAt,  DateTime updatedAt,  List<CaseDocument> documents,  RiskLevel? risk,  int? positionStrength,  String? lawyerName,  DateTime? submittedAt,  DateTime? approvedAt,  String? rootCaseId,  CaseStage? stage,  List<StageSummary> stages,  OutcomeRecord? outcome,  bool canAddStage,  Set<CaseStage> availableStages,  bool canRecordOutcome)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String title,  CaseType caseType,  ClaimType claimType,  String authority,  String complaintNo,  DateTime receivedOn,  String procedure,  DateTime procedureDate,  String patientCode,  String facts,  CaseStatus status,  DateTime createdAt,  DateTime updatedAt,  List<CaseDocument> documents,  RiskLevel? risk,  int? positionStrength,  String? lawyerName,  DateTime? submittedAt,  DateTime? approvedAt,  String? rootCaseId,  CaseStage? stage,  List<StageSummary> stages,  OutcomeRecord? outcome,  bool canAddStage,  bool canRecordOutcome,  Map<String, String> stageData,  List<StageRequirement> requirements,  List<CaseStage> nextStages,  List<CaseOutcome> outcomeOptions,  bool canUploadDocuments)?  $default,) {final _that = this;
 switch (_that) {
 case _DentalCase() when $default != null:
-return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_that.authority,_that.complaintNo,_that.receivedOn,_that.procedure,_that.procedureDate,_that.patientCode,_that.facts,_that.status,_that.createdAt,_that.updatedAt,_that.documents,_that.risk,_that.positionStrength,_that.lawyerName,_that.submittedAt,_that.approvedAt,_that.rootCaseId,_that.stage,_that.stages,_that.outcome,_that.canAddStage,_that.availableStages,_that.canRecordOutcome);case _:
+return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_that.authority,_that.complaintNo,_that.receivedOn,_that.procedure,_that.procedureDate,_that.patientCode,_that.facts,_that.status,_that.createdAt,_that.updatedAt,_that.documents,_that.risk,_that.positionStrength,_that.lawyerName,_that.submittedAt,_that.approvedAt,_that.rootCaseId,_that.stage,_that.stages,_that.outcome,_that.canAddStage,_that.canRecordOutcome,_that.stageData,_that.requirements,_that.nextStages,_that.outcomeOptions,_that.canUploadDocuments);case _:
   return null;
 
 }
@@ -1098,7 +1376,7 @@ return $default(_that.id,_that.code,_that.title,_that.caseType,_that.claimType,_
 
 
 class _DentalCase extends DentalCase {
-  const _DentalCase({required this.id, required this.code, required this.title, required this.caseType, required this.claimType, required this.authority, required this.complaintNo, required this.receivedOn, required this.procedure, required this.procedureDate, required this.patientCode, required this.facts, required this.status, required this.createdAt, required this.updatedAt,  List<CaseDocument> documents = const [], this.risk, this.positionStrength, this.lawyerName, this.submittedAt, this.approvedAt, this.rootCaseId, this.stage,  List<StageSummary> stages = const [], this.outcome, this.canAddStage = false,  Set<CaseStage> availableStages = const <CaseStage>{}, this.canRecordOutcome = false}): _documents = documents,_stages = stages,_availableStages = availableStages,super._();
+  const _DentalCase({required this.id, required this.code, required this.title, required this.caseType, required this.claimType, required this.authority, required this.complaintNo, required this.receivedOn, required this.procedure, required this.procedureDate, required this.patientCode, required this.facts, required this.status, required this.createdAt, required this.updatedAt,  List<CaseDocument> documents = const [], this.risk, this.positionStrength, this.lawyerName, this.submittedAt, this.approvedAt, this.rootCaseId, this.stage,  List<StageSummary> stages = const [], this.outcome, this.canAddStage = false, this.canRecordOutcome = false,  Map<String, String> stageData = const <String, String>{},  List<StageRequirement> requirements = const [],  List<CaseStage> nextStages = const [],  List<CaseOutcome> outcomeOptions = const [], this.canUploadDocuments = true}): _documents = documents,_stages = stages,_stageData = stageData,_requirements = requirements,_nextStages = nextStages,_outcomeOptions = outcomeOptions,super._();
   
 
 @override final  String id;
@@ -1142,14 +1420,44 @@ class _DentalCase extends DentalCase {
 
 @override final  OutcomeRecord? outcome;
 @override@JsonKey() final  bool canAddStage;
- final  Set<CaseStage> _availableStages;
-@override@JsonKey() Set<CaseStage> get availableStages {
-  if (_availableStages is EqualUnmodifiableSetView) return _availableStages;
+@override@JsonKey() final  bool canRecordOutcome;
+/// The details only this stage asks for (wire keys, e.g. `hearing_date`; dates as yyyy-MM-dd).
+ final  Map<String, String> _stageData;
+/// The details only this stage asks for (wire keys, e.g. `hearing_date`; dates as yyyy-MM-dd).
+@override@JsonKey() Map<String, String> get stageData {
+  if (_stageData is EqualUnmodifiableMapView) return _stageData;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableSetView(_availableStages);
+  return EqualUnmodifiableMapView(_stageData);
 }
 
-@override@JsonKey() final  bool canRecordOutcome;
+/// The documents this stage's file needs.
+ final  List<StageRequirement> _requirements;
+/// The documents this stage's file needs.
+@override@JsonKey() List<StageRequirement> get requirements {
+  if (_requirements is EqualUnmodifiableListView) return _requirements;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_requirements);
+}
+
+/// Where the complaint usually goes from the latest stage (suggested first when adding one).
+ final  List<CaseStage> _nextStages;
+/// Where the complaint usually goes from the latest stage (suggested first when adding one).
+@override@JsonKey() List<CaseStage> get nextStages {
+  if (_nextStages is EqualUnmodifiableListView) return _nextStages;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_nextStages);
+}
+
+/// The outcomes that fit the latest stage first, then the rest.
+ final  List<CaseOutcome> _outcomeOptions;
+/// The outcomes that fit the latest stage first, then the rest.
+@override@JsonKey() List<CaseOutcome> get outcomeOptions {
+  if (_outcomeOptions is EqualUnmodifiableListView) return _outcomeOptions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_outcomeOptions);
+}
+
+@override@JsonKey() final  bool canUploadDocuments;
 
 /// Create a copy of DentalCase
 /// with the given fields replaced by the non-null parameter values.
@@ -1161,18 +1469,18 @@ _$DentalCaseCopyWith<_DentalCase> get copyWith => __$DentalCaseCopyWithImpl<_Den
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DentalCase&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title)&&(identical(other.caseType, caseType) || other.caseType == caseType)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.facts, facts) || other.facts == facts)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other.documents, _documents)&&(identical(other.risk, risk) || other.risk == risk)&&(identical(other.positionStrength, positionStrength) || other.positionStrength == positionStrength)&&(identical(other.lawyerName, lawyerName) || other.lawyerName == lawyerName)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.approvedAt, approvedAt) || other.approvedAt == approvedAt)&&(identical(other.rootCaseId, rootCaseId) || other.rootCaseId == rootCaseId)&&(identical(other.stage, stage) || other.stage == stage)&&const DeepCollectionEquality().equals(other.stages, _stages)&&(identical(other.outcome, outcome) || other.outcome == outcome)&&(identical(other.canAddStage, canAddStage) || other.canAddStage == canAddStage)&&const DeepCollectionEquality().equals(other.availableStages, _availableStages)&&(identical(other.canRecordOutcome, canRecordOutcome) || other.canRecordOutcome == canRecordOutcome));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DentalCase&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title)&&(identical(other.caseType, caseType) || other.caseType == caseType)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.facts, facts) || other.facts == facts)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other.documents, _documents)&&(identical(other.risk, risk) || other.risk == risk)&&(identical(other.positionStrength, positionStrength) || other.positionStrength == positionStrength)&&(identical(other.lawyerName, lawyerName) || other.lawyerName == lawyerName)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.approvedAt, approvedAt) || other.approvedAt == approvedAt)&&(identical(other.rootCaseId, rootCaseId) || other.rootCaseId == rootCaseId)&&(identical(other.stage, stage) || other.stage == stage)&&const DeepCollectionEquality().equals(other.stages, _stages)&&(identical(other.outcome, outcome) || other.outcome == outcome)&&(identical(other.canAddStage, canAddStage) || other.canAddStage == canAddStage)&&(identical(other.canRecordOutcome, canRecordOutcome) || other.canRecordOutcome == canRecordOutcome)&&const DeepCollectionEquality().equals(other.stageData, _stageData)&&const DeepCollectionEquality().equals(other.requirements, _requirements)&&const DeepCollectionEquality().equals(other.nextStages, _nextStages)&&const DeepCollectionEquality().equals(other.outcomeOptions, _outcomeOptions)&&(identical(other.canUploadDocuments, canUploadDocuments) || other.canUploadDocuments == canUploadDocuments));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,code,title,caseType,claimType,authority,complaintNo,receivedOn,procedure,procedureDate,patientCode,facts,status,createdAt,updatedAt,const DeepCollectionEquality().hash(_documents),risk,positionStrength,lawyerName,submittedAt,approvedAt,rootCaseId,stage,const DeepCollectionEquality().hash(_stages),outcome,canAddStage,const DeepCollectionEquality().hash(_availableStages),canRecordOutcome]);
+    return Object.hashAll([runtimeType,id,code,title,caseType,claimType,authority,complaintNo,receivedOn,procedure,procedureDate,patientCode,facts,status,createdAt,updatedAt,const DeepCollectionEquality().hash(_documents),risk,positionStrength,lawyerName,submittedAt,approvedAt,rootCaseId,stage,const DeepCollectionEquality().hash(_stages),outcome,canAddStage,canRecordOutcome,const DeepCollectionEquality().hash(_stageData),const DeepCollectionEquality().hash(_requirements),const DeepCollectionEquality().hash(_nextStages),const DeepCollectionEquality().hash(_outcomeOptions),canUploadDocuments]);
 }
 
 @override
 String toString() {
-    return 'DentalCase(id: $id, code: $code, title: $title, caseType: $caseType, claimType: $claimType, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, facts: $facts, status: $status, createdAt: $createdAt, updatedAt: $updatedAt, documents: $documents, risk: $risk, positionStrength: $positionStrength, lawyerName: $lawyerName, submittedAt: $submittedAt, approvedAt: $approvedAt, rootCaseId: $rootCaseId, stage: $stage, stages: $stages, outcome: $outcome, canAddStage: $canAddStage, availableStages: $availableStages, canRecordOutcome: $canRecordOutcome)';
+    return 'DentalCase(id: $id, code: $code, title: $title, caseType: $caseType, claimType: $claimType, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, facts: $facts, status: $status, createdAt: $createdAt, updatedAt: $updatedAt, documents: $documents, risk: $risk, positionStrength: $positionStrength, lawyerName: $lawyerName, submittedAt: $submittedAt, approvedAt: $approvedAt, rootCaseId: $rootCaseId, stage: $stage, stages: $stages, outcome: $outcome, canAddStage: $canAddStage, canRecordOutcome: $canRecordOutcome, stageData: $stageData, requirements: $requirements, nextStages: $nextStages, outcomeOptions: $outcomeOptions, canUploadDocuments: $canUploadDocuments)';
 }
 
 
@@ -1183,7 +1491,7 @@ abstract mixin class _$DentalCaseCopyWith<$Res> implements $DentalCaseCopyWith<$
   factory _$DentalCaseCopyWith(_DentalCase value, $Res Function(_DentalCase) _then) = __$DentalCaseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String code, String title, CaseType caseType, ClaimType claimType, String authority, String complaintNo, DateTime receivedOn, String procedure, DateTime procedureDate, String patientCode, String facts, CaseStatus status, DateTime createdAt, DateTime updatedAt, List<CaseDocument> documents, RiskLevel? risk, int? positionStrength, String? lawyerName, DateTime? submittedAt, DateTime? approvedAt, String? rootCaseId, CaseStage? stage, List<StageSummary> stages, OutcomeRecord? outcome, bool canAddStage, Set<CaseStage> availableStages, bool canRecordOutcome
+ String id, String code, String title, CaseType caseType, ClaimType claimType, String authority, String complaintNo, DateTime receivedOn, String procedure, DateTime procedureDate, String patientCode, String facts, CaseStatus status, DateTime createdAt, DateTime updatedAt, List<CaseDocument> documents, RiskLevel? risk, int? positionStrength, String? lawyerName, DateTime? submittedAt, DateTime? approvedAt, String? rootCaseId, CaseStage? stage, List<StageSummary> stages, OutcomeRecord? outcome, bool canAddStage, bool canRecordOutcome, Map<String, String> stageData, List<StageRequirement> requirements, List<CaseStage> nextStages, List<CaseOutcome> outcomeOptions, bool canUploadDocuments
 });
 
 
@@ -1200,7 +1508,7 @@ class __$DentalCaseCopyWithImpl<$Res>
 
 /// Create a copy of DentalCase
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? title = null,Object? caseType = null,Object? claimType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? facts = null,Object? status = null,Object? createdAt = null,Object? updatedAt = null,Object? documents = null,Object? risk = freezed,Object? positionStrength = freezed,Object? lawyerName = freezed,Object? submittedAt = freezed,Object? approvedAt = freezed,Object? rootCaseId = freezed,Object? stage = freezed,Object? stages = null,Object? outcome = freezed,Object? canAddStage = null,Object? availableStages = null,Object? canRecordOutcome = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? title = null,Object? caseType = null,Object? claimType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? facts = null,Object? status = null,Object? createdAt = null,Object? updatedAt = null,Object? documents = null,Object? risk = freezed,Object? positionStrength = freezed,Object? lawyerName = freezed,Object? submittedAt = freezed,Object? approvedAt = freezed,Object? rootCaseId = freezed,Object? stage = freezed,Object? stages = null,Object? outcome = freezed,Object? canAddStage = null,Object? canRecordOutcome = null,Object? stageData = null,Object? requirements = null,Object? nextStages = null,Object? outcomeOptions = null,Object? canUploadDocuments = null,}) {
   return _then(_DentalCase(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
@@ -1228,8 +1536,12 @@ as String?,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullabl
 as CaseStage?,stages: null == stages ? _self._stages : stages // ignore: cast_nullable_to_non_nullable
 as List<StageSummary>,outcome: freezed == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
 as OutcomeRecord?,canAddStage: null == canAddStage ? _self.canAddStage : canAddStage // ignore: cast_nullable_to_non_nullable
-as bool,availableStages: null == availableStages ? _self._availableStages : availableStages // ignore: cast_nullable_to_non_nullable
-as Set<CaseStage>,canRecordOutcome: null == canRecordOutcome ? _self.canRecordOutcome : canRecordOutcome // ignore: cast_nullable_to_non_nullable
+as bool,canRecordOutcome: null == canRecordOutcome ? _self.canRecordOutcome : canRecordOutcome // ignore: cast_nullable_to_non_nullable
+as bool,stageData: null == stageData ? _self._stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,requirements: null == requirements ? _self._requirements : requirements // ignore: cast_nullable_to_non_nullable
+as List<StageRequirement>,nextStages: null == nextStages ? _self._nextStages : nextStages // ignore: cast_nullable_to_non_nullable
+as List<CaseStage>,outcomeOptions: null == outcomeOptions ? _self._outcomeOptions : outcomeOptions // ignore: cast_nullable_to_non_nullable
+as List<CaseOutcome>,canUploadDocuments: null == canUploadDocuments ? _self.canUploadDocuments : canUploadDocuments // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -3569,7 +3881,8 @@ as String,
 /// @nodoc
 mixin _$NewStageInput {
 
- CaseStage get stage; DateTime get receivedOn; String get referenceNo; String get notes;
+ CaseStage get stage;/// Null for a settlement: the server dates it today.
+ DateTime? get receivedOn; String get authority; String get referenceNo; String get notes; Map<String, String> get stageData;
 /// Create a copy of NewStageInput
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3581,20 +3894,20 @@ $NewStageInputCopyWith<NewStageInput> get copyWith => _$NewStageInputCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as NewStageInput;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewStageInput&&(identical(other.stage, _this.stage) || other.stage == _this.stage)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.referenceNo, _this.referenceNo) || other.referenceNo == _this.referenceNo)&&(identical(other.notes, _this.notes) || other.notes == _this.notes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewStageInput&&(identical(other.stage, _this.stage) || other.stage == _this.stage)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.referenceNo, _this.referenceNo) || other.referenceNo == _this.referenceNo)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&const DeepCollectionEquality().equals(other.stageData, _this.stageData));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NewStageInput;
-  return Object.hash(runtimeType,_this.stage,_this.receivedOn,_this.referenceNo,_this.notes);
+  return Object.hash(runtimeType,_this.stage,_this.receivedOn,_this.authority,_this.referenceNo,_this.notes,const DeepCollectionEquality().hash(_this.stageData));
 }
 
 @override
 String toString() {
   final _this = this as NewStageInput;
-  return 'NewStageInput(stage: ${_this.stage}, receivedOn: ${_this.receivedOn}, referenceNo: ${_this.referenceNo}, notes: ${_this.notes})';
+  return 'NewStageInput(stage: ${_this.stage}, receivedOn: ${_this.receivedOn}, authority: ${_this.authority}, referenceNo: ${_this.referenceNo}, notes: ${_this.notes}, stageData: ${_this.stageData})';
 }
 
 
@@ -3605,7 +3918,7 @@ abstract mixin class $NewStageInputCopyWith<$Res>  {
   factory $NewStageInputCopyWith(NewStageInput value, $Res Function(NewStageInput) _then) = _$NewStageInputCopyWithImpl;
 @useResult
 $Res call({
- CaseStage stage, DateTime receivedOn, String referenceNo, String notes
+ CaseStage stage, DateTime? receivedOn, String authority, String referenceNo, String notes, Map<String, String> stageData
 });
 
 
@@ -3622,13 +3935,15 @@ class _$NewStageInputCopyWithImpl<$Res>
 
 /// Create a copy of NewStageInput
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? stage = null,Object? receivedOn = null,Object? referenceNo = null,Object? notes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? stage = null,Object? receivedOn = freezed,Object? authority = null,Object? referenceNo = null,Object? notes = null,Object? stageData = null,}) {
   return _then(NewStageInput(
 stage: null == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
-as CaseStage,receivedOn: null == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
-as DateTime,referenceNo: null == referenceNo ? _self.referenceNo : referenceNo // ignore: cast_nullable_to_non_nullable
+as CaseStage,receivedOn: freezed == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
+as DateTime?,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
+as String,referenceNo: null == referenceNo ? _self.referenceNo : referenceNo // ignore: cast_nullable_to_non_nullable
 as String,notes: null == notes ? _self.notes : notes // ignore: cast_nullable_to_non_nullable
-as String,
+as String,stageData: null == stageData ? _self.stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,
   ));
 }
 
@@ -3713,10 +4028,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CaseStage stage,  DateTime receivedOn,  String referenceNo,  String notes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CaseStage stage,  DateTime? receivedOn,  String authority,  String referenceNo,  String notes,  Map<String, String> stageData)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NewStageInput() when $default != null:
-return $default(_that.stage,_that.receivedOn,_that.referenceNo,_that.notes);case _:
+return $default(_that.stage,_that.receivedOn,_that.authority,_that.referenceNo,_that.notes,_that.stageData);case _:
   return orElse();
 
 }
@@ -3734,10 +4049,10 @@ return $default(_that.stage,_that.receivedOn,_that.referenceNo,_that.notes);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CaseStage stage,  DateTime receivedOn,  String referenceNo,  String notes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CaseStage stage,  DateTime? receivedOn,  String authority,  String referenceNo,  String notes,  Map<String, String> stageData)  $default,) {final _that = this;
 switch (_that) {
 case _NewStageInput():
-return $default(_that.stage,_that.receivedOn,_that.referenceNo,_that.notes);case _:
+return $default(_that.stage,_that.receivedOn,_that.authority,_that.referenceNo,_that.notes,_that.stageData);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3754,10 +4069,10 @@ return $default(_that.stage,_that.receivedOn,_that.referenceNo,_that.notes);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CaseStage stage,  DateTime receivedOn,  String referenceNo,  String notes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CaseStage stage,  DateTime? receivedOn,  String authority,  String referenceNo,  String notes,  Map<String, String> stageData)?  $default,) {final _that = this;
 switch (_that) {
 case _NewStageInput() when $default != null:
-return $default(_that.stage,_that.receivedOn,_that.referenceNo,_that.notes);case _:
+return $default(_that.stage,_that.receivedOn,_that.authority,_that.referenceNo,_that.notes,_that.stageData);case _:
   return null;
 
 }
@@ -3769,13 +4084,22 @@ return $default(_that.stage,_that.receivedOn,_that.referenceNo,_that.notes);case
 
 
 class _NewStageInput implements NewStageInput {
-  const _NewStageInput({required this.stage, required this.receivedOn, this.referenceNo = '', this.notes = ''});
+  const _NewStageInput({required this.stage, this.receivedOn, this.authority = '', this.referenceNo = '', this.notes = '',  Map<String, String> stageData = const <String, String>{}}): _stageData = stageData;
   
 
 @override final  CaseStage stage;
-@override final  DateTime receivedOn;
+/// Null for a settlement: the server dates it today.
+@override final  DateTime? receivedOn;
+@override@JsonKey() final  String authority;
 @override@JsonKey() final  String referenceNo;
 @override@JsonKey() final  String notes;
+ final  Map<String, String> _stageData;
+@override@JsonKey() Map<String, String> get stageData {
+  if (_stageData is EqualUnmodifiableMapView) return _stageData;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_stageData);
+}
+
 
 /// Create a copy of NewStageInput
 /// with the given fields replaced by the non-null parameter values.
@@ -3787,18 +4111,18 @@ _$NewStageInputCopyWith<_NewStageInput> get copyWith => __$NewStageInputCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewStageInput&&(identical(other.stage, stage) || other.stage == stage)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.referenceNo, referenceNo) || other.referenceNo == referenceNo)&&(identical(other.notes, notes) || other.notes == notes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewStageInput&&(identical(other.stage, stage) || other.stage == stage)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.referenceNo, referenceNo) || other.referenceNo == referenceNo)&&(identical(other.notes, notes) || other.notes == notes)&&const DeepCollectionEquality().equals(other.stageData, _stageData));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,stage,receivedOn,referenceNo,notes);
+    return Object.hash(runtimeType,stage,receivedOn,authority,referenceNo,notes,const DeepCollectionEquality().hash(_stageData));
 }
 
 @override
 String toString() {
-    return 'NewStageInput(stage: $stage, receivedOn: $receivedOn, referenceNo: $referenceNo, notes: $notes)';
+    return 'NewStageInput(stage: $stage, receivedOn: $receivedOn, authority: $authority, referenceNo: $referenceNo, notes: $notes, stageData: $stageData)';
 }
 
 
@@ -3809,7 +4133,7 @@ abstract mixin class _$NewStageInputCopyWith<$Res> implements $NewStageInputCopy
   factory _$NewStageInputCopyWith(_NewStageInput value, $Res Function(_NewStageInput) _then) = __$NewStageInputCopyWithImpl;
 @override @useResult
 $Res call({
- CaseStage stage, DateTime receivedOn, String referenceNo, String notes
+ CaseStage stage, DateTime? receivedOn, String authority, String referenceNo, String notes, Map<String, String> stageData
 });
 
 
@@ -3826,13 +4150,15 @@ class __$NewStageInputCopyWithImpl<$Res>
 
 /// Create a copy of NewStageInput
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? stage = null,Object? receivedOn = null,Object? referenceNo = null,Object? notes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? stage = null,Object? receivedOn = freezed,Object? authority = null,Object? referenceNo = null,Object? notes = null,Object? stageData = null,}) {
   return _then(_NewStageInput(
 stage: null == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
-as CaseStage,receivedOn: null == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
-as DateTime,referenceNo: null == referenceNo ? _self.referenceNo : referenceNo // ignore: cast_nullable_to_non_nullable
+as CaseStage,receivedOn: freezed == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
+as DateTime?,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
+as String,referenceNo: null == referenceNo ? _self.referenceNo : referenceNo // ignore: cast_nullable_to_non_nullable
 as String,notes: null == notes ? _self.notes : notes // ignore: cast_nullable_to_non_nullable
-as String,
+as String,stageData: null == stageData ? _self._stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,
   ));
 }
 
@@ -4118,7 +4444,8 @@ as String?,
 /// @nodoc
 mixin _$NewCaseInput {
 
- CaseType get caseType; String get authority; String get complaintNo; DateTime get receivedOn; String get title; String get procedure; DateTime get procedureDate; String get patientCode; ClaimType get claimType; String get facts;
+ CaseType get caseType;/// The stage the complaint is at; its details go in [stageData].
+ CaseStage? get stage; Map<String, String> get stageData; String get authority; String get complaintNo; DateTime get receivedOn; String get title; String get procedure; DateTime get procedureDate; String get patientCode; ClaimType get claimType; String get facts;
 /// Create a copy of NewCaseInput
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4130,20 +4457,20 @@ $NewCaseInputCopyWith<NewCaseInput> get copyWith => _$NewCaseInputCopyWithImpl<N
 @override
 bool operator ==(Object other) {
   final _this = this as NewCaseInput;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewCaseInput&&(identical(other.caseType, _this.caseType) || other.caseType == _this.caseType)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.facts, _this.facts) || other.facts == _this.facts));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewCaseInput&&(identical(other.caseType, _this.caseType) || other.caseType == _this.caseType)&&(identical(other.stage, _this.stage) || other.stage == _this.stage)&&const DeepCollectionEquality().equals(other.stageData, _this.stageData)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.facts, _this.facts) || other.facts == _this.facts));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NewCaseInput;
-  return Object.hash(runtimeType,_this.caseType,_this.authority,_this.complaintNo,_this.receivedOn,_this.title,_this.procedure,_this.procedureDate,_this.patientCode,_this.claimType,_this.facts);
+  return Object.hash(runtimeType,_this.caseType,_this.stage,const DeepCollectionEquality().hash(_this.stageData),_this.authority,_this.complaintNo,_this.receivedOn,_this.title,_this.procedure,_this.procedureDate,_this.patientCode,_this.claimType,_this.facts);
 }
 
 @override
 String toString() {
   final _this = this as NewCaseInput;
-  return 'NewCaseInput(caseType: ${_this.caseType}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, title: ${_this.title}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, claimType: ${_this.claimType}, facts: ${_this.facts})';
+  return 'NewCaseInput(caseType: ${_this.caseType}, stage: ${_this.stage}, stageData: ${_this.stageData}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, title: ${_this.title}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, claimType: ${_this.claimType}, facts: ${_this.facts})';
 }
 
 
@@ -4154,7 +4481,7 @@ abstract mixin class $NewCaseInputCopyWith<$Res>  {
   factory $NewCaseInputCopyWith(NewCaseInput value, $Res Function(NewCaseInput) _then) = _$NewCaseInputCopyWithImpl;
 @useResult
 $Res call({
- CaseType caseType, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts
+ CaseType caseType, CaseStage? stage, Map<String, String> stageData, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts
 });
 
 
@@ -4171,10 +4498,12 @@ class _$NewCaseInputCopyWithImpl<$Res>
 
 /// Create a copy of NewCaseInput
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? caseType = null,Object? stage = freezed,Object? stageData = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,}) {
   return _then(NewCaseInput(
 caseType: null == caseType ? _self.caseType : caseType // ignore: cast_nullable_to_non_nullable
-as CaseType,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
+as CaseType,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
+as CaseStage?,stageData: null == stageData ? _self.stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
 as String,complaintNo: null == complaintNo ? _self.complaintNo : complaintNo // ignore: cast_nullable_to_non_nullable
 as String,receivedOn: null == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
 as DateTime,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -4268,10 +4597,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CaseType caseType,  CaseStage? stage,  Map<String, String> stageData,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NewCaseInput() when $default != null:
-return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
+return $default(_that.caseType,_that.stage,_that.stageData,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
   return orElse();
 
 }
@@ -4289,10 +4618,10 @@ return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedO
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CaseType caseType,  CaseStage? stage,  Map<String, String> stageData,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)  $default,) {final _that = this;
 switch (_that) {
 case _NewCaseInput():
-return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
+return $default(_that.caseType,_that.stage,_that.stageData,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4309,10 +4638,10 @@ return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedO
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CaseType caseType,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CaseType caseType,  CaseStage? stage,  Map<String, String> stageData,  String authority,  String complaintNo,  DateTime receivedOn,  String title,  String procedure,  DateTime procedureDate,  String patientCode,  ClaimType claimType,  String facts)?  $default,) {final _that = this;
 switch (_that) {
 case _NewCaseInput() when $default != null:
-return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
+return $default(_that.caseType,_that.stage,_that.stageData,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts);case _:
   return null;
 
 }
@@ -4324,10 +4653,19 @@ return $default(_that.caseType,_that.authority,_that.complaintNo,_that.receivedO
 
 
 class _NewCaseInput implements NewCaseInput {
-  const _NewCaseInput({required this.caseType, required this.authority, required this.complaintNo, required this.receivedOn, required this.title, required this.procedure, required this.procedureDate, required this.patientCode, required this.claimType, required this.facts});
+  const _NewCaseInput({required this.caseType, this.stage,  Map<String, String> stageData = const <String, String>{}, required this.authority, required this.complaintNo, required this.receivedOn, required this.title, required this.procedure, required this.procedureDate, required this.patientCode, required this.claimType, required this.facts}): _stageData = stageData;
   
 
 @override final  CaseType caseType;
+/// The stage the complaint is at; its details go in [stageData].
+@override final  CaseStage? stage;
+ final  Map<String, String> _stageData;
+@override@JsonKey() Map<String, String> get stageData {
+  if (_stageData is EqualUnmodifiableMapView) return _stageData;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_stageData);
+}
+
 @override final  String authority;
 @override final  String complaintNo;
 @override final  DateTime receivedOn;
@@ -4348,18 +4686,18 @@ _$NewCaseInputCopyWith<_NewCaseInput> get copyWith => __$NewCaseInputCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewCaseInput&&(identical(other.caseType, caseType) || other.caseType == caseType)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.title, title) || other.title == title)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.facts, facts) || other.facts == facts));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewCaseInput&&(identical(other.caseType, caseType) || other.caseType == caseType)&&(identical(other.stage, stage) || other.stage == stage)&&const DeepCollectionEquality().equals(other.stageData, _stageData)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.title, title) || other.title == title)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.facts, facts) || other.facts == facts));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,caseType,authority,complaintNo,receivedOn,title,procedure,procedureDate,patientCode,claimType,facts);
+    return Object.hash(runtimeType,caseType,stage,const DeepCollectionEquality().hash(_stageData),authority,complaintNo,receivedOn,title,procedure,procedureDate,patientCode,claimType,facts);
 }
 
 @override
 String toString() {
-    return 'NewCaseInput(caseType: $caseType, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, title: $title, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, claimType: $claimType, facts: $facts)';
+    return 'NewCaseInput(caseType: $caseType, stage: $stage, stageData: $stageData, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, title: $title, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, claimType: $claimType, facts: $facts)';
 }
 
 
@@ -4370,7 +4708,7 @@ abstract mixin class _$NewCaseInputCopyWith<$Res> implements $NewCaseInputCopyWi
   factory _$NewCaseInputCopyWith(_NewCaseInput value, $Res Function(_NewCaseInput) _then) = __$NewCaseInputCopyWithImpl;
 @override @useResult
 $Res call({
- CaseType caseType, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts
+ CaseType caseType, CaseStage? stage, Map<String, String> stageData, String authority, String complaintNo, DateTime receivedOn, String title, String procedure, DateTime procedureDate, String patientCode, ClaimType claimType, String facts
 });
 
 
@@ -4387,10 +4725,12 @@ class __$NewCaseInputCopyWithImpl<$Res>
 
 /// Create a copy of NewCaseInput
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? caseType = null,Object? stage = freezed,Object? stageData = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = null,Object? title = null,Object? procedure = null,Object? procedureDate = null,Object? patientCode = null,Object? claimType = null,Object? facts = null,}) {
   return _then(_NewCaseInput(
 caseType: null == caseType ? _self.caseType : caseType // ignore: cast_nullable_to_non_nullable
-as CaseType,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
+as CaseType,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
+as CaseStage?,stageData: null == stageData ? _self._stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
 as String,complaintNo: null == complaintNo ? _self.complaintNo : complaintNo // ignore: cast_nullable_to_non_nullable
 as String,receivedOn: null == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
 as DateTime,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable

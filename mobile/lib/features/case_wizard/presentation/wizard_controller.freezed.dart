@@ -15,7 +15,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$WizardState {
 
- int get step; CaseType get caseType; String get authority; String get complaintNo; DateTime? get receivedOn; String get title; String get procedure; DateTime? get procedureDate; String get patientCode; ClaimType get claimType; String get facts; List<CaseDocument> get documents; bool get picking; bool get confirmAccuracy; bool get confirmProcessing; bool get submitting;/// Set once the case exists on the server: a retry after a failed upload continues with it instead of
+ int get step;/// The stage picked in step 1.
+ CaseStage? get stage; String get authority; String get complaintNo; DateTime? get receivedOn; Map<String, String> get stageData; String get title; String get procedure; DateTime? get procedureDate; String get patientCode; ClaimType get claimType; String get facts; List<CaseDocument> get documents;/// Which checklist item each file was attached to (local id → requirement key).
+ Map<String, String> get documentFor;/// The task opened in «المتطلبات»: `stage`, `case`, or none.
+ String? get openTask; bool get picking; bool get confirmAccuracy; bool get confirmProcessing; bool get submitting;/// Set once the case exists on the server: a retry after a failed upload continues with it instead of
 /// creating a second case.
  String? get caseId;/// Local ids of the files already uploaded to [caseId].
  Set<String> get uploaded;/// The file whose upload failed last.
@@ -31,20 +34,20 @@ $WizardStateCopyWith<WizardState> get copyWith => _$WizardStateCopyWithImpl<Wiza
 @override
 bool operator ==(Object other) {
   final _this = this as WizardState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WizardState&&(identical(other.step, _this.step) || other.step == _this.step)&&(identical(other.caseType, _this.caseType) || other.caseType == _this.caseType)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.facts, _this.facts) || other.facts == _this.facts)&&const DeepCollectionEquality().equals(other.documents, _this.documents)&&(identical(other.picking, _this.picking) || other.picking == _this.picking)&&(identical(other.confirmAccuracy, _this.confirmAccuracy) || other.confirmAccuracy == _this.confirmAccuracy)&&(identical(other.confirmProcessing, _this.confirmProcessing) || other.confirmProcessing == _this.confirmProcessing)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&(identical(other.caseId, _this.caseId) || other.caseId == _this.caseId)&&const DeepCollectionEquality().equals(other.uploaded, _this.uploaded)&&(identical(other.failedDocumentId, _this.failedDocumentId) || other.failedDocumentId == _this.failedDocumentId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WizardState&&(identical(other.step, _this.step) || other.step == _this.step)&&(identical(other.stage, _this.stage) || other.stage == _this.stage)&&(identical(other.authority, _this.authority) || other.authority == _this.authority)&&(identical(other.complaintNo, _this.complaintNo) || other.complaintNo == _this.complaintNo)&&(identical(other.receivedOn, _this.receivedOn) || other.receivedOn == _this.receivedOn)&&const DeepCollectionEquality().equals(other.stageData, _this.stageData)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.procedureDate, _this.procedureDate) || other.procedureDate == _this.procedureDate)&&(identical(other.patientCode, _this.patientCode) || other.patientCode == _this.patientCode)&&(identical(other.claimType, _this.claimType) || other.claimType == _this.claimType)&&(identical(other.facts, _this.facts) || other.facts == _this.facts)&&const DeepCollectionEquality().equals(other.documents, _this.documents)&&const DeepCollectionEquality().equals(other.documentFor, _this.documentFor)&&(identical(other.openTask, _this.openTask) || other.openTask == _this.openTask)&&(identical(other.picking, _this.picking) || other.picking == _this.picking)&&(identical(other.confirmAccuracy, _this.confirmAccuracy) || other.confirmAccuracy == _this.confirmAccuracy)&&(identical(other.confirmProcessing, _this.confirmProcessing) || other.confirmProcessing == _this.confirmProcessing)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&(identical(other.caseId, _this.caseId) || other.caseId == _this.caseId)&&const DeepCollectionEquality().equals(other.uploaded, _this.uploaded)&&(identical(other.failedDocumentId, _this.failedDocumentId) || other.failedDocumentId == _this.failedDocumentId));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WizardState;
-  return Object.hashAll([runtimeType,_this.step,_this.caseType,_this.authority,_this.complaintNo,_this.receivedOn,_this.title,_this.procedure,_this.procedureDate,_this.patientCode,_this.claimType,_this.facts,const DeepCollectionEquality().hash(_this.documents),_this.picking,_this.confirmAccuracy,_this.confirmProcessing,_this.submitting,_this.caseId,const DeepCollectionEquality().hash(_this.uploaded),_this.failedDocumentId]);
+  return Object.hashAll([runtimeType,_this.step,_this.stage,_this.authority,_this.complaintNo,_this.receivedOn,const DeepCollectionEquality().hash(_this.stageData),_this.title,_this.procedure,_this.procedureDate,_this.patientCode,_this.claimType,_this.facts,const DeepCollectionEquality().hash(_this.documents),const DeepCollectionEquality().hash(_this.documentFor),_this.openTask,_this.picking,_this.confirmAccuracy,_this.confirmProcessing,_this.submitting,_this.caseId,const DeepCollectionEquality().hash(_this.uploaded),_this.failedDocumentId]);
 }
 
 @override
 String toString() {
   final _this = this as WizardState;
-  return 'WizardState(step: ${_this.step}, caseType: ${_this.caseType}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, title: ${_this.title}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, claimType: ${_this.claimType}, facts: ${_this.facts}, documents: ${_this.documents}, picking: ${_this.picking}, confirmAccuracy: ${_this.confirmAccuracy}, confirmProcessing: ${_this.confirmProcessing}, submitting: ${_this.submitting}, caseId: ${_this.caseId}, uploaded: ${_this.uploaded}, failedDocumentId: ${_this.failedDocumentId})';
+  return 'WizardState(step: ${_this.step}, stage: ${_this.stage}, authority: ${_this.authority}, complaintNo: ${_this.complaintNo}, receivedOn: ${_this.receivedOn}, stageData: ${_this.stageData}, title: ${_this.title}, procedure: ${_this.procedure}, procedureDate: ${_this.procedureDate}, patientCode: ${_this.patientCode}, claimType: ${_this.claimType}, facts: ${_this.facts}, documents: ${_this.documents}, documentFor: ${_this.documentFor}, openTask: ${_this.openTask}, picking: ${_this.picking}, confirmAccuracy: ${_this.confirmAccuracy}, confirmProcessing: ${_this.confirmProcessing}, submitting: ${_this.submitting}, caseId: ${_this.caseId}, uploaded: ${_this.uploaded}, failedDocumentId: ${_this.failedDocumentId})';
 }
 
 
@@ -55,7 +58,7 @@ abstract mixin class $WizardStateCopyWith<$Res>  {
   factory $WizardStateCopyWith(WizardState value, $Res Function(WizardState) _then) = _$WizardStateCopyWithImpl;
 @useResult
 $Res call({
- int step, CaseType caseType, String authority, String complaintNo, DateTime? receivedOn, String title, String procedure, DateTime? procedureDate, String patientCode, ClaimType claimType, String facts, List<CaseDocument> documents, bool picking, bool confirmAccuracy, bool confirmProcessing, bool submitting, String? caseId, Set<String> uploaded, String? failedDocumentId
+ int step, CaseStage? stage, String authority, String complaintNo, DateTime? receivedOn, Map<String, String> stageData, String title, String procedure, DateTime? procedureDate, String patientCode, ClaimType claimType, String facts, List<CaseDocument> documents, Map<String, String> documentFor, String? openTask, bool picking, bool confirmAccuracy, bool confirmProcessing, bool submitting, String? caseId, Set<String> uploaded, String? failedDocumentId
 });
 
 
@@ -72,21 +75,24 @@ class _$WizardStateCopyWithImpl<$Res>
 
 /// Create a copy of WizardState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? step = null,Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = freezed,Object? title = null,Object? procedure = null,Object? procedureDate = freezed,Object? patientCode = null,Object? claimType = null,Object? facts = null,Object? documents = null,Object? picking = null,Object? confirmAccuracy = null,Object? confirmProcessing = null,Object? submitting = null,Object? caseId = freezed,Object? uploaded = null,Object? failedDocumentId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? step = null,Object? stage = freezed,Object? authority = null,Object? complaintNo = null,Object? receivedOn = freezed,Object? stageData = null,Object? title = null,Object? procedure = null,Object? procedureDate = freezed,Object? patientCode = null,Object? claimType = null,Object? facts = null,Object? documents = null,Object? documentFor = null,Object? openTask = freezed,Object? picking = null,Object? confirmAccuracy = null,Object? confirmProcessing = null,Object? submitting = null,Object? caseId = freezed,Object? uploaded = null,Object? failedDocumentId = freezed,}) {
   return _then(WizardState(
 step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
-as int,caseType: null == caseType ? _self.caseType : caseType // ignore: cast_nullable_to_non_nullable
-as CaseType,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
+as int,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
+as CaseStage?,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
 as String,complaintNo: null == complaintNo ? _self.complaintNo : complaintNo // ignore: cast_nullable_to_non_nullable
 as String,receivedOn: freezed == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
-as DateTime?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as DateTime?,stageData: null == stageData ? _self.stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,procedure: null == procedure ? _self.procedure : procedure // ignore: cast_nullable_to_non_nullable
 as String,procedureDate: freezed == procedureDate ? _self.procedureDate : procedureDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,patientCode: null == patientCode ? _self.patientCode : patientCode // ignore: cast_nullable_to_non_nullable
 as String,claimType: null == claimType ? _self.claimType : claimType // ignore: cast_nullable_to_non_nullable
 as ClaimType,facts: null == facts ? _self.facts : facts // ignore: cast_nullable_to_non_nullable
 as String,documents: null == documents ? _self.documents : documents // ignore: cast_nullable_to_non_nullable
-as List<CaseDocument>,picking: null == picking ? _self.picking : picking // ignore: cast_nullable_to_non_nullable
+as List<CaseDocument>,documentFor: null == documentFor ? _self.documentFor : documentFor // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,openTask: freezed == openTask ? _self.openTask : openTask // ignore: cast_nullable_to_non_nullable
+as String?,picking: null == picking ? _self.picking : picking // ignore: cast_nullable_to_non_nullable
 as bool,confirmAccuracy: null == confirmAccuracy ? _self.confirmAccuracy : confirmAccuracy // ignore: cast_nullable_to_non_nullable
 as bool,confirmProcessing: null == confirmProcessing ? _self.confirmProcessing : confirmProcessing // ignore: cast_nullable_to_non_nullable
 as bool,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable
@@ -178,10 +184,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int step,  CaseType caseType,  String authority,  String complaintNo,  DateTime? receivedOn,  String title,  String procedure,  DateTime? procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents,  bool picking,  bool confirmAccuracy,  bool confirmProcessing,  bool submitting,  String? caseId,  Set<String> uploaded,  String? failedDocumentId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int step,  CaseStage? stage,  String authority,  String complaintNo,  DateTime? receivedOn,  Map<String, String> stageData,  String title,  String procedure,  DateTime? procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents,  Map<String, String> documentFor,  String? openTask,  bool picking,  bool confirmAccuracy,  bool confirmProcessing,  bool submitting,  String? caseId,  Set<String> uploaded,  String? failedDocumentId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WizardState() when $default != null:
-return $default(_that.step,_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents,_that.picking,_that.confirmAccuracy,_that.confirmProcessing,_that.submitting,_that.caseId,_that.uploaded,_that.failedDocumentId);case _:
+return $default(_that.step,_that.stage,_that.authority,_that.complaintNo,_that.receivedOn,_that.stageData,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents,_that.documentFor,_that.openTask,_that.picking,_that.confirmAccuracy,_that.confirmProcessing,_that.submitting,_that.caseId,_that.uploaded,_that.failedDocumentId);case _:
   return orElse();
 
 }
@@ -199,10 +205,10 @@ return $default(_that.step,_that.caseType,_that.authority,_that.complaintNo,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int step,  CaseType caseType,  String authority,  String complaintNo,  DateTime? receivedOn,  String title,  String procedure,  DateTime? procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents,  bool picking,  bool confirmAccuracy,  bool confirmProcessing,  bool submitting,  String? caseId,  Set<String> uploaded,  String? failedDocumentId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int step,  CaseStage? stage,  String authority,  String complaintNo,  DateTime? receivedOn,  Map<String, String> stageData,  String title,  String procedure,  DateTime? procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents,  Map<String, String> documentFor,  String? openTask,  bool picking,  bool confirmAccuracy,  bool confirmProcessing,  bool submitting,  String? caseId,  Set<String> uploaded,  String? failedDocumentId)  $default,) {final _that = this;
 switch (_that) {
 case _WizardState():
-return $default(_that.step,_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents,_that.picking,_that.confirmAccuracy,_that.confirmProcessing,_that.submitting,_that.caseId,_that.uploaded,_that.failedDocumentId);case _:
+return $default(_that.step,_that.stage,_that.authority,_that.complaintNo,_that.receivedOn,_that.stageData,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents,_that.documentFor,_that.openTask,_that.picking,_that.confirmAccuracy,_that.confirmProcessing,_that.submitting,_that.caseId,_that.uploaded,_that.failedDocumentId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -219,10 +225,10 @@ return $default(_that.step,_that.caseType,_that.authority,_that.complaintNo,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int step,  CaseType caseType,  String authority,  String complaintNo,  DateTime? receivedOn,  String title,  String procedure,  DateTime? procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents,  bool picking,  bool confirmAccuracy,  bool confirmProcessing,  bool submitting,  String? caseId,  Set<String> uploaded,  String? failedDocumentId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int step,  CaseStage? stage,  String authority,  String complaintNo,  DateTime? receivedOn,  Map<String, String> stageData,  String title,  String procedure,  DateTime? procedureDate,  String patientCode,  ClaimType claimType,  String facts,  List<CaseDocument> documents,  Map<String, String> documentFor,  String? openTask,  bool picking,  bool confirmAccuracy,  bool confirmProcessing,  bool submitting,  String? caseId,  Set<String> uploaded,  String? failedDocumentId)?  $default,) {final _that = this;
 switch (_that) {
 case _WizardState() when $default != null:
-return $default(_that.step,_that.caseType,_that.authority,_that.complaintNo,_that.receivedOn,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents,_that.picking,_that.confirmAccuracy,_that.confirmProcessing,_that.submitting,_that.caseId,_that.uploaded,_that.failedDocumentId);case _:
+return $default(_that.step,_that.stage,_that.authority,_that.complaintNo,_that.receivedOn,_that.stageData,_that.title,_that.procedure,_that.procedureDate,_that.patientCode,_that.claimType,_that.facts,_that.documents,_that.documentFor,_that.openTask,_that.picking,_that.confirmAccuracy,_that.confirmProcessing,_that.submitting,_that.caseId,_that.uploaded,_that.failedDocumentId);case _:
   return null;
 
 }
@@ -234,14 +240,22 @@ return $default(_that.step,_that.caseType,_that.authority,_that.complaintNo,_tha
 
 
 class _WizardState extends WizardState {
-  const _WizardState({this.step = 1, this.caseType = CaseType.complaint, this.authority = 'المديرية العامة للشؤون الصحية بمحافظة جدة', this.complaintNo = '', this.receivedOn, this.title = '', this.procedure = '', this.procedureDate, this.patientCode = '', this.claimType = ClaimType.compensation, this.facts = '',  List<CaseDocument> documents = const [], this.picking = false, this.confirmAccuracy = false, this.confirmProcessing = false, this.submitting = false, this.caseId,  Set<String> uploaded = const <String>{}, this.failedDocumentId}): _documents = documents,_uploaded = uploaded,super._();
+  const _WizardState({this.step = 1, this.stage, this.authority = '', this.complaintNo = '', this.receivedOn,  Map<String, String> stageData = const <String, String>{}, this.title = '', this.procedure = '', this.procedureDate, this.patientCode = '', this.claimType = ClaimType.compensation, this.facts = '',  List<CaseDocument> documents = const [],  Map<String, String> documentFor = const <String, String>{}, this.openTask = 'stage', this.picking = false, this.confirmAccuracy = false, this.confirmProcessing = false, this.submitting = false, this.caseId,  Set<String> uploaded = const <String>{}, this.failedDocumentId}): _stageData = stageData,_documents = documents,_documentFor = documentFor,_uploaded = uploaded,super._();
   
 
 @override@JsonKey() final  int step;
-@override@JsonKey() final  CaseType caseType;
+/// The stage picked in step 1.
+@override final  CaseStage? stage;
 @override@JsonKey() final  String authority;
 @override@JsonKey() final  String complaintNo;
 @override final  DateTime? receivedOn;
+ final  Map<String, String> _stageData;
+@override@JsonKey() Map<String, String> get stageData {
+  if (_stageData is EqualUnmodifiableMapView) return _stageData;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_stageData);
+}
+
 @override@JsonKey() final  String title;
 @override@JsonKey() final  String procedure;
 @override final  DateTime? procedureDate;
@@ -255,6 +269,17 @@ class _WizardState extends WizardState {
   return EqualUnmodifiableListView(_documents);
 }
 
+/// Which checklist item each file was attached to (local id → requirement key).
+ final  Map<String, String> _documentFor;
+/// Which checklist item each file was attached to (local id → requirement key).
+@override@JsonKey() Map<String, String> get documentFor {
+  if (_documentFor is EqualUnmodifiableMapView) return _documentFor;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_documentFor);
+}
+
+/// The task opened in «المتطلبات»: `stage`, `case`, or none.
+@override@JsonKey() final  String? openTask;
 @override@JsonKey() final  bool picking;
 @override@JsonKey() final  bool confirmAccuracy;
 @override@JsonKey() final  bool confirmProcessing;
@@ -284,18 +309,18 @@ _$WizardStateCopyWith<_WizardState> get copyWith => __$WizardStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WizardState&&(identical(other.step, step) || other.step == step)&&(identical(other.caseType, caseType) || other.caseType == caseType)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&(identical(other.title, title) || other.title == title)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.facts, facts) || other.facts == facts)&&const DeepCollectionEquality().equals(other.documents, _documents)&&(identical(other.picking, picking) || other.picking == picking)&&(identical(other.confirmAccuracy, confirmAccuracy) || other.confirmAccuracy == confirmAccuracy)&&(identical(other.confirmProcessing, confirmProcessing) || other.confirmProcessing == confirmProcessing)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.caseId, caseId) || other.caseId == caseId)&&const DeepCollectionEquality().equals(other.uploaded, _uploaded)&&(identical(other.failedDocumentId, failedDocumentId) || other.failedDocumentId == failedDocumentId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WizardState&&(identical(other.step, step) || other.step == step)&&(identical(other.stage, stage) || other.stage == stage)&&(identical(other.authority, authority) || other.authority == authority)&&(identical(other.complaintNo, complaintNo) || other.complaintNo == complaintNo)&&(identical(other.receivedOn, receivedOn) || other.receivedOn == receivedOn)&&const DeepCollectionEquality().equals(other.stageData, _stageData)&&(identical(other.title, title) || other.title == title)&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.procedureDate, procedureDate) || other.procedureDate == procedureDate)&&(identical(other.patientCode, patientCode) || other.patientCode == patientCode)&&(identical(other.claimType, claimType) || other.claimType == claimType)&&(identical(other.facts, facts) || other.facts == facts)&&const DeepCollectionEquality().equals(other.documents, _documents)&&const DeepCollectionEquality().equals(other.documentFor, _documentFor)&&(identical(other.openTask, openTask) || other.openTask == openTask)&&(identical(other.picking, picking) || other.picking == picking)&&(identical(other.confirmAccuracy, confirmAccuracy) || other.confirmAccuracy == confirmAccuracy)&&(identical(other.confirmProcessing, confirmProcessing) || other.confirmProcessing == confirmProcessing)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.caseId, caseId) || other.caseId == caseId)&&const DeepCollectionEquality().equals(other.uploaded, _uploaded)&&(identical(other.failedDocumentId, failedDocumentId) || other.failedDocumentId == failedDocumentId));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,step,caseType,authority,complaintNo,receivedOn,title,procedure,procedureDate,patientCode,claimType,facts,const DeepCollectionEquality().hash(_documents),picking,confirmAccuracy,confirmProcessing,submitting,caseId,const DeepCollectionEquality().hash(_uploaded),failedDocumentId]);
+    return Object.hashAll([runtimeType,step,stage,authority,complaintNo,receivedOn,const DeepCollectionEquality().hash(_stageData),title,procedure,procedureDate,patientCode,claimType,facts,const DeepCollectionEquality().hash(_documents),const DeepCollectionEquality().hash(_documentFor),openTask,picking,confirmAccuracy,confirmProcessing,submitting,caseId,const DeepCollectionEquality().hash(_uploaded),failedDocumentId]);
 }
 
 @override
 String toString() {
-    return 'WizardState(step: $step, caseType: $caseType, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, title: $title, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, claimType: $claimType, facts: $facts, documents: $documents, picking: $picking, confirmAccuracy: $confirmAccuracy, confirmProcessing: $confirmProcessing, submitting: $submitting, caseId: $caseId, uploaded: $uploaded, failedDocumentId: $failedDocumentId)';
+    return 'WizardState(step: $step, stage: $stage, authority: $authority, complaintNo: $complaintNo, receivedOn: $receivedOn, stageData: $stageData, title: $title, procedure: $procedure, procedureDate: $procedureDate, patientCode: $patientCode, claimType: $claimType, facts: $facts, documents: $documents, documentFor: $documentFor, openTask: $openTask, picking: $picking, confirmAccuracy: $confirmAccuracy, confirmProcessing: $confirmProcessing, submitting: $submitting, caseId: $caseId, uploaded: $uploaded, failedDocumentId: $failedDocumentId)';
 }
 
 
@@ -306,7 +331,7 @@ abstract mixin class _$WizardStateCopyWith<$Res> implements $WizardStateCopyWith
   factory _$WizardStateCopyWith(_WizardState value, $Res Function(_WizardState) _then) = __$WizardStateCopyWithImpl;
 @override @useResult
 $Res call({
- int step, CaseType caseType, String authority, String complaintNo, DateTime? receivedOn, String title, String procedure, DateTime? procedureDate, String patientCode, ClaimType claimType, String facts, List<CaseDocument> documents, bool picking, bool confirmAccuracy, bool confirmProcessing, bool submitting, String? caseId, Set<String> uploaded, String? failedDocumentId
+ int step, CaseStage? stage, String authority, String complaintNo, DateTime? receivedOn, Map<String, String> stageData, String title, String procedure, DateTime? procedureDate, String patientCode, ClaimType claimType, String facts, List<CaseDocument> documents, Map<String, String> documentFor, String? openTask, bool picking, bool confirmAccuracy, bool confirmProcessing, bool submitting, String? caseId, Set<String> uploaded, String? failedDocumentId
 });
 
 
@@ -323,21 +348,24 @@ class __$WizardStateCopyWithImpl<$Res>
 
 /// Create a copy of WizardState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? step = null,Object? caseType = null,Object? authority = null,Object? complaintNo = null,Object? receivedOn = freezed,Object? title = null,Object? procedure = null,Object? procedureDate = freezed,Object? patientCode = null,Object? claimType = null,Object? facts = null,Object? documents = null,Object? picking = null,Object? confirmAccuracy = null,Object? confirmProcessing = null,Object? submitting = null,Object? caseId = freezed,Object? uploaded = null,Object? failedDocumentId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? step = null,Object? stage = freezed,Object? authority = null,Object? complaintNo = null,Object? receivedOn = freezed,Object? stageData = null,Object? title = null,Object? procedure = null,Object? procedureDate = freezed,Object? patientCode = null,Object? claimType = null,Object? facts = null,Object? documents = null,Object? documentFor = null,Object? openTask = freezed,Object? picking = null,Object? confirmAccuracy = null,Object? confirmProcessing = null,Object? submitting = null,Object? caseId = freezed,Object? uploaded = null,Object? failedDocumentId = freezed,}) {
   return _then(_WizardState(
 step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
-as int,caseType: null == caseType ? _self.caseType : caseType // ignore: cast_nullable_to_non_nullable
-as CaseType,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
+as int,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
+as CaseStage?,authority: null == authority ? _self.authority : authority // ignore: cast_nullable_to_non_nullable
 as String,complaintNo: null == complaintNo ? _self.complaintNo : complaintNo // ignore: cast_nullable_to_non_nullable
 as String,receivedOn: freezed == receivedOn ? _self.receivedOn : receivedOn // ignore: cast_nullable_to_non_nullable
-as DateTime?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as DateTime?,stageData: null == stageData ? _self._stageData : stageData // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,procedure: null == procedure ? _self.procedure : procedure // ignore: cast_nullable_to_non_nullable
 as String,procedureDate: freezed == procedureDate ? _self.procedureDate : procedureDate // ignore: cast_nullable_to_non_nullable
 as DateTime?,patientCode: null == patientCode ? _self.patientCode : patientCode // ignore: cast_nullable_to_non_nullable
 as String,claimType: null == claimType ? _self.claimType : claimType // ignore: cast_nullable_to_non_nullable
 as ClaimType,facts: null == facts ? _self.facts : facts // ignore: cast_nullable_to_non_nullable
 as String,documents: null == documents ? _self._documents : documents // ignore: cast_nullable_to_non_nullable
-as List<CaseDocument>,picking: null == picking ? _self.picking : picking // ignore: cast_nullable_to_non_nullable
+as List<CaseDocument>,documentFor: null == documentFor ? _self._documentFor : documentFor // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,openTask: freezed == openTask ? _self.openTask : openTask // ignore: cast_nullable_to_non_nullable
+as String?,picking: null == picking ? _self.picking : picking // ignore: cast_nullable_to_non_nullable
 as bool,confirmAccuracy: null == confirmAccuracy ? _self.confirmAccuracy : confirmAccuracy // ignore: cast_nullable_to_non_nullable
 as bool,confirmProcessing: null == confirmProcessing ? _self.confirmProcessing : confirmProcessing // ignore: cast_nullable_to_non_nullable
 as bool,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable

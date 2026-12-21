@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/case_models.dart';
+import '../../domain/case_stages.dart';
 import '../case_labels.dart';
 
 class CaseCard extends StatelessWidget {
@@ -37,7 +38,12 @@ class CaseCard extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (c.stages.length > 1) ToneBadge('المرحلة ${c.stages.length}: ${stageName(c.latestStage?.stage)}', icon: LucideIcons.layers),
+                if (c.stages.length > 1)
+                  ToneBadge(
+                    stageName(c.latestStage?.stage),
+                    tone: c.latestStage?.stage?.group.tone ?? Tone.gray,
+                    icon: c.latestStage?.stage?.group.icon ?? LucideIcons.layers,
+                  ),
                 if (c.outcome != null) ToneBadge(c.outcome!.outcome.label, tone: c.outcome!.outcome.tone, icon: LucideIcons.flag),
               ],
             ),

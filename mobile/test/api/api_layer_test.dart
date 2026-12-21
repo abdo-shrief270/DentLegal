@@ -213,21 +213,25 @@ void main() {
             'id': 'c1',
             'no': 1,
             'code': 'DL-2026-0001',
-            'stage': 'statement',
+            'stage': 'report_statement',
             'status': 'approved',
             'received_on': '2026-11-01',
             'approved_at': '2026-11-05T08:00:00Z',
           },
-          {'id': 'c2', 'no': 2, 'code': 'DL-2026-0001-2', 'stage': 'statement', 'status': 'draft', 'received_on': '2026-11-20', 'approved_at': null},
+          {'id': 'c2', 'no': 2, 'code': 'DL-2026-0001-2', 'stage': 'settlement', 'status': 'draft', 'received_on': '2026-11-20', 'approved_at': null},
         ],
         'outcome': {'value': 'settled', 'note': 'تسوية ودية', 'recorded_at': '2026-12-01T08:00:00Z'},
+        'stage': 'report_statement',
+        'stage_data': {'investigation_date': '2026-11-02', 'unknown': null},
+        'requirements': [
+          {'key': 'complaint', 'label': 'صورة البلاغ أو الشكوى', 'required': true},
+        ],
         'actions': {
           'can_add_stage': false,
-          'stage_types': [
-            {'value': 'statement', 'available': true},
-            {'value': 'defense_memo', 'available': false},
-          ],
+          'next_stages': ['court_memo', 'not_a_stage'],
           'can_record_outcome': true,
+          'can_upload_documents': false,
+          'outcome_options': ['settled', 'acquitted', 'liability_found'],
         },
       };
       final repo = HttpCasesRepository(
@@ -236,10 +240,16 @@ void main() {
           'POST /cases/c1/stages': (_) => (
             201,
             {
-              'data': {...caseJson, 'id': 'c2', 'root_case_id': 'c1', 'stage': 'statement', 'status': 'draft'},
+              'data': {...caseJson, 'id': 'c2', 'root_case_id': 'c1', 'stage': 'conviction_appeal', 'status': 'draft'},
             },
           ),
           'PUT /cases/c1/outcome': (_) => {'data': stageCase},
+          'POST /cases': (_) => (
+            201,
+            {
+              'data': {'id': 'c1'},
+            },
+          ),
           'POST /cases/c2/draft/gaps': (_) => {
             'data': {
               'draft_id': 'dr2',
@@ -255,26 +265,66 @@ void main() {
       );
 
       final c = await repo.getCase('c1');
-      expect(c.stages.map((s) => s.stage), [CaseStage.statement, CaseStage.statement]);
+      expect(c.stages.map((s) => s.stage), [CaseStage.reportStatement, CaseStage.settlement]);
       expect(c.latestStage?.id, 'c2');
       expect(c.outcome?.outcome, CaseOutcome.settled);
       expect(c.outcome?.note, 'تسوية ودية');
-      expect(c.availableStages, [CaseStage.statement]);
+      expect(c.stageData, {'investigation_date': '2026-11-02'});
+      expect(c.requirements.single.required, isTrue);
+      expect(c.nextStages, [CaseStage.courtMemo]);
+      expect(c.outcomeOptions, [CaseOutcome.settled, CaseOutcome.acquitted], reason: 'unknown values are dropped');
+      expect(c.canUploadDocuments, isFalse);
       expect(c.canRecordOutcome, isTrue);
       expect(c.canAddStage, isFalse);
 
       final created = await repo.addStage(
         'c1',
-        NewStageInput(stage: CaseStage.statement, receivedOn: DateTime(2026, 11, 20), referenceNo: ' 7/1448 ', notes: '  '),
+        NewStageInput(
+          stage: CaseStage.convictionAppeal,
+          receivedOn: DateTime(2026, 11, 20),
+          authority: ' المحكمة العامة بجدة ',
+          referenceNo: ' 7/1448 ',
+          notes: '  ',
+          stageData: const {'judgment_date': '2026-11-18', 'judgment_summary': 'إلزام بالتعويض'},
+        ),
       );
+      await repo.addStage('c1', const NewStageInput(stage: CaseStage.settlement));
+      await repo.createCase(
+        NewCaseInput(
+          caseType: CaseType.complaint,
+          stage: CaseStage.courtMemo,
+          stageData: const {'hearing_date': '2027-01-05'},
+          authority: 'المحكمة العامة بالرياض',
+          complaintNo: '5512/1448',
+          receivedOn: DateTime(2026, 12, 1),
+          title: 'شكوى ألم بعد علاج عصب',
+          procedure: 'علاج عصب',
+          procedureDate: DateTime(2026, 9, 1),
+          patientCode: 'P-0193',
+          claimType: ClaimType.compensation,
+          facts: 'وقائع مختصرة للاختبار بلا بيانات حقيقية.',
+        ),
+      );
+      final sent = adapter.bodies('POST', '/cases').single as Map;
+      expect(sent['stage'], 'court_memo');
+      expect(sent['stage_data'], {'hearing_date': '2027-01-05'});
       expect(created.rootCaseId, 'c1');
-      expect(created.stage, CaseStage.statement);
-      expect(adapter.bodies('POST', '/cases/c1/stages').single, {'stage': 'statement', 'received_on': '2026-11-20', 'reference_no': '7/1448'});
+      expect(created.stage, CaseStage.convictionAppeal);
+      expect(adapter.bodies('POST', '/cases/c1/stages'), [
+        {
+          'stage': 'conviction_appeal',
+          'received_on': '2026-11-20',
+          'authority': 'المحكمة العامة بجدة',
+          'reference_no': '7/1448',
+          'stage_data': {'judgment_date': '2026-11-18', 'judgment_summary': 'إلزام بالتعويض'},
+        },
+        {'stage': 'settlement'},
+      ]);
 
-      await repo.recordOutcome('c1', CaseOutcome.liabilityFound, note: 'غرامة');
+      await repo.recordOutcome('c1', CaseOutcome.convicted, note: 'غرامة');
       await repo.recordOutcome('c1', null);
       expect(adapter.bodies('PUT', '/cases/c1/outcome'), [
-        {'outcome': 'liability_found', 'note': 'غرامة'},
+        {'outcome': 'convicted', 'note': 'غرامة'},
         {'outcome': null},
       ]);
 

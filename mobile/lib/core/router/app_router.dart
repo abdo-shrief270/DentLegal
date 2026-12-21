@@ -19,6 +19,7 @@ import '../../features/cases/presentation/case_details_page.dart';
 import '../../features/cases/presentation/cases_page.dart';
 import '../../features/cases/presentation/document_viewer_page.dart';
 import '../../features/cases/presentation/draft_page.dart';
+import '../../features/cases/domain/case_models.dart';
 import '../../features/cases/presentation/new_stage_page.dart';
 import '../../features/cases/presentation/home_page.dart';
 import '../../features/cases/presentation/processing_page.dart';
@@ -79,7 +80,10 @@ GoRouter appRouter(Ref ref) {
                       GoRoute(
                         path: 'stages/new',
                         parentNavigatorKey: _rootKey,
-                        builder: (_, state) => NewStagePage(caseId: state.pathParameters['id']!),
+                        builder: (_, state) => NewStagePage(
+                          caseId: state.pathParameters['id']!,
+                          initialStage: CaseStage.values.where((s) => s.name == state.uri.queryParameters['stage']).firstOrNull,
+                        ),
                       ),
                       GoRoute(
                         path: 'processing',

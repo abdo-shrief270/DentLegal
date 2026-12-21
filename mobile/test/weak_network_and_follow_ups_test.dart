@@ -33,6 +33,9 @@ void main() {
         .read(wizardControllerProvider.notifier)
         .update(
           (s) => s.copyWith(
+            stage: CaseStage.reportStatement,
+            authority: 'جهة تجريبية',
+            receivedOn: DateTime(2026, 12, 1),
             complaintNo: '7/1448',
             title: 'قضية تجريبية',
             procedure: 'خلع',
@@ -56,9 +59,11 @@ void main() {
 
       wizard.removeDocument('local-a');
       expect(c.read(wizardControllerProvider).documents, hasLength(2), reason: 'an uploaded file stays');
+      wizard.next();
+      wizard.next();
       wizard.back();
       wizard.back();
-      expect(c.read(wizardControllerProvider).step, 3, reason: 'the details are closed once the case exists');
+      expect(c.read(wizardControllerProvider).step, 2, reason: 'the details are closed once the case exists');
 
       repo.failUploadsOf = {};
       final id = await wizard.submit();

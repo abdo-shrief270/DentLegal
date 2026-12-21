@@ -7,6 +7,7 @@ import 'package:dl_core/fake/fake_latency.dart';
 
 import '../../auth/domain/auth_models.dart';
 import '../domain/case_models.dart';
+import '../domain/case_stages.dart';
 import '../domain/cases_repository.dart';
 import 'fake_data.dart';
 
@@ -41,23 +42,22 @@ class FakeCasesRepository implements CasesRepository {
     final chain = [_find(rootId), ..._cases.where((x) => x.rootCaseId == rootId)];
     final root = chain.first;
     final latest = chain.last;
+    CaseStage? kind(DentalCase s) => s.stage ?? (s.caseType == CaseType.complaint || s.caseType == CaseType.officialNotice ? CaseStage.reportStatement : null);
+    final latestKind = kind(latest);
+    final guidance = c.stage?.guidanceOnly ?? false;
     return c.copyWith(
+      stage: kind(c),
       stages: [
         for (final (i, s) in chain.indexed)
-          StageSummary(
-            id: s.id,
-            no: i + 1,
-            code: s.code,
-            stage: s.stage ?? (s.caseType == CaseType.complaint || s.caseType == CaseType.officialNotice ? CaseStage.statement : null),
-            status: s.status,
-            receivedOn: s.receivedOn,
-            approvedAt: s.approvedAt,
-          ),
+          StageSummary(id: s.id, no: i + 1, code: s.code, stage: kind(s), status: s.status, receivedOn: s.receivedOn, approvedAt: s.approvedAt),
       ],
       outcome: root.outcome,
-      canAddStage: root.outcome == null && latest.status == CaseStatus.approved && chain.length < 10,
-      availableStages: const {CaseStage.statement},
-      canRecordOutcome: chain.any((s) => s.status == CaseStatus.approved),
+      canAddStage: root.outcome == null && (latest.status == CaseStatus.approved || latest.stage == CaseStage.settlement) && chain.length < 10,
+      canRecordOutcome: chain.any((s) => s.status == CaseStatus.approved || s.stage == CaseStage.settlement),
+      requirements: kind(c)?.requirements ?? const [],
+      nextStages: latestKind?.usualNext ?? const [],
+      outcomeOptions: {...?latestKind?.group.outcomes, ...CaseOutcome.values}.toList(),
+      canUploadDocuments: c.status == CaseStatus.draft && !guidance,
     );
   }
 
@@ -84,6 +84,8 @@ class FakeCasesRepository implements CasesRepository {
       code: 'DL-${now.year}-0${_next - 1}',
       title: input.title,
       caseType: input.caseType,
+      stage: input.stage,
+      stageData: input.stageData,
       claimType: input.claimType,
       authority: input.authority,
       complaintNo: input.complaintNo,
@@ -97,7 +99,7 @@ class FakeCasesRepository implements CasesRepository {
       updatedAt: now,
     );
     _cases.add(created);
-    return created;
+    return _decorate(created);
   }
 
   @override
@@ -112,6 +114,7 @@ class FakeCasesRepository implements CasesRepository {
   @override
   Future<void> startAnalysis(String caseId) async {
     await fakeLatency(300);
+    if (_find(caseId).stage == CaseStage.settlement) throw const ApiError('stage_guidance_only', 'مرحلة الصلح توجيهات فقط، بلا تحليل ولا رد.', status: 422);
     _replace(_find(caseId).copyWith(status: CaseStatus.analyzing, updatedAt: _clock()));
     _progress[caseId] = PipelineProgress(steps: {for (final s in PipelineStep.values) s: PipelineStepState.pending});
     unawaited(_run(caseId));
@@ -191,14 +194,15 @@ class FakeCasesRepository implements CasesRepository {
     final root = _find(rootId);
     final decorated = _decorate(root);
     if (!decorated.canAddStage) throw const ApiError('invalid_state', 'أكمل المرحلة الحالية حتى يعتمدها المحامي قبل إضافة مرحلة جديدة.', status: 409);
-    if (input.stage != CaseStage.statement) throw const ApiError('stage_template_pending', 'نموذج هذه المرحلة لم يُعتمد بعد.', status: 422);
     final now = _clock();
     final stage = root.copyWith(
       id: 'c-${_next++}',
       code: '${root.code}-${decorated.stages.length + 1}',
       rootCaseId: rootId,
       stage: input.stage,
-      receivedOn: input.receivedOn,
+      stageData: input.stageData,
+      receivedOn: input.receivedOn ?? now,
+      authority: input.authority.trim().isEmpty ? root.authority : input.authority.trim(),
       complaintNo: input.referenceNo.trim().isEmpty ? root.complaintNo : input.referenceNo.trim(),
       facts: input.notes.trim(),
       status: CaseStatus.draft,

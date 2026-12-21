@@ -12,7 +12,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/case_models.dart';
 import 'cases_providers.dart';
 import 'widgets/case_action_card.dart';
-import 'widgets/case_card.dart';
+import 'widgets/active_case_card.dart';
+import 'widgets/case_journey.dart';
 
 /// «الرئيسية» (m03, simplified): greeting, approved-response banner, active case, quick actions, recent cases.
 class HomePage extends ConsumerWidget {
@@ -100,7 +101,7 @@ class HomePage extends ConsumerWidget {
                           'قضيتي النشطة',
                           trailing: TextButton(onPressed: () => context.go('/cases'), child: const Text('عرض الكل')),
                         ),
-                        CaseCard(dentalCase: active),
+                        _ActiveCase(active),
                         const SizedBox(height: 10),
                         LatestStageActionCard(dentalCase: active),
                       ],
@@ -177,4 +178,19 @@ class _Service extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The active case with its latest stage's date to watch (the list carries no stage details: they come from the
+/// latest stage itself).
+class _ActiveCase extends ConsumerWidget {
+  const _ActiveCase(this.c);
+  final DentalCase c;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final latestId = c.latestStage?.id ?? c.id;
+    final latest = ref.watch(caseDetailProvider(latestId)).value;
+    final keyDate = latest == null ? null : stageKeyDate(latest);
+    return ActiveCaseCard(dentalCase: c, keyDate: keyDate == null ? null : (keyDate.$1, keyDate.$2));
+  }
 }

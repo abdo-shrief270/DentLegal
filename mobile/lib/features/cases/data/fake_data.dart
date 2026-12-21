@@ -100,6 +100,8 @@ const fakeDocuments = <CaseDocument>[
 
 /// Seed cases relative to [now] so the demo always looks current.
 List<DentalCase> seedCases(DateTime now) => [
+  // A case well along the path: two statements, a settlement that did not happen, and now a defence memo.
+  ...journeyCase(now),
   DentalCase(
     id: 'c-0152',
     code: 'DL-2026-0152',
@@ -267,4 +269,66 @@ CaseDraft draftFor(DentalCase c, {required String dentistName, required String? 
     approvedBy: approved ? c.lawyerName : null,
     approvedAt: approved ? c.approvedAt : null,
   );
+}
+
+/// A synthetic case that has gone through several stages (the journey map's demo).
+List<DentalCase> journeyCase(DateTime now) {
+  String day(Duration d) => now.add(d).toIso8601String().substring(0, 10);
+  final root = DentalCase(
+    id: 'c-0118',
+    code: 'DL-2026-0118',
+    title: 'شكوى ألم مستمر بعد علاج عصب',
+    caseType: CaseType.complaint,
+    stage: CaseStage.reportStatement,
+    claimType: ClaimType.compensation,
+    authority: 'المديرية العامة للشؤون الصحية بالرياض',
+    complaintNo: '01733/1448',
+    receivedOn: now.subtract(const Duration(days: 52)),
+    procedure: 'علاج عصب للضرس (26)',
+    procedureDate: now.subtract(const Duration(days: 90)),
+    patientCode: 'P-0193',
+    facts: 'يدّعي المريض استمرار الألم بعد علاج العصب وأن الطبيب لم يشرح احتمال الحاجة إلى إعادة العلاج.',
+    status: CaseStatus.approved,
+    createdAt: now.subtract(const Duration(days: 51)),
+    updatedAt: now.subtract(const Duration(minutes: 30)),
+    documents: fakeDocuments.take(3).toList(),
+    risk: RiskLevel.medium,
+    positionStrength: 68,
+    lawyerName: 'أ. سارة العتيبي',
+    submittedAt: now.subtract(const Duration(days: 47)),
+    approvedAt: now.subtract(const Duration(days: 46)),
+  );
+  DentalCase stage(int no, CaseStage stage, CaseStatus status, int daysAgo, Map<String, String> data, {String? authority, String? reference}) => root.copyWith(
+    id: 'c-0118-$no',
+    code: 'DL-2026-0118-$no',
+    rootCaseId: root.id,
+    stage: stage,
+    stageData: data,
+    status: status,
+    authority: authority ?? root.authority,
+    complaintNo: reference ?? root.complaintNo,
+    receivedOn: now.subtract(Duration(days: daysAgo)),
+    facts: '',
+    documents: const [],
+    createdAt: now.subtract(Duration(days: daysAgo)),
+    updatedAt: now.subtract(Duration(days: daysAgo > 2 ? daysAgo - 2 : 0)),
+    approvedAt: status == CaseStatus.approved ? now.subtract(Duration(days: daysAgo - 4)) : null,
+    submittedAt: status == CaseStatus.lawyerReview || status == CaseStatus.approved ? now.subtract(Duration(days: daysAgo - 3)) : null,
+    risk: status == CaseStatus.draft ? null : root.risk,
+    positionStrength: status == CaseStatus.draft ? null : root.positionStrength,
+  );
+  return [
+    root,
+    stage(2, CaseStage.investigationStatement, CaseStatus.approved, 33, {'investigation_date': day(const Duration(days: -30))}),
+    stage(3, CaseStage.settlement, CaseStatus.draft, 20, {'session_date': day(const Duration(days: -14))}),
+    stage(
+      4,
+      CaseStage.courtMemo,
+      CaseStatus.lawyerReview,
+      6,
+      {'hearing_date': day(const Duration(days: 15))},
+      authority: 'المحكمة العامة بالرياض',
+      reference: '5512/1448',
+    ),
+  ];
 }

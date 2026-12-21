@@ -40,6 +40,8 @@ class HttpCasesRepository implements CasesRepository {
       '/cases',
       body: {
         'case_type': ApiMappers.wire(input.caseType),
+        if (input.stage case final stage?) 'stage': ApiMappers.wire(stage),
+        if (input.stageData.isNotEmpty) 'stage_data': input.stageData,
         'authority': input.authority,
         'complaint_no': input.complaintNo,
         'received_on': day(input.receivedOn),
@@ -143,8 +145,10 @@ class HttpCasesRepository implements CasesRepository {
       '/cases/$caseId/stages',
       body: {
         'stage': ApiMappers.wire(input.stage),
-        'received_on': _day(input.receivedOn),
+        if (input.receivedOn case final day?) 'received_on': _day(day),
+        if (input.authority.trim().isNotEmpty) 'authority': input.authority.trim(),
         if (input.referenceNo.trim().isNotEmpty) 'reference_no': input.referenceNo.trim(),
+        if (input.stageData.isNotEmpty) 'stage_data': input.stageData,
         if (input.notes.trim().isNotEmpty) 'notes': input.notes.trim(),
       },
     );
