@@ -12,6 +12,7 @@ import '../../../library/domain/library_models.dart';
 import '../../../library/presentation/library_providers.dart';
 import '../../domain/wizard_state.dart';
 import '../wizard_controller.dart';
+import '../widgets/tooth_chart_sheet.dart';
 import '../widgets/wizard_widgets.dart';
 
 /// Step 3: a specialty, then its procedures (up to ten in all; the chosen ones stay when the specialty changes, so a
@@ -251,6 +252,18 @@ class _ChosenProcedureState extends ConsumerState<_ChosenProcedure> {
     super.dispose();
   }
 
+  /// The tooth chart, opened with the valid numbers already typed; «Done» replaces the field with the marked teeth.
+  Future<void> _openChart(String id) async {
+    final teeth = await showToothChartSheet(context, initial: ToothNumbers.parse(_tooth.text));
+    if (teeth == null || !mounted) return;
+    final value = ToothNumbers.format(teeth);
+    _tooth.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+    ref.read(newConsentWizardProvider.notifier).setTooth(id, value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -329,44 +342,57 @@ class _ChosenProcedureState extends ConsumerState<_ChosenProcedure> {
                 ),
               ),
             const SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 128,
-                  child: TextField(
-                    key: Key('wizard-tooth-$id'),
-                    controller: _tooth,
-                    onChanged: (v) => wizard.setTooth(id, v),
-                    keyboardType: TextInputType.text,
-                    textDirection: TextDirection.ltr,
-                    inputFormatters: [LengthLimitingTextInputFormatter(24)],
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: l10n.wizardToothLabel,
-                      hintText: '36',
-                      prefixIcon: const Icon(LucideIcons.hash, size: 16),
-                      errorText: toothError,
-                      errorMaxLines: 3,
+            LayoutBuilder(
+              builder: (context, c) {
+                final tooth = TextField(
+                  key: Key('wizard-tooth-$id'),
+                  controller: _tooth,
+                  onChanged: (v) => wizard.setTooth(id, v),
+                  keyboardType: TextInputType.text,
+                  textDirection: TextDirection.ltr,
+                  minLines: 1,
+                  maxLines: 3,
+                  inputFormatters: [LengthLimitingTextInputFormatter(WizardState.maxToothLength)],
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: l10n.wizardToothLabel,
+                    hintText: '36',
+                    prefixIcon: const Icon(LucideIcons.hash, size: 16),
+                    suffixIcon: IconButton(
+                      key: Key('wizard-tooth-chart-$id'),
+                      tooltip: l10n.wizardToothChartOpen,
+                      onPressed: () => _openChart(id),
+                      icon: Icon(LucideIcons.grid3x3, size: 18, color: BrandColors.primary),
                     ),
+                    errorText: toothError,
+                    errorMaxLines: 3,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    key: Key('wizard-area-$id'),
-                    controller: _area,
-                    onChanged: (v) => wizard.setArea(id, v),
-                    inputFormatters: [LengthLimitingTextInputFormatter(WizardState.maxAreaLength)],
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: l10n.wizardAreaLabel,
-                      hintText: l10n.wizardAreaHint,
-                      prefixIcon: const Icon(LucideIcons.mapPin, size: 16),
-                    ),
+                );
+                final area = TextField(
+                  key: Key('wizard-area-$id'),
+                  controller: _area,
+                  onChanged: (v) => wizard.setArea(id, v),
+                  inputFormatters: [LengthLimitingTextInputFormatter(WizardState.maxAreaLength)],
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: l10n.wizardAreaLabel,
+                    hintText: l10n.wizardAreaHint,
+                    prefixIcon: const Icon(LucideIcons.mapPin, size: 16),
                   ),
-                ),
-              ],
+                );
+                // Side by side when there's room; otherwise the tooth numbers get the full width.
+                if (c.maxWidth >= 480) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: tooth),
+                      const SizedBox(width: 8),
+                      Expanded(flex: 2, child: area),
+                    ],
+                  );
+                }
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [tooth, const SizedBox(height: 8), area]);
+              },
             ),
             const SizedBox(height: 4),
             Text(l10n.wizardToothHint, style: TextStyle(fontSize: 11.5, color: AppColors.faint)),

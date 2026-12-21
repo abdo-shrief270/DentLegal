@@ -43,8 +43,23 @@ abstract final class ToothNumbers {
     final parts = latin.split(RegExp(r'[\s,،]+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty || parts.any((p) => !_tooth.hasMatch(p))) return null;
     final out = parts.join(', ');
-    return out.length > WizardState.maxPlaceholderLength ? null : out;
+    return out.length > WizardState.maxToothLength ? null : out;
   }
+
+  /// The valid FDI numbers in [input], ignoring anything else: what the tooth chart opens with.
+  static Set<int> parse(String input) {
+    final latin = input.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x0660}');
+    return {
+      for (final p in latin.split(RegExp(r'[\s,،]+')))
+        if (_tooth.hasMatch(p)) int.parse(p),
+    };
+  }
+
+  /// FDI order: by quadrant (1–4 permanent, then 5–8 primary), then by tooth from the midline.
+  static List<int> sorted(Iterable<int> teeth) => teeth.toSet().toList()..sort((a, b) => a ~/ 10 != b ~/ 10 ? a ~/ 10 - b ~/ 10 : a % 10 - b % 10);
+
+  /// `11, 12, 21` in FDI order; empty for no teeth.
+  static String format(Iterable<int> teeth) => sorted(teeth).join(', ');
 }
 
 @freezed
@@ -89,9 +104,11 @@ abstract class WizardState with _$WizardState {
 
   static const maxProcedures = 10;
 
-  /// `placeholders.tooth` and `.area` take up to 40 characters.
+  /// `placeholders.area` takes up to 40 characters; `placeholders.tooth` up to 220, room for every tooth of both
+  /// dentitions (52 numbers of two digits, `, ` between them).
   static const maxPlaceholderLength = 40;
   static const maxAreaLength = maxPlaceholderLength;
+  static const maxToothLength = 220;
 
   List<WizardStep> get steps => kind == ConsentKind.general ? WizardStep.values.where((s) => s != WizardStep.procedures).toList() : WizardStep.values;
 
