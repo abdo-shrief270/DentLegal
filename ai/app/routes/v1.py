@@ -419,20 +419,25 @@ async def kb_ingest(c: C, file: Annotated[UploadFile, File()], options: Annotate
         with c.pool.connection() as conn:
             return ingest(conn, meta, data, opts.mode, ocr, c.embedder, transcribe, progress=progress)  # type: ignore[arg-type]
 
+    def spent() -> dict[str, Any]:
+        """The page calls billed so far, one row each in ai_runs (Laravel records them, on success and on error)."""
+        return {"run_type": "kb_transcribe", "llm": transcriptions, "cost_usd": round(sum(t["cost_usd"] for t in transcriptions), 6)}
+
     try:
         report = await run_in_threadpool(run)
     except LlmUnavailable as exc:
-        raise ServiceError(503, "ai_unavailable", str(exc), retryable=True) from exc
+        raise ServiceError(503, "ai_unavailable", str(exc), retryable=True, extra={"run": spent()}) from exc
     except LlmRequestError as exc:
-        raise ServiceError(502, "ai_request_rejected", str(exc)) from exc
+        raise ServiceError(502, "ai_request_rejected", str(exc), extra={"run": spent()}) from exc
     if report.get("status") == "batch_pending":
         return report
     report["status"] = "ingested"
     report["transcription"] = {
         "pages": len(transcriptions),
         "batched_pages": sum(1 for t in transcriptions if t.get("batch")),
-        "cost_usd": round(sum(t["cost_usd"] for t in transcriptions), 6),
+        "cost_usd": spent()["cost_usd"],
     }
+    report["run"] = spent()
     return report
 
 

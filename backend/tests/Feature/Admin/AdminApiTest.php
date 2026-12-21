@@ -177,7 +177,11 @@ class AdminApiTest extends TestCase
                 1 => Http::response(['status' => 'batch_pending', 'batch_id' => 'msgbatch_1', 'pages' => 3]),
                 2 => Http::response(['status' => 'batch_pending', 'batch_id' => 'msgbatch_1']),
                 default => Http::response(['status' => 'ingested', 'chunk_count' => 0, 'extraction_method' => 'llm_transcription', 'warnings' => [],
-                    'transcription' => ['pages' => 3, 'batched_pages' => 3, 'cost_usd' => 0.02]]),
+                    'transcription' => ['pages' => 3, 'batched_pages' => 3, 'cost_usd' => 0.02],
+                    'run' => ['run_type' => 'kb_transcribe', 'cost_usd' => 0.02, 'llm' => array_fill(0, 3, [
+                        'model_requested' => 'claude-opus-5-5', 'model_served' => 'claude-opus-5-5', 'effort' => 'low', 'batch' => true,
+                        'input_tokens' => 1500, 'output_tokens' => 400, 'cache_read_tokens' => 0, 'cache_write_tokens' => 0, 'cost_usd' => 0.02 / 3,
+                    ])]]),
             };
         }]);
 
@@ -195,6 +199,12 @@ class AdminApiTest extends TestCase
         $this->assertSame(VersionStatus::Review, $version->status);
         $this->assertNull($version->transcription_batch_id);
         $this->assertSame(3, $version->ingest_report['transcription']['batched_pages']);
+        // Every billed page is a row in ai_runs, so «تكاليف AI» counts knowledge-base transcription too.
+        $rows = DB::table('ai_runs')->where('run_type', 'kb_transcribe')->where('subject_id', $id)->get();
+        $this->assertCount(3, $rows);
+        $this->assertSame(1200, (int) $rows->sum('output_tokens'));
+        $this->assertEqualsWithDelta(0.02, (float) $rows->sum('cost_usd'), 0.0001);
+        $this->assertNull(KnowledgeSourceVersion::query()->findOrFail($id)->ingest_report['run'] ?? null);
     }
 
     public function test_a_batch_that_never_finishes_fails_the_version(): void

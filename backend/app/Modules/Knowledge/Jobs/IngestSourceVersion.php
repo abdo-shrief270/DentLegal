@@ -8,6 +8,7 @@ use App\Modules\Ai\AiService;
 use App\Modules\Ai\AiServiceException;
 use App\Modules\Knowledge\Enums\VersionStatus;
 use App\Modules\Knowledge\Models\KnowledgeSourceVersion;
+use App\Modules\Pipeline\Support\AiRunRecorder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +38,7 @@ final class IngestSourceVersion implements ShouldQueue
         $this->onQueue('ingest')->onConnection(config('dentlegal.queues.long_connection'));
     }
 
-    public function handle(AiService $ai): void
+    public function handle(AiService $ai, AiRunRecorder $runs): void
     {
         $version = KnowledgeSourceVersion::query()->with('source')->findOrFail($this->versionId);
         if (! in_array($version->status, [VersionStatus::Uploaded, VersionStatus::Processing], true)) {
@@ -65,6 +66,8 @@ final class IngestSourceVersion implements ShouldQueue
                 'batch_id' => $batch ? $version->transcription_batch_id : null,
             ]);
         } catch (AiServiceException $e) {
+            // Pages transcribed before the error were billed: they count in «تكاليف AI» like any other call.
+            $runs->record($e->run, [], 'failed', $version);
             if ($e->retryable && $this->attempts() < $this->tries) {
                 throw $e;
             }
@@ -84,6 +87,9 @@ final class IngestSourceVersion implements ShouldQueue
             return;
         }
 
+        if (is_array($report['run'] ?? null)) {
+            $runs->record($report['run'], [], 'succeeded', $version);
+        }
         $method = (string) ($report['extraction_method'] ?? '');
         $version->update([
             'transcription_batch_id' => null,

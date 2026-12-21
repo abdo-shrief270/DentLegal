@@ -9,6 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import anthropic
+import httpx2
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -146,6 +148,20 @@ def test_claude_transcription_mode_for_public_sources(client: tuple[TestClient, 
     assert report["chunks_by_type"] == {"article": 2}
     assert report["transcription"]["pages"] == 1 and report["transcription"]["cost_usd"] > 0
     assert fake.calls[0]["output_config"] == {"effort": "low"} and fake.calls[0]["inference_geo"] == "global"
+    # Each billed page comes back for ai_runs, so the portal's AI costs match what Anthropic bills.
+    run = report["run"]
+    assert run["run_type"] == "kb_transcribe" and run["cost_usd"] == report["transcription"]["cost_usd"]
+    assert [(c["input_tokens"], c["output_tokens"]) for c in run["llm"]] == [(1500, 200)]
+
+
+def test_a_failed_transcription_still_reports_what_was_billed(settings: Settings, version: dict[str, str]) -> None:
+    def down(_kw: dict[str, Any], _n: int) -> SimpleNamespace:
+        raise anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
+
+    with TestClient(create_app(settings, anthropic_client=FakeAnthropic(down))) as tc:
+        res = ingest(tc, version, one_page("اللائحة التنظيمية لخدمات طب الأسنان.pdf", 2), mode="llm_transcription")
+    assert res.status_code == 503
+    assert res.json()["error"]["run"] == {"run_type": "kb_transcribe", "llm": [], "cost_usd": 0.0}
 
 
 def test_transcription_uses_the_admins_model_and_effort(client: tuple[TestClient, FakeAnthropic], version: dict[str, str]) -> None:
