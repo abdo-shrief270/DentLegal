@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Cases\Actions;
 
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Cases\Enums\CaseStage;
 use App\Modules\Cases\Models\DentalCase;
+use App\Modules\Cases\Support\StageData;
 use App\Modules\Identity\Models\User;
 use App\Support\Masking\PatternMasker;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,10 @@ final class CreateCase
     public function __invoke(User $dentist, array $data): DentalCase
     {
         $masked = $this->masker->mask((string) $data['facts']);
+        $stage = isset($data['stage']) ? CaseStage::from((string) $data['stage']) : null;
+        $data['stage_data'] = $stage !== null ? (StageData::clean($stage, $data['stage_data'] ?? null, $this->masker) ?: null) : null;
+        $data['authority'] = trim((string) ($data['authority'] ?? ''));
+        $data['complaint_no'] = trim((string) ($data['complaint_no'] ?? ''));
         unset($data['facts']);
 
         return DB::transaction(function () use ($dentist, $data, $masked): DentalCase {
@@ -36,7 +42,7 @@ final class CreateCase
                 'facts_masked' => $masked->text,
                 'facts_entity_counts' => $masked->entityCounts,
             ]);
-            $this->audit->record('case.created', $dentist, $case, ['masked_entities' => $masked->entityCounts]);
+            $this->audit->record('case.created', $dentist, $case, ['stage' => $case->stage?->value, 'masked_entities' => $masked->entityCounts]);
 
             return $case;
         });

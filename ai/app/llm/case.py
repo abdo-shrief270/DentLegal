@@ -20,10 +20,7 @@ from app.llm.context import DocPage, DocumentEntry, Manifest, build_documents, b
 from app.llm.prompts import (
     CASE_ANALYSIS_PROMPT_VERSION,
     CASE_ANALYSIS_SYSTEM,
-    CASE_DRAFT_PROMPT_VERSION,
-    CASE_DRAFT_SYSTEM,
-    CASE_STATEMENT_PROMPT_VERSION,
-    CASE_STATEMENT_SYSTEM,
+    DRAFT_PROMPTS,
 )
 from app.llm.runner import Outcome, StructuredRunner
 from app.llm.schemas import CASE_ANALYSIS_SCHEMA, DRAFT_MODELS, SCHEMA_VERSION, CaseAnalysis, DraftResponse, draft_schema
@@ -130,13 +127,9 @@ class CaseService:
         llm: LlmChoice | None = None,
         response_type: str = "general",
     ) -> dict[str, Any]:
-        """`response_type`: «general» (facts, defenses, requests) or «statement» (the dentist's إفادة, the client's template)."""
+        """`response_type`: «general» (facts, defenses, requests), «statement» (the إفادة) or a case stage (schemas RESPONSE_SECTIONS)."""
         llm = llm or LlmChoice()
-        system, version = (
-            (CASE_STATEMENT_SYSTEM, CASE_STATEMENT_PROMPT_VERSION)
-            if response_type == "statement"
-            else (CASE_DRAFT_SYSTEM, CASE_DRAFT_PROMPT_VERSION)
-        )
+        system, version = DRAFT_PROMPTS[response_type]
         case, documents, residual = self._guard(case, documents)
         rows = self._repo.fetch(source_chunk_ids)
         if source_chunk_ids and not rows:

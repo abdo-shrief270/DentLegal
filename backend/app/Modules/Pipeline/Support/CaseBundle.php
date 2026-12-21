@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pipeline\Support;
 
 use App\Modules\Cases\Models\DentalCase;
+use App\Modules\Cases\Support\StageData;
 use App\Modules\Documents\Models\Document;
 
 /**
@@ -33,14 +34,20 @@ final class CaseBundle
 
     private static function facts(DentalCase $case): string
     {
+        $details = StageData::describe($case->stage_data ?? []);
         if ($case->isFirstStage()) {
-            return $case->facts_masked;
+            if ($case->stage === null) {
+                return $case->facts_masked;
+            }
+
+            return $case->facts_masked."\n\nالمرحلة الحالية: {$case->stage->label()}.".($details === '' ? '' : "\n".$details);
         }
         $root = $case->root()->firstOrFail();
         $stage = $case->stage?->label() ?? '';
         $notes = trim($case->facts_masked);
 
-        return $root->facts_masked."\n\nالمرحلة الحالية: {$stage} (ورد الطلب بتاريخ {$case->received_on->toDateString()})."
+        return $root->facts_masked."\n\nالمرحلة الحالية: {$stage} (ورد الطلب بتاريخ {$case->received_on->toDateString()}، الجهة: {$case->authority}، الرقم: {$case->complaint_no})."
+            .($details === '' ? '' : "\n".$details)
             .($notes === '' ? '' : "\nمستجدات هذه المرحلة:\n".$notes);
     }
 

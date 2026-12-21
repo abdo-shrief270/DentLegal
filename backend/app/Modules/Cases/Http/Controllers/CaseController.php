@@ -13,6 +13,7 @@ use App\Modules\Cases\Enums\CaseStatus;
 use App\Modules\Cases\Http\Requests\StoreCaseRequest;
 use App\Modules\Cases\Http\Resources\CaseResource;
 use App\Modules\Cases\Models\DentalCase;
+use App\Modules\Cases\Support\StageData;
 use App\Modules\Identity\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,11 +66,15 @@ final class CaseController
     {
         Gate::authorize('update', $case);
         Gate::authorize('create', DentalCase::class);
+        $stage = CaseStage::tryFrom((string) $request->input('stage'));
         $data = $request->validate([
             'stage' => ['required', Rule::enum(CaseStage::class)],
-            'received_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // A settlement asks for no data: its date defaults to today.
+            'received_on' => [$stage === CaseStage::Settlement ? 'nullable' : 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'authority' => ['nullable', 'string', 'max:200'],
             'reference_no' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:8000'],
+            ...($stage !== null ? StageData::rules($stage) : []),
         ]);
         /** @var User $user */
         $user = $request->user();

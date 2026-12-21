@@ -44,6 +44,9 @@ final class StartAnalysis
                 return $existing;
             }
         }
+        if ($case->guidanceOnly()) {
+            throw new ApiException(422, 'stage_guidance_only', 'مرحلة الصلح توجيهات فقط، بلا تحليل ولا رد.');
+        }
         if (! $dentist->hasConsent(ConsentType::AiProcessing)) {
             throw ApiException::forbidden('consent_required', 'يلزم الموافقة على المعالجة الآلية للمستندات قبل بدء التحليل.');
         }

@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
+from app.llm.schemas import RESPONSE_SECTIONS
 from app.main import create_app
 from tests.conftest import FakeAnthropic, docs_in, message, sources_in
 
@@ -277,9 +278,32 @@ def test_the_general_draft_stays_the_default(make_client: Any) -> None:
     r = tc.post(
         "/v1/case/draft",
         headers=AUTH,
-        json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": "appeal"},
+        json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": "settlement"},
     )
-    assert r.status_code == 422  # not built yet: waits for the client's template
+    assert r.status_code == 422  # settlement is guidance only: it has no draft
+
+
+@pytest.mark.parametrize("response_type", ["investigation_statement", "conviction_appeal", "discipline_appeal", "insurance_claim"])
+def test_each_stage_has_its_own_format(make_client: Any, response_type: str) -> None:
+    sections = RESPONSE_SECTIONS[response_type]
+    raw, ids = _analysis_and_ids(make_client)
+
+    def responder(kw: dict[str, Any], n: int) -> SimpleNamespace:
+        base = draft_payload(kw)
+        paras = base["sections"][1]["paragraphs"]
+        return message({**base, "sections": [{"kind": k, "heading": f"قسم {k}", "paragraphs": paras} for k in sections]})
+
+    tc, fake = make_client(responder)
+    body = tc.post(
+        "/v1/case/draft",
+        headers=AUTH,
+        json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": response_type},
+    ).json()
+    assert body["status"] == "ok" and body["run"]["prompt_version"] == f"case-{response_type.replace('_', '-')}-v1"
+    assert body["draft"]["response_type"] == response_type
+    assert [s["kind"] for s in body["draft"]["sections"]] == list(sections)
+    kinds = fake.calls[0]["output_config"]["format"]["schema"]["properties"]["sections"]["items"]["properties"]["kind"]["enum"]
+    assert kinds == list(sections) and "«(…)»" in fake.calls[0]["system"][0]["text"]
 
 
 def test_legal_claims_resting_only_on_documents_are_flagged(make_client: Any) -> None:

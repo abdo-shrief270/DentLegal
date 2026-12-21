@@ -14,22 +14,33 @@ export const CASE_TYPE_LABELS: Record<CaseType, string> = {
   preventive: 'استشارة وقائية',
 }
 
-// The draft's response type: the procedural stage it answers (backend CaseType::responseType()).
+// Stages within one case (backend CaseStage::label()).
+export const CASE_STAGE_LABELS: Record<CaseStage, string> = {
+  report_statement: 'إفادة البلاغ',
+  investigation_statement: 'إفادة محضر التحقيق',
+  settlement: 'التسوية والصلح',
+  court_memo: 'القضاء وإنشاء المذكرة',
+  conviction_appeal: 'الاعتراض على الإدانة · استئناف',
+  conviction_supreme_court: 'الاعتراض على الإدانة · المحكمة العليا',
+  violation_objection: 'الاعتراض على المخالفة',
+  discipline_appeal: 'التظلم من التأديب · استئناف ديوان المظالم',
+  discipline_supreme_court: 'التظلم من التأديب · المحكمة العليا بديوان المظالم',
+  insurance_claim: 'المطالبة بالتعويض من شركة التأمين',
+}
+
+// The draft's response type: the stage it answers (backend DentalCase::responseType()).
 export const RESPONSE_TYPE_LABELS: Record<ResponseType, string> = {
   general: 'رد (وقائع، دفوع، طلبات)',
   statement: 'إفادة الطبيب',
-}
-
-// Stages within one case (backend CaseStage::label()).
-export const CASE_STAGE_LABELS: Record<CaseStage, string> = {
-  statement: 'إفادة',
-  investigation: 'تحقيق',
-  settlement: 'صلح',
-  defense_memo: 'مذكرة الدفاع',
-  appeal: 'استئناف',
-  disciplinary: 'حق عام (مخالفة مهنية)',
-  grievance: 'تظلم',
-  insurance_claim: 'مطالبة التأمين',
+  report_statement: 'إفادة البلاغ',
+  investigation_statement: 'إفادة محضر التحقيق',
+  court_memo: 'مذكرة دفاع',
+  conviction_appeal: 'لائحة استئناف',
+  conviction_supreme_court: 'لائحة اعتراض أمام المحكمة العليا',
+  violation_objection: 'اعتراض على المخالفة',
+  discipline_appeal: 'لائحة تظلم',
+  discipline_supreme_court: 'اعتراض أمام المحكمة الإدارية العليا',
+  insurance_claim: 'مطالبة تأمينية',
 }
 
 export const USER_STATUS: Record<UserStatus, { label: string; cls: string }> = {

@@ -20,10 +20,21 @@ export interface SessionUser {
 
 export type ReviewTab = 'unclaimed' | 'mine' | 'approved'
 
-export type ResponseType = 'general' | 'statement'
+// general and statement: older drafts; the rest is one format per case stage (the settlement has none).
+export type ResponseType = 'general' | 'statement' | Exclude<CaseStage, 'settlement'>
 
 // A stage within one case (backend CaseStage): a later stage is its own reviewed draft on the same file.
-export type CaseStage = 'statement' | 'investigation' | 'settlement' | 'defense_memo' | 'appeal' | 'disciplinary' | 'grievance' | 'insurance_claim'
+export type CaseStage =
+  | 'report_statement'
+  | 'investigation_statement'
+  | 'settlement'
+  | 'court_memo'
+  | 'conviction_appeal'
+  | 'conviction_supreme_court'
+  | 'violation_objection'
+  | 'discipline_appeal'
+  | 'discipline_supreme_court'
+  | 'insurance_claim'
 
 export interface CaseStageItem {
   no: number
@@ -66,8 +77,22 @@ export interface DraftParagraph {
 }
 
 export interface DraftSection {
-  // general: facts, defenses, requests; statement (إفادة): facts, treatment, complaint_response, documents
-  kind: 'facts' | 'defenses' | 'requests' | 'treatment' | 'complaint_response' | 'documents'
+  // Per response type (ai-svc RESPONSE_SECTIONS), e.g. general: facts, defenses, requests; statement (إفادة): facts,
+  // treatment, complaint_response, documents; an appeal: judgment_summary, objection_grounds, requests.
+  kind:
+    | 'facts'
+    | 'defenses'
+    | 'requests'
+    | 'treatment'
+    | 'complaint_response'
+    | 'documents'
+    | 'investigation_answers'
+    | 'judgment_summary'
+    | 'objection_grounds'
+    | 'violation_summary'
+    | 'decision_summary'
+    | 'grievance_grounds'
+    | 'coverage'
   heading: string
   paragraphs: DraftParagraph[]
 }

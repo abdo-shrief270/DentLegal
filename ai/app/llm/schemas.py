@@ -165,12 +165,22 @@ class CaseAnalysis(_Strict):
 
 # --- draft ------------------------------------------------------------------------------------------------------------
 
-# Response types (the client's procedural stages) and the sections each one's draft has, in order. «general» is the
-# original free-form reply (facts, defenses, requests); «statement» is the dentist's إفادة to the medical expert or
-# committee, following the template agreed with the client. The other stages get their types when their templates arrive.
+# Response types and the sections each one's draft has, in order. «general» is the original free-form reply (facts,
+# defenses, requests); «statement» is the dentist's إفادة, following the template agreed with the client. The other types
+# are the case stages (backend CaseStage): each has its own format. Only the إفادة's is the client's; the others are our
+# provisional drafts until the client's lawyer reviews them. The settlement stage has no draft (guidance only).
 RESPONSE_SECTIONS: dict[str, tuple[str, ...]] = {
     "general": ("facts", "defenses", "requests"),
     "statement": ("facts", "treatment", "complaint_response", "documents"),
+    "report_statement": ("facts", "treatment", "complaint_response", "documents"),
+    "investigation_statement": ("facts", "treatment", "investigation_answers", "documents"),
+    "court_memo": ("facts", "defenses", "requests"),
+    "conviction_appeal": ("judgment_summary", "objection_grounds", "requests"),
+    "conviction_supreme_court": ("judgment_summary", "objection_grounds", "requests"),
+    "violation_objection": ("violation_summary", "objection_grounds", "requests"),
+    "discipline_appeal": ("decision_summary", "grievance_grounds", "requests"),
+    "discipline_supreme_court": ("decision_summary", "grievance_grounds", "requests"),
+    "insurance_claim": ("facts", "coverage", "requests", "documents"),
 }
 SECTION_ORDER = RESPONSE_SECTIONS["general"]
 SECTION_KINDS: tuple[str, ...] = tuple(dict.fromkeys(k for kinds in RESPONSE_SECTIONS.values() for k in kinds))
@@ -214,7 +224,21 @@ DRAFT_SCHEMA: dict[str, Any] = {
 
 
 class DraftSection(_Strict):
-    kind: Literal["facts", "defenses", "requests", "treatment", "complaint_response", "documents"]
+    kind: Literal[
+        "facts",
+        "defenses",
+        "requests",
+        "treatment",
+        "complaint_response",
+        "documents",
+        "investigation_answers",
+        "judgment_summary",
+        "objection_grounds",
+        "violation_summary",
+        "decision_summary",
+        "grievance_grounds",
+        "coverage",
+    ]
     heading: str = Field(min_length=3, max_length=120)
     paragraphs: list[Para] = Field(min_length=1, max_length=15)
 
@@ -253,4 +277,22 @@ class StatementDraft(DraftResponse):
     ORDER: ClassVar[tuple[str, ...]] = RESPONSE_SECTIONS["statement"]
 
 
-DRAFT_MODELS: dict[str, type[DraftResponse]] = {"general": DraftResponse, "statement": StatementDraft}
+def _draft_model(response_type: str) -> type[DraftResponse]:
+    """A DraftResponse whose sections must follow `response_type`'s order."""
+    if response_type == "general":
+        return DraftResponse
+    if response_type == "statement":
+        return StatementDraft
+    name = "".join(w.title() for w in response_type.split("_")) + "Draft"
+    return type(
+        name,
+        (DraftResponse,),
+        {
+            "__annotations__": {"ORDER": ClassVar[tuple[str, ...]]},
+            "ORDER": RESPONSE_SECTIONS[response_type],
+            "__doc__": f"Response type «{response_type}».",
+        },
+    )
+
+
+DRAFT_MODELS: dict[str, type[DraftResponse]] = {t: _draft_model(t) for t in RESPONSE_SECTIONS}

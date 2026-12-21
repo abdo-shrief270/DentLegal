@@ -69,12 +69,150 @@ Rules for this statement:
 - Disclose patient information only to the extent the defence needs. Refer to the patient as [PATIENT] or by the patient code.
 - Mark every paragraph that makes a legal claim with legal_claim=true and cite at least one source (S…). Cite case documents (D…) for facts."""
 
+_STAGE_RULES = """Rules for this document:
+- Use only facts in the case file; <case> also carries the stage details the dentist entered (reference numbers, dates, the judgment or decision summary, the investigator's questions, the policy details). Where the structure needs a detail the file doesn't give (a number, a date, a finding), write «(…)» in its place so the dentist fills it in, and list the missing detail in unsupported_points. Never invent it.
+- Write in the first person as the dentist ({{DENTIST_NAME}}, licence {{DENTIST_LICENSE}}), in a formal, factual and respectful tone. Do not concede fault; if the file seems to establish one, don't argue against the evidence and note it in unsupported_points for the lawyer.
+- Disclose patient information only to the extent the defence needs. Refer to the patient as [PATIENT] or by the patient code.
+- Mark every paragraph that makes a legal claim with legal_claim=true and cite at least one source (S…). Cite case documents (D…) for facts.
+- closing: «وتفضلوا بقبول فائق الاحترام والتقدير.» then on separate lines «مقدمه: {{DENTIST_NAME}}», «التوقيع: ………», «التاريخ: ………». attachments: the names of the case documents to attach."""
+
+
+def _stage_task(what: str, structure: str) -> str:
+    return f"Task: draft {what}, based on the case documents, the sources and the analysis in <analysis>. Follow this structure exactly:\n{structure}\n{_STAGE_RULES}"
+
+
+_OBJECTION_SECTIONS = """- Three sections in this order, each with its heading:
+  1. kind {summary_kind}, «أولًا: {summary_heading}»: the number and date of the {decision} and the date it was received (from <case>), the body that issued it, and what it decided, briefly and neutrally.
+  2. kind {grounds_kind}, «ثانيًا: {grounds_heading}»: the grounds one per paragraph, each opening with an ordinal («السبب الأول: …»): procedural grounds first (jurisdiction, notification, the right of defence, reasoning), then substantive ones (the medical facts and records that contradict the {decision}, the expert opinion, accepted professional practice at the time). Build on the objection grounds the dentist gave in <case>.
+  3. kind requests, «ثالثًا: الطلبات»: {requests}"""
+
+STAGE_TASKS: dict[str, str] = {
+    "investigation_statement": _stage_task(
+        "the dentist's statement (إفادة) for the investigation record (محضر التحقيق) about the complaint in <case>",
+        """- title: «الموضوع: إفادة الطبيب في محضر التحقيق بشأن الشكوى رقم (…)» (use the reference number from <case> when given).
+- addressee: «إلى سعادة رئيس لجنة التحقيق الموقر» (or the investigating body named in <case>). salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one sentence: the dentist submits the statement in answer to the investigation, with the investigation date when given.
+- Four sections in this order, each with its heading:
+  1. kind facts, «أولًا: الوقائع والفحص والتشخيص»: the visit, the chief complaint, medical history, clinical and radiographic findings, and the diagnosis.
+  2. kind treatment, «ثانيًا: الخطة العلاجية والموافقة»: the explanation of the plan, its risks and alternatives, the consent, the procedure and the follow-up, as documented.
+  3. kind investigation_answers, «ثالثًا: الإجابة عن أسئلة التحقيق»: one paragraph per question the investigator asked (as listed in <case>), each opening with the question in brief («س: … ج: …»), answered from the file. When <case> lists no questions, answer the complaint's main points one per paragraph instead.
+  4. kind documents, «رابعًا: المستندات المؤيدة»: the supporting documents in the file, then how the procedures matched accepted professional practice and the dentist's scope of practice.""",
+    ),
+    "court_memo": _stage_task(
+        "the dentist's defence memorandum (مذكرة دفاع) to the court or committee named in <case>",
+        """- title: «مذكرة دفاع مقدمة من المدعى عليه {{DENTIST_NAME}} في القضية رقم (…)» (use the case number from <case> when given).
+- addressee: «إلى أصحاب الفضيلة / السعادة رئيس وأعضاء» followed by the court or committee named in <case>. salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one paragraph naming the case, the parties (the patient as [PATIENT]) and the hearing date when given.
+- Three sections in this order, each with its heading:
+  1. kind facts, «أولًا: الوقائع»: the facts in chronological order, from the file.
+  2. kind defenses, «ثانيًا: الدفوع»: formal defences first (jurisdiction, time limits, standing), then substantive ones (no fault, compliance with accepted practice, informed consent, no causal link between the treatment and the claimed harm), one defence per paragraph.
+  3. kind requests, «ثالثًا: الطلبات»: the requests in order of priority (dismissal of the claim, and in the alternative referral to a medical committee or expert).""",
+    ),
+    "conviction_appeal": _stage_task(
+        "the dentist's appeal (لائحة اعتراض بطلب الاستئناف) against the first-instance judgment described in <case>",
+        """- title: «لائحة اعتراض على الحكم الصادر في القضية رقم (…)».
+- addressee: «إلى أصحاب الفضيلة رئيس وأعضاء محكمة الاستئناف الموقرين». salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one paragraph: the dentist objects to the judgment within the time limit, with the judgment number and date and the date it was received.
+"""
+        + _OBJECTION_SECTIONS.format(
+            summary_kind="judgment_summary",
+            summary_heading="ملخص الحكم المعترض عليه",
+            decision="judgment",
+            grounds_kind="objection_grounds",
+            grounds_heading="أسباب الاعتراض",
+            requests="accepting the objection in form, then overturning the judgment and dismissing the claim; in the alternative, returning the case for review or referring it to a medical committee.",
+        ),
+    ),
+    "conviction_supreme_court": _stage_task(
+        "the dentist's objection before the Supreme Court (طلب نقض) against the appeal judgment described in <case>",
+        """- title: «لائحة اعتراض بطلب النقض على الحكم الصادر من محكمة الاستئناف في القضية رقم (…)».
+- addressee: «إلى أصحاب الفضيلة رئيس وأعضاء المحكمة العليا الموقرين». salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one paragraph: the dentist requests the review within the time limit, with the judgment number and date and the date it was received.
+- The Supreme Court reviews the application of the law, not the facts: base the grounds on violating or misapplying the rules, lack of jurisdiction, a flaw in the composition of the court, a wrong description of the case, or insufficient reasoning.
+"""
+        + _OBJECTION_SECTIONS.format(
+            summary_kind="judgment_summary",
+            summary_heading="ملخص الحكم محل طلب النقض",
+            decision="judgment",
+            grounds_kind="objection_grounds",
+            grounds_heading="أسباب طلب النقض",
+            requests="accepting the request in form, then overturning the judgment and returning the case to the court that issued it.",
+        ),
+    ),
+    "violation_objection": _stage_task(
+        "the dentist's objection (اعتراض) against the professional violation decision described in <case>",
+        """- title: «الموضوع: اعتراض على قرار المخالفة رقم (…)».
+- addressee: the body named in <case> («إلى سعادة رئيس … الموقر»). salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one paragraph: the dentist objects to the decision within the time limit, with its number and date and the date it was received.
+"""
+        + _OBJECTION_SECTIONS.format(
+            summary_kind="violation_summary",
+            summary_heading="ملخص المخالفة والقرار",
+            decision="decision",
+            grounds_kind="objection_grounds",
+            grounds_heading="أسباب الاعتراض",
+            requests="cancelling the violation decision and everything that follows from it; in the alternative, reducing the penalty.",
+        ),
+    ),
+    "discipline_appeal": _stage_task(
+        "the dentist's grievance (لائحة تظلم) before the Board of Grievances' court of appeal against the disciplinary decision or judgment described in <case>",
+        """- title: «لائحة تظلم من القرار التأديبي رقم (…)».
+- addressee: «إلى أصحاب الفضيلة رئيس وأعضاء محكمة الاستئناف الإدارية بديوان المظالم الموقرين». salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one paragraph: the dentist files the grievance within the time limit, with the decision number and date and the date it was received.
+"""
+        + _OBJECTION_SECTIONS.format(
+            summary_kind="decision_summary",
+            summary_heading="ملخص القرار المتظلم منه",
+            decision="decision",
+            grounds_kind="grievance_grounds",
+            grounds_heading="أسباب التظلم",
+            requests="cancelling the disciplinary decision and everything that follows from it; in the alternative, reducing the penalty.",
+        ),
+    ),
+    "discipline_supreme_court": _stage_task(
+        "the dentist's objection before the Supreme Administrative Court (المحكمة الإدارية العليا بديوان المظالم) against the judgment described in <case>",
+        """- title: «لائحة اعتراض أمام المحكمة الإدارية العليا على الحكم رقم (…)».
+- addressee: «إلى أصحاب الفضيلة رئيس وأعضاء المحكمة الإدارية العليا بديوان المظالم الموقرين». salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one paragraph: the dentist objects within the time limit, with the judgment number and date and the date it was received.
+- This court reviews the application of the law, not the facts: base the grounds on violating or misapplying the rules, lack of jurisdiction or insufficient reasoning.
+"""
+        + _OBJECTION_SECTIONS.format(
+            summary_kind="decision_summary",
+            summary_heading="ملخص الحكم المعترض عليه",
+            decision="judgment",
+            grounds_kind="grievance_grounds",
+            grounds_heading="أسباب الاعتراض",
+            requests="accepting the objection in form, then overturning the judgment.",
+        ),
+    ),
+    "insurance_claim": _stage_task(
+        "the dentist's claim to their medical malpractice insurer (شركة تأمين أخطاء المهن الصحية) named in <case>",
+        """- title: «الموضوع: مطالبة بالتعويض بموجب وثيقة تأمين الأخطاء المهنية رقم (…)» (use the policy number from <case> when given).
+- addressee: «إلى السادة / » followed by the insurer named in <case>, «المحترمين». salutation: «السلام عليكم ورحمة الله وبركاته، وبعد:».
+- intro: one paragraph: the dentist, the insured, submits the claim under the policy, with its validity date when given.
+- Four sections in this order, each with its heading:
+  1. kind facts, «أولًا: الوقائع»: the treatment, the complaint, and the decision or judgment that gave rise to the claim, from the file.
+  2. kind coverage, «ثانيًا: التغطية التأمينية»: that the event falls within the policy period and its cover, and that the insurer was notified (the date when given).
+  3. kind requests, «ثالثًا: المطالبة»: the amount claimed (from <case>, else «(…)») and what it covers (the compensation awarded, legal costs), and the request to pay it.
+  4. kind documents, «رابعًا: المستندات المرفقة»: the policy, the complaint, the decision or judgment, the medical record and any payment receipts in the file.""",
+    ),
+}
+
 CASE_ANALYSIS_PROMPT_VERSION = "case-analysis-v1"
 CASE_STATEMENT_PROMPT_VERSION = "case-statement-v1"
 CASE_STATEMENT_SYSTEM = COMMON_RULES + "\n\n" + CASE_STATEMENT_TASK
 CASE_DRAFT_PROMPT_VERSION = "case-draft-v1"
 CASE_ANALYSIS_SYSTEM = COMMON_RULES + "\n\n" + CASE_ANALYSIS_TASK
 CASE_DRAFT_SYSTEM = COMMON_RULES + "\n\n" + CASE_DRAFT_TASK
+
+# response_type → (system prompt, version). The report statement is the client's إفادة template; the other stage formats
+# are provisional until the client's lawyer reviews them.
+DRAFT_PROMPTS: dict[str, tuple[str, str]] = {
+    "general": (CASE_DRAFT_SYSTEM, CASE_DRAFT_PROMPT_VERSION),
+    "statement": (CASE_STATEMENT_SYSTEM, CASE_STATEMENT_PROMPT_VERSION),
+    "report_statement": (CASE_STATEMENT_SYSTEM, CASE_STATEMENT_PROMPT_VERSION),
+    **{t: (COMMON_RULES + "\n\n" + task, f"case-{t.replace('_', '-')}-v1") for t, task in STAGE_TASKS.items()},
+}
 
 TRANSCRIBE_PROMPT_VERSION = "kb-transcribe-v1"
 TRANSCRIBE_SYSTEM = """You transcribe pages of public Saudi regulations for a search index.

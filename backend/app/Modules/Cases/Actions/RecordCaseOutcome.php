@@ -14,9 +14,9 @@ use App\Support\Masking\PatternMasker;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «النتيجة النهائية» (PUT /cases/{case}/outcome): how the case ended, one of the client's nine outcomes, stored on the
- * first stage for the whole case. It can be recorded once a stage has an approved reply, changed later, or cleared
- * (null) to reopen the case for new stages.
+ * «النتيجة النهائية» (PUT /cases/{case}/outcome): how the case ended, stored on the first stage for the whole case. It
+ * can be recorded once a stage has an approved reply (or after a settlement, which has none), changed later, or
+ * cleared (null) to reopen the case for new stages.
  */
 final class RecordCaseOutcome
 {
@@ -27,7 +27,7 @@ final class RecordCaseOutcome
         return DB::transaction(function () use ($dentist, $case, $outcome, $note): DentalCase {
             /** @var DentalCase $root */
             $root = DentalCase::query()->whereKey($case->rootId())->lockForUpdate()->firstOrFail();
-            if (! $root->chain()->contains(fn (DentalCase $c): bool => $c->status === CaseStatus::Approved)) {
+            if (! $root->chain()->contains(fn (DentalCase $c): bool => $c->status === CaseStatus::Approved || $c->guidanceOnly())) {
                 throw ApiException::invalidState('تُسجّل النتيجة النهائية بعد اعتماد رد واحد على الأقل في القضية.');
             }
             $note = trim((string) $note);

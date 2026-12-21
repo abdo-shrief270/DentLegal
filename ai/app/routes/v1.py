@@ -230,6 +230,21 @@ def _consult(body: ConsultIn, c: Container, on_preview: Callable[[str], None] | 
 # --- cases ------------------------------------------------------------------------------------------------------------
 
 
+ResponseType = Literal[
+    "general",
+    "statement",
+    "report_statement",
+    "investigation_statement",
+    "court_memo",
+    "conviction_appeal",
+    "conviction_supreme_court",
+    "violation_objection",
+    "discipline_appeal",
+    "discipline_supreme_court",
+    "insurance_claim",
+]
+
+
 class CaseIn(BaseModel):
     case_type: str = Field(pattern=r"^(complaint|official_notice|sharia_board|preventive)$")
     claim_type: str = Field(pattern=r"^(compensation|disciplinary|unknown)$")
@@ -269,7 +284,7 @@ class DraftIn(AnalyzeIn):
     # Empty when the analysis found no relevant sources; legal claims in the draft are then flagged «غير مسند».
     source_chunk_ids: list[int] = Field(max_length=30)
     # The procedural stage the draft answers (app/llm/schemas.py RESPONSE_SECTIONS): «statement» is the إفادة.
-    response_type: Literal["general", "statement"] = "general"
+    response_type: ResponseType = "general"
 
 
 def _case_inputs(body: AnalyzeIn) -> tuple[CaseFacts, list[DocumentEntry]]:

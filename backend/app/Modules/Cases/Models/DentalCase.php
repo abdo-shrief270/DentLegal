@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $root_case_id
  * @property string|null $parent_case_id
  * @property CaseStage|null $stage
+ * @property array<string, string>|null $stage_data
  * @property CaseOutcome|null $outcome
  * @property string|null $outcome_note
  * @property Carbon|null $outcome_at
@@ -57,7 +58,7 @@ class DentalCase extends Model
     protected $fillable = [
         'code', 'dentist_id', 'case_type', 'authority', 'complaint_no', 'received_on', 'title', 'procedure',
         'procedure_date', 'patient_code', 'claim_type', 'facts_masked', 'facts_entity_counts', 'status',
-        'root_case_id', 'parent_case_id', 'stage', 'outcome', 'outcome_note', 'outcome_at',
+        'root_case_id', 'parent_case_id', 'stage', 'stage_data', 'outcome', 'outcome_note', 'outcome_at',
     ];
 
     protected $attributes = ['status' => 'draft', 'facts_entity_counts' => '{}'];
@@ -69,6 +70,7 @@ class DentalCase extends Model
             'claim_type' => ClaimType::class,
             'status' => CaseStatus::class,
             'stage' => CaseStage::class,
+            'stage_data' => 'encrypted:array',
             'outcome' => CaseOutcome::class,
             'outcome_at' => 'datetime',
             'facts_masked' => 'encrypted',
@@ -129,16 +131,25 @@ class DentalCase extends Model
         return $this->root_case_id ?? $this->id;
     }
 
-    /** The stage this case answers: its own for a later stage; for the first, the إفادة when its type drafts one. */
+    /**
+     * The stage this case answers: the one the dentist picked (every later stage, and first stages since stages could
+     * be picked); for an older first stage, the report statement when its type drafts one.
+     */
     public function stageKind(): ?CaseStage
     {
-        return $this->stage ?? ($this->case_type->responseType() === 'statement' ? CaseStage::Statement : null);
+        return $this->stage ?? ($this->case_type->responseType() === 'statement' ? CaseStage::ReportStatement : null);
     }
 
-    /** The draft format the pipeline writes. */
+    /** The draft format the pipeline writes (a settlement has none; it never reaches the pipeline). */
     public function responseType(): string
     {
-        return $this->stage?->responseType() ?? $this->case_type->responseType();
+        return $this->stage !== null ? ($this->stage->responseType() ?? 'general') : $this->case_type->responseType();
+    }
+
+    /** The stage is guidance only (the settlement): no documents, analysis, draft or credits. */
+    public function guidanceOnly(): bool
+    {
+        return $this->stage?->guidanceOnly() ?? false;
     }
 
     /**

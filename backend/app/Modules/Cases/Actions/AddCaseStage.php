@@ -8,6 +8,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Cases\Enums\CaseStage;
 use App\Modules\Cases\Enums\CaseStatus;
 use App\Modules\Cases\Models\DentalCase;
+use App\Modules\Cases\Support\StageData;
 use App\Modules\Identity\Models\User;
 use App\Support\Api\ApiException;
 use App\Support\Api\FieldErrors;
@@ -16,10 +17,11 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «إضافة مرحلة»: the next procedural stage of a case (POST /cases/{case}/stages). It becomes its own case row that
- * copies the first stage's details, holds only what is new (notes, documents), and goes through the usual analysis,
- * draft, review and credits. One stage at a time: the latest must be approved by the lawyer first, and a case with a
- * recorded outcome is closed.
+ * «إضافة مرحلة»: the next stage of a case (POST /cases/{case}/stages). It becomes its own case row that copies the
+ * first stage's details, holds only what is new (the body it answers, its reference, its stage data, notes and
+ * documents), and goes through the usual analysis, draft, review and credits; a settlement is guidance only. One
+ * stage at a time: the latest must be approved by the lawyer first (or be a settlement), and a case with a recorded
+ * outcome is closed.
  */
 final class AddCaseStage
 {
@@ -27,16 +29,17 @@ final class AddCaseStage
 
     public function __construct(private readonly PatternMasker $masker, private readonly AuditLogger $audit) {}
 
-    /** @param array{stage: string, received_on: string, reference_no?: string|null, notes?: string|null} $data */
+    /**
+     * @param  array{stage: string, received_on?: string|null, authority?: string|null, reference_no?: string|null, notes?: string|null, stage_data?: array<string, mixed>|null}  $data
+     */
     public function __invoke(User $dentist, DentalCase $case, array $data): DentalCase
     {
         $stage = CaseStage::from($data['stage']);
-        if (! $stage->available()) {
-            throw new ApiException(422, 'stage_template_pending', 'نموذج هذه المرحلة لم يُعتمد بعد. ستتوفر عند اعتماد نموذجها.');
-        }
         $masked = $this->masker->mask(trim((string) ($data['notes'] ?? '')));
+        $stageData = StageData::clean($stage, $data['stage_data'] ?? null, $this->masker);
+        $data['received_on'] ??= now()->toDateString();
 
-        return DB::transaction(function () use ($dentist, $case, $data, $stage, $masked): DentalCase {
+        return DB::transaction(function () use ($dentist, $case, $data, $stage, $masked, $stageData): DentalCase {
             /** @var DentalCase $root */
             $root = DentalCase::query()->whereKey($case->rootId())->lockForUpdate()->firstOrFail();
             if ($root->outcome !== null) {
@@ -45,7 +48,7 @@ final class AddCaseStage
             $chain = $root->chain();
             /** @var DentalCase $latest */
             $latest = $chain->last();
-            if ($latest->status !== CaseStatus::Approved) {
+            if ($latest->status !== CaseStatus::Approved && ! $latest->guidanceOnly()) {
                 throw ApiException::invalidState('أكمل المرحلة الحالية حتى يعتمدها المحامي قبل إضافة مرحلة جديدة.');
             }
             if ($chain->count() >= self::MAX_STAGES) {
@@ -55,6 +58,7 @@ final class AddCaseStage
                 FieldErrors::fail('received_on', 'after_previous_stage', 'يجب ألا يسبق تاريخ المرحلة تاريخ المرحلة السابقة.');
             }
             $reference = trim((string) ($data['reference_no'] ?? ''));
+            $authority = trim((string) ($data['authority'] ?? ''));
 
             $next = DentalCase::query()->create([
                 'code' => $root->code.'-'.($chain->count() + 1),
@@ -62,9 +66,10 @@ final class AddCaseStage
                 'root_case_id' => $root->id,
                 'parent_case_id' => $latest->id,
                 'stage' => $stage,
+                'stage_data' => $stageData ?: null,
                 'case_type' => $root->case_type,
                 'claim_type' => $root->claim_type,
-                'authority' => $root->authority,
+                'authority' => $authority !== '' ? $authority : $root->authority,
                 'complaint_no' => $reference !== '' ? $reference : $root->complaint_no,
                 'received_on' => $data['received_on'],
                 'title' => $root->title,
