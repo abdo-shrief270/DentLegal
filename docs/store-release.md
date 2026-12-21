@@ -29,7 +29,7 @@ minutes since 2026-01-01 UTC, so it grows across all the workflows above.
 | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8` | secrets | iOS builds, signing, TestFlight, Store listing | set (DentLegal reached TestFlight) |
 | `IOS_CERTIFICATE_PRIVATE_KEY` | secret | iOS signing | set |
 | `ERROR_TRACKING_DSN` | secret, optional | crash reports | empty |
-| `STORE_REVIEW_*` (7), `CONTACT_EMAIL` | optional | Store listing | see `docs/dental-consent-release.md` |
+| `STORE_REVIEW_*` (7), `CONTACT_EMAIL` | Store listing: optional; **iOS `submit: app_store_review`: required** (contact first and last name, email, phone as `+966 …`, demo login and password; notes optional) | Store listing, App Review submission | see `docs/dental-consent-release.md` |
 
 ## One-time setup in the store accounts
 
@@ -65,5 +65,9 @@ minutes since 2026-01-01 UTC, so it grows across all the workflows above.
 3. **App Privacy** and **Pricing and Availability** once per app.
 4. Export compliance is already answered in both `Info.plist` files (`ITSAppUsesNonExemptEncryption` false), so builds
    don't wait for the encryption question.
-5. **Store listing** (`app: …`, store `app_store`) for the category, age rating, texts, review information and
-   screenshots.
+5. **Store listing** (`app: …`, store `app_store`) for the category, age rating, texts, copyright, review information
+   and screenshots. An iOS release with `submit: app_store_review` runs the texts part itself before the build (and
+   stops at once when a `STORE_REVIEW_*` value is missing), so only the screenshots need a separate run.
+6. **Not in Apple's API, so by hand once per app**: App Privacy (Publish), Pricing and Availability, and the Digital
+   Services Act trader status (App Information; needed when the app is offered in an EU country). A submission blocked
+   with "unfulfilled compliance requirement" points at one of these.

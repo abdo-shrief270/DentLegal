@@ -31,6 +31,7 @@
     "primary_category": "BUSINESS",
     "privacy_policy_url": "https://dent-legal.com/privacy",
     "content_rights_declaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+    "copyright": "{year} DentLegal",
     "description_file": "google-play/full-description-ar.txt",
     "version_localization_file": "app-store/ar-SA.json",
     "screenshots": {

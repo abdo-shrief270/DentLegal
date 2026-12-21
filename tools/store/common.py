@@ -6,6 +6,7 @@ relative to that file's folder; image entries are glob patterns, so images added
 
 from __future__ import annotations
 
+import datetime
 import fnmatch
 import glob
 import json
@@ -201,6 +202,7 @@ class AscListing:
     age_rating: dict[str, Any]
     screenshots: dict[str, list[str]]  # display type -> glob patterns
     content_rights: str = ""  # apps.contentRightsDeclaration; empty = leave as is
+    copyright: str = ""  # appStoreVersions.copyright ("{year}" becomes the current year); empty = leave as is
 
 
 @dataclass
@@ -320,6 +322,7 @@ def parse_listing(app: str, base: Path, raw: dict[str, Any], version: str) -> Li
         age_rating=dict(_req(ap, "age_rating", "app_store")),
         screenshots={k: list(v) for k, v in (ap.get("screenshots") or {}).items()},
         content_rights=ap.get("content_rights_declaration", ""),
+        copyright=str(ap.get("copyright", "")).replace("{year}", str(datetime.date.today().year)).strip(),
     )
     if asc.content_rights not in ("", *CONTENT_RIGHTS):
         raise StoreError(f"app_store.content_rights_declaration must be one of {', '.join(CONTENT_RIGHTS)}")

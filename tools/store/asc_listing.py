@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -171,10 +172,29 @@ def _upsert(client: AscClient, existing: dict[str, Any] | None, type_: str, attr
     return _first(resp) or existing or {"id": "?"}
 
 
-def review_detail_from_env(env: dict[str, str]) -> dict[str, Any] | None:
+# What App Review needs before a version can be submitted (Apple refuses the submission otherwise).
+REVIEW_REQUIRED = ("contactFirstName", "contactLastName", "contactPhone", "contactEmail", "demoAccountName", "demoAccountPassword")
+
+
+def review_detail_from_env(env: dict[str, str], require: bool = False) -> dict[str, Any] | None:
+    """App Review information from STORE_REVIEW_* values. With `require`, every value App Review needs must be set, so
+    a submission fails here, in seconds, instead of at Apple after the build."""
     attrs: dict[str, Any] = {k: env[v].strip() for k, v in REVIEW_ENV.items() if env.get(v, "").strip()}
+    if require:
+        missing = [REVIEW_ENV[k] for k in REVIEW_REQUIRED if k not in attrs]
+        if missing:
+            raise StoreError(f"App Review needs these secrets before a submission: {', '.join(missing)}")
     if not attrs:
         return None
+    phone = attrs.get("contactPhone")
+    if phone is not None:
+        phone = " ".join(phone.split())
+        if not re.fullmatch(r"\+[0-9][0-9 ]{6,18}", phone):
+            raise StoreError("STORE_REVIEW_CONTACT_PHONE must start with + and the country code, e.g. +966 5x xxx xxxx")
+        attrs["contactPhone"] = phone
+    email = attrs.get("contactEmail")
+    if email is not None and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise StoreError("STORE_REVIEW_CONTACT_EMAIL is not an email address")
     if attrs.get("demoAccountName") or attrs.get("demoAccountPassword"):
         attrs["demoAccountRequired"] = True
     return attrs
@@ -212,6 +232,12 @@ def sync(
         _sync_app_info(client, app_id, listing)
 
     version = _editable_version(client, app_id, listing)
+    if only in ("all", "texts") and asc.copyright and version.get("attributes", {}).get("copyright") != asc.copyright:
+        client.call(
+            "PATCH",
+            f"/v1/appStoreVersions/{version['id']}",
+            {"data": {"type": "appStoreVersions", "id": version["id"], "attributes": {"copyright": asc.copyright}}},
+        )
     vloc = _sync_version_localization(client, version, listing, only, whats_new)
 
     if only in ("all", "texts"):
@@ -458,6 +484,7 @@ def main(argv: list[str] | None = None, env: dict[str, str] | None = None) -> in
     parser.add_argument("--dry-run", action="store_true", help="print the planned calls; no credentials, no network")
     parser.add_argument("--strict", action="store_true", help="fail when a screenshot group in listing.json has no files")
     parser.add_argument("--whats-new", default="", help="what's new in this version (Arabic); ignored for the first version")
+    parser.add_argument("--for-submission", action="store_true", help="before an App Store submission: every App Review value must be set")
     args = parser.parse_args(argv)
     env = dict(os.environ) if env is None else env
     log = Log()
@@ -465,7 +492,7 @@ def main(argv: list[str] | None = None, env: dict[str, str] | None = None) -> in
 
     def run() -> int:
         listing = load_listing(args.app)
-        review = review_detail_from_env(env)
+        review = review_detail_from_env(env, require=args.for_submission)
         transport: Transport
         token = None
         if args.dry_run:

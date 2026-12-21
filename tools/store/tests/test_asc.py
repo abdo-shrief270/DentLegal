@@ -337,3 +337,39 @@ def test_content_rights_declaration(tmp_path):
     make_app(tmp_path, listing={"app_store": {"content_rights_declaration": "MAYBE"}})
     with pytest.raises(StoreError, match="content_rights_declaration"):
         load_listing("mobile", root=tmp_path)
+
+
+def test_copyright_is_set_on_the_version_with_the_current_year(tmp_path):
+    import datetime
+
+    make_app(tmp_path, listing={"app_store": {"copyright": "{year} Example"}})
+    listing = load_listing("mobile", root=tmp_path)
+    t = FakeTransport(route=Store())
+    sync(listing, client(t), only="texts")
+    patch = next(c for c in t.calls if str(c) == "PATCH /v1/appStoreVersions/V1")
+    assert patch.json()["data"]["attributes"] == {"copyright": f"{datetime.date.today().year} Example"}
+    # Screenshots only: the version's texts, copyright included, are left alone.
+    t = FakeTransport(route=Store())
+    sync(listing, client(t), only="images")
+    assert not any(str(c) == "PATCH /v1/appStoreVersions/V1" for c in t.calls)
+
+
+def test_a_submission_needs_every_review_value_and_a_valid_phone():
+    full = {
+        "STORE_REVIEW_CONTACT_FIRST_NAME": "Test",
+        "STORE_REVIEW_CONTACT_LAST_NAME": "Reviewer",
+        "STORE_REVIEW_CONTACT_PHONE": "+966  50 000 0000",
+        "STORE_REVIEW_CONTACT_EMAIL": "review@example.test",
+        "STORE_REVIEW_DEMO_LOGIN": "demo@example.test",
+        "STORE_REVIEW_DEMO_PASSWORD": "synthetic-password",
+    }
+    got = review_detail_from_env(full, require=True)
+    assert got is not None and got["contactPhone"] == "+966 50 000 0000" and got["demoAccountRequired"] is True
+    with pytest.raises(StoreError, match="STORE_REVIEW_CONTACT_EMAIL, STORE_REVIEW_DEMO_PASSWORD"):
+        review_detail_from_env(
+            {k: v for k, v in full.items() if k not in ("STORE_REVIEW_CONTACT_EMAIL", "STORE_REVIEW_DEMO_PASSWORD")}, require=True
+        )
+    with pytest.raises(StoreError, match="must start with \\+"):
+        review_detail_from_env({**full, "STORE_REVIEW_CONTACT_PHONE": "0500000000"})
+    with pytest.raises(StoreError, match="not an email"):
+        review_detail_from_env({**full, "STORE_REVIEW_CONTACT_EMAIL": "review"})
