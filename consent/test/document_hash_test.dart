@@ -79,6 +79,9 @@ void main() {
     header['parent'] = null;
     (header['patient'] as Map<String, Object?>)['sex'] = 'female';
     header['department'] = 'قسم التقويم';
+    for (final p in header['procedures'] as List) {
+      (p as Map<String, Object?>).putIfAbsent('fields', () => <Object?>[]);
+    }
     final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
     expect(model.header.patientSex, PatientSex.female);
     expect(model.header.department, 'قسم التقويم');
