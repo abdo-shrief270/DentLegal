@@ -167,6 +167,9 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('{consent}/send-back', [SigningController::class, 'sendBack'])->whereUuid('consent')->name('dc.consents.send-back');
         Route::get('{consent}/signing-evidence', [SigningController::class, 'evidence'])->whereUuid('consent')->name('dc.consents.signing-evidence');
         Route::post('{consent}/cancel-session', [SigningController::class, 'cancelSession'])->whereUuid('consent')->name('dc.consents.cancel-session');
+        // Optional witnesses (§11.1), between the confirmation and the finalisation.
+        Route::post('{consent}/witnesses', [SigningController::class, 'addWitness'])->whereUuid('consent')->middleware('throttle:uploads')->name('dc.consents.witnesses.store');
+        Route::delete('{consent}/witnesses/{witness}', [SigningController::class, 'removeWitness'])->whereUuid(['consent', 'witness'])->name('dc.consents.witnesses.destroy');
         // Finalisation and evidence (§12.1).
         Route::post('{consent}/finalize', [FinalizationController::class, 'finalize'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.finalize');
         Route::get('{consent}/document', [FinalizationController::class, 'document'])->whereUuid('consent')->name('dc.consents.document');

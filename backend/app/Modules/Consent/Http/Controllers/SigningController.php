@@ -10,6 +10,7 @@ use App\Modules\Consent\Enums\SignatoryRole;
 use App\Modules\Consent\Enums\StaffPermission;
 use App\Modules\Consent\Models\ConsentFile;
 use App\Modules\Consent\Models\ConsentSignatory;
+use App\Modules\Consent\Models\ConsentWitness;
 use App\Modules\Consent\Patients\PatientInput;
 use App\Modules\Consent\Records\ConsentDirectory;
 use App\Modules\Consent\Signing\SignatureImage;
@@ -32,8 +33,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The patient signing session (docs/dental-consent-api.md §11). Employees need `consents.sign_session` to present and
- * run it and `consents.view` for the evidence; sending back to draft is the doctor's alone. The steps themselves are
- * in SigningSessions.
+ * run it (adding and removing witnesses included) and `consents.view` for the evidence; sending back to draft is the
+ * doctor's alone. The steps themselves are in SigningSessions.
  */
 final class SigningController
 {
@@ -142,6 +143,35 @@ final class SigningController
         return response()->json(['data' => $this->sessions->cancel($this->session($request), $consent)]);
     }
 
+    /** §11.1: a witness's full name and drawing, between the confirmation and the finalisation. */
+    public function addWitness(Request $request, string $consent): JsonResponse
+    {
+        $consents = $this->session($request);
+        $data = $request->validate([
+            'full_name' => ['required', 'string', 'max:160', self::witnessNameWords(...)],
+            'image' => ['required', 'file'],
+        ], ValidationMessages::with([
+            'full_name.required' => 'اكتب اسم الشاهد.',
+            'image.required' => 'أرفق صورة توقيع الشاهد.',
+            'image.file' => 'أرفق صورة توقيع الشاهد.',
+        ]));
+        /** @var UploadedFile $image */
+        $image = $data['image'];
+        if (! $image->isValid() || $image->getSize() > SignatureImage::MAX_BYTES) {
+            throw SignatureImage::invalid('bad_image');
+        }
+        [$witness, $created] = $this->sessions->addWitness($consents, $consent, PatientInput::displayName((string) $data['full_name']), (string) $image->get());
+
+        return response()->json(['data' => $witness], $created ? 201 : 200);
+    }
+
+    public function removeWitness(Request $request, string $consent, string $witness): Response
+    {
+        $this->sessions->removeWitness($this->session($request), $consent, $witness);
+
+        return response()->noContent();
+    }
+
     /** What the signing left behind until finalisation; the signature itself only behind a 5-minute link. */
     public function evidence(Request $request, string $consent): JsonResponse
     {
@@ -149,12 +179,19 @@ final class SigningController
         $record = $consents->query()->whereKey(strtolower($consent))->firstOrFail();
         $party = ConsentSignatory::query()->where('consent_id', $record->id)->where('role', '!=', SignatoryRole::Doctor->value)->first();
 
-        $url = null;
-        if ($party?->signature_file_id !== null && ! $record->status->wasSigned()) {
-            $viewer = $consents->scope->user;
-            $url = URL::temporarySignedRoute('dc.signatures.file', now()->addMinutes(self::SIGNATURE_URL_TTL_MINUTES), ['file' => $party->signature_file_id, 'u' => $viewer->id]);
-            $this->audit->record('dc.signature.url_issued', $viewer, $record, ['file_id' => $party->signature_file_id]);
-        }
+        $viewer = $consents->scope->user;
+        $link = function (?string $fileId) use ($record, $viewer): ?string {
+            if ($fileId === null || $record->status->wasSigned()) {
+                return null;
+            }
+            $this->audit->record('dc.signature.url_issued', $viewer, $record, ['file_id' => $fileId]);
+
+            return URL::temporarySignedRoute('dc.signatures.file', now()->addMinutes(self::SIGNATURE_URL_TTL_MINUTES), ['file' => $fileId, 'u' => $viewer->id]);
+        };
+        $url = $link($party?->signature_file_id);
+        $witnesses = ConsentWitness::ofConsent($record->id)->get()->map(fn (ConsentWitness $w): array => [
+            ...SigningSessionPresenter::witness($w), 'signature_url' => $link($w->signature_file_id),
+        ])->values()->all();
 
         return response()->json(['data' => [
             'signatory' => $party === null ? null : SigningSessionPresenter::signatory($party),
@@ -164,6 +201,7 @@ final class SigningController
             'confirmed_at' => SigningSessionPresenter::time($party?->confirmed_at),
             'revision_no' => $party?->confirmed_revision_no,
             'document_sha256' => $party?->document_sha256,
+            'witnesses' => $witnesses,
         ]]);
     }
 
@@ -193,6 +231,13 @@ final class SigningController
     {
         if (is_string($value) && BlindIndex::nameWords($value) === []) {
             $fail('اسم الموقّع يجب أن يحتوي على حروف.');
+        }
+    }
+
+    private static function witnessNameWords(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (is_string($value) && BlindIndex::nameWords($value) === []) {
+            $fail('اسم الشاهد يجب أن يحتوي على حروف.');
         }
     }
 }

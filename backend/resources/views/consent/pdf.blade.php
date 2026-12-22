@@ -245,7 +245,11 @@ svg.tooth { margin: 0.6mm 0; }
     @endforeach
 @endif
 
+@if ($witnesses !== [])
+<table class="bar light" dir="ltr"><tr><td>Signatures, Confirmation &amp; Witnesses &nbsp;|&nbsp; التواقيع والاعتماد والشهود</td></tr></table>
+@else
 <table class="bar light" dir="ltr"><tr><td>Signatures &amp; Confirmation &nbsp;|&nbsp; التواقيع والاعتماد</td></tr></table>
+@endif
 <table class="sign">
 <tr>
     <td id="signing">
@@ -271,6 +275,36 @@ svg.tooth { margin: 0.6mm 0; }
     </td>
 </tr>
 </table>
+
+@if ($witnesses !== [])
+{{-- The optional witnesses (§11.1), as in the «الشهود / Witnesses» table of the clinic's paper forms. --}}
+<style>
+table.witnesses { width: 100%; border-collapse: collapse; margin-top: 2.5mm; page-break-inside: avoid; }
+table.witnesses td { border: 0.5pt solid #c9d6e6; padding: 1.2mm 2mm; vertical-align: middle; }
+table.witnesses tr.head td { background: #eef3fa; color: #12467a; font-weight: bold; font-size: 8.3pt; line-height: 1.25; text-align: center; }
+table.witnesses td.n { width: 7%; text-align: center; font-weight: bold; color: #12467a; }
+table.witnesses td.name { width: 33%; font-weight: bold; unicode-bidi: plaintext; }
+table.witnesses td.sig { width: 33%; text-align: center; }
+table.witnesses td.sig img { height: 12mm; max-width: 55mm; width: auto; }
+table.witnesses td.at { width: 27%; text-align: center; font-size: 8pt; }
+</style>
+<table class="witnesses" dir="ltr" id="witnesses">
+    <tr class="head">
+        <td class="n">#</td>
+        <td>Witness Name / الاسم</td>
+        <td>Signature / التوقيع</td>
+        <td>Date/Time / التاريخ والوقت</td>
+    </tr>
+    @foreach ($witnesses as $i => $witness)
+    <tr>
+        <td class="n">{{ $i + 1 }}</td>
+        <td class="name">{{ $witness['name'] }}</td>
+        <td class="sig">@if ($witness['signature'] !== null)<img src="{{ $witness['signature'] }}" alt="">@endif</td>
+        <td class="at">{{ $witness['signed_at'] }}</td>
+    </tr>
+    @endforeach
+</table>
+@endif
 
 @if ($teeth !== null)
 @php

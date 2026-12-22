@@ -8,9 +8,13 @@ use App\Modules\Consent\Enums\SignatoryRole;
 use App\Modules\Consent\Models\ConsentCustomization;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentSignatory;
+use App\Modules\Consent\Models\ConsentWitness;
 use Illuminate\Support\Carbon;
 
-/** SigningSession and the signatory as docs/dental-consent-api.md §11 shows them. The ID number only as its last 4. */
+/**
+ * SigningSession, the signatory and a witness as docs/dental-consent-api.md §11 shows them. The ID number only as its
+ * last 4.
+ */
 final class SigningSessionPresenter
 {
     /** @return array<string, mixed> */
@@ -36,6 +40,12 @@ final class SigningSessionPresenter
             'relation' => $party->role === SignatoryRole::Patient ? null : $party->relation,
             'id_last4' => $party->id_number === null ? null : substr($party->id_number, -4),
         ];
+    }
+
+    /** @return array{id: string, full_name: string, signed_at: string|null} */
+    public static function witness(ConsentWitness $witness): array
+    {
+        return ['id' => $witness->id, 'full_name' => $witness->full_name, 'signed_at' => self::time($witness->signed_at)];
     }
 
     public static function time(?Carbon $at): ?string

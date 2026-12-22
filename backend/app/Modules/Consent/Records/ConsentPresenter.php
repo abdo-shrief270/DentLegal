@@ -7,6 +7,8 @@ namespace App\Modules\Consent\Records;
 use App\Modules\Consent\Enums\TemplateVersionStatus;
 use App\Modules\Consent\Models\ConsentProcedure;
 use App\Modules\Consent\Models\ConsentRecord;
+use App\Modules\Consent\Models\ConsentWitness;
+use App\Modules\Consent\Signing\SigningSessionPresenter;
 
 /** The ConsentSummary and Consent shapes of docs/dental-consent-api.md §8 and §12.1. Load ConsentDirectory::presentable first. */
 final class ConsentPresenter
@@ -67,6 +69,8 @@ final class ConsentPresenter
             'children' => $c->children->map(fn (ConsentRecord $child): array => [
                 'id' => $child->id, 'number' => $child->number, 'kind' => $child->kind->value, 'status' => $child->status->value,
             ])->values()->all(),
+            // §11.1: the optional witnesses, in the order they were added (no drawing: that is in the evidence or the PDF).
+            'witnesses' => ConsentWitness::ofConsent($c->id)->get()->map(SigningSessionPresenter::witness(...))->values()->all(),
         ];
     }
 }

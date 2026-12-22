@@ -70,6 +70,8 @@ class ConsentApiTest extends TestCase
             // §12.1
             'verification_code' => 1, 'pdf_sha256' => 1, 'finalized_by' => 1, 'withdrawn_at' => 1, 'superseded_at' => 1,
             'supersedes_id' => 1, 'superseded_by_id' => 1, 'children' => 1,
+            // §11.1
+            'witnesses' => 1,
         ]), array_keys($data));
 
         $record = ConsentRecord::query()->findOrFail($data['id']);

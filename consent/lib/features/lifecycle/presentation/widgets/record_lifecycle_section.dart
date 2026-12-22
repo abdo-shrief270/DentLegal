@@ -16,6 +16,7 @@ import '../../../consents/presentation/consent_providers.dart';
 import '../../../consents/presentation/consent_routes.dart';
 import '../../../consents/presentation/widgets/consent_ui.dart';
 import '../../../signing/presentation/signing_providers.dart';
+import '../../../signing/presentation/widgets/witnesses_card.dart';
 import '../../../wizard/presentation/wizard_routes.dart';
 import '../lifecycle_errors.dart';
 import '../lifecycle_routes.dart';
@@ -23,7 +24,7 @@ import 'signed_widgets.dart';
 
 /// The record page's part about signing and after (§12): a withdrawn or superseded notice with the newer record, the
 /// signed consent a withdrawal, addendum or corrected consent refers to, the signed file and its verification, the
-/// records hanging off it, and the actions on a signed consent: «سحب الموافقة», «ملحق», «إقرار مُصحّح» (the doctor
+/// records hanging off it, its witnesses, and the actions on a signed consent: «سحب الموافقة», «ملحق», «إقرار مُصحّح» (the doctor
 /// only). A session left open on the device can be cancelled here.
 class RecordLifecycleSection extends ConsumerWidget {
   const RecordLifecycleSection({super.key, required this.consent});
@@ -106,6 +107,15 @@ class RecordLifecycleSection extends ConsumerWidget {
         _CancelSession(consentId: consent.id),
       ],
       if (consent.signedAt != null) ...[SectionTitle(l10n.finalSignedSection, icon: LucideIcons.fileCheck2), SignedFilesCard(consent: consent)],
+      // §11.1: the witnesses the final PDF lists, in the same order.
+      if (consent.signedAt != null && consent.witnesses.isNotEmpty) ...[
+        SectionTitle(l10n.witnessSignedSection, icon: LucideIcons.usersRound),
+        WitnessesCard(
+          key: const Key('record-witnesses'),
+          entries: [for (final w in consent.witnesses) WitnessEntry(witness: w)],
+          timezone: zone,
+        ),
+      ],
       if (s.status == ConsentStatus.signed && (kindAllowsFollowUp || (isDoctor && kindAllowsCorrection))) ...[
         SectionTitle(l10n.finalActionsSection, icon: LucideIcons.listPlus),
         AppCard(

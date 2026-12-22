@@ -18,6 +18,7 @@ use App\Modules\Consent\Models\ConsentFile;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentSignatory;
 use App\Modules\Consent\Models\ConsentSnapshot;
+use App\Modules\Consent\Models\ConsentWitness;
 use App\Modules\Consent\Models\TemplateVersion;
 use App\Modules\Consent\Records\ConsentDirectory;
 use App\Modules\Consent\Records\ConsentEvents;
@@ -44,8 +45,9 @@ use Throwable;
  * 3. **Transaction 2** locks the record again, checks nothing moved meanwhile, writes the snapshot and the signed
  *    columns, the events, and the parent's `withdrawn` / `superseded` for a withdrawal or a correction.
  *
- * Only after that commit is the temporary signature image deleted (event `signature_image_deleted`). If that step
- * fails the record is still signed; the prune command deletes the leftover image later.
+ * Only after that commit are the temporary signature images deleted, the signatory's and any witness's (event
+ * `signature_image_deleted` each). If that step fails the record is still signed; the prune command deletes the
+ * leftover images later.
  */
 final class FinalizeConsent
 {
@@ -88,15 +90,20 @@ final class FinalizeConsent
         [$pdfFile, $jsonFile, $logoFile] = $this->pipeline($record, $scope, $prepared, $finalizedAt, $verificationCode);
 
         // Transaction 2: nothing moved meanwhile, then everything "signed" means, at once.
-        $signatureFileId = DB::transaction(function () use ($consents, $id, $scope, $prepared, $finalizedAt, $verificationCode, $pdfFile, $jsonFile, $logoFile, $revisionNo, $documentSha256, $keyHash): ?string {
+        $signatureFileIds = DB::transaction(function () use ($consents, $id, $scope, $prepared, $finalizedAt, $verificationCode, $pdfFile, $jsonFile, $logoFile, $revisionNo, $documentSha256, $keyHash): array {
             $record = $consents->query()->whereKey($id)->lockForUpdate()->firstOrFail();
             if ($this->isReplay($record, $revisionNo, $documentSha256, $keyHash)) {
-                return null; // A parallel request with the same key won; this one's files are orphans.
+                return []; // A parallel request with the same key won; this one's files are orphans.
             }
             $record->status->assertCanBecome(ConsentStatus::Signed);
             [$revision, $party] = $this->assertReady($record, $revisionNo, $documentSha256);
             if ($party->signature_sha256 !== $prepared->signatory['signature_sha256']) {
                 throw new ApiException(409, 'document_changed', 'تغيّر الإقرار أثناء الاعتماد. أعد المحاولة.', ['revision_no' => $revision->revision_no]);
+            }
+            // A witness added or removed while the PDF was being made: the PDF no longer shows the witnesses.
+            $witnesses = ConsentWitness::ofConsent($record->id)->lockForUpdate()->get();
+            if ($witnesses->pluck('signature_sha256')->all() !== array_column($prepared->witnesses, 'signature_sha256')) {
+                throw new ApiException(409, 'witnesses_changed', 'تغيّر الشهود أثناء الاعتماد. أعد المحاولة.');
             }
 
             ConsentSnapshot::query()->create([
@@ -126,10 +133,10 @@ final class FinalizeConsent
             ]);
             $this->parentEffects($record, $scope, $finalizedAt);
 
-            return $party->signature_file_id;
+            return array_values(array_filter([$party->signature_file_id, ...$witnesses->pluck('signature_file_id')->all()]));
         });
 
-        if ($signatureFileId !== null) {
+        foreach ($signatureFileIds as $signatureFileId) {
             $this->deleteSignature($record->id, $signatureFileId, $scope);
         }
 
@@ -137,8 +144,9 @@ final class FinalizeConsent
     }
 
     /**
-     * Deletes the temporary signature of a signed record, now that the stored PDF holds it: the signatory drops its
-     * link, the row goes, then (after commit) the encrypted blob. The hash stays in `consent_signature_hashes`.
+     * Deletes a temporary signature of a signed record (the signatory's or a witness's), now that the stored PDF holds
+     * it: the signatory or witness drops its link, the row goes, then (after commit) the encrypted blob. The hash stays
+     * in `consent_signature_hashes`.
      */
     public function deleteSignature(string $consentId, string $fileId, ?ConsentScope $scope): bool
     {
@@ -148,6 +156,8 @@ final class FinalizeConsent
                 $file = ConsentFile::query()->whereKey($fileId)->where('kind', ConsentFileKind::Signature->value)->lockForUpdate()->firstOrFail();
                 ConsentSignatory::query()->where('consent_id', $consentId)->where('signature_file_id', $fileId)->get()
                     ->each(fn (ConsentSignatory $s) => $s->forceFill(['signature_file_id' => null])->save());
+                ConsentWitness::query()->where('consent_id', $consentId)->where('signature_file_id', $fileId)->get()
+                    ->each(fn (ConsentWitness $w) => $w->forceFill(['signature_file_id' => null])->save());
                 $storageKey = $file->storage_key;
                 $file->delete();
                 $this->events->record($consentId, ConsentEventType::SignatureImageDeleted, $scope?->user, $scope?->role->value ?? 'system', ['file_id' => $fileId]);
@@ -277,6 +287,14 @@ final class FinalizeConsent
                 ];
             }, $versionIds))),
             logo: $clinic->activeLogo?->file,
+            witnesses: ConsentWitness::ofConsent($record->id)->lockForUpdate()->get()
+                ->filter(fn (ConsentWitness $w): bool => $w->signature_file_id !== null)
+                ->map(fn (ConsentWitness $w): array => [
+                    'full_name' => $w->full_name,
+                    'signature_file_id' => (string) $w->signature_file_id,
+                    'signature_sha256' => $w->signature_sha256,
+                    'signed_at' => (string) SigningSessionPresenter::time($w->signed_at),
+                ])->values()->all(),
         );
     }
 
@@ -293,8 +311,16 @@ final class FinalizeConsent
             if (! hash_equals($snapshot->signatory['signature_sha256'], hash('sha256', $signaturePng))) {
                 throw new \RuntimeException('The stored signature does not match its hash.');
             }
+            $witnessPngs = [];
+            foreach ($snapshot->witnesses as $witness) {
+                $png = $this->files->read(ConsentFile::query()->findOrFail($witness['signature_file_id']));
+                if (! hash_equals($witness['signature_sha256'], hash('sha256', $png))) {
+                    throw new \RuntimeException('A stored witness signature does not match its hash.');
+                }
+                $witnessPngs[] = $png;
+            }
             $logoPng = $snapshot->logo === null ? null : $this->files->read($snapshot->logo);
-            $html = $this->pdf->html($snapshot, $finalizedAt, $verificationCode, $signaturePng, $logoPng);
+            $html = $this->pdf->html($snapshot, $finalizedAt, $verificationCode, $signaturePng, $logoPng, $witnessPngs);
 
             try {
                 $pdf = $this->docgen->renderPdf($html, $this->pdfVariant());
@@ -345,6 +371,11 @@ final class FinalizeConsent
             'document' => $snapshot->document,
             'document_sha256' => $snapshot->documentSha256,
             'signatory' => $signatory,
+            'witnesses' => array_map(function (array $w): array {
+                unset($w['signature_file_id']);
+
+                return $w;
+            }, $snapshot->witnesses),
             'doctor' => $snapshot->doctor,
             'clinic' => $snapshot->clinic,
             'identity' => $snapshot->identity,

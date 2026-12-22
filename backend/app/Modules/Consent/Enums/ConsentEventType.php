@@ -45,4 +45,8 @@ enum ConsentEventType: string
     // Finalisation, evidence and lifecycle (docs/dental-consent-api.md §12.1, §12.6).
     case SignatureImageDeleted = 'signature_image_deleted';
     case SessionCancelled = 'session_cancelled';
+
+    // Optional witnesses (docs/dental-consent-api.md §11.1).
+    case WitnessAdded = 'witness_added';
+    case WitnessRemoved = 'witness_removed';
 }

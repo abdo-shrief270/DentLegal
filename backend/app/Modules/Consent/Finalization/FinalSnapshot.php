@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Crypt;
 
 /**
  * Everything the final PDF and the evidence are made of, read once under the finalisation lock (docs/dental-consent-api.md
- * §12.1): the exact document the patient confirmed, the signing party, the doctor, the clinic, the template versions
- * and the identity record. The PDF is rendered from this and nothing else, and it is stored as `consent_snapshots`.
+ * §12.1): the exact document the patient confirmed, the signing party, the witnesses (§11.1), the doctor, the clinic,
+ * the template versions and the identity record. The PDF is rendered from this and nothing else, and it is stored as `consent_snapshots`.
  */
 final class FinalSnapshot
 {
@@ -21,6 +21,7 @@ final class FinalSnapshot
      * @param  array{id: string, name_ar: string, name_en: string|null, timezone: string, logo_max_height_mm: int, logo_id: string|null}  $clinic
      * @param  array{source: string|null, confirmed_by: array{id: string, name: string}|null, confirmed_at: string|null, document_checked_by: array{id: string, name: string}|null, document_checked_at: string|null}  $identity
      * @param  list<array{template_id: string, code: string, version_id: string, version_no: int, status: string}>  $templateVersions
+     * @param  list<array{full_name: string, signature_file_id: string, signature_sha256: string, signed_at: string}>  $witnesses  in the order they were added
      */
     public function __construct(
         public readonly array $document,
@@ -31,6 +32,7 @@ final class FinalSnapshot
         public readonly array $identity,
         public readonly array $templateVersions,
         public readonly ?ConsentFile $logo,
+        public readonly array $witnesses = [],
     ) {}
 
     /** `CODE vN` for each version, in document order. */
@@ -40,8 +42,9 @@ final class FinalSnapshot
     }
 
     /**
-     * The `content` column. The document and the signatory's name carry patient data, so they are stored encrypted
-     * (like every patient value in the database); the block list beside them keeps the structure and sources readable.
+     * The `content` column. The document and the names of the signatory and the witnesses carry personal data, so they
+     * are stored encrypted (like every patient value in the database); the block list beside them keeps the structure
+     * and sources readable. The temporary drawings are deleted after finalisation, so their file ids are not kept.
      *
      * @return array<string, mixed>
      */
@@ -61,6 +64,9 @@ final class FinalSnapshot
                 'key' => $b['key'], 'group' => $b['group'], 'section_type' => $b['section_type'], 'source' => $b['source'],
             ], $this->document['blocks']),
             'signatory' => [...$signatory, 'full_name_encrypted' => Crypt::encryptString($name)],
+            'witnesses' => array_map(fn (array $w): array => [
+                'signature_sha256' => $w['signature_sha256'], 'signed_at' => $w['signed_at'], 'full_name_encrypted' => Crypt::encryptString($w['full_name']),
+            ], $this->witnesses),
             'identity' => $this->identity,
             'verification_code' => $verificationCode,
             'finalized_at' => $finalizedAt,

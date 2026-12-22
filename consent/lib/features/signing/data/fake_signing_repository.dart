@@ -27,6 +27,10 @@ import '../domain/signing_models.dart';
 /// `pdf_failed` on demand through [failFinalize]), which stores a synthetic PDF and JSON export, sets the verification
 /// code, deletes the signature and applies the parent effects of a withdrawal or a corrected consent;
 /// `cancel-session`; and `verify-password` against [passwordOk].
+///
+/// Witnesses (§11.1): up to two while the record awaits the doctor, with `invalid_state`, `witness_limit`,
+/// `signature_invalid` and `validation_failed` (`full_name`); kept on the record's `witnesses`, discarded with the
+/// session, and their drawings deleted on finalisation like the signature.
 class FakeSigningRepository implements SigningRepository {
   FakeSigningRepository({
     required this.consents,
@@ -55,6 +59,7 @@ class FakeSigningRepository implements SigningRepository {
   int _codes = 0;
 
   final Map<String, _Session> _sessions = {};
+  int _witnessIds = 0;
 
   /// SHA-256 of every signature image ever accepted: a copy of an earlier one is refused (`reused`).
   final Set<String> _seenSignatures = {};
@@ -98,7 +103,9 @@ class FakeSigningRepository implements SigningRepository {
       revisionNo: r.consent.currentRevisionNo,
     );
     _sessions[consentId] = session;
-    consents.setStatus(consentId, ConsentStatus.awaitingPatientReview);
+    consents
+      ..setStatus(consentId, ConsentStatus.awaitingPatientReview)
+      ..update(consentId, (c) => c.copyWith(witnesses: const []));
     return PresentedConsent(session: _sessionOf(consentId), document: r.document, documentJson: DocumentHash.documentJson(r.document));
   }
 
@@ -175,7 +182,9 @@ class FakeSigningRepository implements SigningRepository {
     final r = consents.record(consentId);
     _transition(r, ConsentStatus.awaitingDoctorFinalization, ConsentStatus.draft);
     _sessions.remove(consentId);
-    consents.setStatus(consentId, ConsentStatus.draft);
+    consents
+      ..setStatus(consentId, ConsentStatus.draft)
+      ..update(consentId, (c) => c.copyWith(witnesses: const []));
   }
 
   @override
@@ -192,8 +201,60 @@ class FakeSigningRepository implements SigningRepository {
       confirmedAt: s.confirmedAt,
       revisionNo: s.revisionNo,
       documentSha256: s.documentSha256,
+      witnesses: [
+        for (final w in s.witnesses) WitnessEvidence(witness: w.witness, signatureUrl: w.png == null ? null : 'data:image/png;base64,${base64Encode(w.png!)}'),
+      ],
     );
   }
+
+  @override
+  Future<ConsentWitness> addWitness(String consentId, {required String fullName, required Uint8List png}) async {
+    await _delay();
+    calls.add('witness-add');
+    final r = consents.record(consentId);
+    final status = r.consent.summary.status;
+    final name = fullName.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.isEmpty) throw _validation('full_name', 'required');
+    if (name.length > 160) throw _validation('full_name', 'max');
+    if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(name)) throw _validation('full_name', 'invalid');
+    final reason = checkSignatureImage(png);
+    if (reason != null) throw signatureInvalid(reason);
+    if (status != ConsentStatus.awaitingDoctorFinalization) throw _witnessState(status);
+    final session = _sessions[consentId]!;
+    final hash = sha256.convert(png).toString();
+    // The same drawing again (a retry after a lost answer) is the same witness.
+    for (final w in session.witnesses) {
+      if (w.sha256 == hash && w.png != null) return w.witness;
+    }
+    if (session.witnesses.length >= SigningRepository.maxWitnesses) {
+      throw const ApiError('witness_limit', 'يمكن إضافة شاهدَين على الأكثر.', status: 409, details: {'max': SigningRepository.maxWitnesses});
+    }
+    if (!_seenSignatures.add(hash)) throw signatureInvalid('reused');
+    final witness = ConsentWitness(id: 'w-${++_witnessIds}', fullName: name, signedAt: _at);
+    session.witnesses.add(_Witness(witness: witness, png: png, sha256: hash));
+    _syncWitnesses(consentId);
+    return witness;
+  }
+
+  @override
+  Future<void> removeWitness(String consentId, String witnessId) async {
+    await _delay();
+    calls.add('witness-remove');
+    final r = consents.record(consentId);
+    final session = _sessions[consentId];
+    final index = session?.witnesses.indexWhere((w) => w.witness.id == witnessId) ?? -1;
+    if (index < 0) throw const ApiError('not_found', 'العنصر المطلوب غير موجود.', status: 404);
+    final status = r.consent.summary.status;
+    if (status != ConsentStatus.awaitingDoctorFinalization) throw _witnessState(status);
+    session!.witnesses.removeAt(index);
+    _syncWitnesses(consentId);
+  }
+
+  void _syncWitnesses(String consentId) =>
+      consents.update(consentId, (c) => c.copyWith(witnesses: [for (final w in _sessions[consentId]!.witnesses) w.witness]));
+
+  static ApiError _witnessState(ConsentStatus status) =>
+      ApiError('invalid_state', 'لا يمكن تعديل الشهود في هذه المرحلة.', status: 409, details: {'status': status.code});
 
   @override
   Future<Consent> finalize(String consentId, {required int revisionNo, required String documentSha256, required String idempotencyKey}) async {
@@ -233,6 +294,7 @@ class FakeSigningRepository implements SigningRepository {
       'Revision: $revisionNo',
       'Signed at (UTC): ${at.toIso8601String()}',
       'Verification code: $code',
+      for (final (i, w) in session.witnesses.indexed) 'Witness ${i + 1} signed at (UTC): ${w.witness.signedAt?.toIso8601String()}',
     ]);
     final pdfSha = sha256.convert(pdf).toString();
     final snapshot = r.document;
@@ -245,6 +307,10 @@ class FakeSigningRepository implements SigningRepository {
           'signed_at': at.toIso8601String(),
           'verification_code': code,
           'pdf_sha256': pdfSha,
+          'witnesses': [
+            for (final w in session.witnesses)
+              {'full_name': w.witness.fullName, 'signature_sha256': w.sha256, 'signed_at': w.witness.signedAt?.toIso8601String()},
+          ],
           'document': DocumentHash.documentJson(snapshot),
         }),
       ),
@@ -261,10 +327,13 @@ class FakeSigningRepository implements SigningRepository {
         finalizedByName: c.doctorName,
       ),
     );
-    // After commit: the temporary signature is deleted; only the PDF keeps it.
+    // After commit: the temporary signatures (the signatory's and the witnesses') are deleted; only the PDF keeps them.
     session
       ..signature = null
       ..signatureSha256 = null;
+    for (final w in session.witnesses) {
+      w.png = null;
+    }
     // A signed withdrawal withdraws its parent; a signed corrected consent supersedes the one it replaces.
     final parentId = r.consent.summary.parentId;
     if (r.consent.summary.kind == ConsentKind.withdrawal && parentId != null) {
@@ -306,7 +375,9 @@ class FakeSigningRepository implements SigningRepository {
     final from = r.consent.summary.status;
     if (from != ConsentStatus.awaitingPatientReview && from != ConsentStatus.awaitingSignature) throw _invalidTransition(from, ConsentStatus.draft);
     _sessions.remove(consentId);
-    consents.setStatus(consentId, ConsentStatus.draft);
+    consents
+      ..setStatus(consentId, ConsentStatus.draft)
+      ..update(consentId, (c) => c.copyWith(witnesses: const []));
   }
 
   @override
@@ -430,4 +501,15 @@ class _Session {
   String? documentSha256;
   Uint8List? signature;
   String? signatureSha256;
+  final List<_Witness> witnesses = [];
+}
+
+class _Witness {
+  _Witness({required this.witness, required this.png, required this.sha256});
+
+  final ConsentWitness witness;
+
+  /// Deleted on finalisation, like the signature.
+  Uint8List? png;
+  final String sha256;
 }

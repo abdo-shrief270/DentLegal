@@ -54,6 +54,8 @@ export const DC_EVENT_LABELS: Record<string, string> = {
   correction_created: 'إنشاء إقرار مصحَّح',
   withdrawn: 'سحب الموافقة',
   superseded: 'استبداله بإقرار مصحَّح',
+  witness_added: 'إضافة شاهد',
+  witness_removed: 'حذف شاهد',
 }
 
 /** Events worth a colour in the trail; the rest are neutral. */

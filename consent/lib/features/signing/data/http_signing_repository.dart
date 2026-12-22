@@ -69,5 +69,17 @@ class HttpSigningRepository implements SigningRepository {
   Future<void> cancelSession(String consentId) => _api.post<Object?>(_path(consentId, 'cancel-session'));
 
   @override
+  Future<ConsentWitness> addWitness(String consentId, {required String fullName, required Uint8List png}) async {
+    final form = FormData.fromMap({
+      'full_name': fullName.trim(),
+      'image': MultipartFile.fromBytes(png, filename: 'signature.png', contentType: DioMediaType('image', 'png')),
+    });
+    return ConsentWitness.fromJson(await _api.post<Json>(_path(consentId, 'witnesses'), body: form));
+  }
+
+  @override
+  Future<void> removeWitness(String consentId, String witnessId) => _api.delete('${_path(consentId, 'witnesses')}/${Uri.encodeComponent(witnessId)}');
+
+  @override
   Future<void> verifyPassword(String password) => _api.post<Object?>('/dc/me/verify-password', body: {'password': password});
 }

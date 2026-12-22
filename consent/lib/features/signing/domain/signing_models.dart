@@ -118,6 +118,7 @@ class SigningEvidence {
     this.confirmedAt,
     required this.revisionNo,
     this.documentSha256,
+    this.witnesses = const [],
   });
 
   final Signatory signatory;
@@ -130,6 +131,9 @@ class SigningEvidence {
   final int revisionNo;
   final String? documentSha256;
 
+  /// The optional witnesses (§11.1), in the order they were added.
+  final List<WitnessEvidence> witnesses;
+
   static SigningEvidence fromJson(Map<String, dynamic> j) => SigningEvidence(
     signatory: Signatory.fromJson(j['signatory']),
     signatureUrl: j['signature_url'] as String?,
@@ -138,7 +142,20 @@ class SigningEvidence {
     confirmedAt: _date(j['confirmed_at']),
     revisionNo: (j['revision_no'] as num?)?.toInt() ?? 1,
     documentSha256: j['document_sha256'] as String?,
+    witnesses: [
+      for (final w in (j['witnesses'] as List?) ?? const [])
+        if (w is Map) WitnessEvidence(witness: ConsentWitness.fromJson(w.cast<String, dynamic>()), signatureUrl: w['signature_url'] as String?),
+    ],
   );
+}
+
+/// A witness in the signing evidence, with a 5-minute link to their drawing until finalisation (the fake serves a
+/// `data:` URI).
+class WitnessEvidence {
+  const WitnessEvidence({required this.witness, this.signatureUrl});
+
+  final ConsentWitness witness;
+  final String? signatureUrl;
 }
 
 /// `reason_code` of a decline; none is also allowed.
@@ -159,6 +176,9 @@ DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toUtc() : null
 /// `signature_invalid` (`details.reason`: `blank`, `too_small`, `bad_image`, `reused`), 422 `validation_failed`, 403
 /// `grant_required`.
 abstract interface class SigningRepository {
+  /// At most this many witnesses on a consent (§11.1).
+  static const maxWitnesses = 2;
+
   Future<PresentedConsent> present(String consentId, SignatoryInput signatory);
 
   Future<SigningSession> reviewComplete(String consentId, {required int revisionNo, required String documentSha256});
@@ -182,6 +202,14 @@ abstract interface class SigningRepository {
   /// `POST …/cancel-session` (§12.1): staff left patient mode before the patient confirmed. Back to `draft`; the
   /// temporary signature and the signing party are deleted. Other statuses: 409 `invalid_transition`.
   Future<void> cancelSession(String consentId);
+
+  /// `POST …/witnesses` (§11.1): an optional witness's full name and drawing (the same PNG rules as the signature),
+  /// while the record awaits the doctor. 409 `witness_limit` (at most [maxWitnesses]), `invalid_state`; 422
+  /// `signature_invalid`, `validation_failed` (`full_name`).
+  Future<ConsentWitness> addWitness(String consentId, {required String fullName, required Uint8List png});
+
+  /// `DELETE …/witnesses/{id}` (§11.1): the witness and their drawing go. 409 `invalid_state` once signed.
+  Future<void> removeWitness(String consentId, String witnessId);
 
   /// `POST /dc/me/verify-password` (§12.1): the staff lock's fallback when biometrics are unavailable. Issues no
   /// token. A wrong password is 422 `password_incorrect`.

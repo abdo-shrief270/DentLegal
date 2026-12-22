@@ -256,6 +256,9 @@ abstract class Consent with _$Consent {
     /// The GA, withdrawal and addendum records hanging off this one.
     @Default(<ConsentChild>[]) List<ConsentChild> children,
 
+    /// The optional witnesses (§11.1), in the order they were added.
+    @Default(<ConsentWitness>[]) List<ConsentWitness> witnesses,
+
     /// IANA name; times are shown in it (§9.6).
     @Default(Consent.defaultTimezone) String clinicTimezone,
   }) = _Consent;
@@ -298,6 +301,10 @@ abstract class Consent with _$Consent {
         for (final c in (j['children'] as List?) ?? const [])
           if (c is Map) ConsentChild.fromJson(c.cast<String, dynamic>()),
       ],
+      witnesses: [
+        for (final w in (j['witnesses'] as List?) ?? const [])
+          if (w is Map) ConsentWitness.fromJson(w.cast<String, dynamic>()),
+      ],
       clinicTimezone: switch (clinic['timezone']) {
         final String tz when tz.isNotEmpty => tz,
         _ => defaultTimezone,
@@ -325,6 +332,16 @@ abstract class ConsentChild with _$ConsentChild {
     kind: ConsentKind.parse(j['kind'] as String?),
     status: ConsentStatus.parse(j['status'] as String?),
   );
+}
+
+/// An optional witness of a consent (§11.1): the full name typed for them and when they signed. Their drawing is only
+/// in the signing evidence (until finalisation) and in the final PDF.
+@freezed
+abstract class ConsentWitness with _$ConsentWitness {
+  const factory ConsentWitness({required String id, required String fullName, DateTime? signedAt}) = _ConsentWitness;
+
+  static ConsentWitness fromJson(Map<String, dynamic> j) =>
+      ConsentWitness(id: j['id'] as String? ?? '', fullName: j['full_name'] as String? ?? '', signedAt: _date(j['signed_at']));
 }
 
 /// A page of `GET /dc/consents`.

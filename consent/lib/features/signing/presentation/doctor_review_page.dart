@@ -28,12 +28,15 @@ import '../domain/signing_models.dart';
 import 'patient_mode_page.dart' show signatoryRoleLabel;
 import 'signing_errors.dart';
 import 'signing_providers.dart';
+import 'witness_capture_page.dart';
+import 'widgets/witnesses_card.dart';
 
 /// The doctor's review of a signed and confirmed consent (`awaiting_doctor_finalization`): the record, the signature
 /// from `signing-evidence`, the times in the clinic's time zone, the revision, and the document text the patient
 /// confirmed (`GET …/document`). «إرسال للتعديل» returns it to draft. «اعتماد نهائي» (the doctor only; employees don't
 /// see it) asks for the staff lock and finalises (§12.1): the PDF can take a few seconds; a failure there leaves the
-/// record and the signature as they were, so trying again is safe. Screenshots are blocked.
+/// record and the signature as they were, so trying again is safe. Before that, staff or the doctor may add up to two
+/// optional witnesses (§11.1), each signing on this device. Screenshots are blocked.
 class DoctorReviewPage extends ConsumerStatefulWidget {
   const DoctorReviewPage({super.key, required this.consentId});
 
@@ -151,9 +154,11 @@ class _DoctorReviewPageState extends ConsumerState<DoctorReviewPage> {
           body: SafeArea(
             child: switch ((consent, evidence)) {
               _ when _finalising => const _Finalising(),
-              (AsyncValue(value: final c?, isLoading: false), AsyncValue(value: final e?, isLoading: false)) => _Body(
+              // The evidence stays on screen while it is fetched again after a witness was added or removed.
+              (AsyncValue(value: final c?, isLoading: false), AsyncValue(value: final e?)) => _Body(
                 consent: c,
                 evidence: e,
+                witnessesEditable: ready && !_finalising,
                 document: document,
                 onRetryDocument: () => ref.invalidate(consentDocumentProvider(_id)),
                 banner: _finaliseError == null ? null : _FinaliseError(error: _finaliseError!, consent: c, onRetry: _runFinalise),
@@ -324,10 +329,18 @@ class _FinaliseError extends StatelessWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.consent, required this.evidence, required this.document, required this.onRetryDocument, this.banner});
+  const _Body({
+    required this.consent,
+    required this.evidence,
+    required this.witnessesEditable,
+    required this.document,
+    required this.onRetryDocument,
+    this.banner,
+  });
 
   final Consent consent;
   final SigningEvidence evidence;
+  final bool witnessesEditable;
   final AsyncValue<ConsentDocument> document;
   final VoidCallback onRetryDocument;
   final Widget? banner;
@@ -434,6 +447,7 @@ class _Body extends StatelessWidget {
       ),
       const SizedBox(height: 10),
       Text(l10n.finalReviewTimesNote(ClinicTime.offsetLabel(zone)), style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+      _ReviewWitnesses(consentId: consent.id, witnesses: evidence.witnesses, timezone: zone, editable: witnessesEditable),
       SectionTitle(l10n.finalReviewDocument, icon: LucideIcons.fileText),
     ];
     return Center(
@@ -470,6 +484,119 @@ class _Body extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// The optional witnesses (§11.1) while the doctor reviews: the list with each drawing, «إضافة شاهد» (up to two) and a
+/// delete button per witness. Both are for the clinic side; the server checks the grant.
+class _ReviewWitnesses extends ConsumerStatefulWidget {
+  const _ReviewWitnesses({required this.consentId, required this.witnesses, required this.timezone, required this.editable});
+
+  final String consentId;
+  final List<WitnessEvidence> witnesses;
+  final String timezone;
+  final bool editable;
+
+  @override
+  ConsumerState<_ReviewWitnesses> createState() => _ReviewWitnessesState();
+}
+
+class _ReviewWitnessesState extends ConsumerState<_ReviewWitnesses> {
+  String? _removing;
+
+  void _refresh() => ref.invalidate(signingEvidenceProvider(widget.consentId));
+
+  Future<void> _add() async {
+    final l10n = AppLocalizations.of(context);
+    final added = await WitnessCapturePage.open(context, widget.consentId);
+    if (added == null || !mounted) return;
+    _refresh();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.witnessAdded)));
+  }
+
+  Future<void> _remove(ConsentWitness witness) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('witness-remove-dialog'),
+        icon: const Icon(LucideIcons.userRoundX),
+        title: Text(l10n.witnessRemoveTitle),
+        content: Text('${witness.fullName}\n\n${l10n.witnessRemoveBody}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.signCancel)),
+          FilledButton(
+            key: const Key('witness-remove-confirm'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red600),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.witnessRemove),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _removing = witness.id);
+    try {
+      await ref.read(signingRepositoryProvider).removeWitness(widget.consentId, witness.id);
+      if (!mounted) return;
+      _refresh();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.witnessRemoved)));
+    } on Object catch (e) {
+      if (!mounted) return;
+      final message = e is ApiError && e.code == 'invalid_state' ? l10n.witnessErrorState : signingErrorMessage(l10n, e);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _removing = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final count = widget.witnesses.length;
+    final canAdd = widget.editable && count < SigningRepository.maxWitnesses && _removing == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          l10n.witnessSectionTitle,
+          icon: LucideIcons.usersRound,
+          trailing: Text(
+            l10n.witnessCount(count, SigningRepository.maxWitnesses),
+            key: const Key('witness-count'),
+            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700, fontSize: 12.5),
+          ),
+        ),
+        WitnessesCard(
+          entries: [for (final w in widget.witnesses) WitnessEntry(witness: w.witness, signatureUrl: w.signatureUrl)],
+          timezone: widget.timezone,
+          emptyText: l10n.witnessNone,
+          onRemove: widget.editable ? _remove : null,
+          removing: _removing,
+          footer: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.witnessSectionHint, style: TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.45)),
+                if (widget.editable && count < SigningRepository.maxWitnesses) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const Key('witness-add'),
+                      onPressed: canAdd ? _add : null,
+                      icon: const Icon(LucideIcons.userRoundPlus, size: 18),
+                      label: Text(l10n.witnessAdd),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

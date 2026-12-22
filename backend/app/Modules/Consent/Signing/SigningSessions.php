@@ -13,6 +13,7 @@ use App\Modules\Consent\Models\ConsentEvent;
 use App\Modules\Consent\Models\ConsentFile;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentSignatory;
+use App\Modules\Consent\Models\ConsentWitness;
 use App\Modules\Consent\Records\ConsentDirectory;
 use App\Modules\Consent\Records\ConsentEvents;
 use App\Modules\Consent\Records\DocumentHash;
@@ -36,6 +37,10 @@ use LogicException;
  * encrypted `consent_files` row of kind `signature`, replaced by a new drawing, deleted on decline and send-back, and
  * (phase 5) after the final PDF holds it. Its SHA-256 goes into `consent_signature_hashes` for good, so the same image
  * can never be accepted again.
+ *
+ * Optional witnesses (§11.1, at most two) are added and removed while the record awaits the doctor: each a name and a
+ * drawing stored exactly like the signatory's. They are outside the document, so they never change its hash. Leaving
+ * the session (send-back, cancel, a new present) deletes them with their drawings.
  */
 final class SigningSessions
 {
@@ -69,6 +74,7 @@ final class SigningSessions
             foreach ($this->parties($record) as $old) {
                 $this->discard($old);
             }
+            $this->discardWitnesses($record);
             $party = new ConsentSignatory;
             $party->forceFill([
                 'consent_id' => $record->id,
@@ -208,6 +214,7 @@ final class SigningSessions
             foreach ($this->parties($record) as $party) {
                 $this->discard($party);
             }
+            $this->discardWitnesses($record);
             $record->forceFill(['patient_ack_at' => null]);
             $this->move($record, ConsentStatus::Draft);
             $this->record($scope, $record, ConsentEventType::SentBack, $revision);
@@ -234,6 +241,7 @@ final class SigningSessions
                 $hadSignature = $hadSignature || $party->signature_file_id !== null;
                 $this->discard($party);
             }
+            $this->discardWitnesses($record);
             $this->move($record, ConsentStatus::Draft);
             $this->record($scope, $record, ConsentEventType::SessionCancelled, $revision, ['from_status' => $from->value, 'signature_deleted' => $hadSignature]);
 
@@ -241,6 +249,75 @@ final class SigningSessions
         });
 
         return SigningSessionPresenter::session($record, $revision, null);
+    }
+
+    /**
+     * Adds a witness (§11.1) while the record is awaiting_doctor_finalization: the full name and a fresh drawing, checked
+     * and stored like the signatory's signature. The same drawing sent again for a witness this record already holds (a
+     * retry after a lost answer) returns that witness and changes nothing.
+     *
+     * @return array{0: array{id: string, full_name: string, signed_at: string|null}, 1: bool} the witness, and whether it is new
+     */
+    public function addWitness(ConsentDirectory $consents, string $id, string $fullName, string $png): array
+    {
+        SignatureImage::assertAcceptable($png);
+        $sha256 = hash('sha256', $png);
+        $userId = $consents->scope->user->id;
+
+        [, , [$witness, $created]] = $this->step($consents, $id, function (ConsentRecord $record, ConsentCustomization $revision, ConsentScope $scope) use ($fullName, $png, $sha256, $userId): array {
+            self::assertCollectingWitnesses($record);
+            $witnesses = ConsentWitness::ofConsent($record->id)->lockForUpdate()->get();
+            $same = $witnesses->first(fn (ConsentWitness $w): bool => $w->signature_file_id !== null && $w->signature_sha256 === $sha256);
+            if ($same !== null) {
+                return [$same, false];
+            }
+            if ($witnesses->count() >= ConsentWitness::MAX) {
+                throw new ApiException(409, 'witness_limit', 'يمكن إضافة شاهدَين على الأكثر. احذف أحدهما لإضافة غيره.', ['max' => ConsentWitness::MAX]);
+            }
+            $fresh = DB::table('consent_signature_hashes')->insertOrIgnore(['sha256' => $sha256, 'created_at' => now()]);
+            if ($fresh !== 1) {
+                throw SignatureImage::invalid('reused');
+            }
+            $file = $this->storeSignature($record, $userId, $png, $sha256);
+            $witness = new ConsentWitness;
+            $witness->forceFill([
+                'consent_id' => $record->id, 'full_name' => $fullName, 'signature_file_id' => $file->id,
+                'signature_sha256' => $sha256, 'signed_at' => now(), 'created_by' => $userId,
+            ])->save();
+            $this->record($scope, $record, ConsentEventType::WitnessAdded, $revision, [
+                'witness_id' => $witness->id, 'file_id' => $file->id, 'witnesses' => $witnesses->count() + 1,
+            ]);
+
+            return [$witness, true];
+        });
+
+        return [SigningSessionPresenter::witness($witness), $created];
+    }
+
+    /** Removes a witness with its drawing while the record is awaiting_doctor_finalization (§11.1). */
+    public function removeWitness(ConsentDirectory $consents, string $id, string $witnessId): void
+    {
+        $this->step($consents, $id, function (ConsentRecord $record, ConsentCustomization $revision, ConsentScope $scope) use ($witnessId): null {
+            $witness = ConsentWitness::query()->where('consent_id', $record->id)->whereKey(strtolower($witnessId))->lockForUpdate()->first()
+                ?? throw new ModelNotFoundException;
+            self::assertCollectingWitnesses($record);
+            $fileId = $witness->signature_file_id;
+            $witness->delete();
+            if ($fileId !== null) {
+                $this->deleteFile($fileId);
+            }
+            $this->record($scope, $record, ConsentEventType::WitnessRemoved, $revision, ['witness_id' => $witness->id, 'file_id' => $fileId]);
+
+            return null;
+        });
+    }
+
+    /** Witnesses are added and removed only between the confirmation and the finalisation: 409 `invalid_state` otherwise. */
+    private static function assertCollectingWitnesses(ConsentRecord $record): void
+    {
+        if ($record->status !== ConsentStatus::AwaitingDoctorFinalization) {
+            throw ApiException::invalidState('لا يمكن تعديل الشهود في هذه المرحلة من الإقرار.', ['status' => $record->status->value]);
+        }
     }
 
     /**
@@ -352,6 +429,18 @@ final class SigningSessions
         $party->delete();
         if ($fileId !== null) {
             $this->deleteFile($fileId);
+        }
+    }
+
+    /** Deletes the record's witnesses with their drawings (the session they witnessed is gone). */
+    private function discardWitnesses(ConsentRecord $record): void
+    {
+        foreach (ConsentWitness::query()->where('consent_id', $record->id)->lockForUpdate()->get() as $witness) {
+            $fileId = $witness->signature_file_id;
+            $witness->delete();
+            if ($fileId !== null) {
+                $this->deleteFile($fileId);
+            }
         }
     }
 

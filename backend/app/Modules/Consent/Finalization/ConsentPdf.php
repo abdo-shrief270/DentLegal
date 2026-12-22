@@ -33,14 +33,18 @@ final class ConsentPdf
     /**
      * @param  string  $signaturePng  the signing party's drawing, embedded under their name
      * @param  string|null  $logoPng  the clinic's logo as it was at finalisation
+     * @param  list<string>  $witnessPngs  each witness's drawing, in the order of the snapshot's witnesses
      */
-    public function html(FinalSnapshot $snapshot, CarbonImmutable $finalizedAt, string $verificationCode, string $signaturePng, ?string $logoPng): string
+    public function html(FinalSnapshot $snapshot, CarbonImmutable $finalizedAt, string $verificationCode, string $signaturePng, ?string $logoPng, array $witnessPngs = []): string
     {
-        return View::make('consent::pdf', $this->data($snapshot, $finalizedAt, $verificationCode, $signaturePng, $logoPng))->render();
+        return View::make('consent::pdf', $this->data($snapshot, $finalizedAt, $verificationCode, $signaturePng, $logoPng, $witnessPngs))->render();
     }
 
-    /** @return array<string, mixed> */
-    public function data(FinalSnapshot $snapshot, CarbonImmutable $finalizedAt, string $verificationCode, string $signaturePng, ?string $logoPng): array
+    /**
+     * @param  list<string>  $witnessPngs
+     * @return array<string, mixed>
+     */
+    public function data(FinalSnapshot $snapshot, CarbonImmutable $finalizedAt, string $verificationCode, string $signaturePng, ?string $logoPng, array $witnessPngs = []): array
     {
         $doc = $snapshot->document;
         $header = (array) $doc['header'];
@@ -96,6 +100,12 @@ final class ConsentPdf
                 'confirmed_at' => self::time($party['confirmed_at'], $tz),
                 'revision_no' => $party['revision_no'],
             ],
+            // §11.1: the optional witnesses, in the order they were added, each with their drawing.
+            'witnesses' => array_map(fn (array $w, int $i): array => [
+                'name' => $w['full_name'],
+                'signature' => isset($witnessPngs[$i]) ? 'data:image/png;base64,'.base64_encode($witnessPngs[$i]) : null,
+                'signed_at' => self::time($w['signed_at'], $tz),
+            ], $snapshot->witnesses, array_keys($snapshot->witnesses)),
             'doctor_ack' => [
                 'name' => $snapshot->doctor['name'],
                 'licence_no' => $snapshot->doctor['licence_no'],

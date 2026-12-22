@@ -26,6 +26,10 @@ String signingErrorMessage(AppLocalizations l10n, Object error) {
         return l10n.signErrorGrant;
       case 'doctor_required':
         return l10n.signErrorDoctorOnly;
+      case 'witness_limit':
+        return l10n.witnessErrorLimit;
+      case 'witnesses_changed':
+        return l10n.witnessErrorChanged;
       case 'validation_failed':
         return _validation(l10n, error);
     }
@@ -47,5 +51,7 @@ String _validation(AppLocalizations l10n, ApiError error) {
   if (codes.keys.any((k) => k.startsWith('signatory.'))) return l10n.signErrorSignatory;
   if (codes['agreed']?.contains('accepted') ?? false) return l10n.signErrorAgreed;
   if (codes['image']?.contains('required') ?? false) return l10n.signErrorSignatureMissing;
+  if (codes['full_name']?.contains('required') ?? false) return l10n.witnessNameRequired;
+  if (codes.containsKey('full_name')) return l10n.witnessNameInvalid;
   return l10n.consentErrorValidation;
 }

@@ -174,6 +174,43 @@ class ConsentPdfHtmlTest extends TestCase
         $this->assertContains('وقت الاعتماد / Finalised at 2026-12-19 13:10 (Asia/Riyadh)', $this->rows($html, 'doctor-ack-facts'));
     }
 
+    public function test_witnesses_are_a_table_after_the_signatures_only_when_there_are_any(): void
+    {
+        // None: the page as before.
+        $html = $this->html(self::snapshot());
+        $this->assertStringNotContainsString('id="witnesses"', $html);
+        $this->assertStringContainsString('<td>Signatures &amp; Confirmation &nbsp;|&nbsp; التواقيع والاعتماد</td>', $html);
+        $this->assertStringNotContainsString('Witness', $html);
+
+        $s = self::snapshot();
+        $witnesses = [
+            ['full_name' => 'شاهد تجريبي أول', 'signature_file_id' => 'w1', 'signature_sha256' => str_repeat('c', 64), 'signed_at' => '2026-12-19T10:05:00Z'],
+            ['full_name' => 'Synthetic <b>Witness</b>', 'signature_file_id' => 'w2', 'signature_sha256' => str_repeat('d', 64), 'signed_at' => '2026-12-19T10:06:00Z'],
+        ];
+        $snapshot = new FinalSnapshot($s->document, $s->documentSha256, $s->signatory, $s->doctor, $s->clinic, $s->identity, $s->templateVersions, $s->logo, $witnesses);
+        $pngs = ["\x89PNG\r\n\x1a\nwitness-one", "\x89PNG\r\n\x1a\nwitness-two"];
+        $html = app(ConsentPdf::class)->html($snapshot, CarbonImmutable::parse('2026-12-19T10:10:00Z'), 'DCV-7K2M9QXH4T', self::SIGNATURE_PNG, null, $pngs);
+
+        $this->assertStringContainsString('<td>Signatures, Confirmation &amp; Witnesses &nbsp;|&nbsp; التواقيع والاعتماد والشهود</td>', $html);
+        $this->assertStringNotContainsString('<td>Signatures &amp; Confirmation', $html);
+        $this->assertStringContainsString('<table class="witnesses" dir="ltr" id="witnesses">', $html);
+        $this->assertLessThan(strpos($html, 'id="witnesses"'), strpos($html, 'id="doctor-ack-facts"'), 'After the signatures table.');
+        // Header, then one row per witness in order, the times in the clinic's zone; names escaped.
+        $this->assertSame([
+            '# Witness Name / الاسم Signature / التوقيع Date/Time / التاريخ والوقت',
+            '1 شاهد تجريبي أول  2026-12-19 13:05 (Asia/Riyadh)',
+            '2 Synthetic <b>Witness</b>  2026-12-19 13:06 (Asia/Riyadh)',
+        ], $this->rows($html, 'witnesses'));
+        $this->assertStringContainsString('Synthetic &lt;b&gt;Witness&lt;/b&gt;', $html);
+        $this->assertLessThan(
+            strpos($html, 'data:image/png;base64,'.base64_encode($pngs[1])),
+            strpos($html, 'data:image/png;base64,'.base64_encode($pngs[0])),
+        );
+        foreach (['fingerprint', 'بصمة', 'digital signature', 'توقيع رقمي', 'توقيع إلكتروني', 'electronic signature', 'verified identity', 'biometric'] as $word) {
+            $this->assertStringNotContainsStringIgnoringCase($word, $html);
+        }
+    }
+
     public function test_footer_body_and_wording(): void
     {
         $html = $this->html(self::snapshot());

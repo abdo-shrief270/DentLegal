@@ -13,7 +13,15 @@ import 'signature_pad.dart';
 /// accepted. Confirm runs the minimum-content check on the device, then hands the PNG to [onConfirm] (the upload).
 /// The image is not kept here after that.
 class SignatureCapture extends StatefulWidget {
-  const SignatureCapture({super.key, required this.accepted, required this.busy, required this.onConfirm, required this.onRedraw, this.padHeight = 220});
+  const SignatureCapture({
+    super.key,
+    required this.accepted,
+    required this.busy,
+    required this.onConfirm,
+    required this.onRedraw,
+    this.padHeight = 220,
+    this.title,
+  });
 
   /// The server accepted the uploaded signature: the pad is locked until «إعادة الرسم».
   final bool accepted;
@@ -21,6 +29,9 @@ class SignatureCapture extends StatefulWidget {
   final Future<bool> Function(Uint8List png) onConfirm;
   final VoidCallback onRedraw;
   final double padHeight;
+
+  /// The heading above the pad; «التوقيع بخط اليد» by default (a witness's pad says whose it is).
+  final String? title;
 
   @override
   State<SignatureCapture> createState() => _SignatureCaptureState();
@@ -120,7 +131,7 @@ class _SignatureCaptureState extends State<SignatureCapture> {
             Icon(LucideIcons.signature, size: 18, color: AppColors.ink2),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(l10n.signPadTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              child: Text(widget.title ?? l10n.signPadTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             ),
             if (widget.accepted) ToneBadge(l10n.signPadAccepted, key: const Key('signature-accepted'), tone: Tone.green, icon: LucideIcons.check),
           ],
