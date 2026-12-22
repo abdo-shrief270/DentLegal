@@ -71,7 +71,8 @@ table.decl .q { color: #12467a; font-weight: bold; }
 .pf { margin: 0.4mm 0 0.8mm; padding-inline-start: 4mm; font-size: 8.5pt; line-height: 1.6; }
 .pf-label { font-weight: bold; color: #10243e; margin-inline-end: 2mm; }
 .pf .opt { margin-inline-end: 2.5mm; }
-.pf-text { unicode-bidi: plaintext; }
+.pf-text { unicode-bidi: isolate; }
+.pf-text.ltr { direction: ltr; }
 .pf-blank { display: inline-block; min-width: 30mm; border-bottom: 0.5pt dotted #1b2430; }
 
 /* Signatures: the signatory on the right, the physician's confirmation on the left. */
@@ -243,12 +244,12 @@ svg.tooth { margin: 0.6mm 0; }
         <div class="pf">
             <span class="pf-label">{{ $field['label_ar'] }}:</span>
             @if ($field['type'] === 'text')
-            @if ($field['text'] !== null)<span class="pf-text">{{ $field['text'] }}</span>@else<span class="pf-blank"></span>@endif
+            @if ($field['text'] !== null)<span class="pf-text{{ preg_match('/\p{Arabic}/u', $field['text']) ? '' : ' ltr' }}">{{ $field['text'] }}</span>@else<span class="pf-blank"></span>@endif
             @else
             @foreach ($field['options'] as [$ar, $en, $on])
             <span class="opt">{!! $box($on) !!}{{ $ar }}</span>
             @endforeach
-            @if ($field['other'] !== null)<span class="opt">{!! $box(true) !!}أخرى ({{ $field['other'] }})</span>@endif
+            @if ($field['other'] !== null)<span class="opt">{!! $box(true) !!}أخرى (<span class="pf-text{{ preg_match('/\p{Arabic}/u', $field['other']) ? '' : ' ltr' }}">{{ $field['other'] }}</span>)</span>@endif
             @endif
         </div>
         @endforeach

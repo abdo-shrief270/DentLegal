@@ -326,6 +326,9 @@ class ConsentPdfHtmlTest extends TestCase
         $this->assertCount(2, $rows);
         $this->assertStringContainsString('Implant placement — Tooth 36 Medical History: Diabetes Smoking Other (ربو <b>) Appliance: Fixed Removable Implant size / system: 4.1 x 10 mm Estimated duration:', $rows[1]);
         $this->assertStringContainsString('زراعة غرسة سنية — السن 36 التاريخ الطبي: سكري تدخين أخرى (ربو <b>) نوع التقويم: ثابت متحرك مقاس / نظام الزرعة: 4.1 x 10 mm المدة التقديرية:', $rows[1]);
+        // A Latin value in the Arabic cell keeps its own order («4.1 x 10 mm», not «x 10 mm 4.1»); an Arabic one stays RTL.
+        $this->assertStringContainsString('<span class="pf-text ltr">4.1 x 10 mm</span>', $html);
+        $this->assertStringContainsString('<span class="pf-text">ربو &lt;b&gt;</span>', $html);
         // Every option has its box; the ticked ones (and a written Other) are filled, in each language's cell.
         $this->assertStringContainsString('<span class="opt"><span class="cb on"></span>Diabetes</span>', $html);
         $this->assertStringContainsString('<span class="opt"><span class="cb"></span>Smoking</span>', $html);
