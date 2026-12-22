@@ -18,7 +18,8 @@ final newConsentWizardProvider = NewConsentWizardProvider._();
 /// The «إقرار جديد» wizard: its answers survive going back and forth between steps (and to the add-patient screen),
 /// each step is checked before the next opens, and the last one creates the record (`POST /dc/consents`). Gone
 /// when the wizard closes: nothing about the patient stays on the device.
-final class NewConsentWizardProvider extends $NotifierProvider<NewConsentWizard, WizardState> {
+final class NewConsentWizardProvider
+    extends $NotifierProvider<NewConsentWizard, WizardState> {
   /// The «إقرار جديد» wizard: its answers survive going back and forth between steps (and to the add-patient screen),
   /// each step is checked before the next opens, and the last one creates the record (`POST /dc/consents`). Gone
   /// when the wizard closes: nothing about the patient stays on the device.
@@ -42,11 +43,14 @@ final class NewConsentWizardProvider extends $NotifierProvider<NewConsentWizard,
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(WizardState value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<WizardState>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<WizardState>(value),
+    );
   }
 }
 
-String _$newConsentWizardHash() => r'e27fc0a8e843b34f02998471107c522cd2f07f31';
+String _$newConsentWizardHash() => r'95aef95b5bfba13dc11599a12bc89bdfb1e97431';
 
 /// The «إقرار جديد» wizard: its answers survive going back and forth between steps (and to the add-patient screen),
 /// each step is checked before the next opens, and the last one creates the record (`POST /dc/consents`). Gone
@@ -58,7 +62,14 @@ abstract class _$NewConsentWizard extends $Notifier<WizardState> {
   @override
   WhenComplete runBuild() {
     final ref = this.ref as $Ref<WizardState, WizardState>;
-    final element = ref.element as $ClassProviderElement<AnyNotifier<WizardState, WizardState>, WizardState, Object?, Object?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<WizardState, WizardState>,
+              WizardState,
+              Object?,
+              Object?
+            >;
     return element.handleCreate(ref, build);
   }
 }

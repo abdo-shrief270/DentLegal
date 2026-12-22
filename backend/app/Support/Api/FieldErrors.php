@@ -35,6 +35,12 @@ final class FieldErrors
         return $this;
     }
 
+    /** @return list<string> The fields with at least one error so far. */
+    public function fields(): array
+    {
+        return array_keys($this->messages);
+    }
+
     public function throwIfAny(): void
     {
         if ($this->messages !== []) {

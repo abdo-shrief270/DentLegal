@@ -11,6 +11,32 @@ title_en: Informed Consent Form For Orthodontic Treatment
 layout: side_by_side
 selectable: yes
 
+# The form's own boxes, ticked by the doctor under the procedure (docs/dental-consent-template-format.md, @field).
+@field
+key: appliance
+type: choice
+label_ar: نوع التقويم
+label_en: Appliance
+option: fixed | ثابت | Fixed
+option: clear_aligners | شفاف | Clear aligners
+option: removable | متحرك / مثبت | Removable / retainer
+
+@field
+key: duration
+type: text
+label_ar: المدة التقديرية
+label_en: Estimated duration
+
+@field
+key: adjunct
+type: checkboxes
+label_ar: إجراءات مرافقة (إن لزم)
+label_en: Adjunct procedures (if needed)
+option: extractions | خلع أسنان | Extractions
+option: tads | غرسات تقويمية (TADs) | Temporary anchorage devices (TADs)
+option: expansion | توسيع فك / أجهزة مساعدة | Jaw expansion / auxiliary appliances
+other: yes
+
 @section
 type: risks
 dedupe_key: client.ortho.risks

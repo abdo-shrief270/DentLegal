@@ -241,7 +241,13 @@ class _HeaderPage extends StatelessWidget {
                   Padding(
                     key: Key('consent-header-procedure-$i'),
                     padding: const EdgeInsets.only(bottom: 4),
-                    child: _ProcedureLine(index: i + 1, nameAr: p.nameAr, nameEn: p.nameEn, placeholders: p.placeholders),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ProcedureLine(index: i + 1, nameAr: p.nameAr, nameEn: p.nameEn, placeholders: p.placeholders),
+                        if (p.fields.isNotEmpty) ProcedureFieldsView(key: Key('consent-header-fields-$i'), fields: p.fields),
+                      ],
+                    ),
                   ),
               ],
             ],
@@ -324,6 +330,84 @@ class _Meta extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// A procedure's template fields as the document froze them, like the paper form: each label (Arabic · English),
+/// then every option with its box, ticked or not, «Other» with its text, and a text field's value.
+class ProcedureFieldsView extends StatelessWidget {
+  const ProcedureFieldsView({super.key, required this.fields});
+
+  final List<HeaderField> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    Widget box(bool on) => Icon(on ? LucideIcons.squareCheck : LucideIcons.square, size: 15, color: on ? BrandColors.primary : AppColors.faint);
+    Widget option(Key key, bool on, String label) => Row(
+      key: key,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        box(on),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? AppColors.ink : AppColors.ink2),
+          ),
+        ),
+      ],
+    );
+    return Container(
+      margin: const EdgeInsetsDirectional.only(start: 26, top: 4, bottom: 2),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final f in fields)
+            Padding(
+              key: Key('consent-field-${f.key}'),
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: f.labelAr,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        TextSpan(
+                          text: ' · ${f.labelEn}:',
+                          style: TextStyle(color: AppColors.ink2),
+                        ),
+                      ],
+                    ),
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                  if (f.isText)
+                    Text(
+                      f.text ?? l10n.procedureFieldsNone,
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: f.text == null ? AppColors.faint : AppColors.ink),
+                    )
+                  else ...[
+                    for (final o in f.options) option(Key('consent-field-${f.key}-${o.key}'), o.checked, o.label(lang)),
+                    if (f.other != null) option(Key('consent-field-${f.key}-other'), true, '${l10n.procedureFieldsOther} (${f.other})'),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// «1. علاج قناة الجذر · Root canal treatment» with the tooth and area chips.

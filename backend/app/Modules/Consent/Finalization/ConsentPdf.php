@@ -83,6 +83,7 @@ final class ConsentPdf
                 'name_ar' => (string) ((array) $p)['name_ar'],
                 'name_en' => (string) ((array) $p)['name_en'],
                 'details' => $this->placeholders((array) (((array) $p)['placeholders'] ?? [])),
+                'fields' => $this->fields((array) (((array) $p)['fields'] ?? [])),
             ], (array) $header['procedures']),
             'teeth' => $this->teeth((array) $header['procedures']),
             'blocks' => array_map(fn (mixed $b): array => [
@@ -205,6 +206,33 @@ final class ConsentPdf
             if (isset($placeholders[$key]) && is_string($placeholders[$key]) && $placeholders[$key] !== '') {
                 $out[] = [$ar, $en, $placeholders[$key]];
             }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The template fields under a procedure, as the header froze them (documents signed before fields existed have
+     * none): each with its labels, every option with whether it is ticked, the Other text and the text value.
+     *
+     * @param  array<int|string, mixed>  $fields
+     * @return list<array{type: string, label_ar: string, label_en: string, options: list<array{0: string, 1: string, 2: bool}>, other: string|null, text: string|null}>
+     */
+    private function fields(array $fields): array
+    {
+        $out = [];
+        foreach ($fields as $f) {
+            $f = (array) $f;
+            $out[] = [
+                'type' => (string) ($f['type'] ?? 'text'),
+                'label_ar' => (string) ($f['label_ar'] ?? ''),
+                'label_en' => (string) ($f['label_en'] ?? ''),
+                'options' => array_values(array_map(fn (mixed $o): array => [
+                    (string) (((array) $o)['label_ar'] ?? ''), (string) (((array) $o)['label_en'] ?? ''), (((array) $o)['checked'] ?? false) === true,
+                ], (array) ($f['options'] ?? []))),
+                'other' => self::optional($f['other'] ?? null),
+                'text' => self::optional($f['text'] ?? null),
+            ];
         }
 
         return $out;

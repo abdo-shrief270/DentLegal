@@ -21,8 +21,14 @@ final class LibraryPresenter
         return $admin ? [...$row, 'active' => $s->active] : $row;
     }
 
-    /** @return array<string, mixed> */
-    public static function procedure(Procedure $p, ?string $templateId, bool $admin = false): array
+    /**
+     * The app's row carries `fields`, the `@field` definitions of the version the procedure's template opens with, so
+     * the wizard can show them under the chosen procedure without another request; the admin row has none.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @return array<string, mixed>
+     */
+    public static function procedure(Procedure $p, ?string $templateId, bool $admin = false, array $fields = []): array
     {
         $row = [
             'id' => $p->id, 'specialty_id' => $p->specialty_id, 'code' => $p->code, 'name_ar' => $p->name_ar, 'name_en' => $p->name_en,
@@ -30,7 +36,7 @@ final class LibraryPresenter
             'template_id' => $templateId,
         ];
 
-        return $admin ? [...$row, 'active' => $p->active] : $row;
+        return $admin ? [...$row, 'active' => $p->active] : [...$row, 'fields' => TemplateFields::definitions($fields)];
     }
 
     /** @return array<string, mixed> TemplateSummary, for the version the caller sees. */
@@ -89,13 +95,14 @@ final class LibraryPresenter
         ];
     }
 
-    /** @return array<string, mixed> The version as the app sees it, with its ordered sections. */
+    /** @return array<string, mixed> The version as the app sees it, with its ordered sections and its `@field` definitions. */
     public static function version(TemplateVersion $v): array
     {
         return [
             'id' => $v->id, 'version_no' => $v->version_no, 'status' => $v->status->value, 'layout' => $v->layout->value,
             'approved_on' => $v->approved_on?->toDateString(),
             'sections' => $v->sections->sortBy('ordinal')->map(fn (TemplateSection $s): array => self::section($s))->values()->all(),
+            'fields' => TemplateFields::definitions($v->fields),
         ];
     }
 

@@ -16,7 +16,7 @@ Load files with:
 ## Layout of a file
 
 A file is a `@template` block followed by one or more `@section` blocks, in the order the sections appear in the
-consent.
+consent, and optionally `@field` blocks (the tick boxes and blanks of the paper form, see below).
 
 ```text
 # comment
@@ -36,7 +36,8 @@ English text
 …
 ```
 
-- A line that is exactly `@template`, `@section`, `[ar]` or `[en]` (spaces around it are ignored) is a marker.
+- A line that is exactly `@template`, `@section`, `@field`, `[ar]` or `[en]` (spaces around it are ignored) is a
+  marker.
 - In a block's header (before `[ar]`), each line is `key: value`. Blank lines and lines starting with `#` are
   ignored. A value of `-` or nothing means "not set".
 - After `[ar]` or `[en]`, **every line is text** until the next marker, including lines that start with `#` or look
@@ -70,6 +71,47 @@ English text
 
 Each section needs both texts: `[ar]` then `[en]` (either order works; each once).
 
+## `@field` blocks
+
+A procedure template can declare **form fields**: the boxes of the client's paper form («التاريخ الطبي», «نوع التقويم»,
+…) that the doctor ticks or fills for each procedure in the wizard. They print under the procedure in the consent's
+«1- أعلم أن الطبيب أمر بالإجراء التالي» row, every option with its box, the chosen ones ticked.
+
+A `@field` block may appear anywhere after `@template` (between sections too); write them right after `@template` for
+readability. Fields keep their file order. A `@field` block has a header only: `[ar]`/`[en]` are not allowed in it.
+
+```text
+@field
+key: medical_history
+type: checkboxes
+label_ar: التاريخ الطبي
+label_en: Medical History
+required: no
+option: diabetes | سكري | Diabetes
+option: smoking | تدخين | Smoking
+other: yes
+```
+
+| Key | Required | Values |
+|---|---|---|
+| `key` | yes | 1–40 characters: a lower-case Latin letter, then `a–z`, `0–9`, `_`. Unique in the template. |
+| `type` | yes | `checkboxes` (several options may be ticked), `choice` (one option) or `text` (a line of free text, up to 120 characters) |
+| `label_ar` | yes | Arabic label, up to 120 characters |
+| `label_en` | yes | English label, up to 120 characters |
+| `required` | no | `no` (default) or `yes`: the consent can't be created without an answer |
+| `other` | no | `no` (default) or `yes`: adds «أخرى / Other» with a free text of up to 80 characters (not for `text`) |
+| `option` | for `checkboxes` and `choice` | Repeat once per option, in order: `option: key \| Arabic label \| English label`. The key follows the field key rules and can't be `other`. |
+
+Rules: up to 12 fields per template and 20 options per field; a `checkboxes` field needs at least one option, a
+`choice` field at least two (or one with `other: yes`), a `text` field none. Option keys and labels are unique within
+their field. Labels are one line of plain text: the Arabic one needs Arabic letters, the English one Latin letters; no
+markup (`**`, HTML, `{{…}}`), no `|`, and no percentages or numeric risk rates (as in the texts). Only a `procedure`
+template has fields: general, GA, module, withdrawal and addendum consents have none (a general consent's form boxes
+are not supported yet).
+
+The fields are stored with the version (`template_versions.fields`) and re-imported like the sections: a draft is
+replaced, a published version keeps its fields. Publishing includes them in the version's content hash.
+
 ## Text
 
 The text allows a small safe subset, stored as written and rendered by the app and the PDF:
@@ -90,6 +132,9 @@ block.
 
 - Syntax: the file must start with `@template` (only one per file); unknown or repeated keys; a `key: value` line
   expected; `[ar]`/`[en]` outside a section or given twice.
+- Fields: missing `key`, `type` or a label; key formats; a repeated field key, option key or option label; an option
+  line not in the form `key | Arabic | English`; options or `other` on a `text` field; too few options; label rules
+  (letters, length, markup, percentages); `@field` in a template that is not a `procedure`.
 - Required keys, allowed values, code formats, title lengths; the Arabic title and text must contain Arabic letters,
   the English text Latin letters; at least one section; both texts in every section.
 - Placeholders: only `{{tooth}}` and `{{area}}`; a `{{` or `}}` left open is an error. `**` must be paired on its line.
@@ -119,8 +164,8 @@ block.
 
 ## What the loader does
 
-- **New code**: creates the template (status `active`) with draft version 1 holding the sections.
-- **Existing code**: if the newest version is a draft, its sections and layout are replaced; otherwise a new draft
+- **New code**: creates the template (status `active`) with draft version 1 holding the sections and fields.
+- **Existing code**: if the newest version is a draft, its sections, fields and layout are replaced; otherwise a new draft
   version is added after it. Published and archived versions are never touched. The template's titles, specialty and
   procedure are updated only while it has no published version.
 - Each file is one transaction. The import is recorded in the audit log.

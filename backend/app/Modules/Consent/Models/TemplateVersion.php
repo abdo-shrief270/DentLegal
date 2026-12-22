@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $published_by
  * @property Carbon|null $published_at
  * @property string|null $content_hash
+ * @property list<array<string, mixed>> $fields The `@field` definitions (App\Modules\Consent\Library\TemplateFields).
  */
 class TemplateVersion extends Model
 {
@@ -41,6 +42,7 @@ class TemplateVersion extends Model
             'layout' => LanguageLayout::class,
             'approved_on' => 'date',
             'published_at' => 'datetime',
+            'fields' => 'array',
         ];
     }
 

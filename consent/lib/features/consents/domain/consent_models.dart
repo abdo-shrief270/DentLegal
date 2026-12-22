@@ -83,14 +83,79 @@ abstract class ProcedurePlaceholders with _$ProcedurePlaceholders {
   bool get isEmpty => tooth == null && area == null;
 }
 
+/// The doctor's answer to one template field (docs/dental-consent-api.md §8 `procedures.*.fields`), as the wizard
+/// holds it: the ticked option keys (one for a choice), whether «Other» is on and its text, or a text field's value.
+@freezed
+abstract class FieldAnswer with _$FieldAnswer {
+  const factory FieldAnswer({
+    @Default(<String>[]) List<String> options,
+    @Default(false) bool otherChosen,
+    @Default('') String other,
+    @Default('') String text,
+  }) = _FieldAnswer;
+
+  const FieldAnswer._();
+
+  bool _hasOther(TemplateField f) => f.allowsOther && otherChosen && other.trim().isNotEmpty;
+
+  /// Something is ticked or written that the request would send.
+  bool isAnswered(TemplateField f) => toJson(f) != null;
+
+  /// The answer in the request's shape, or null when there is nothing to send: checkboxes `{options, other?}` (the
+  /// options in the template's order), choice `{option}` or `{other}`, text the trimmed value.
+  Object? toJson(TemplateField f) {
+    switch (f.type) {
+      case TemplateFieldType.text:
+        final t = text.trim();
+        return t.isEmpty ? null : t;
+      case TemplateFieldType.choice:
+        final option = f.options.map((o) => o.key).where(options.contains).firstOrNull;
+        if (option != null && !otherChosen) return {'option': option};
+        return _hasOther(f) ? {'other': other.trim()} : null;
+      case TemplateFieldType.checkboxes:
+        final ticked = [
+          for (final o in f.options)
+            if (options.contains(o.key)) o.key,
+        ];
+        if (ticked.isEmpty && !_hasOther(f)) return null;
+        return {'options': ticked, if (_hasOther(f)) 'other': other.trim()};
+    }
+  }
+
+  /// An answer as the server stores it (`Consent.procedures[].fields`), for a corrected consent.
+  static FieldAnswer fromJson(TemplateField f, Object? j) {
+    String? str(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+    switch (f.type) {
+      case TemplateFieldType.text:
+        return FieldAnswer(text: str(j) ?? '');
+      case TemplateFieldType.choice:
+        if (j is String) return FieldAnswer(options: [j]);
+        if (j is! Map) return const FieldAnswer();
+        final option = str(j['option']);
+        final other = str(j['other']);
+        return FieldAnswer(options: [?option], otherChosen: option == null && other != null, other: other ?? '');
+      case TemplateFieldType.checkboxes:
+        final list = j is List ? j : (j is Map && j['options'] is List ? j['options'] as List : const []);
+        final other = j is Map ? str(j['other']) : null;
+        return FieldAnswer(options: [...list.whereType<String>()], otherChosen: other != null, other: other ?? '');
+    }
+  }
+}
+
 /// One procedure of `POST /dc/consents`, in the doctor's order.
 @freezed
 abstract class NewConsentProcedure with _$NewConsentProcedure {
-  const factory NewConsentProcedure({required String procedureId, @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders}) = _NewConsentProcedure;
+  const factory NewConsentProcedure({
+    required String procedureId,
+    @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders,
+
+    /// The answers to the template's fields, already in the request's shape (`{key: answer}`); sent when not empty.
+    @Default(<String, Object?>{}) Map<String, Object?> fields,
+  }) = _NewConsentProcedure;
 
   const NewConsentProcedure._();
 
-  Map<String, Object?> toJson() => {'procedure_id': procedureId, 'placeholders': placeholders.toJson()};
+  Map<String, Object?> toJson() => {'procedure_id': procedureId, 'placeholders': placeholders.toJson(), if (fields.isNotEmpty) 'fields': fields};
 }
 
 /// The body of `POST /dc/consents`.
@@ -194,6 +259,10 @@ abstract class ConsentProcedure with _$ConsentProcedure {
     int? versionNo,
     @Default(false) bool isDraft,
     @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders,
+
+    /// The answers to the template's fields as stored (`{key: answer}`), and that version's field definitions.
+    @Default(<String, Object?>{}) Map<String, Object?> fields,
+    @Default(<TemplateField>[]) List<TemplateField> templateFields,
   }) = _ConsentProcedure;
 
   const ConsentProcedure._();
@@ -208,6 +277,8 @@ abstract class ConsentProcedure with _$ConsentProcedure {
     versionNo: (j['version_no'] as num?)?.toInt(),
     isDraft: j['is_draft'] == true,
     placeholders: ProcedurePlaceholders.fromJson(j['placeholders']),
+    fields: j['fields'] is Map ? (j['fields'] as Map).cast<String, Object?>() : const {},
+    templateFields: TemplateField.listFromJson(j['template_fields']),
   );
 
   String name(String languageCode) => languageCode == 'ar' ? nameAr : nameEn;
@@ -507,10 +578,101 @@ abstract class HeaderLogo with _$HeaderLogo {
   const factory HeaderLogo({required String url, @Default(18) double heightMm}) = _HeaderLogo;
 }
 
+/// One option of a [HeaderField], ticked or not.
+@freezed
+abstract class HeaderFieldOption with _$HeaderFieldOption {
+  const factory HeaderFieldOption({required String key, required String labelAr, required String labelEn, @Default(false) bool checked}) = _HeaderFieldOption;
+
+  const HeaderFieldOption._();
+
+  String label(String languageCode) => languageCode == 'ar' ? labelAr : labelEn;
+}
+
+/// A template field as the document froze it (`header.procedures[].fields`): self-contained, every option listed with
+/// whether it is ticked, like the paper form.
+@freezed
+abstract class HeaderField with _$HeaderField {
+  const factory HeaderField({
+    required String key,
+    required String type,
+    required String labelAr,
+    required String labelEn,
+    @Default(<HeaderFieldOption>[]) List<HeaderFieldOption> options,
+    String? other,
+    String? text,
+  }) = _HeaderField;
+
+  const HeaderField._();
+
+  String label(String languageCode) => languageCode == 'ar' ? labelAr : labelEn;
+
+  bool get isText => type == 'text';
+
+  /// Nothing ticked or written.
+  bool get isEmpty => options.every((o) => !o.checked) && other == null && text == null;
+
+  static HeaderField fromJson(Map<String, dynamic> j) {
+    String? str(Object? v) => v is String && v.isNotEmpty ? v : null;
+    return HeaderField(
+      key: j['key'] as String? ?? '',
+      type: j['type'] as String? ?? 'text',
+      labelAr: j['label_ar'] as String? ?? '',
+      labelEn: j['label_en'] as String? ?? '',
+      options: [
+        for (final o in (j['options'] as List?) ?? const [])
+          if (o is Map)
+            HeaderFieldOption(
+              key: o['key'] as String? ?? '',
+              labelAr: o['label_ar'] as String? ?? '',
+              labelEn: o['label_en'] as String? ?? '',
+              checked: o['checked'] == true,
+            ),
+      ],
+      other: str(j['other']),
+      text: str(j['text']),
+    );
+  }
+
+  /// The server's shape, for the fake back end's document hash.
+  Map<String, Object?> toJson() => {
+    'key': key,
+    'type': type,
+    'label_ar': labelAr,
+    'label_en': labelEn,
+    'options': [
+      for (final o in options) {'key': o.key, 'label_ar': o.labelAr, 'label_en': o.labelEn, 'checked': o.checked},
+    ],
+    'other': other,
+    'text': text,
+  };
+
+  /// The header form of [f] answered with [answer] (the stored `{key: answer}` value), as the server resolves it.
+  static HeaderField resolve(TemplateField f, Object? answer) {
+    final a = FieldAnswer.fromJson(f, answer);
+    final other = f.allowsOther && f.type != TemplateFieldType.text && a.other.trim().isNotEmpty ? a.other.trim() : null;
+    final chosen = f.type == TemplateFieldType.choice ? a.options.take(1).toSet() : a.options.toSet();
+    return HeaderField(
+      key: f.key,
+      type: f.type.name,
+      labelAr: f.labelAr,
+      labelEn: f.labelEn,
+      options: [for (final o in f.options) HeaderFieldOption(key: o.key, labelAr: o.labelAr, labelEn: o.labelEn, checked: chosen.contains(o.key))],
+      other: other,
+      text: f.type == TemplateFieldType.text && a.text.trim().isNotEmpty ? a.text.trim() : null,
+    );
+  }
+}
+
 @freezed
 abstract class HeaderProcedure with _$HeaderProcedure {
-  const factory HeaderProcedure({required String nameAr, required String nameEn, @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders}) =
-      _HeaderProcedure;
+  const factory HeaderProcedure({
+    required String nameAr,
+    required String nameEn,
+    @Default(ProcedurePlaceholders()) ProcedurePlaceholders placeholders,
+
+    /// The procedure's template fields, resolved (empty on documents made before fields existed).
+    @Default(<HeaderField>[]) List<HeaderField> fields,
+  }) = _HeaderProcedure;
 }
 
 /// The document header: clinic branding, doctor, patient, department, date, title and procedures.
@@ -585,6 +747,10 @@ abstract class DocumentHeader with _$DocumentHeader {
               nameAr: p['name_ar'] as String? ?? '',
               nameEn: p['name_en'] as String? ?? '',
               placeholders: ProcedurePlaceholders.fromJson(p['placeholders']),
+              fields: [
+                for (final f in (p['fields'] as List?) ?? const [])
+                  if (f is Map) HeaderField.fromJson(f.cast<String, dynamic>()),
+              ],
             ),
       ],
       parentNumber: parent?['number'] as String?,

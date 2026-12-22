@@ -291,7 +291,8 @@ as int,
 /// @nodoc
 mixin _$Procedure {
 
- String get id; String get specialtyId; String get code; String get nameAr; String get nameEn; bool get localAnaesthesiaDefault; bool get radiographyDefault; String? get templateId;
+ String get id; String get specialtyId; String get code; String get nameAr; String get nameEn; bool get localAnaesthesiaDefault; bool get radiographyDefault; String? get templateId;/// The form fields of the version the procedure's template opens with (`fields` of `GET /dc/procedures`).
+ List<TemplateField> get fields;
 /// Create a copy of Procedure
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -303,20 +304,20 @@ $ProcedureCopyWith<Procedure> get copyWith => _$ProcedureCopyWithImpl<Procedure>
 @override
 bool operator ==(Object other) {
   final _this = this as Procedure;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Procedure&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.specialtyId, _this.specialtyId) || other.specialtyId == _this.specialtyId)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.nameAr, _this.nameAr) || other.nameAr == _this.nameAr)&&(identical(other.nameEn, _this.nameEn) || other.nameEn == _this.nameEn)&&(identical(other.localAnaesthesiaDefault, _this.localAnaesthesiaDefault) || other.localAnaesthesiaDefault == _this.localAnaesthesiaDefault)&&(identical(other.radiographyDefault, _this.radiographyDefault) || other.radiographyDefault == _this.radiographyDefault)&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Procedure&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.specialtyId, _this.specialtyId) || other.specialtyId == _this.specialtyId)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.nameAr, _this.nameAr) || other.nameAr == _this.nameAr)&&(identical(other.nameEn, _this.nameEn) || other.nameEn == _this.nameEn)&&(identical(other.localAnaesthesiaDefault, _this.localAnaesthesiaDefault) || other.localAnaesthesiaDefault == _this.localAnaesthesiaDefault)&&(identical(other.radiographyDefault, _this.radiographyDefault) || other.radiographyDefault == _this.radiographyDefault)&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&const DeepCollectionEquality().equals(other.fields, _this.fields));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Procedure;
-  return Object.hash(runtimeType,_this.id,_this.specialtyId,_this.code,_this.nameAr,_this.nameEn,_this.localAnaesthesiaDefault,_this.radiographyDefault,_this.templateId);
+  return Object.hash(runtimeType,_this.id,_this.specialtyId,_this.code,_this.nameAr,_this.nameEn,_this.localAnaesthesiaDefault,_this.radiographyDefault,_this.templateId,const DeepCollectionEquality().hash(_this.fields));
 }
 
 @override
 String toString() {
   final _this = this as Procedure;
-  return 'Procedure(id: ${_this.id}, specialtyId: ${_this.specialtyId}, code: ${_this.code}, nameAr: ${_this.nameAr}, nameEn: ${_this.nameEn}, localAnaesthesiaDefault: ${_this.localAnaesthesiaDefault}, radiographyDefault: ${_this.radiographyDefault}, templateId: ${_this.templateId})';
+  return 'Procedure(id: ${_this.id}, specialtyId: ${_this.specialtyId}, code: ${_this.code}, nameAr: ${_this.nameAr}, nameEn: ${_this.nameEn}, localAnaesthesiaDefault: ${_this.localAnaesthesiaDefault}, radiographyDefault: ${_this.radiographyDefault}, templateId: ${_this.templateId}, fields: ${_this.fields})';
 }
 
 
@@ -327,7 +328,7 @@ abstract mixin class $ProcedureCopyWith<$Res>  {
   factory $ProcedureCopyWith(Procedure value, $Res Function(Procedure) _then) = _$ProcedureCopyWithImpl;
 @useResult
 $Res call({
- String id, String specialtyId, String code, String nameAr, String nameEn, bool localAnaesthesiaDefault, bool radiographyDefault, String? templateId
+ String id, String specialtyId, String code, String nameAr, String nameEn, bool localAnaesthesiaDefault, bool radiographyDefault, String? templateId, List<TemplateField> fields
 });
 
 
@@ -344,7 +345,7 @@ class _$ProcedureCopyWithImpl<$Res>
 
 /// Create a copy of Procedure
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? specialtyId = null,Object? code = null,Object? nameAr = null,Object? nameEn = null,Object? localAnaesthesiaDefault = null,Object? radiographyDefault = null,Object? templateId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? specialtyId = null,Object? code = null,Object? nameAr = null,Object? nameEn = null,Object? localAnaesthesiaDefault = null,Object? radiographyDefault = null,Object? templateId = freezed,Object? fields = null,}) {
   return _then(Procedure(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,specialtyId: null == specialtyId ? _self.specialtyId : specialtyId // ignore: cast_nullable_to_non_nullable
@@ -354,7 +355,8 @@ as String,nameEn: null == nameEn ? _self.nameEn : nameEn // ignore: cast_nullabl
 as String,localAnaesthesiaDefault: null == localAnaesthesiaDefault ? _self.localAnaesthesiaDefault : localAnaesthesiaDefault // ignore: cast_nullable_to_non_nullable
 as bool,radiographyDefault: null == radiographyDefault ? _self.radiographyDefault : radiographyDefault // ignore: cast_nullable_to_non_nullable
 as bool,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,fields: null == fields ? _self.fields : fields // ignore: cast_nullable_to_non_nullable
+as List<TemplateField>,
   ));
 }
 
@@ -439,10 +441,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String specialtyId,  String code,  String nameAr,  String nameEn,  bool localAnaesthesiaDefault,  bool radiographyDefault,  String? templateId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String specialtyId,  String code,  String nameAr,  String nameEn,  bool localAnaesthesiaDefault,  bool radiographyDefault,  String? templateId,  List<TemplateField> fields)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Procedure() when $default != null:
-return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,_that.localAnaesthesiaDefault,_that.radiographyDefault,_that.templateId);case _:
+return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,_that.localAnaesthesiaDefault,_that.radiographyDefault,_that.templateId,_that.fields);case _:
   return orElse();
 
 }
@@ -460,10 +462,10 @@ return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String specialtyId,  String code,  String nameAr,  String nameEn,  bool localAnaesthesiaDefault,  bool radiographyDefault,  String? templateId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String specialtyId,  String code,  String nameAr,  String nameEn,  bool localAnaesthesiaDefault,  bool radiographyDefault,  String? templateId,  List<TemplateField> fields)  $default,) {final _that = this;
 switch (_that) {
 case _Procedure():
-return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,_that.localAnaesthesiaDefault,_that.radiographyDefault,_that.templateId);case _:
+return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,_that.localAnaesthesiaDefault,_that.radiographyDefault,_that.templateId,_that.fields);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -480,10 +482,10 @@ return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String specialtyId,  String code,  String nameAr,  String nameEn,  bool localAnaesthesiaDefault,  bool radiographyDefault,  String? templateId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String specialtyId,  String code,  String nameAr,  String nameEn,  bool localAnaesthesiaDefault,  bool radiographyDefault,  String? templateId,  List<TemplateField> fields)?  $default,) {final _that = this;
 switch (_that) {
 case _Procedure() when $default != null:
-return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,_that.localAnaesthesiaDefault,_that.radiographyDefault,_that.templateId);case _:
+return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,_that.localAnaesthesiaDefault,_that.radiographyDefault,_that.templateId,_that.fields);case _:
   return null;
 
 }
@@ -495,7 +497,7 @@ return $default(_that.id,_that.specialtyId,_that.code,_that.nameAr,_that.nameEn,
 
 
 class _Procedure extends Procedure {
-  const _Procedure({required this.id, required this.specialtyId, required this.code, required this.nameAr, required this.nameEn, this.localAnaesthesiaDefault = false, this.radiographyDefault = false, this.templateId}): super._();
+  const _Procedure({required this.id, required this.specialtyId, required this.code, required this.nameAr, required this.nameEn, this.localAnaesthesiaDefault = false, this.radiographyDefault = false, this.templateId,  List<TemplateField> fields = const <TemplateField>[]}): _fields = fields,super._();
   
 
 @override final  String id;
@@ -506,6 +508,15 @@ class _Procedure extends Procedure {
 @override@JsonKey() final  bool localAnaesthesiaDefault;
 @override@JsonKey() final  bool radiographyDefault;
 @override final  String? templateId;
+/// The form fields of the version the procedure's template opens with (`fields` of `GET /dc/procedures`).
+ final  List<TemplateField> _fields;
+/// The form fields of the version the procedure's template opens with (`fields` of `GET /dc/procedures`).
+@override@JsonKey() List<TemplateField> get fields {
+  if (_fields is EqualUnmodifiableListView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fields);
+}
+
 
 /// Create a copy of Procedure
 /// with the given fields replaced by the non-null parameter values.
@@ -517,18 +528,18 @@ _$ProcedureCopyWith<_Procedure> get copyWith => __$ProcedureCopyWithImpl<_Proced
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Procedure&&(identical(other.id, id) || other.id == id)&&(identical(other.specialtyId, specialtyId) || other.specialtyId == specialtyId)&&(identical(other.code, code) || other.code == code)&&(identical(other.nameAr, nameAr) || other.nameAr == nameAr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.localAnaesthesiaDefault, localAnaesthesiaDefault) || other.localAnaesthesiaDefault == localAnaesthesiaDefault)&&(identical(other.radiographyDefault, radiographyDefault) || other.radiographyDefault == radiographyDefault)&&(identical(other.templateId, templateId) || other.templateId == templateId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Procedure&&(identical(other.id, id) || other.id == id)&&(identical(other.specialtyId, specialtyId) || other.specialtyId == specialtyId)&&(identical(other.code, code) || other.code == code)&&(identical(other.nameAr, nameAr) || other.nameAr == nameAr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.localAnaesthesiaDefault, localAnaesthesiaDefault) || other.localAnaesthesiaDefault == localAnaesthesiaDefault)&&(identical(other.radiographyDefault, radiographyDefault) || other.radiographyDefault == radiographyDefault)&&(identical(other.templateId, templateId) || other.templateId == templateId)&&const DeepCollectionEquality().equals(other.fields, _fields));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,specialtyId,code,nameAr,nameEn,localAnaesthesiaDefault,radiographyDefault,templateId);
+    return Object.hash(runtimeType,id,specialtyId,code,nameAr,nameEn,localAnaesthesiaDefault,radiographyDefault,templateId,const DeepCollectionEquality().hash(_fields));
 }
 
 @override
 String toString() {
-    return 'Procedure(id: $id, specialtyId: $specialtyId, code: $code, nameAr: $nameAr, nameEn: $nameEn, localAnaesthesiaDefault: $localAnaesthesiaDefault, radiographyDefault: $radiographyDefault, templateId: $templateId)';
+    return 'Procedure(id: $id, specialtyId: $specialtyId, code: $code, nameAr: $nameAr, nameEn: $nameEn, localAnaesthesiaDefault: $localAnaesthesiaDefault, radiographyDefault: $radiographyDefault, templateId: $templateId, fields: $fields)';
 }
 
 
@@ -539,7 +550,7 @@ abstract mixin class _$ProcedureCopyWith<$Res> implements $ProcedureCopyWith<$Re
   factory _$ProcedureCopyWith(_Procedure value, $Res Function(_Procedure) _then) = __$ProcedureCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String specialtyId, String code, String nameAr, String nameEn, bool localAnaesthesiaDefault, bool radiographyDefault, String? templateId
+ String id, String specialtyId, String code, String nameAr, String nameEn, bool localAnaesthesiaDefault, bool radiographyDefault, String? templateId, List<TemplateField> fields
 });
 
 
@@ -556,7 +567,7 @@ class __$ProcedureCopyWithImpl<$Res>
 
 /// Create a copy of Procedure
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? specialtyId = null,Object? code = null,Object? nameAr = null,Object? nameEn = null,Object? localAnaesthesiaDefault = null,Object? radiographyDefault = null,Object? templateId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? specialtyId = null,Object? code = null,Object? nameAr = null,Object? nameEn = null,Object? localAnaesthesiaDefault = null,Object? radiographyDefault = null,Object? templateId = freezed,Object? fields = null,}) {
   return _then(_Procedure(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,specialtyId: null == specialtyId ? _self.specialtyId : specialtyId // ignore: cast_nullable_to_non_nullable
@@ -566,7 +577,570 @@ as String,nameEn: null == nameEn ? _self.nameEn : nameEn // ignore: cast_nullabl
 as String,localAnaesthesiaDefault: null == localAnaesthesiaDefault ? _self.localAnaesthesiaDefault : localAnaesthesiaDefault // ignore: cast_nullable_to_non_nullable
 as bool,radiographyDefault: null == radiographyDefault ? _self.radiographyDefault : radiographyDefault // ignore: cast_nullable_to_non_nullable
 as bool,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as List<TemplateField>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$FieldOption {
+
+ String get key; String get labelAr; String get labelEn;
+/// Create a copy of FieldOption
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FieldOptionCopyWith<FieldOption> get copyWith => _$FieldOptionCopyWithImpl<FieldOption>(this as FieldOption, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as FieldOption;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FieldOption&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.labelAr, _this.labelAr) || other.labelAr == _this.labelAr)&&(identical(other.labelEn, _this.labelEn) || other.labelEn == _this.labelEn));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as FieldOption;
+  return Object.hash(runtimeType,_this.key,_this.labelAr,_this.labelEn);
+}
+
+@override
+String toString() {
+  final _this = this as FieldOption;
+  return 'FieldOption(key: ${_this.key}, labelAr: ${_this.labelAr}, labelEn: ${_this.labelEn})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FieldOptionCopyWith<$Res>  {
+  factory $FieldOptionCopyWith(FieldOption value, $Res Function(FieldOption) _then) = _$FieldOptionCopyWithImpl;
+@useResult
+$Res call({
+ String key, String labelAr, String labelEn
+});
+
+
+
+
+}
+/// @nodoc
+class _$FieldOptionCopyWithImpl<$Res>
+    implements $FieldOptionCopyWith<$Res> {
+  _$FieldOptionCopyWithImpl(this._self, this._then);
+
+  final FieldOption _self;
+  final $Res Function(FieldOption) _then;
+
+/// Create a copy of FieldOption
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? labelAr = null,Object? labelEn = null,}) {
+  return _then(FieldOption(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,labelAr: null == labelAr ? _self.labelAr : labelAr // ignore: cast_nullable_to_non_nullable
+as String,labelEn: null == labelEn ? _self.labelEn : labelEn // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [FieldOption].
+extension FieldOptionPatterns on FieldOption {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _FieldOption value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _FieldOption() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _FieldOption value)  $default,){
+final _that = this;
+switch (_that) {
+case _FieldOption():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _FieldOption value)?  $default,){
+final _that = this;
+switch (_that) {
+case _FieldOption() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  String labelAr,  String labelEn)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _FieldOption() when $default != null:
+return $default(_that.key,_that.labelAr,_that.labelEn);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  String labelAr,  String labelEn)  $default,) {final _that = this;
+switch (_that) {
+case _FieldOption():
+return $default(_that.key,_that.labelAr,_that.labelEn);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  String labelAr,  String labelEn)?  $default,) {final _that = this;
+switch (_that) {
+case _FieldOption() when $default != null:
+return $default(_that.key,_that.labelAr,_that.labelEn);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _FieldOption extends FieldOption {
+  const _FieldOption({required this.key, required this.labelAr, required this.labelEn}): super._();
+  
+
+@override final  String key;
+@override final  String labelAr;
+@override final  String labelEn;
+
+/// Create a copy of FieldOption
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$FieldOptionCopyWith<_FieldOption> get copyWith => __$FieldOptionCopyWithImpl<_FieldOption>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FieldOption&&(identical(other.key, key) || other.key == key)&&(identical(other.labelAr, labelAr) || other.labelAr == labelAr)&&(identical(other.labelEn, labelEn) || other.labelEn == labelEn));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,key,labelAr,labelEn);
+}
+
+@override
+String toString() {
+    return 'FieldOption(key: $key, labelAr: $labelAr, labelEn: $labelEn)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$FieldOptionCopyWith<$Res> implements $FieldOptionCopyWith<$Res> {
+  factory _$FieldOptionCopyWith(_FieldOption value, $Res Function(_FieldOption) _then) = __$FieldOptionCopyWithImpl;
+@override @useResult
+$Res call({
+ String key, String labelAr, String labelEn
+});
+
+
+
+
+}
+/// @nodoc
+class __$FieldOptionCopyWithImpl<$Res>
+    implements _$FieldOptionCopyWith<$Res> {
+  __$FieldOptionCopyWithImpl(this._self, this._then);
+
+  final _FieldOption _self;
+  final $Res Function(_FieldOption) _then;
+
+/// Create a copy of FieldOption
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? labelAr = null,Object? labelEn = null,}) {
+  return _then(_FieldOption(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,labelAr: null == labelAr ? _self.labelAr : labelAr // ignore: cast_nullable_to_non_nullable
+as String,labelEn: null == labelEn ? _self.labelEn : labelEn // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$TemplateField {
+
+ String get key; TemplateFieldType get type; String get labelAr; String get labelEn;/// `required` in the API: the consent can't be created without an answer.
+ bool get isRequired;/// «أخرى / Other» with a free text (checkboxes and choice only).
+ bool get allowsOther; List<FieldOption> get options;
+/// Create a copy of TemplateField
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TemplateFieldCopyWith<TemplateField> get copyWith => _$TemplateFieldCopyWithImpl<TemplateField>(this as TemplateField, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TemplateField;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TemplateField&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.labelAr, _this.labelAr) || other.labelAr == _this.labelAr)&&(identical(other.labelEn, _this.labelEn) || other.labelEn == _this.labelEn)&&(identical(other.isRequired, _this.isRequired) || other.isRequired == _this.isRequired)&&(identical(other.allowsOther, _this.allowsOther) || other.allowsOther == _this.allowsOther)&&const DeepCollectionEquality().equals(other.options, _this.options));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as TemplateField;
+  return Object.hash(runtimeType,_this.key,_this.type,_this.labelAr,_this.labelEn,_this.isRequired,_this.allowsOther,const DeepCollectionEquality().hash(_this.options));
+}
+
+@override
+String toString() {
+  final _this = this as TemplateField;
+  return 'TemplateField(key: ${_this.key}, type: ${_this.type}, labelAr: ${_this.labelAr}, labelEn: ${_this.labelEn}, isRequired: ${_this.isRequired}, allowsOther: ${_this.allowsOther}, options: ${_this.options})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TemplateFieldCopyWith<$Res>  {
+  factory $TemplateFieldCopyWith(TemplateField value, $Res Function(TemplateField) _then) = _$TemplateFieldCopyWithImpl;
+@useResult
+$Res call({
+ String key, TemplateFieldType type, String labelAr, String labelEn, bool isRequired, bool allowsOther, List<FieldOption> options
+});
+
+
+
+
+}
+/// @nodoc
+class _$TemplateFieldCopyWithImpl<$Res>
+    implements $TemplateFieldCopyWith<$Res> {
+  _$TemplateFieldCopyWithImpl(this._self, this._then);
+
+  final TemplateField _self;
+  final $Res Function(TemplateField) _then;
+
+/// Create a copy of TemplateField
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? type = null,Object? labelAr = null,Object? labelEn = null,Object? isRequired = null,Object? allowsOther = null,Object? options = null,}) {
+  return _then(TemplateField(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as TemplateFieldType,labelAr: null == labelAr ? _self.labelAr : labelAr // ignore: cast_nullable_to_non_nullable
+as String,labelEn: null == labelEn ? _self.labelEn : labelEn // ignore: cast_nullable_to_non_nullable
+as String,isRequired: null == isRequired ? _self.isRequired : isRequired // ignore: cast_nullable_to_non_nullable
+as bool,allowsOther: null == allowsOther ? _self.allowsOther : allowsOther // ignore: cast_nullable_to_non_nullable
+as bool,options: null == options ? _self.options : options // ignore: cast_nullable_to_non_nullable
+as List<FieldOption>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TemplateField].
+extension TemplateFieldPatterns on TemplateField {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TemplateField value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TemplateField() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TemplateField value)  $default,){
+final _that = this;
+switch (_that) {
+case _TemplateField():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TemplateField value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TemplateField() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  TemplateFieldType type,  String labelAr,  String labelEn,  bool isRequired,  bool allowsOther,  List<FieldOption> options)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TemplateField() when $default != null:
+return $default(_that.key,_that.type,_that.labelAr,_that.labelEn,_that.isRequired,_that.allowsOther,_that.options);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  TemplateFieldType type,  String labelAr,  String labelEn,  bool isRequired,  bool allowsOther,  List<FieldOption> options)  $default,) {final _that = this;
+switch (_that) {
+case _TemplateField():
+return $default(_that.key,_that.type,_that.labelAr,_that.labelEn,_that.isRequired,_that.allowsOther,_that.options);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  TemplateFieldType type,  String labelAr,  String labelEn,  bool isRequired,  bool allowsOther,  List<FieldOption> options)?  $default,) {final _that = this;
+switch (_that) {
+case _TemplateField() when $default != null:
+return $default(_that.key,_that.type,_that.labelAr,_that.labelEn,_that.isRequired,_that.allowsOther,_that.options);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _TemplateField extends TemplateField {
+  const _TemplateField({required this.key, required this.type, required this.labelAr, required this.labelEn, this.isRequired = false, this.allowsOther = false,  List<FieldOption> options = const <FieldOption>[]}): _options = options,super._();
+  
+
+@override final  String key;
+@override final  TemplateFieldType type;
+@override final  String labelAr;
+@override final  String labelEn;
+/// `required` in the API: the consent can't be created without an answer.
+@override@JsonKey() final  bool isRequired;
+/// «أخرى / Other» with a free text (checkboxes and choice only).
+@override@JsonKey() final  bool allowsOther;
+ final  List<FieldOption> _options;
+@override@JsonKey() List<FieldOption> get options {
+  if (_options is EqualUnmodifiableListView) return _options;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_options);
+}
+
+
+/// Create a copy of TemplateField
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TemplateFieldCopyWith<_TemplateField> get copyWith => __$TemplateFieldCopyWithImpl<_TemplateField>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TemplateField&&(identical(other.key, key) || other.key == key)&&(identical(other.type, type) || other.type == type)&&(identical(other.labelAr, labelAr) || other.labelAr == labelAr)&&(identical(other.labelEn, labelEn) || other.labelEn == labelEn)&&(identical(other.isRequired, isRequired) || other.isRequired == isRequired)&&(identical(other.allowsOther, allowsOther) || other.allowsOther == allowsOther)&&const DeepCollectionEquality().equals(other.options, _options));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,key,type,labelAr,labelEn,isRequired,allowsOther,const DeepCollectionEquality().hash(_options));
+}
+
+@override
+String toString() {
+    return 'TemplateField(key: $key, type: $type, labelAr: $labelAr, labelEn: $labelEn, isRequired: $isRequired, allowsOther: $allowsOther, options: $options)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TemplateFieldCopyWith<$Res> implements $TemplateFieldCopyWith<$Res> {
+  factory _$TemplateFieldCopyWith(_TemplateField value, $Res Function(_TemplateField) _then) = __$TemplateFieldCopyWithImpl;
+@override @useResult
+$Res call({
+ String key, TemplateFieldType type, String labelAr, String labelEn, bool isRequired, bool allowsOther, List<FieldOption> options
+});
+
+
+
+
+}
+/// @nodoc
+class __$TemplateFieldCopyWithImpl<$Res>
+    implements _$TemplateFieldCopyWith<$Res> {
+  __$TemplateFieldCopyWithImpl(this._self, this._then);
+
+  final _TemplateField _self;
+  final $Res Function(_TemplateField) _then;
+
+/// Create a copy of TemplateField
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? type = null,Object? labelAr = null,Object? labelEn = null,Object? isRequired = null,Object? allowsOther = null,Object? options = null,}) {
+  return _then(_TemplateField(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as TemplateFieldType,labelAr: null == labelAr ? _self.labelAr : labelAr // ignore: cast_nullable_to_non_nullable
+as String,labelEn: null == labelEn ? _self.labelEn : labelEn // ignore: cast_nullable_to_non_nullable
+as String,isRequired: null == isRequired ? _self.isRequired : isRequired // ignore: cast_nullable_to_non_nullable
+as bool,allowsOther: null == allowsOther ? _self.allowsOther : allowsOther // ignore: cast_nullable_to_non_nullable
+as bool,options: null == options ? _self._options : options // ignore: cast_nullable_to_non_nullable
+as List<FieldOption>,
   ));
 }
 
@@ -1155,7 +1729,8 @@ as bool,
 /// @nodoc
 mixin _$TemplateVersion {
 
- String get id; int get versionNo; String get status; String get layout; String? get approvedOn; List<TemplateSection> get sections;
+ String get id; int get versionNo; String get status; String get layout; String? get approvedOn; List<TemplateSection> get sections;/// The template's form fields, filled under the procedure in the wizard.
+ List<TemplateField> get fields;
 /// Create a copy of TemplateVersion
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1167,20 +1742,20 @@ $TemplateVersionCopyWith<TemplateVersion> get copyWith => _$TemplateVersionCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TemplateVersion;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TemplateVersion&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.versionNo, _this.versionNo) || other.versionNo == _this.versionNo)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.approvedOn, _this.approvedOn) || other.approvedOn == _this.approvedOn)&&const DeepCollectionEquality().equals(other.sections, _this.sections));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TemplateVersion&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.versionNo, _this.versionNo) || other.versionNo == _this.versionNo)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.approvedOn, _this.approvedOn) || other.approvedOn == _this.approvedOn)&&const DeepCollectionEquality().equals(other.sections, _this.sections)&&const DeepCollectionEquality().equals(other.fields, _this.fields));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TemplateVersion;
-  return Object.hash(runtimeType,_this.id,_this.versionNo,_this.status,_this.layout,_this.approvedOn,const DeepCollectionEquality().hash(_this.sections));
+  return Object.hash(runtimeType,_this.id,_this.versionNo,_this.status,_this.layout,_this.approvedOn,const DeepCollectionEquality().hash(_this.sections),const DeepCollectionEquality().hash(_this.fields));
 }
 
 @override
 String toString() {
   final _this = this as TemplateVersion;
-  return 'TemplateVersion(id: ${_this.id}, versionNo: ${_this.versionNo}, status: ${_this.status}, layout: ${_this.layout}, approvedOn: ${_this.approvedOn}, sections: ${_this.sections})';
+  return 'TemplateVersion(id: ${_this.id}, versionNo: ${_this.versionNo}, status: ${_this.status}, layout: ${_this.layout}, approvedOn: ${_this.approvedOn}, sections: ${_this.sections}, fields: ${_this.fields})';
 }
 
 
@@ -1191,7 +1766,7 @@ abstract mixin class $TemplateVersionCopyWith<$Res>  {
   factory $TemplateVersionCopyWith(TemplateVersion value, $Res Function(TemplateVersion) _then) = _$TemplateVersionCopyWithImpl;
 @useResult
 $Res call({
- String id, int versionNo, String status, String layout, String? approvedOn, List<TemplateSection> sections
+ String id, int versionNo, String status, String layout, String? approvedOn, List<TemplateSection> sections, List<TemplateField> fields
 });
 
 
@@ -1208,7 +1783,7 @@ class _$TemplateVersionCopyWithImpl<$Res>
 
 /// Create a copy of TemplateVersion
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = null,Object? approvedOn = freezed,Object? sections = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = null,Object? approvedOn = freezed,Object? sections = null,Object? fields = null,}) {
   return _then(TemplateVersion(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,versionNo: null == versionNo ? _self.versionNo : versionNo // ignore: cast_nullable_to_non_nullable
@@ -1216,7 +1791,8 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as String,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
 as String,approvedOn: freezed == approvedOn ? _self.approvedOn : approvedOn // ignore: cast_nullable_to_non_nullable
 as String?,sections: null == sections ? _self.sections : sections // ignore: cast_nullable_to_non_nullable
-as List<TemplateSection>,
+as List<TemplateSection>,fields: null == fields ? _self.fields : fields // ignore: cast_nullable_to_non_nullable
+as List<TemplateField>,
   ));
 }
 
@@ -1301,10 +1877,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections,  List<TemplateField> fields)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TemplateVersion() when $default != null:
-return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections);case _:
+return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections,_that.fields);case _:
   return orElse();
 
 }
@@ -1322,10 +1898,10 @@ return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approve
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections,  List<TemplateField> fields)  $default,) {final _that = this;
 switch (_that) {
 case _TemplateVersion():
-return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections);case _:
+return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections,_that.fields);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1342,10 +1918,10 @@ return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approve
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int versionNo,  String status,  String layout,  String? approvedOn,  List<TemplateSection> sections,  List<TemplateField> fields)?  $default,) {final _that = this;
 switch (_that) {
 case _TemplateVersion() when $default != null:
-return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections);case _:
+return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approvedOn,_that.sections,_that.fields);case _:
   return null;
 
 }
@@ -1357,7 +1933,7 @@ return $default(_that.id,_that.versionNo,_that.status,_that.layout,_that.approve
 
 
 class _TemplateVersion extends TemplateVersion {
-  const _TemplateVersion({required this.id, required this.versionNo, required this.status, this.layout = 'side_by_side', this.approvedOn,  List<TemplateSection> sections = const <TemplateSection>[]}): _sections = sections,super._();
+  const _TemplateVersion({required this.id, required this.versionNo, required this.status, this.layout = 'side_by_side', this.approvedOn,  List<TemplateSection> sections = const <TemplateSection>[],  List<TemplateField> fields = const <TemplateField>[]}): _sections = sections,_fields = fields,super._();
   
 
 @override final  String id;
@@ -1372,6 +1948,15 @@ class _TemplateVersion extends TemplateVersion {
   return EqualUnmodifiableListView(_sections);
 }
 
+/// The template's form fields, filled under the procedure in the wizard.
+ final  List<TemplateField> _fields;
+/// The template's form fields, filled under the procedure in the wizard.
+@override@JsonKey() List<TemplateField> get fields {
+  if (_fields is EqualUnmodifiableListView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fields);
+}
+
 
 /// Create a copy of TemplateVersion
 /// with the given fields replaced by the non-null parameter values.
@@ -1383,18 +1968,18 @@ _$TemplateVersionCopyWith<_TemplateVersion> get copyWith => __$TemplateVersionCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TemplateVersion&&(identical(other.id, id) || other.id == id)&&(identical(other.versionNo, versionNo) || other.versionNo == versionNo)&&(identical(other.status, status) || other.status == status)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.approvedOn, approvedOn) || other.approvedOn == approvedOn)&&const DeepCollectionEquality().equals(other.sections, _sections));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TemplateVersion&&(identical(other.id, id) || other.id == id)&&(identical(other.versionNo, versionNo) || other.versionNo == versionNo)&&(identical(other.status, status) || other.status == status)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.approvedOn, approvedOn) || other.approvedOn == approvedOn)&&const DeepCollectionEquality().equals(other.sections, _sections)&&const DeepCollectionEquality().equals(other.fields, _fields));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,versionNo,status,layout,approvedOn,const DeepCollectionEquality().hash(_sections));
+    return Object.hash(runtimeType,id,versionNo,status,layout,approvedOn,const DeepCollectionEquality().hash(_sections),const DeepCollectionEquality().hash(_fields));
 }
 
 @override
 String toString() {
-    return 'TemplateVersion(id: $id, versionNo: $versionNo, status: $status, layout: $layout, approvedOn: $approvedOn, sections: $sections)';
+    return 'TemplateVersion(id: $id, versionNo: $versionNo, status: $status, layout: $layout, approvedOn: $approvedOn, sections: $sections, fields: $fields)';
 }
 
 
@@ -1405,7 +1990,7 @@ abstract mixin class _$TemplateVersionCopyWith<$Res> implements $TemplateVersion
   factory _$TemplateVersionCopyWith(_TemplateVersion value, $Res Function(_TemplateVersion) _then) = __$TemplateVersionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int versionNo, String status, String layout, String? approvedOn, List<TemplateSection> sections
+ String id, int versionNo, String status, String layout, String? approvedOn, List<TemplateSection> sections, List<TemplateField> fields
 });
 
 
@@ -1422,7 +2007,7 @@ class __$TemplateVersionCopyWithImpl<$Res>
 
 /// Create a copy of TemplateVersion
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = null,Object? approvedOn = freezed,Object? sections = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? versionNo = null,Object? status = null,Object? layout = null,Object? approvedOn = freezed,Object? sections = null,Object? fields = null,}) {
   return _then(_TemplateVersion(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,versionNo: null == versionNo ? _self.versionNo : versionNo // ignore: cast_nullable_to_non_nullable
@@ -1430,7 +2015,8 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as String,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
 as String,approvedOn: freezed == approvedOn ? _self.approvedOn : approvedOn // ignore: cast_nullable_to_non_nullable
 as String?,sections: null == sections ? _self._sections : sections // ignore: cast_nullable_to_non_nullable
-as List<TemplateSection>,
+as List<TemplateSection>,fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as List<TemplateField>,
   ));
 }
 

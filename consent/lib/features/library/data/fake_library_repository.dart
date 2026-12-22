@@ -3,6 +3,7 @@ import 'package:dl_core/fake/fake_latency.dart';
 
 import '../domain/library_models.dart';
 import 'fake_library_data.dart';
+import 'fake_template_fields.dart';
 import '../../../core/demo/store_screenshots.dart';
 
 /// Fake mode (`MOCK_DATA`): the back end's catalogue and synthetic demo templates (fake_library_data.dart, generated
@@ -32,7 +33,17 @@ class FakeLibraryRepository implements LibraryRepository {
     return [
       for (final (id, sp, code, ar, en, la, xray, template) in fakeProcedures)
         if (sp == specialtyId)
-          Procedure(id: id, specialtyId: sp, code: code, nameAr: ar, nameEn: en, localAnaesthesiaDefault: la, radiographyDefault: xray, templateId: template),
+          Procedure(
+            id: id,
+            specialtyId: sp,
+            code: code,
+            nameAr: ar,
+            nameEn: en,
+            localAnaesthesiaDefault: la,
+            radiographyDefault: xray,
+            templateId: template,
+            fields: fakeTemplateFields[template] ?? const [],
+          ),
     ]..sort((a, b) => a.code.compareTo(b.code));
   }
 
@@ -78,6 +89,7 @@ class FakeLibraryRepository implements LibraryRepository {
               reviewOnChange: review,
             ),
         ],
+        fields: fakeTemplateFields[t.$1] ?? const [],
       ),
     );
   }

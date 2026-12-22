@@ -44,16 +44,21 @@ final class LibraryController
             ->when($request->query('specialty_id'), fn (Builder $q, mixed $id) => $q->where('procedures.specialty_id', $id))
             ->orderBy('dental_specialties.ordinal')->orderBy('procedures.code')->get();
 
-        // The template a procedure opens: a published one first, then (demo clinics only) a draft.
-        $templates = $this->visible($this->isDemo($request))->where('kind', TemplateKind::Procedure->value)
+        // The template a procedure opens: a published one first, then (demo clinics only) a draft. Its fields come from
+        // that same version, the one a consent would be composed from.
+        $demo = $this->isDemo($request);
+        $templates = $this->visible($demo)->where('kind', TemplateKind::Procedure->value)
             ->whereIn('procedure_id', $procedures->pluck('id'))
+            ->with(['currentVersion:id,fields', ...$demo ? ['latestDraft:id,template_id,version_no,fields'] : []])
             ->orderByRaw('current_version_id IS NULL')->orderBy('code')->get(['id', 'procedure_id', 'current_version_id', 'code']);
         $byProcedure = [];
         foreach ($templates as $t) {
-            $byProcedure[(string) $t->procedure_id] ??= $t->id;
+            $byProcedure[(string) $t->procedure_id] ??= [$t->id, ($t->currentVersion ?? ($demo ? $t->latestDraft : null))->fields ?? []];
         }
 
-        return response()->json(['data' => $procedures->map(fn (Procedure $p): array => LibraryPresenter::procedure($p, $byProcedure[$p->id] ?? null))->values()]);
+        return response()->json(['data' => $procedures->map(fn (Procedure $p): array => LibraryPresenter::procedure(
+            $p, $byProcedure[$p->id][0] ?? null, fields: $byProcedure[$p->id][1] ?? [],
+        ))->values()]);
     }
 
     public function templates(Request $request): JsonResponse

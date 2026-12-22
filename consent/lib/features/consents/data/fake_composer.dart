@@ -4,6 +4,7 @@ import '../../customize/domain/change_rules.dart';
 import '../../customize/domain/customization_models.dart';
 import '../../customize/domain/word_diff.dart';
 import '../../library/data/fake_library_data.dart';
+import '../../library/data/fake_template_fields.dart';
 import '../../library/domain/library_models.dart';
 import '../domain/consent_models.dart';
 import '../../../core/demo/store_screenshots.dart';
@@ -96,6 +97,14 @@ class FakeComposer {
         }
         final draft = _isDraft(t);
         usesDraft |= draft;
+        // The answers to the template's fields: known keys only, required ones present (as the server checks).
+        final fields = fakeTemplateFields[t.$1] ?? const <TemplateField>[];
+        for (final key in chosen.fields.keys) {
+          if (!fields.any((f) => f.key == key)) throw validation('procedures.$n.fields.$key', 'unknown_field');
+        }
+        for (final f in fields) {
+          if (f.isRequired && chosen.fields[f.key] == null) throw validation('procedures.$n.fields.${f.key}', 'field_required');
+        }
         procedures.add(
           ConsentProcedure(
             procedureId: p.$1,
@@ -107,6 +116,8 @@ class FakeComposer {
             versionNo: 1,
             isDraft: draft,
             placeholders: chosen.placeholders,
+            fields: chosen.fields,
+            templateFields: fields,
           ),
         );
         for (final (i, s) in t.$9.indexed) {

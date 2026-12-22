@@ -11,6 +11,34 @@ title_en: Informed Consent Form For Dental Implant Procedure
 layout: side_by_side
 selectable: yes
 
+# The form's own boxes, ticked by the doctor under the procedure (docs/dental-consent-template-format.md, @field).
+@field
+key: medical_history
+type: checkboxes
+label_ar: التاريخ الطبي
+label_en: Medical History
+option: diabetes | سكري | Diabetes
+option: hypertension | ضغط | Hypertension
+option: osteoporosis | هشاشة عظام / أدوية عظم | Osteoporosis or bone medication
+option: anticoagulants | مميعات دم | Anticoagulants
+option: smoking | تدخين | Smoking
+other: yes
+
+@field
+key: imaging
+type: checkboxes
+label_ar: الفحوصات / الأشعة
+label_en: Investigations & Imaging
+option: cbct | أشعة ثلاثية CBCT | CBCT
+option: panoramic | بانوراما | Panoramic
+option: lab_tests | تحاليل | Lab tests
+
+@field
+key: implant_system
+type: text
+label_ar: مقاس / نظام الزرعة
+label_en: Implant size / system
+
 @section
 type: risks
 edit_policy: deletion_restricted

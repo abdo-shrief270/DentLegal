@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Consent\Records;
 
 use App\Modules\Consent\Enums\TemplateVersionStatus;
+use App\Modules\Consent\Library\TemplateFields;
 use App\Modules\Consent\Models\ConsentProcedure;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentWitness;
@@ -48,6 +49,9 @@ final class ConsentPresenter
                 'version_no' => $p->templateVersion->version_no,
                 'is_draft' => $p->templateVersion->status === TemplateVersionStatus::Draft,
                 'placeholders' => (object) array_filter($p->placeholders, fn (?string $v): bool => $v !== null),
+                // The doctor's answers as stored, and the version's field definitions, so a correction can offer both.
+                'fields' => (object) ($p->fields ?? []),
+                'template_fields' => TemplateFields::definitions($p->templateVersion->fields),
             ])->values()->all(),
             'local_anaesthesia' => $c->local_anaesthesia,
             'radiography' => $c->radiography,

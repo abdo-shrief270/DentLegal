@@ -11,6 +11,7 @@ use App\Modules\Consent\Enums\ConsentKind;
 use App\Modules\Consent\Enums\ConsentStatus;
 use App\Modules\Consent\Enums\IdentifierType;
 use App\Modules\Consent\Http\Resources\LogoResource;
+use App\Modules\Consent\Library\TemplateFields;
 use App\Modules\Consent\Models\Clinic;
 use App\Modules\Consent\Models\ConsentCustomization;
 use App\Modules\Consent\Models\ConsentProcedure;
@@ -109,7 +110,7 @@ final class PreviewConsent
         [$titleAr, $titleEn] = $this->title($record, $revision);
         // A GA record lists the treatment it is for.
         $proceduresOf = $record->kind === ConsentKind::Ga && $record->parent_id !== null ? $record->parent_id : $record->id;
-        $procedures = ConsentProcedure::query()->where('consent_id', $proceduresOf)->with('procedure')->orderBy('ordinal')->get();
+        $procedures = ConsentProcedure::query()->where('consent_id', $proceduresOf)->with(['procedure', 'templateVersion'])->orderBy('ordinal')->get();
 
         return [
             'clinic' => [
@@ -141,6 +142,8 @@ final class PreviewConsent
                 'name_ar' => $p->procedure->name_ar,
                 'name_en' => $p->procedure->name_en,
                 'placeholders' => (object) array_filter($p->placeholders, fn (?string $v): bool => $v !== null),
+                // Self-contained, like the paper form: every field and option of the version, the chosen ones checked.
+                'fields' => TemplateFields::resolve($p->templateVersion->fields, $p->fields),
             ])->values()->all(),
             'parent' => $this->parent($record),
         ];

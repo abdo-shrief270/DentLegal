@@ -11,6 +11,17 @@ title_en: Informed Consent Form For Dental Surgery & Tooth Extraction
 layout: side_by_side
 selectable: yes
 
+# The form's own boxes, ticked by the doctor under the procedure (docs/dental-consent-template-format.md, @field).
+@field
+key: procedure_type
+type: choice
+label_ar: نوع الإجراء
+label_en: Procedure
+option: simple_extraction | خلع سن بسيط | Simple extraction
+option: surgical_extraction | خلع جراحي / ضرس عقل مطمور | Surgical extraction / impacted wisdom tooth
+option: root_removal | استئصال جذر / جراحة سن | Root removal / dental surgery
+other: yes
+
 @section
 type: risks
 dedupe_key: client.extraction.risks

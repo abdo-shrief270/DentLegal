@@ -325,6 +325,19 @@ class TemplateImportTest extends TestCase
         $this->assertCount(18, $library);
         $this->assertContains('ENDO-RCT', $library->pluck('code')->all());
         $this->assertTrue($library->every(fn (ConsentTemplate $t) => $t->current_version_id === null && $t->selectable));
+        // The forms' own boxes (@field): seven forms have them, none required.
+        $library->load('latestDraft');
+        $fieldsOf = fn (string $code): array => collect($library->firstWhere('code', $code)?->latestDraft?->fields ?? [])->pluck('key')->all();
+        $this->assertSame(['medical_history', 'imaging', 'implant_system'], $fieldsOf('IMP-PLACEMENT'));
+        foreach (['ORTHO-FIXED', 'ORTHO-ALIGNERS', 'ORTHO-REMOVABLE'] as $code) {
+            $this->assertSame(['appliance', 'duration', 'adjunct'], $fieldsOf($code));
+        }
+        foreach (['GEN-EXTRACTION', 'OS-SURGICAL-EXTRACTION', 'OS-WISDOM'] as $code) {
+            $this->assertSame(['procedure_type'], $fieldsOf($code));
+        }
+        $this->assertSame([], $fieldsOf('ENDO-RCT'));
+        $this->assertSame(7, $library->filter(fn (ConsentTemplate $t) => ($t->latestDraft->fields ?? []) !== [])->count());
+        $this->assertFalse($library->contains(fn (ConsentTemplate $t) => collect($t->latestDraft->fields ?? [])->contains('required', true)));
 
         $this->seed(ConsentDemoTemplateSeeder::class);
         $demo = ConsentTemplate::query()->where('code', 'like', 'DEMO-%')->get()->keyBy('code');

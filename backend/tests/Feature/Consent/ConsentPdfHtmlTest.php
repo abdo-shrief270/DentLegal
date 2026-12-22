@@ -305,6 +305,41 @@ class ConsentPdfHtmlTest extends TestCase
         $this->assertStringNotContainsString('Tooth No.', $html);
     }
 
+    public function test_template_fields_print_under_their_procedure_like_the_paper_form(): void
+    {
+        $option = fn (string $key, string $ar, string $en, bool $checked = false): array => ['key' => $key, 'label_ar' => $ar, 'label_en' => $en, 'checked' => $checked];
+        $html = $this->html(self::withProcedures([[
+            'name_ar' => 'زراعة غرسة سنية', 'name_en' => 'Implant placement', 'placeholders' => ['tooth' => '36'],
+            'fields' => [
+                ['key' => 'medical_history', 'type' => 'checkboxes', 'label_ar' => 'التاريخ الطبي', 'label_en' => 'Medical History',
+                    'options' => [$option('diabetes', 'سكري', 'Diabetes', true), $option('smoking', 'تدخين', 'Smoking')], 'other' => 'ربو <b>', 'text' => null],
+                ['key' => 'appliance', 'type' => 'choice', 'label_ar' => 'نوع التقويم', 'label_en' => 'Appliance',
+                    'options' => [$option('fixed', 'ثابت', 'Fixed'), $option('removable', 'متحرك', 'Removable', true)], 'other' => null, 'text' => null],
+                ['key' => 'implant_system', 'type' => 'text', 'label_ar' => 'مقاس / نظام الزرعة', 'label_en' => 'Implant size / system',
+                    'options' => [], 'other' => null, 'text' => '4.1 x 10 mm'],
+                ['key' => 'duration', 'type' => 'text', 'label_ar' => 'المدة التقديرية', 'label_en' => 'Estimated duration',
+                    'options' => [], 'other' => null, 'text' => null],
+            ],
+        ]]));
+
+        $rows = $this->rows($html, 'undersigned');
+        $this->assertCount(2, $rows);
+        $this->assertStringContainsString('Implant placement — Tooth 36 Medical History: Diabetes Smoking Other (ربو <b>) Appliance: Fixed Removable Implant size / system: 4.1 x 10 mm Estimated duration:', $rows[1]);
+        $this->assertStringContainsString('زراعة غرسة سنية — السن 36 التاريخ الطبي: سكري تدخين أخرى (ربو <b>) نوع التقويم: ثابت متحرك مقاس / نظام الزرعة: 4.1 x 10 mm المدة التقديرية:', $rows[1]);
+        // Every option has its box; the ticked ones (and a written Other) are filled, in each language's cell.
+        $this->assertStringContainsString('<span class="opt"><span class="cb on"></span>Diabetes</span>', $html);
+        $this->assertStringContainsString('<span class="opt"><span class="cb"></span>Smoking</span>', $html);
+        $this->assertStringContainsString('<span class="opt"><span class="cb on"></span>متحرك</span>', $html);
+        $this->assertStringContainsString('<span class="opt"><span class="cb"></span>ثابت</span>', $html);
+        $this->assertStringContainsString('<span class="pf-label">Medical History:</span>', $html);
+        $this->assertStringContainsString('<span class="pf-label">التاريخ الطبي:</span>', $html);
+        $this->assertSame(2, substr_count($html, 'class="pf-blank"'), 'An empty text field is a blank line, once per language.');
+        $this->assertStringContainsString('ربو &lt;b&gt;', $html);
+
+        // A document signed before fields existed has none.
+        $this->assertStringNotContainsString('class="pf"', $this->html(self::snapshot()));
+    }
+
     public function test_the_clinic_header_has_the_city_and_licence_when_the_clinic_has_them(): void
     {
         $html = $this->html(self::withProcedures([], ['city' => 'الرياض', 'licence_no' => 'TEST-LIC-77']));

@@ -12,14 +12,35 @@ part 'wizard_state.freezed.dart';
 enum WizardStep { patient, type, procedures, questions, layout, review }
 
 /// Why a step can't be left yet.
-enum WizardIssue { noPatient, noGeneralTemplate, noProcedures, tooManyProcedures, invalidTooth, areaTooLong }
+enum WizardIssue { noPatient, noGeneralTemplate, noProcedures, tooManyProcedures, invalidTooth, areaTooLong, requiredField }
 
-/// A chosen procedure and its optional blanks, as typed.
+/// A chosen procedure, its optional blanks as typed, and the answers to its template's form fields.
 @freezed
 abstract class WizardProcedure with _$WizardProcedure {
-  const factory WizardProcedure({required Procedure procedure, @Default('') String tooth, @Default('') String area}) = _WizardProcedure;
+  const factory WizardProcedure({
+    required Procedure procedure,
+    @Default('') String tooth,
+    @Default('') String area,
+
+    /// By field key; a field not answered yet has no entry.
+    @Default(<String, FieldAnswer>{}) Map<String, FieldAnswer> answers,
+  }) = _WizardProcedure;
 
   const WizardProcedure._();
+
+  /// The template's form fields (`@field`), in order.
+  List<TemplateField> get fields => procedure.fields;
+
+  FieldAnswer answerOf(String key) => answers[key] ?? const FieldAnswer();
+
+  /// The required fields still without an answer.
+  List<TemplateField> get missingRequired => [
+    for (final f in fields)
+      if (f.isRequired && !answerOf(f.key).isAnswered(f)) f,
+  ];
+
+  /// `procedures.*.fields` of the request: the answered fields only.
+  Map<String, Object?> get fieldsJson => {for (final f in fields) f.key: ?answerOf(f.key).toJson(f)};
 
   /// The tooth blank is valid: empty, or FDI tooth numbers (two digits, permanent 11–48, primary 51–85).
   bool get toothValid => tooth.trim().isEmpty || ToothNumbers.normalise(tooth) != null;
@@ -149,6 +170,7 @@ abstract class WizardState with _$WizardState {
               if (procedures.length > maxProcedures) WizardIssue.tooManyProcedures,
               if (procedures.any((p) => !p.toothValid)) WizardIssue.invalidTooth,
               if (procedures.any((p) => !p.areaValid)) WizardIssue.areaTooLong,
+              if (procedures.any((p) => p.missingRequired.isNotEmpty)) WizardIssue.requiredField,
             ],
     WizardStep.questions || WizardStep.layout || WizardStep.review => const [],
   };
@@ -166,7 +188,7 @@ abstract class WizardState with _$WizardState {
     kind: kind,
     generalTemplateId: kind == ConsentKind.general ? generalTemplate?.id : null,
     procedures: kind == ConsentKind.treatment
-        ? [for (final p in procedures) NewConsentProcedure(procedureId: p.procedure.id, placeholders: p.placeholders)]
+        ? [for (final p in procedures) NewConsentProcedure(procedureId: p.procedure.id, placeholders: p.placeholders, fields: p.fieldsJson)]
         : const [],
     localAnaesthesia: localAnaesthesia,
     radiography: radiography,

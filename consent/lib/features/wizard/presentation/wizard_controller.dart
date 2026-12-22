@@ -43,9 +43,22 @@ class NewConsentWizard extends _$NewConsentWizard {
         if (!general)
           for (final p in consent.procedures)
             WizardProcedure(
-              procedure: Procedure(id: p.procedureId, specialtyId: '', code: p.code, nameAr: p.nameAr, nameEn: p.nameEn, templateId: p.templateId),
+              procedure: Procedure(
+                id: p.procedureId,
+                specialtyId: '',
+                code: p.code,
+                nameAr: p.nameAr,
+                nameEn: p.nameEn,
+                templateId: p.templateId,
+                fields: p.templateFields,
+              ),
               tooth: p.placeholders.tooth ?? '',
               area: p.placeholders.area ?? '',
+              // The form fields as the doctor filled them, against the definitions of the version they were filled on.
+              answers: {
+                for (final f in p.templateFields)
+                  if (p.fields.containsKey(f.key)) f.key: FieldAnswer.fromJson(f, p.fields[f.key]),
+              },
             ),
       ],
       localAnaesthesiaChoice: consent.localAnaesthesia,
@@ -108,6 +121,28 @@ class NewConsentWizard extends _$NewConsentWizard {
   void setTooth(String procedureId, String value) => _updateProcedure(procedureId, (p) => p.copyWith(tooth: value));
 
   void setArea(String procedureId, String value) => _updateProcedure(procedureId, (p) => p.copyWith(area: value));
+
+  /// A checkboxes field: ticks or unticks [option].
+  void toggleFieldOption(String procedureId, String fieldKey, String option) => _updateAnswer(
+    procedureId,
+    fieldKey,
+    (a) => a.copyWith(options: a.options.contains(option) ? [...a.options.where((o) => o != option)] : [...a.options, option]),
+  );
+
+  /// A choice field: [option] becomes the one chosen (and «Other» is off); null clears it.
+  void chooseFieldOption(String procedureId, String fieldKey, String? option) =>
+      _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(options: [?option], otherChosen: false));
+
+  /// «Other» on or off. On a choice field it replaces the chosen option.
+  void setFieldOtherChosen(String procedureId, String fieldKey, bool chosen, {required bool single}) =>
+      _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(otherChosen: chosen, options: single && chosen ? const [] : a.options));
+
+  void setFieldOther(String procedureId, String fieldKey, String value) => _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(other: value));
+
+  void setFieldText(String procedureId, String fieldKey, String value) => _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(text: value));
+
+  void _updateAnswer(String procedureId, String fieldKey, FieldAnswer Function(FieldAnswer a) change) =>
+      _updateProcedure(procedureId, (p) => p.copyWith(answers: {...p.answers, fieldKey: change(p.answerOf(fieldKey))}));
 
   void _updateProcedure(String id, WizardProcedure Function(WizardProcedure p) change) =>
       _edit((s) => s.copyWith(procedures: [for (final p in s.procedures) p.procedure.id == id ? change(p) : p]));

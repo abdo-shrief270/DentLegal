@@ -33,6 +33,9 @@ abstract class Procedure with _$Procedure {
     @Default(false) bool localAnaesthesiaDefault,
     @Default(false) bool radiographyDefault,
     String? templateId,
+
+    /// The form fields of the version the procedure's template opens with (`fields` of `GET /dc/procedures`).
+    @Default(<TemplateField>[]) List<TemplateField> fields,
   }) = _Procedure;
 
   const Procedure._();
@@ -46,9 +49,99 @@ abstract class Procedure with _$Procedure {
     localAnaesthesiaDefault: j['local_anaesthesia_default'] == true,
     radiographyDefault: j['radiography_default'] == true,
     templateId: j['template_id'] as String?,
+    fields: TemplateField.listFromJson(j['fields']),
   );
 
   String name(String languageCode) => languageCode == 'ar' ? nameAr : nameEn;
+}
+
+/// The kind of a template field (`@field` in docs/dental-consent-template-format.md): several boxes, one choice, or
+/// a line of text.
+enum TemplateFieldType {
+  checkboxes,
+  choice,
+  text;
+
+  /// Null for a type this build does not know: such a field is not shown.
+  static TemplateFieldType? parse(Object? v) => switch (v) {
+    'checkboxes' => checkboxes,
+    'choice' => choice,
+    'text' => text,
+    _ => null,
+  };
+}
+
+/// One option of a checkboxes or choice field.
+@freezed
+abstract class FieldOption with _$FieldOption {
+  const factory FieldOption({required String key, required String labelAr, required String labelEn}) = _FieldOption;
+
+  const FieldOption._();
+
+  String label(String languageCode) => languageCode == 'ar' ? labelAr : labelEn;
+
+  Map<String, Object?> toJson() => {'key': key, 'label_ar': labelAr, 'label_en': labelEn};
+}
+
+/// A form field a procedure template declares (docs/dental-consent-api.md §5 `Field`): the boxes of the paper form the
+/// doctor ticks or fills under the procedure.
+@freezed
+abstract class TemplateField with _$TemplateField {
+  const factory TemplateField({
+    required String key,
+    required TemplateFieldType type,
+    required String labelAr,
+    required String labelEn,
+
+    /// `required` in the API: the consent can't be created without an answer.
+    @Default(false) bool isRequired,
+
+    /// «أخرى / Other» with a free text (checkboxes and choice only).
+    @Default(false) bool allowsOther,
+    @Default(<FieldOption>[]) List<FieldOption> options,
+  }) = _TemplateField;
+
+  const TemplateField._();
+
+  /// An «Other» text takes up to 80 characters; a text field up to 120.
+  static const otherMaxLength = 80;
+  static const textMaxLength = 120;
+
+  String label(String languageCode) => languageCode == 'ar' ? labelAr : labelEn;
+
+  /// Null for an unknown type.
+  static TemplateField? fromJson(Map<String, dynamic> j) {
+    final type = TemplateFieldType.parse(j['type']);
+    if (type == null) return null;
+    return TemplateField(
+      key: j['key'] as String? ?? '',
+      type: type,
+      labelAr: j['label_ar'] as String? ?? '',
+      labelEn: j['label_en'] as String? ?? '',
+      isRequired: j['required'] == true,
+      allowsOther: j['other'] == true,
+      options: [
+        for (final o in (j['options'] as List?) ?? const [])
+          if (o is Map) FieldOption(key: o['key'] as String? ?? '', labelAr: o['label_ar'] as String? ?? '', labelEn: o['label_en'] as String? ?? ''),
+      ],
+    );
+  }
+
+  /// The known fields of a `fields` list, in order.
+  static List<TemplateField> listFromJson(Object? list) => [
+    for (final f in list is List ? list : const [])
+      if (f is Map) ?TemplateField.fromJson(f.cast<String, dynamic>()),
+  ];
+
+  Map<String, Object?> toJson() => {
+    'key': key,
+    'type': type.name,
+    'label_ar': labelAr,
+    'label_en': labelEn,
+    'required': isRequired,
+    'other': allowsOther,
+    'options': [for (final o in options) o.toJson()],
+  };
 }
 
 @freezed
@@ -160,6 +253,9 @@ abstract class TemplateVersion with _$TemplateVersion {
     @Default('side_by_side') String layout,
     String? approvedOn,
     @Default(<TemplateSection>[]) List<TemplateSection> sections,
+
+    /// The template's form fields, filled under the procedure in the wizard.
+    @Default(<TemplateField>[]) List<TemplateField> fields,
   }) = _TemplateVersion;
 
   const TemplateVersion._();
@@ -180,6 +276,7 @@ abstract class TemplateVersion with _$TemplateVersion {
       for (final s in (j['sections'] as List?) ?? const [])
         if (s is Map) TemplateSection.fromJson(s.cast<String, dynamic>()),
     ]..sort((a, b) => a.ordinal.compareTo(b.ordinal)),
+    fields: TemplateField.listFromJson(j['fields']),
   );
 }
 

@@ -14,6 +14,7 @@ use App\Modules\Consent\Enums\ConsentKind;
 use App\Modules\Consent\Enums\ConsentStatus;
 use App\Modules\Consent\Enums\CustomizationMode;
 use App\Modules\Consent\Enums\OcrJobStatus;
+use App\Modules\Consent\Library\TemplateFields;
 use App\Modules\Consent\Models\Clinic;
 use App\Modules\Consent\Models\ConsentCustomization;
 use App\Modules\Consent\Models\ConsentFile;
@@ -69,12 +70,13 @@ final class CreateConsent
         $ga = $new->gaPlanned ? $this->composer->compose(new CompositionInput(
             ConsentKind::Ga, $new->procedures, false, false, $new->isMinor, $demo,
         )) : null;
+        $answers = self::fieldAnswers($new, $main);
         // §9.5: the name, national ID and mobile the content uses must exist; they are filled when the document is shown.
         $values = PatientPlaceholders::values($patient);
         PatientPlaceholders::assertRequiredPresent([...$main->blocks, ...($ga === null ? [] : $ga->blocks)], $values);
 
         try {
-            $record = DB::transaction(fn (): ConsentRecord => $this->write($consents, $new, $main, $ga, $idempotencyKey, $ocrJob));
+            $record = DB::transaction(fn (): ConsentRecord => $this->write($consents, $new, $main, $ga, $idempotencyKey, $ocrJob, $answers));
         } catch (QueryException $e) {
             // A concurrent double tap lost the race on the idempotency unique index: return the winner's record.
             if ($idempotencyKey !== null && ($existing = $this->replay($consents, $idempotencyKey)) !== null) {
@@ -86,7 +88,8 @@ final class CreateConsent
         return $consents->findOrFail($record->id);
     }
 
-    private function write(ConsentDirectory $consents, NewConsent $new, Composition $main, ?Composition $ga, ?string $idempotencyKey, ?OcrJob $ocrJob): ConsentRecord
+    /** @param array<int, array<string, mixed>> $answers 1-based procedure index => its normalised field answers */
+    private function write(ConsentDirectory $consents, NewConsent $new, Composition $main, ?Composition $ga, ?string $idempotencyKey, ?OcrJob $ocrJob, array $answers): ConsentRecord
     {
         $scope = $consents->scope;
         $sheetId = $ocrJob === null ? null : $this->examSheetOf($ocrJob, $new->patientId);
@@ -114,6 +117,8 @@ final class CreateConsent
                 'consent_id' => $record->id, 'procedure_id' => $new->procedures[$n - 1]->procedureId,
                 'template_version_id' => $resolved->version->id, 'ordinal' => $n,
                 'placeholders' => self::placeholders($new->procedures[$n - 1]->placeholders),
+                // An object even when empty, so the column reads `{}`.
+                'fields' => (object) ($answers[$n] ?? []),
             ]);
         }
         $this->firstRevision($record, $main, $scope->user->id);
@@ -149,6 +154,24 @@ final class CreateConsent
             'consent_id' => $record->id, 'revision_no' => 1, 'mode' => CustomizationMode::SavedVersion,
             'author_id' => $authorId, 'content' => $composition->blocks, 'is_current' => true,
         ]);
+    }
+
+    /**
+     * The doctor's answers to each procedure's template fields, checked against the version that procedure resolved to
+     * (unknown fields or options, missing required ones: 422 on `procedures.{i}.fields.{key}`), normalised.
+     *
+     * @return array<int, array<string, mixed>> 1-based procedure index => answers
+     */
+    private static function fieldAnswers(NewConsent $new, Composition $main): array
+    {
+        $errors = FieldErrors::make();
+        $answers = [];
+        foreach ($main->procedureVersions as $n => $resolved) {
+            $answers[$n] = TemplateFields::answers($resolved->version->fields, $new->procedures[$n - 1]->fields, 'procedures.'.($n - 1).'.fields', $errors);
+        }
+        $errors->throwIfAny();
+
+        return $answers;
     }
 
     /** The record an earlier request with this key created (the treatment or general one, never its GA record). */

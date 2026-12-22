@@ -66,7 +66,9 @@ void main() {
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('consent-customize'))).onPressed, isNotNull);
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('consent-present'))).onPressed, isNotNull);
 
-      await tester.scrollUntilVisible(find.byKey(const Key('consent-ga-card')), -300, scrollable: find.byType(Scrollable).first);
+      // Back to the top (the header also lists the procedure's form fields), then into the GA record.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.byKey(const Key('consent-ga-card')));
       await pumpUntil(tester, find.byKey(const Key('consent-parent-card')));
       expect(find.text('إقرار التخدير العام'), findsOneWidget);

@@ -14,6 +14,7 @@ final class ParsedTemplate
     /**
      * @param  list<SectionData>  $sections
      * @param  array<string, int>  $lines  The file line of each header key, for later errors.
+     * @param  list<array{key: string, type: string, label_ar: string, label_en: string, required: bool, other: bool, options: list<array{key: string, label_ar: string, label_en: string}>}>  $fields  The `@field` blocks, in file order.
      */
     public function __construct(
         public readonly string $code,
@@ -26,6 +27,7 @@ final class ParsedTemplate
         public readonly bool $selectable,
         public readonly array $sections,
         public readonly array $lines,
+        public readonly array $fields = [],
     ) {}
 
     public function line(string $key): int

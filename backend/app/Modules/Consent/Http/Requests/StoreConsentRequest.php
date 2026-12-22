@@ -55,11 +55,13 @@ class StoreConsentRequest extends FormRequest
             'kind' => ['required', 'in:treatment,general'],
             'general_template_id' => ['nullable', 'required_if:kind,general', 'prohibited_unless:kind,general', 'uuid'],
             'procedures' => ['nullable', 'required_if:kind,treatment', 'prohibited_unless:kind,treatment', 'array', 'max:'.self::PROCEDURES_MAX],
-            'procedures.*' => ['required', 'array:procedure_id,placeholders'],
+            'procedures.*' => ['required', 'array:procedure_id,placeholders,fields'],
             'procedures.*.procedure_id' => ['required', 'uuid'],
             'procedures.*.placeholders' => ['nullable', 'array:'.implode(',', ContentRules::PROCEDURE_PLACEHOLDERS)],
             'procedures.*.placeholders.tooth' => ['nullable', 'string', 'max:'.self::TOOTH_MAX],
             'procedures.*.placeholders.area' => ['nullable', 'string', 'max:'.self::PLACEHOLDER_MAX],
+            // The template's own fields, `{key: answer}`: checked against the resolved version (TemplateFields).
+            'procedures.*.fields' => ['nullable', 'array'],
             'local_anaesthesia' => ['required', 'boolean'],
             'radiography' => ['required', 'boolean'],
             // A GA record hangs off a treatment record (plan §4.4), so GA is planned only with a treatment consent.
@@ -91,6 +93,7 @@ class StoreConsentRequest extends FormRequest
             'procedures.*.placeholders.array' => 'الحقول المتاحة هي رقم السن والمنطقة فقط.',
             'department.max' => 'اسم القسم أو الوحدة أطول من '.self::DEPARTMENT_MAX.' حرفًا.',
             'department.string' => 'اسم القسم أو الوحدة غير صالح.',
+            'procedures.*.fields.array' => 'حقول الإجراء تُرسل كائنًا: {"المفتاح": القيمة}.',
         ]);
     }
 
@@ -105,7 +108,7 @@ class StoreConsentRequest extends FormRequest
                 foreach ((array) ($p['placeholders'] ?? []) as $name => $value) {
                     $placeholders[(string) $name] = is_string($value) ? $value : null;
                 }
-                $procedures[] = new ProcedureSelection((string) $p['procedure_id'], $placeholders);
+                $procedures[] = new ProcedureSelection((string) $p['procedure_id'], $placeholders, (array) ($p['fields'] ?? []));
             }
         }
         $ocrJobId = $this->validated('ocr_job_id');

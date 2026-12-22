@@ -18,6 +18,7 @@ use App\Modules\Consent\Library\Import\TemplateFileParser;
 use App\Modules\Consent\Library\Import\TemplateImporter;
 use App\Modules\Consent\Library\LibraryPresenter;
 use App\Modules\Consent\Library\SectionData;
+use App\Modules\Consent\Library\TemplateFields;
 use App\Modules\Consent\Library\TemplateLibrary;
 use App\Modules\Consent\Models\ConsentTemplate;
 use App\Modules\Consent\Models\DentalSpecialty;
@@ -280,6 +281,8 @@ final class AdminTemplateController
             ...LibraryPresenter::adminVersionRow($version),
             'template' => LibraryPresenter::summary($version->template, $version),
             'sections' => $version->sections->sortBy('ordinal')->map(fn ($s): array => LibraryPresenter::section($s))->values()->all(),
+            // Read-only here: fields are written by the template file importer.
+            'fields' => TemplateFields::definitions($version->fields),
         ];
     }
 

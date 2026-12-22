@@ -31,6 +31,7 @@ String wizardIssueText(AppLocalizations l10n, WizardIssue issue) => switch (issu
   WizardIssue.tooManyProcedures => l10n.wizardMaxReached,
   WizardIssue.invalidTooth => l10n.wizardIssueInvalidTooth,
   WizardIssue.areaTooLong => l10n.wizardAreaTooLong,
+  WizardIssue.requiredField => l10n.wizardIssueRequiredField,
 };
 
 /// The title and introduction of a step.

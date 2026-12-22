@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$WizardProcedure {
 
- Procedure get procedure; String get tooth; String get area;
+ Procedure get procedure; String get tooth; String get area;/// By field key; a field not answered yet has no entry.
+ Map<String, FieldAnswer> get answers;
 /// Create a copy of WizardProcedure
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $WizardProcedureCopyWith<WizardProcedure> get copyWith => _$WizardProcedureCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as WizardProcedure;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WizardProcedure&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.tooth, _this.tooth) || other.tooth == _this.tooth)&&(identical(other.area, _this.area) || other.area == _this.area));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WizardProcedure&&(identical(other.procedure, _this.procedure) || other.procedure == _this.procedure)&&(identical(other.tooth, _this.tooth) || other.tooth == _this.tooth)&&(identical(other.area, _this.area) || other.area == _this.area)&&const DeepCollectionEquality().equals(other.answers, _this.answers));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WizardProcedure;
-  return Object.hash(runtimeType,_this.procedure,_this.tooth,_this.area);
+  return Object.hash(runtimeType,_this.procedure,_this.tooth,_this.area,const DeepCollectionEquality().hash(_this.answers));
 }
 
 @override
 String toString() {
   final _this = this as WizardProcedure;
-  return 'WizardProcedure(procedure: ${_this.procedure}, tooth: ${_this.tooth}, area: ${_this.area})';
+  return 'WizardProcedure(procedure: ${_this.procedure}, tooth: ${_this.tooth}, area: ${_this.area}, answers: ${_this.answers})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $WizardProcedureCopyWith<$Res>  {
   factory $WizardProcedureCopyWith(WizardProcedure value, $Res Function(WizardProcedure) _then) = _$WizardProcedureCopyWithImpl;
 @useResult
 $Res call({
- Procedure procedure, String tooth, String area
+ Procedure procedure, String tooth, String area, Map<String, FieldAnswer> answers
 });
 
 
@@ -68,12 +69,13 @@ class _$WizardProcedureCopyWithImpl<$Res>
 
 /// Create a copy of WizardProcedure
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? procedure = null,Object? tooth = null,Object? area = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? procedure = null,Object? tooth = null,Object? area = null,Object? answers = null,}) {
   return _then(WizardProcedure(
 procedure: null == procedure ? _self.procedure : procedure // ignore: cast_nullable_to_non_nullable
 as Procedure,tooth: null == tooth ? _self.tooth : tooth // ignore: cast_nullable_to_non_nullable
 as String,area: null == area ? _self.area : area // ignore: cast_nullable_to_non_nullable
-as String,
+as String,answers: null == answers ? _self.answers : answers // ignore: cast_nullable_to_non_nullable
+as Map<String, FieldAnswer>,
   ));
 }
 /// Create a copy of WizardProcedure
@@ -167,10 +169,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Procedure procedure,  String tooth,  String area)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Procedure procedure,  String tooth,  String area,  Map<String, FieldAnswer> answers)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WizardProcedure() when $default != null:
-return $default(_that.procedure,_that.tooth,_that.area);case _:
+return $default(_that.procedure,_that.tooth,_that.area,_that.answers);case _:
   return orElse();
 
 }
@@ -188,10 +190,10 @@ return $default(_that.procedure,_that.tooth,_that.area);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Procedure procedure,  String tooth,  String area)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Procedure procedure,  String tooth,  String area,  Map<String, FieldAnswer> answers)  $default,) {final _that = this;
 switch (_that) {
 case _WizardProcedure():
-return $default(_that.procedure,_that.tooth,_that.area);case _:
+return $default(_that.procedure,_that.tooth,_that.area,_that.answers);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +210,10 @@ return $default(_that.procedure,_that.tooth,_that.area);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Procedure procedure,  String tooth,  String area)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Procedure procedure,  String tooth,  String area,  Map<String, FieldAnswer> answers)?  $default,) {final _that = this;
 switch (_that) {
 case _WizardProcedure() when $default != null:
-return $default(_that.procedure,_that.tooth,_that.area);case _:
+return $default(_that.procedure,_that.tooth,_that.area,_that.answers);case _:
   return null;
 
 }
@@ -223,12 +225,21 @@ return $default(_that.procedure,_that.tooth,_that.area);case _:
 
 
 class _WizardProcedure extends WizardProcedure {
-  const _WizardProcedure({required this.procedure, this.tooth = '', this.area = ''}): super._();
+  const _WizardProcedure({required this.procedure, this.tooth = '', this.area = '',  Map<String, FieldAnswer> answers = const <String, FieldAnswer>{}}): _answers = answers,super._();
   
 
 @override final  Procedure procedure;
 @override@JsonKey() final  String tooth;
 @override@JsonKey() final  String area;
+/// By field key; a field not answered yet has no entry.
+ final  Map<String, FieldAnswer> _answers;
+/// By field key; a field not answered yet has no entry.
+@override@JsonKey() Map<String, FieldAnswer> get answers {
+  if (_answers is EqualUnmodifiableMapView) return _answers;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_answers);
+}
+
 
 /// Create a copy of WizardProcedure
 /// with the given fields replaced by the non-null parameter values.
@@ -240,18 +251,18 @@ _$WizardProcedureCopyWith<_WizardProcedure> get copyWith => __$WizardProcedureCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WizardProcedure&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.tooth, tooth) || other.tooth == tooth)&&(identical(other.area, area) || other.area == area));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WizardProcedure&&(identical(other.procedure, procedure) || other.procedure == procedure)&&(identical(other.tooth, tooth) || other.tooth == tooth)&&(identical(other.area, area) || other.area == area)&&const DeepCollectionEquality().equals(other.answers, _answers));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,procedure,tooth,area);
+    return Object.hash(runtimeType,procedure,tooth,area,const DeepCollectionEquality().hash(_answers));
 }
 
 @override
 String toString() {
-    return 'WizardProcedure(procedure: $procedure, tooth: $tooth, area: $area)';
+    return 'WizardProcedure(procedure: $procedure, tooth: $tooth, area: $area, answers: $answers)';
 }
 
 
@@ -262,7 +273,7 @@ abstract mixin class _$WizardProcedureCopyWith<$Res> implements $WizardProcedure
   factory _$WizardProcedureCopyWith(_WizardProcedure value, $Res Function(_WizardProcedure) _then) = __$WizardProcedureCopyWithImpl;
 @override @useResult
 $Res call({
- Procedure procedure, String tooth, String area
+ Procedure procedure, String tooth, String area, Map<String, FieldAnswer> answers
 });
 
 
@@ -279,12 +290,13 @@ class __$WizardProcedureCopyWithImpl<$Res>
 
 /// Create a copy of WizardProcedure
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? procedure = null,Object? tooth = null,Object? area = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? procedure = null,Object? tooth = null,Object? area = null,Object? answers = null,}) {
   return _then(_WizardProcedure(
 procedure: null == procedure ? _self.procedure : procedure // ignore: cast_nullable_to_non_nullable
 as Procedure,tooth: null == tooth ? _self.tooth : tooth // ignore: cast_nullable_to_non_nullable
 as String,area: null == area ? _self.area : area // ignore: cast_nullable_to_non_nullable
-as String,
+as String,answers: null == answers ? _self._answers : answers // ignore: cast_nullable_to_non_nullable
+as Map<String, FieldAnswer>,
   ));
 }
 

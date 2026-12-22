@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $template_version_id
  * @property int $ordinal
  * @property array<string, string|null> $placeholders
+ * @property array<string, mixed> $fields The doctor's answers to the template's fields (App\Modules\Consent\Library\TemplateFields).
  */
 class ConsentProcedure extends Model
 {
@@ -29,6 +30,7 @@ class ConsentProcedure extends Model
         return [
             'ordinal' => 'integer',
             'placeholders' => 'array',
+            'fields' => 'array',
         ];
     }
 

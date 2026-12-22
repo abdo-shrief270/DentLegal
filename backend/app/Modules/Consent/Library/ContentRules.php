@@ -112,16 +112,12 @@ final class ContentRules
             $errors[] = ['line' => 0, 'code' => 'no_latin_letters', 'message' => 'النص الإنجليزي لا يحتوي على حروف لاتينية.'];
         }
 
-        $d = self::DIGIT;
         foreach (explode("\n", $text) as $i => $line) {
-            if (preg_match("/{$d}[\\s\\x{00A0}]*[%٪]|[%٪][\\s\\x{00A0}]*{$d}/u", $line) === 1
-                || preg_match("/{$d}\\s*(per\\s*cent|percent|بالمائة|بالمئة|في\\s*المائة|في\\s*المئة)/iu", $line) === 1) {
-                $errors[] = ['line' => $i, 'code' => 'percentage_not_allowed', 'message' => 'النسب المئوية غير مسموحة: صِف المخاطر وصفًا نوعيًا.'];
+            $rates = self::rateErrors($line);
+            foreach ($rates as $e) {
+                $errors[] = ['line' => $i, ...$e];
             }
-            if (preg_match("/{$d}+\\s*(in|out\\s+of|of\\s+every|in\\s+every)\\s+{$d}/iu", $line) === 1
-                || preg_match("/{$d}+\\s*(من\\s*كل|من\\s*أصل|في\\s*كل|لكل)\\s*{$d}/u", $line) === 1) {
-                $errors[] = ['line' => $i, 'code' => 'risk_rate_not_allowed', 'message' => 'معدلات المخاطر الرقمية (مثل «1 من كل 1000») غير مسموحة: صِف المخاطر وصفًا نوعيًا.'];
-            } elseif (preg_match('/\b(one|a)\s+in\s+(every\s+)?(ten|hundred|a\s+hundred|thousand|a\s+thousand)\b|واحد\s+(من\s+كل|من\s+أصل|في\s+كل)/iu', $line) === 1) {
+            if (! in_array('risk_rate_not_allowed', array_column($rates, 'code'), true) && preg_match('/\b(one|a)\s+in\s+(every\s+)?(ten|hundred|a\s+hundred|thousand|a\s+thousand)\b|واحد\s+(من\s+كل|من\s+أصل|في\s+كل)/iu', $line) === 1) {
                 $warnings[] = ['line' => $i, 'message' => 'يبدو أن النص يتضمن معدلَ خطر مكتوبًا بالكلمات؛ صِف المخاطر وصفًا نوعيًا.'];
             }
 
@@ -144,6 +140,57 @@ final class ContentRules
         }
 
         return ['errors' => $errors, 'warnings' => $warnings];
+    }
+
+    /**
+     * Problems with one label of a template field (docs/dental-consent-template-format.md, `@field`): a single line of
+     * plain text, up to [max] characters, with Arabic letters (`ar`) or Latin letters (`en`), no markup, no `|` (the
+     * option separator) and, as everywhere, no percentages or numeric risk rates.
+     *
+     * @return list<array{code: string, message: string}>
+     */
+    public static function label(string $text, string $lang, int $max): array
+    {
+        $label = $lang === 'ar' ? 'العربي' : 'الإنجليزي';
+        if (trim($text) === '') {
+            return [['code' => 'label_missing', 'message' => "العنوان {$label} مفقود."]];
+        }
+        $errors = [];
+        if (mb_strlen($text) > $max) {
+            $errors[] = ['code' => 'label_too_long', 'message' => "العنوان {$label} أطول من {$max} حرفًا."];
+        }
+        if ($lang === 'ar' && preg_match('/\p{Arabic}/u', $text) !== 1) {
+            $errors[] = ['code' => 'no_arabic_letters', 'message' => 'العنوان العربي لا يحتوي على حروف عربية.'];
+        }
+        if ($lang === 'en' && preg_match('/[A-Za-z]/', $text) !== 1) {
+            $errors[] = ['code' => 'no_latin_letters', 'message' => 'العنوان الإنجليزي لا يحتوي على حروف لاتينية.'];
+        }
+        if (preg_match('/[<>|]|\{\{|\}\}|\*\*/u', $text) === 1) {
+            $errors[] = ['code' => 'label_markup', 'message' => 'العنوان نص عادي: بلا وسوم ولا ** ولا {{…}} ولا «|».'];
+        }
+
+        return [...$errors, ...self::rateErrors($text)];
+    }
+
+    /**
+     * Percentages and numeric risk rates on one line (plan §6.6).
+     *
+     * @return list<array{code: string, message: string}>
+     */
+    private static function rateErrors(string $line): array
+    {
+        $d = self::DIGIT;
+        $errors = [];
+        if (preg_match("/{$d}[\\s\\x{00A0}]*[%٪]|[%٪][\\s\\x{00A0}]*{$d}/u", $line) === 1
+            || preg_match("/{$d}\\s*(per\\s*cent|percent|بالمائة|بالمئة|في\\s*المائة|في\\s*المئة)/iu", $line) === 1) {
+            $errors[] = ['code' => 'percentage_not_allowed', 'message' => 'النسب المئوية غير مسموحة: صِف المخاطر وصفًا نوعيًا.'];
+        }
+        if (preg_match("/{$d}+\\s*(in|out\\s+of|of\\s+every|in\\s+every)\\s+{$d}/iu", $line) === 1
+            || preg_match("/{$d}+\\s*(من\\s*كل|من\\s*أصل|في\\s*كل|لكل)\\s*{$d}/u", $line) === 1) {
+            $errors[] = ['code' => 'risk_rate_not_allowed', 'message' => 'معدلات المخاطر الرقمية (مثل «1 من كل 1000») غير مسموحة: صِف المخاطر وصفًا نوعيًا.'];
+        }
+
+        return $errors;
     }
 
     /**

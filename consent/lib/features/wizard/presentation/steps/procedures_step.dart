@@ -12,6 +12,7 @@ import '../../../library/domain/library_models.dart';
 import '../../../library/presentation/library_providers.dart';
 import '../../domain/wizard_state.dart';
 import '../wizard_controller.dart';
+import '../widgets/procedure_fields.dart';
 import '../widgets/tooth_chart_sheet.dart';
 import '../widgets/wizard_widgets.dart';
 
@@ -227,7 +228,8 @@ class _ProcedureOption extends ConsumerWidget {
   }
 }
 
-/// A chosen procedure: its place, drag handle and arrows, the tooth and area blanks, and remove.
+/// A chosen procedure: its place, drag handle and arrows, the tooth and area blanks, its template's form fields, and
+/// remove.
 class _ChosenProcedure extends ConsumerStatefulWidget {
   const _ChosenProcedure({super.key, required this.index, required this.count, required this.item, required this.unpublished, required this.showErrors});
 
@@ -396,6 +398,7 @@ class _ChosenProcedureState extends ConsumerState<_ChosenProcedure> {
             ),
             const SizedBox(height: 4),
             Text(l10n.wizardToothHint, style: TextStyle(fontSize: 11.5, color: AppColors.faint)),
+            ProcedureFieldsEditor(item: p, showErrors: widget.showErrors),
           ],
         ),
       ),

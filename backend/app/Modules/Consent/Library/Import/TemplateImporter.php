@@ -73,7 +73,7 @@ final class TemplateImporter
                 $latest = $template->versions()->orderByDesc('version_no')->first();
                 $draft = $latest?->status === TemplateVersionStatus::Draft ? $latest : $this->library->newVersion($template);
             }
-            $this->library->replaceSections($draft, $parsed->sections, $parsed->layout);
+            $this->library->replaceSections($draft, $parsed->sections, $parsed->layout, $parsed->fields);
             $this->audit->record('dc.template_imported', null, $draft, ['code' => $template->code, 'version_no' => $draft->version_no]);
             $report->templateId = $template->id;
             $report->versionId = $draft->id;

@@ -98,8 +98,34 @@ void main() {
     // Likewise `header.patient.sex` and `header.department` (the paper form's «الجنس» and «القسم / الوحدة»).
     ((json['header'] as Map<String, Object?>)['patient'] as Map<String, Object?>).putIfAbsent('sex', () => null);
     (json['header'] as Map<String, Object?>).putIfAbsent('department', () => null);
+    // Likewise every procedure carries its resolved template fields (`[]` without any).
+    for (final p in (json['header'] as Map<String, Object?>)['procedures'] as List) {
+      (p as Map<String, Object?>).putIfAbsent('fields', () => <Object?>[]);
+    }
     final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
     expect(DocumentHash.documentJson(model), json);
     expect(DocumentHash.of(model), DocumentHash.ofJson(json));
+
+    // A procedure's fields round-trip exactly: every option with `checked`, the Other text, the text value.
+    final procedures = (json['header'] as Map<String, Object?>)['procedures'] as List;
+    (procedures.first as Map<String, Object?>)['fields'] = [
+      {
+        'key': 'medical_history',
+        'type': 'checkboxes',
+        'label_ar': 'التاريخ الطبي',
+        'label_en': 'Medical History',
+        'options': [
+          {'key': 'diabetes', 'label_ar': 'سكري', 'label_en': 'Diabetes', 'checked': true},
+          {'key': 'smoking', 'label_ar': 'تدخين', 'label_en': 'Smoking', 'checked': false},
+        ],
+        'other': 'ربو',
+        'text': null,
+      },
+      {'key': 'canals', 'type': 'text', 'label_ar': 'عدد القنوات', 'label_en': 'Canals', 'options': <Object?>[], 'other': null, 'text': '3'},
+    ];
+    final withFields = ConsentDocument.fromJson(json.cast<String, dynamic>());
+    expect(withFields.header.procedures.first.fields.first.options.first.checked, isTrue);
+    expect(DocumentHash.documentJson(withFields), json);
+    expect(DocumentHash.of(withFields), DocumentHash.ofJson(json));
   });
 }

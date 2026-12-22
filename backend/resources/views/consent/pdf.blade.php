@@ -67,6 +67,12 @@ table.decl .q { color: #12467a; font-weight: bold; }
 .cb { display: inline-block; width: 2.6mm; height: 2.6mm; border: 0.8pt solid #1b2430; vertical-align: -0.4mm; margin-inline-end: 1mm; background: #fff; }
 .cb.on { background: #12467a; border-color: #12467a; }
 .seq { margin-bottom: 2mm; }
+/* A procedure's template fields, under it in the "1-" row: bold label, then every option with its box. */
+.pf { margin: 0.4mm 0 0.8mm; padding-inline-start: 4mm; font-size: 8.5pt; line-height: 1.6; }
+.pf-label { font-weight: bold; color: #10243e; margin-inline-end: 2mm; }
+.pf .opt { margin-inline-end: 2.5mm; }
+.pf-text { unicode-bidi: plaintext; }
+.pf-blank { display: inline-block; min-width: 30mm; border-bottom: 0.5pt dotted #1b2430; }
 
 /* Signatures: the signatory on the right, the physician's confirmation on the left. */
 table.sign { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
@@ -214,12 +220,38 @@ svg.tooth { margin: 0.6mm 0; }
         <div class="q">1- My Physician Has Scheduled Me For This Procedure:</div>
         @foreach ($procedures as $procedure)
         <div>{!! $box(true) !!}<strong>{{ $procedure['name_en'] }}</strong>@foreach ($procedure['details'] as [$ar, $en, $value]) — {{ $en }} {{ $value }}@endforeach</div>
+        @foreach ($procedure['fields'] as $field)
+        <div class="pf">
+            <span class="pf-label">{{ $field['label_en'] }}:</span>
+            @if ($field['type'] === 'text')
+            @if ($field['text'] !== null)<span class="ltr">{{ $field['text'] }}</span>@else<span class="pf-blank"></span>@endif
+            @else
+            @foreach ($field['options'] as [$ar, $en, $on])
+            <span class="opt">{!! $box($on) !!}{{ $en }}</span>
+            @endforeach
+            @if ($field['other'] !== null)<span class="opt">{!! $box(true) !!}Other ({{ $field['other'] }})</span>@endif
+            @endif
+        </div>
+        @endforeach
         @endforeach
     </td>
     <td class="ar" lang="ar">
         <div class="q">1- أعلم أن الطبيب أمر بالإجراء التالي:</div>
         @foreach ($procedures as $procedure)
         <div>{!! $box(true) !!}<strong>{{ $procedure['name_ar'] }}</strong>@foreach ($procedure['details'] as [$ar, $en, $value]) — {{ $ar }} <span class="ltr">{{ $value }}</span>@endforeach</div>
+        @foreach ($procedure['fields'] as $field)
+        <div class="pf">
+            <span class="pf-label">{{ $field['label_ar'] }}:</span>
+            @if ($field['type'] === 'text')
+            @if ($field['text'] !== null)<span class="pf-text">{{ $field['text'] }}</span>@else<span class="pf-blank"></span>@endif
+            @else
+            @foreach ($field['options'] as [$ar, $en, $on])
+            <span class="opt">{!! $box($on) !!}{{ $ar }}</span>
+            @endforeach
+            @if ($field['other'] !== null)<span class="opt">{!! $box(true) !!}أخرى ({{ $field['other'] }})</span>@endif
+            @endif
+        </div>
+        @endforeach
         @endforeach
     </td>
 </tr>

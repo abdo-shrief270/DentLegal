@@ -255,7 +255,7 @@ class ConsentApiTest extends TestCase
         $this->assertNull($header['department']);
         $this->assertSame('إقرار موافقة مستنيرة', $header['title_ar']);
         $this->assertSame('Informed consent', $header['title_en']);
-        $this->assertSame([['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '36']], ['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '48']]], $header['procedures']);
+        $this->assertSame([['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '36'], 'fields' => []], ['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '48'], 'fields' => []]], $header['procedures']);
         $this->assertSame(now()->toDateString(), $header['date']);
         $this->assertSame(['key', 'group', 'procedure_index', 'section_type', 'condition', 'dedupe_key', 'edit_policy', 'mandatory', 'review_on_change', 'body_ar', 'body_en', 'source'], array_keys($doc['blocks'][0]));
         $this->assertEquals(ConsentCustomization::query()->where('consent_id', $id)->sole()->content, $doc['blocks']);

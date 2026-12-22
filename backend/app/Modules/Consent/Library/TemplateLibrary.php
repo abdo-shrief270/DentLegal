@@ -62,6 +62,7 @@ final class TemplateLibrary
                 'version_no' => ($latest->version_no ?? 0) + 1,
                 'status' => TemplateVersionStatus::Draft,
                 'layout' => $latest->layout ?? LanguageLayout::SideBySide,
+                'fields' => $latest->fields ?? [],
             ]);
             if ($latest !== null) {
                 $this->writeSections($version, $latest->sections->sortBy('ordinal')->map(fn (TemplateSection $s) => SectionData::fromModel($s))->values()->all());
@@ -73,20 +74,25 @@ final class TemplateLibrary
     }
 
     /**
-     * Replaces the whole ordered section list of a draft.
+     * Replaces the whole ordered section list of a draft, and its `@field` definitions when [fields] is given (the
+     * importer does; the portal's editor keeps them as they are).
      *
      * @param  list<SectionData>  $sections
+     * @param  list<array<string, mixed>>|null  $fields
      */
-    public function replaceSections(TemplateVersion $version, array $sections, ?LanguageLayout $layout = null): TemplateVersion
+    public function replaceSections(TemplateVersion $version, array $sections, ?LanguageLayout $layout = null, ?array $fields = null): TemplateVersion
     {
         try {
-            return DB::transaction(function () use ($version, $sections, $layout): TemplateVersion {
+            return DB::transaction(function () use ($version, $sections, $layout, $fields): TemplateVersion {
                 $version = TemplateVersion::query()->lockForUpdate()->findOrFail($version->id);
                 if ($version->status !== TemplateVersionStatus::Draft) {
                     throw self::notDraft();
                 }
                 if ($layout !== null && $layout !== $version->layout) {
                     $version->update(['layout' => $layout]);
+                }
+                if ($fields !== null && $fields !== $version->fields) {
+                    $version->update(['fields' => $fields]);
                 }
                 $version->sections()->delete();
                 $this->writeSections($version, $sections);
@@ -128,7 +134,7 @@ final class TemplateLibrary
                     'approved_on' => $approvedOn,
                     'published_by' => $by->id,
                     'published_at' => now(),
-                    'content_hash' => self::contentHash($sections->map(fn (TemplateSection $s) => SectionData::fromModel($s))->values()->all()),
+                    'content_hash' => self::contentHash($sections->map(fn (TemplateSection $s) => SectionData::fromModel($s))->values()->all(), TemplateFields::definitions($version->fields)),
                 ]);
                 $previous = $template->current_version_id;
                 $template->update(['current_version_id' => $version->id]);
@@ -155,13 +161,18 @@ final class TemplateLibrary
     }
 
     /**
-     * sha256 of the canonical JSON of the ordered sections.
+     * sha256 of the canonical JSON of the ordered sections, followed by the `@field` definitions when there are any (a
+     * version without fields hashes as it always has).
      *
      * @param  list<SectionData>  $sections
+     * @param  list<array<string, mixed>>  $fields
      */
-    public static function contentHash(array $sections): string
+    public static function contentHash(array $sections, array $fields = []): string
     {
         $canonical = array_map(fn (SectionData $s, int $i): array => $s->canonical($i + 1), $sections, array_keys($sections));
+        if ($fields !== []) {
+            $canonical = ['sections' => $canonical, 'fields' => $fields];
+        }
 
         return hash('sha256', json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }

@@ -511,7 +511,15 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
     final number = 'DC-${at.year}-${(++_sequence).toString().padLeft(6, '0')}';
     final id = 'cs-${++_ids}';
     final gaId = input.gaPlanned ? 'cs-${++_ids}' : null;
-    final headerProcedures = [for (final cp in composed.procedures) HeaderProcedure(nameAr: cp.nameAr, nameEn: cp.nameEn, placeholders: cp.placeholders)];
+    final headerProcedures = [
+      for (final cp in composed.procedures)
+        HeaderProcedure(
+          nameAr: cp.nameAr,
+          nameEn: cp.nameEn,
+          placeholders: cp.placeholders,
+          fields: [for (final f in cp.templateFields) HeaderField.resolve(f, cp.fields[f.key])],
+        ),
+    ];
     final general = input.kind == ConsentKind.general ? fakeTemplates.where((t) => t.$1 == input.generalTemplateId).firstOrNull : null;
 
     Consent consent(String id, String number, ConsentKind kind, FakeComposition c, {String? ga, String? parent}) => Consent(
