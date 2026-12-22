@@ -42,6 +42,7 @@ class HttpPatientRepository implements PatientRepository {
           '/dc/patients',
           body: {
             ..._fields(patient),
+            if (patient.sex != null) 'sex': patient.sex!.name,
             if (patient.idDocumentChecked) 'id_document_checked': true,
             if (confirmFileNoDuplicate) 'confirm_file_no_duplicate': true,
           },

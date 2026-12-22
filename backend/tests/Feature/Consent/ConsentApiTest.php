@@ -14,6 +14,7 @@ use App\Modules\Consent\Models\ConsentEvent;
 use App\Modules\Consent\Models\ConsentProcedure;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentTemplate;
+use App\Modules\Consent\Models\Patient;
 use App\Modules\Consent\Models\Procedure;
 use App\Modules\Consent\Models\TreatmentEpisode;
 use App\Modules\Consent\Records\ConsentEvents;
@@ -65,7 +66,7 @@ class ConsentApiTest extends TestCase
             'id' => 1, 'number' => 1, 'kind' => 1, 'status' => 1, 'patient' => 1, 'procedures_count' => 1, 'ga_consent_id' => 1,
             'parent_id' => 1, 'created_at' => 1, 'updated_at' => 1, 'signed_at' => 1, 'doctor' => 1, 'clinic' => 1, 'procedures' => 1,
             'local_anaesthesia' => 1, 'radiography' => 1, 'ga_planned' => 1, 'is_minor' => 1, 'language_layout' => 1,
-            'identity_source' => 1, 'current_revision_no' => 1, 'uses_draft_content' => 1,
+            'department' => 1, 'identity_source' => 1, 'current_revision_no' => 1, 'uses_draft_content' => 1,
             // §12.1
             'verification_code' => 1, 'pdf_sha256' => 1, 'finalized_by' => 1, 'withdrawn_at' => 1, 'superseded_at' => 1,
             'supersedes_id' => 1, 'superseded_by_id' => 1, 'children' => 1,
@@ -248,7 +249,8 @@ class ConsentApiTest extends TestCase
         $this->assertStringContainsString('expires=', $header['clinic']['logo']['url']);
         $this->assertSame(20, $header['clinic']['logo']['height_mm']);
         $this->assertSame(['name' => 'د. طبيب تجريبي', 'licence_no' => 'TEST-LIC-0001'], $header['doctor']);
-        $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781', 'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => null], $header['patient']);
+        $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781', 'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => null, 'sex' => null], $header['patient']);
+        $this->assertNull($header['department']);
         $this->assertSame('إقرار موافقة مستنيرة', $header['title_ar']);
         $this->assertSame('Informed consent', $header['title_en']);
         $this->assertSame([['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '36']], ['name_ar' => 'إجراء تجريبي', 'name_en' => 'Test procedure', 'placeholders' => ['tooth' => '48']]], $header['procedures']);
@@ -262,6 +264,33 @@ class ConsentApiTest extends TestCase
         $this->assertSame(['revision_no' => 1], $events[1]->metadata);
         $this->assertSame($events[0]->hash, $events[1]->prev_hash);
         $this->assertTrue(app(ConsentEvents::class)->verify($id)->ok);
+    }
+
+    public function test_the_department_and_the_patients_sex_go_into_the_document_header(): void
+    {
+        $ga = $this->templateWith(TemplateKind::Ga, [[SectionType::Risks, SectionCondition::Always, null, 'ga risk']]);
+        Patient::query()->findOrFail($this->patientId)->update(['sex' => 'male']);
+
+        // Trimmed, whitespace collapsed; the GA record of the same episode carries it too.
+        $data = $this->createConsent(['department' => "  قسم   التقويم\t", 'ga_planned' => true])->assertCreated()->json('data');
+        $this->assertSame('قسم التقويم', $data['department']);
+        $this->assertSame('قسم التقويم', ConsentRecord::query()->findOrFail($data['ga_consent_id'])->department);
+
+        $header = $this->postJson("/api/v1/dc/consents/{$data['id']}/preview", [], $this->headers())->assertOk()->json('data.header');
+        $this->assertSame('قسم التقويم', $header['department']);
+        $this->assertSame('male', $header['patient']['sex']);
+        $this->assertSame(['clinic', 'doctor', 'patient', 'department', 'date'], array_slice(array_keys($header), 0, 5));
+
+        // A general consent (no procedures step) takes it as well; blank is no department.
+        $general = $this->templateWith(TemplateKind::General, [[SectionType::Description], [SectionType::PatientAck]]);
+        $body = ['kind' => 'general', 'general_template_id' => $general->id, 'procedures' => null, 'local_anaesthesia' => false];
+        $this->assertSame('Dept. 3', $this->createConsent([...$body, 'department' => 'Dept. 3'])->assertCreated()->json('data.department'));
+        $id = $this->createConsent([...$body, 'department' => '   '])->assertCreated()->assertJsonPath('data.department', null)->json('data.id');
+        $this->assertNull($this->postJson("/api/v1/dc/consents/{$id}/preview", [], $this->headers())->json('data.header.department'));
+
+        $this->createConsent(['department' => str_repeat('ق', 61)])->assertUnprocessable()->assertJsonPath('error.details.codes.department', ['max']);
+        $this->createConsent(['department' => ['x']])->assertUnprocessable()->assertJsonPath('error.details.codes.department', ['string']);
+        $this->assertSame(str_repeat('ق', 60), $this->createConsent(['department' => str_repeat('ق', 60)])->assertCreated()->json('data.department'));
     }
 
     public function test_preview_without_a_logo_or_licence(): void

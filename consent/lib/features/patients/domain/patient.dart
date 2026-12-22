@@ -13,6 +13,20 @@ enum MobileOwner {
   static MobileOwner parse(Object? v) => v == 'guardian' ? guardian : patient;
 }
 
+/// «الجنس / Sex» of the client's paper consent form (docs/dental-consent-api.md §4): optional, typed by staff, never
+/// read from the examination sheet. The API spells it `male` / `female`.
+enum PatientSex {
+  male,
+  female;
+
+  /// The API's value; null (or anything else) is not recorded.
+  static PatientSex? parse(Object? v) => switch (v) {
+    'male' => male,
+    'female' => female,
+    _ => null,
+  };
+}
+
 /// A patient of the acting doctor in the selected clinic (docs/dental-consent-api.md §4, §9.2). The API returns the
 /// national ID and the mobile as their last four digits (the patient's own page gets the mobile masked, `05• •••
 /// 4417`); the file number in full; the age only when it was written on the sheet or typed, never computed.
@@ -29,6 +43,9 @@ abstract class Patient with _$Patient {
     String? mobileMasked,
     @Default(MobileOwner.patient) MobileOwner mobileOwner,
     int? age,
+
+    /// Null when not recorded.
+    PatientSex? sex,
     @Default(0) int consentsCount,
     DateTime? createdAt,
   }) = _Patient;
@@ -36,7 +53,7 @@ abstract class Patient with _$Patient {
   const Patient._();
 
   /// `{"id", "full_name", "identifiers": [{"type": "national_id", "last4"}, {"type": "medical_file_no", "value"}],
-  /// "mobile_last4", "mobile_owner", "age", "mobile_masked" (the patient's own page only), "consents_count",
+  /// "mobile_last4", "mobile_owner", "age", "sex", "mobile_masked" (the patient's own page only), "consents_count",
   /// "created_at"}`. The mobile is never among the identifiers; unknown identifier types are ignored.
   static Patient fromJson(Map<String, dynamic> json) {
     String? last4;
@@ -61,6 +78,7 @@ abstract class Patient with _$Patient {
       mobileMasked: masked is String && masked.trim().isNotEmpty ? masked.trim() : null,
       mobileOwner: MobileOwner.parse(json['mobile_owner']),
       age: age is num ? age.toInt() : int.tryParse('${age ?? ''}'),
+      sex: PatientSex.parse(json['sex']),
       consentsCount: (json['consents_count'] as num?)?.toInt() ?? 0,
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '')?.toUtc(),
     );
@@ -115,6 +133,9 @@ abstract class NewPatient with _$NewPatient {
     String? mobile,
     @Default(MobileOwner.patient) MobileOwner mobileOwner,
     int? age,
+
+    /// «الجنس / Sex»: optional, never read from the sheet.
+    PatientSex? sex,
     String? fileNo,
 
     /// «تم التحقق من وثيقة الهوية»: staff looked at the identity document. Sent on create only; never described as a

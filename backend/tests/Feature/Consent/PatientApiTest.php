@@ -86,6 +86,7 @@ class PatientApiTest extends TestCase
             'mobile_last4' => '0441',
             'mobile_owner' => 'patient',
             'age' => null,
+            'sex' => null,
             'consents_count' => 0,
             'created_at' => $response->json('data.created_at'),
         ]]);
@@ -165,6 +166,30 @@ class PatientApiTest extends TestCase
         $this->create(['full_name' => 'Adult Patient', 'age' => 'thirty'])->assertUnprocessable()->assertJsonPath('error.details.codes.age', ['integer']);
         $this->create(['full_name' => 'Adult Patient', 'age' => '-3'])->assertUnprocessable()->assertJsonPath('error.details.codes.age', ['between']);
         $this->create(['full_name' => 'Adult Patient', 'mobile_owner' => 'neighbour'])->assertUnprocessable()->assertJsonPath('error.details.codes.mobile_owner', ['in']);
+    }
+
+    public function test_the_sex_is_optional_encrypted_and_one_of_two_values(): void
+    {
+        $response = $this->create(['full_name' => 'Female Patient', 'sex' => 'female'])->assertCreated()->assertJsonPath('data.sex', 'female');
+        $patient = Patient::query()->findOrFail($response->json('data.id'));
+        $this->assertSame('female', $patient->sex);
+        // Encrypted like the age: nothing readable in the row, and the audit says only that it was recorded.
+        $raw = (array) DB::table('patients')->where('id', $patient->id)->first();
+        $this->assertIsString($raw['sex']);
+        $this->assertStringNotContainsString('female', $raw['sex']);
+        $audit = AuditLog::query()->where('subject_id', $patient->id)->sole();
+        $this->assertTrue($audit->metadata['sex_recorded']);
+        $this->assertStringNotContainsString('female', json_encode($audit->metadata) ?: '');
+
+        $this->getJson('/api/v1/dc/patients/'.$patient->id, ['X-Clinic-Id' => $this->clinic->id])->assertOk()->assertJsonPath('data.sex', 'female');
+
+        // Never required: absent or null leaves it unrecorded.
+        $id = $this->create(['full_name' => 'Unknown Sex', 'sex' => null])->assertCreated()->assertJsonPath('data.sex', null)->json('data.id');
+        $this->assertNull(DB::table('patients')->where('id', $id)->value('sex'));
+        $this->assertFalse(AuditLog::query()->where('subject_id', $id)->sole()->metadata['sex_recorded']);
+        $this->create(['full_name' => 'Male Patient', 'sex' => 'male'])->assertCreated()->assertJsonPath('data.sex', 'male');
+
+        $this->create(['full_name' => 'Other Patient', 'sex' => 'other'])->assertUnprocessable()->assertJsonPath('error.details.codes.sex', ['in']);
     }
 
     public function test_an_identity_document_check_is_recorded_as_who_and_when(): void

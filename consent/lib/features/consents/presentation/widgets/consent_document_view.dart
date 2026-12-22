@@ -15,6 +15,7 @@ import '../../../library/domain/library_models.dart';
 import '../../../library/presentation/template_page.dart' show sectionTypeLabel;
 import '../../../library/presentation/widgets/template_body_view.dart';
 import '../../../patients/domain/patient.dart' show MobileOwner;
+import '../../../patients/presentation/widgets/patient_card.dart' show patientSexLabel;
 import '../../domain/consent_models.dart';
 
 /// A part of the document: one procedure, the LA module, the radiography module, the general statements, or the
@@ -107,7 +108,7 @@ class ConsentDocumentView extends StatelessWidget {
 
 /// The patient's details as the document shows them (contract §9.5), one line each: the national ID in full (or its last
 /// four from older data) with the file number, the mobile always masked (labelled as the guardian's when it is), and the
-/// age when known.
+/// age and sex when known.
 List<String> patientDetails(AppLocalizations l10n, DocumentHeader h) => [
   [
     if (h.patientNationalId != null) ltr(h.patientNationalId!) else if (h.patientNationalIdLast4 != null) ltr('•••• ${h.patientNationalIdLast4}'),
@@ -116,6 +117,7 @@ List<String> patientDetails(AppLocalizations l10n, DocumentHeader h) => [
   if (h.patientMobileMasked != null)
     '${h.patientMobileOwner == MobileOwner.guardian ? l10n.cr1PatientMobileGuardian : l10n.cr1PatientMobile} ${ltr(h.patientMobileMasked!)}',
   if (h.patientAge != null) '${l10n.cr1PatientAge} ${l10n.cr1AgeYears(h.patientAge!)}',
+  if (h.patientSex != null) '${l10n.patientSexLabel} ${patientSexLabel(l10n, h.patientSex!)}',
 ].where((l) => l.isNotEmpty).toList();
 
 /// The first page's header: clinic names around the logo, the bilingual title, then doctor, patient, date, number
@@ -213,6 +215,8 @@ class _HeaderPage extends StatelessWidget {
                     value: h.patientName,
                     extra: patientDetails(l10n, h).join('\n'),
                   ),
+                  if (h.department != null)
+                    _Meta(key: const Key('consent-header-department'), icon: LucideIcons.building2, label: l10n.consentHeaderDepartment, value: h.department!),
                   if (h.date != null) _Meta(icon: LucideIcons.calendar, label: l10n.consentHeaderDate, value: ltr(h.date!)),
                   _Meta(icon: LucideIcons.hash, label: l10n.consentHeaderNumber, value: ltr(document.number)),
                   // A withdrawal or addendum: the signed consent it refers to (§12.3).

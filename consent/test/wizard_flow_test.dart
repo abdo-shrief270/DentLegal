@@ -69,7 +69,12 @@ void main() {
     await tester.tap(find.byKey(const Key('wizard-next')));
     await pumpUntil(tester, find.byKey(const Key('wizard-review')));
     expect(find.byKey(const Key('wizard-review-procedure-0')), findsOneWidget);
+    // «القسم / الوحدة» on the review: optional, printed in the header.
+    await tester.enterText(find.byKey(const Key('wizard-department')), 'قسم علاج الجذور');
+    await tester.pump();
 
+    await tester.ensureVisible(find.byKey(const Key('wizard-create')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('wizard-create')));
     await pumpUntil(tester, find.byKey(const Key('consent-header')));
     expect(find.byKey(const Key('consent-watermark')), findsOneWidget);
@@ -79,6 +84,7 @@ void main() {
     expect(find.descendant(of: header, matching: find.textContaining('1045678123')), findsOneWidget);
     expect(find.descendant(of: header, matching: find.textContaining('الجوال \u206605• ••• 0203\u2069')), findsOneWidget);
     expect(find.descendant(of: header, matching: find.textContaining('العمر 29 سنة')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('consent-header-department')), matching: find.text('قسم علاج الجذور')), findsOneWidget);
 
     final created = consents.created.single;
     expect(created.idDocumentChecked, isTrue);
@@ -90,6 +96,7 @@ void main() {
     expect(created.radiography, isTrue);
     expect(created.procedures.single.procedureId, 'pr-ENDO-RCT');
     expect(created.procedures.single.placeholders.tooth, '36');
+    expect(created.toJson()['department'], 'قسم علاج الجذور');
   });
 
   testWidgets('tablet: the step list beside the step; the language layout defaults to side by side', (tester) async {

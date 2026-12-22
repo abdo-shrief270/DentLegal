@@ -37,6 +37,8 @@ class ReviewStep extends ConsumerWidget {
           step: WizardStep.patient,
           child: state.patient == null ? Text(l10n.wizardIssueNoPatient) : SelectedPatientCard(patient: state.patient!, identitySource: state.identitySource),
         ),
+        // «القسم / الوحدة» of the form's header: optional, for a treatment or a general consent alike.
+        const _DepartmentCard(),
         _Section(
           title: l10n.wizardStepType,
           step: WizardStep.type,
@@ -213,6 +215,50 @@ class _Section extends ConsumerWidget {
             ),
             child,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «القسم / الوحدة / Dept.»: free text of up to 60 characters, printed in the document header and the PDF.
+class _DepartmentCard extends ConsumerStatefulWidget {
+  const _DepartmentCard();
+
+  @override
+  ConsumerState<_DepartmentCard> createState() => _DepartmentCardState();
+}
+
+class _DepartmentCardState extends ConsumerState<_DepartmentCard> {
+  late final _text = TextEditingController(text: ref.read(newConsentWizardProvider).department);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final busy = ref.watch(newConsentWizardProvider.select((s) => s.submitting));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: TextField(
+          key: const Key('wizard-department'),
+          controller: _text,
+          enabled: !busy,
+          maxLength: WizardState.maxDepartmentLength,
+          textInputAction: TextInputAction.done,
+          onChanged: ref.read(newConsentWizardProvider.notifier).setDepartment,
+          decoration: InputDecoration(
+            labelText: l10n.wizardDepartmentLabel,
+            hintText: l10n.wizardDepartmentHint,
+            helperText: l10n.wizardDepartmentHelper,
+            prefixIcon: const Icon(LucideIcons.building2, size: 20),
+          ),
         ),
       ),
     );

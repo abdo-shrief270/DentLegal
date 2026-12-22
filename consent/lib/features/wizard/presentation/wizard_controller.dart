@@ -53,6 +53,7 @@ class NewConsentWizard extends _$NewConsentWizard {
       gaPlanned: consent.gaPlanned,
       isMinor: consent.isMinor,
       layout: consent.languageLayout,
+      department: consent.department ?? '',
       step: WizardStep.type,
     );
   }
@@ -118,6 +119,9 @@ class NewConsentWizard extends _$NewConsentWizard {
   void setGaPlanned(bool value) => _edit((s) => s.copyWith(gaPlanned: value));
 
   void setMinor(bool value) => _edit((s) => s.copyWith(isMinor: value));
+
+  /// «القسم / الوحدة» in the review step.
+  void setDepartment(String value) => _edit((s) => s.copyWith(department: value));
 
   void setLayout(LanguageLayout layout) => _edit((s) => s.copyWith(layout: layout));
 

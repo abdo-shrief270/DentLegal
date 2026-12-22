@@ -465,6 +465,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
       clinicNameEn: p.clinicNameEn,
       isMinor: p.isMinor,
       languageLayout: p.languageLayout,
+      department: p.department,
       // As the server (§12.3): no procedures, no identity source, no GA record of their own.
       clinicTimezone: p.clinicTimezone,
     );
@@ -497,6 +498,12 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
 
   FakeConsentRecord _find(String id) =>
       _records.where((r) => r.consent.id == id).firstOrNull ?? (throw const ApiError('not_found', 'العنصر المطلوب غير موجود.', status: 404));
+
+  /// As the server: trimmed, runs of whitespace collapsed, blank is none.
+  static String? _department(String? v) {
+    final t = (v ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+    return t.isEmpty ? null : t;
+  }
 
   FakeConsentRecord _make(NewConsent input, Patient p, DateTime at) {
     final composed = composer.compose(input);
@@ -532,6 +539,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
       gaPlanned: input.gaPlanned,
       isMinor: input.isMinor,
       languageLayout: input.languageLayout,
+      department: _department(input.department),
       identitySource: input.identitySource,
       usesDraftContent: c.usesDraft,
     );
@@ -554,6 +562,8 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
         patientMobileMasked: p.maskedMobile,
         patientMobileOwner: p.mobileOwner,
         patientAge: p.age,
+        patientSex: p.sex,
+        department: _department(input.department),
         date: '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}',
         titleAr: title.$1,
         titleEn: title.$2,

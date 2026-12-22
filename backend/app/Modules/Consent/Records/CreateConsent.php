@@ -100,7 +100,7 @@ final class CreateConsent
             'patient_id' => $new->patientId, 'status' => ConsentStatus::Draft, 'is_minor' => $new->isMinor,
             'language_layout' => $new->layout, 'identity_source' => $new->identitySource,
             'identity_confirmed_by' => $scope->user->id, 'identity_confirmed_at' => now(), 'created_by' => $scope->user->id,
-            'exam_sheet_file_id' => $sheetId,
+            'exam_sheet_file_id' => $sheetId, 'department' => $new->department,
             ...$new->idDocumentChecked ? ['identity_document_checked_by' => $scope->user->id, 'identity_document_checked_at' => now()] : [],
         ];
 

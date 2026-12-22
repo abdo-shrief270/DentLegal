@@ -69,6 +69,8 @@ final class PatientRules
             'mobile_owner' => ['sometimes', 'nullable', 'in:'.implode(',', PatientInput::MOBILE_OWNERS)],
             // Whole years as written on the sheet or typed; never computed (§9.2).
             'age' => ['nullable', 'integer', 'between:'.self::AGE_MIN.','.self::AGE_MAX],
+            // «الجنس / Sex» of the paper form: optional, never read from the sheet.
+            'sex' => ['sometimes', 'nullable', 'in:'.implode(',', PatientInput::SEXES)],
         ];
     }
 
@@ -87,6 +89,7 @@ final class PatientRules
             'mobile.string' => 'رقم الجوال غير صالح.',
             'mobile_owner.in' => 'صاحب رقم الجوال إما المريض أو وليّ أمره.',
             'age.integer' => 'العمر يُكتب بالسنوات رقمًا صحيحًا.',
+            'sex.in' => 'الجنس إما ذكر أو أنثى.',
             'age.between' => 'يجب أن يكون العمر بين '.self::AGE_MIN.' و'.self::AGE_MAX.' سنة.',
             'id_document_checked.boolean' => 'قيمة التحقق من الهوية غير صالحة.',
             'medical_file_no.regex' => 'رقم الملف يقبل الحروف والأرقام والشرطة فقط.',

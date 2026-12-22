@@ -17,8 +17,9 @@ class ConsentPdfHtmlTest extends TestCase
     /**
      * @param  array<string, mixed>  $patient
      * @param  array<string, mixed>  $signatory
+     * @param  array<string, mixed>  $header  keys added to (or replacing) the header's
      */
-    public static function snapshot(array $patient = [], array $signatory = [], string $layout = 'side_by_side', ?array $blocks = null): FinalSnapshot
+    public static function snapshot(array $patient = [], array $signatory = [], string $layout = 'side_by_side', ?array $blocks = null, array $header = []): FinalSnapshot
     {
         $blocks ??= [
             ['key' => 'p1.s1', 'body_ar' => "سيُجرى **علاج عصب** للسن 36.\n- قد يحدث ألم خفيف\n- قد يلزم أكثر من زيارة", 'body_en' => "A **root canal treatment** on tooth 36.\n- Mild pain may occur\n- More than one visit may be needed"],
@@ -38,6 +39,7 @@ class ConsentPdfHtmlTest extends TestCase
                     ],
                     'date' => '2026-12-19', 'title_ar' => 'إقرار موافقة مستنيرة', 'title_en' => 'Informed consent',
                     'procedures' => [['name_ar' => 'علاج عصب', 'name_en' => 'Root canal treatment', 'placeholders' => ['tooth' => '36']]],
+                    ...$header,
                 ],
                 'blocks' => array_map(fn (array $b): array => [
                     'key' => $b['key'], 'group' => 'procedure', 'procedure_index' => 1, 'section_type' => 'description', 'condition' => 'always',
@@ -116,6 +118,31 @@ class ConsentPdfHtmlTest extends TestCase
         $html = $this->html(self::snapshot(['age' => null, 'medical_file_no' => null]));
         $this->assertStringNotContainsString('Age', $html);
         $this->assertStringNotContainsString('{{', $html);
+    }
+
+    public function test_sex_and_department_appear_as_on_the_paper_form_only_when_set(): void
+    {
+        // «الجنس / Sex» with both options and the chosen one ticked; the department as a plain fact.
+        $html = $this->html(self::snapshot(['sex' => 'female'], header: ['department' => 'قسم التقويم Ortho']));
+        $this->assertSame([
+            'اسم المريض Patient name خالد مريض تجريبي رقم الهوية National ID 1000000017',
+            'الجوال Mobile 05• ••• 0101 العمر Age 34',
+            'الجنس Sex ذكر / Male أنثى / Female رقم الملف الطبي Medical file no. F-7781',
+            'القسم / الوحدة Dept. قسم التقويم Ortho رقم السن Tooth No. 36',
+        ], $this->rows($html, 'patient'));
+        $this->assertStringContainsString('<span class="opt"><span class="cb"></span>ذكر / Male</span> <span class="opt"><span class="cb on"></span>أنثى / Female</span>', $html);
+
+        $html = $this->html(self::snapshot(['sex' => 'male']));
+        $this->assertStringContainsString('<span class="opt"><span class="cb on"></span>ذكر / Male</span> <span class="opt"><span class="cb"></span>أنثى / Female</span>', $html);
+        $this->assertStringNotContainsString('Dept.', $html);
+
+        // Not set (null, blank, an unknown value), or a document from before the fields existed: no row at all.
+        foreach ([self::snapshot(['sex' => null], header: ['department' => null]), self::snapshot(['sex' => 'x'], header: ['department' => '  ']), self::snapshot()] as $snapshot) {
+            $html = $this->html($snapshot);
+            $this->assertStringNotContainsString('Sex', $html);
+            $this->assertStringNotContainsString('Dept.', $html);
+            $this->assertCount(3, $this->rows($html, 'patient'));
+        }
     }
 
     public function test_the_signature_is_directly_under_the_signatorys_name_with_the_confirmation(): void

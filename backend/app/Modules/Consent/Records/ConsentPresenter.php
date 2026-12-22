@@ -52,6 +52,7 @@ final class ConsentPresenter
             'ga_planned' => $c->episode->ga_planned,
             'is_minor' => $c->is_minor,
             'language_layout' => $c->language_layout->value,
+            'department' => $c->department,
             'identity_source' => $c->identity_source?->value,
             'current_revision_no' => $c->currentRevision?->revision_no,
             'uses_draft_content' => $c->uses_draft_content,

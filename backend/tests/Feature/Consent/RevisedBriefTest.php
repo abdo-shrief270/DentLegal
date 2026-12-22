@@ -75,7 +75,7 @@ class RevisedBriefTest extends TestCase
         $this->assertStringNotContainsString('{{', json_encode($document['blocks'], JSON_UNESCAPED_UNICODE) ?: '');
         $this->assertStringNotContainsString('0500000101', json_encode($document, JSON_UNESCAPED_UNICODE) ?: '');
         $this->assertSame(['full_name' => 'مريض تجريبي للإقرار', 'national_id' => '1000000017', 'medical_file_no' => 'F-7781',
-            'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => null], $document['header']['patient']);
+            'mobile_masked' => '05• ••• 0101', 'mobile_owner' => 'patient', 'age' => null, 'sex' => null], $document['header']['patient']);
     }
 
     public function test_a_recorded_age_and_a_guardians_mobile_are_shown(): void

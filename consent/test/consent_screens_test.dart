@@ -81,6 +81,35 @@ void main() {
       expect(find.descendant(of: header, matching: find.textContaining('0500000205')), findsNothing);
     });
 
+    testWidgets('header: the patient\'s sex and the department, as on the paper form, only when given', (tester) async {
+      final repo = FakeConsentRepository(
+        patient: (id) async => Patient(id: id, fullName: 'مريضة تجريبية', sex: PatientSex.female),
+        scope: testConsentScope,
+        latencyMs: 0,
+      );
+      final created = await repo.create(
+        const NewConsent(
+          patientId: 'p-777',
+          procedures: [NewConsentProcedure(procedureId: 'pr-ENDO-RCT')],
+          department: 'قسم التقويم',
+        ),
+        idempotencyKey: 'k-header',
+      );
+      await pumpFeature(tester, location: ConsentRoutes.preview(created.id), consents: repo);
+      await pumpUntil(tester, find.byKey(const Key('consent-header')));
+      final patient = find.byKey(const Key('consent-header-patient'));
+      expect(find.descendant(of: patient, matching: find.textContaining('الجنس أنثى')), findsOneWidget);
+      final department = find.byKey(const Key('consent-header-department'));
+      expect(find.descendant(of: department, matching: find.text('قسم التقويم')), findsOneWidget);
+      expect(find.descendant(of: department, matching: find.text('القسم / الوحدة')), findsOneWidget);
+
+      // A seeded record without either: no line, no fact.
+      await pumpFeature(tester, location: ConsentRoutes.preview('cs-1'), consents: seeded());
+      await pumpUntil(tester, find.byKey(const Key('consent-header')));
+      expect(find.byKey(const Key('consent-header-department')), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('consent-header-patient')), matching: find.textContaining('الجنس')), findsNothing);
+    });
+
     testWidgets('a published document has no watermark', (tester) async {
       await pumpFeature(tester, location: ConsentRoutes.preview('c-1'), consents: _Published());
       await pumpUntil(tester, find.byKey(const Key('consent-header')));

@@ -28,5 +28,7 @@ final class NewConsent
         public readonly bool $idDocumentChecked = false,
         // §12.3: a corrected consent names the signed record it replaces.
         public readonly ?string $supersedesId = null,
+        // «القسم / الوحدة» of the form's header, as typed.
+        public readonly ?string $department = null,
     ) {}
 }

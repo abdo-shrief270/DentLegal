@@ -8,8 +8,8 @@ use App\Modules\Consent\Support\BlindIndex;
 use App\Support\Phone;
 
 /**
- * A patient's name, identifiers and age: the name and file number as typed (trimmed), the national ID normalised, the
- * mobile as `+9665XXXXXXXX`. Passed around as one object so the readable values never appear as plain arguments in a
+ * A patient's name, identifiers, age and sex: the name and file number as typed (trimmed), the national ID
+ * normalised, the mobile as `+9665XXXXXXXX`. Passed around as one object so the readable values never appear as plain arguments in a
  * stack trace, and hidden from dumps.
  */
 final class PatientInput
@@ -24,6 +24,9 @@ final class PatientInput
 
     public const MOBILE_OWNERS = ['patient', 'guardian'];
 
+    /** «الجنس / Sex» of the paper form; optional, typed by staff, never read from the sheet. */
+    public const SEXES = ['male', 'female'];
+
     private function __construct(
         public readonly ?string $fullName,
         public readonly ?string $nationalId,
@@ -31,6 +34,7 @@ final class PatientInput
         public readonly ?string $mobile = null,
         public readonly string $mobileOwner = 'patient',
         public readonly ?int $age = null,
+        public readonly ?string $sex = null,
     ) {}
 
     public static function from(
@@ -40,10 +44,12 @@ final class PatientInput
         ?string $mobile = null,
         ?string $mobileOwner = null,
         ?int $age = null,
+        ?string $sex = null,
     ): self {
         return new self(
             self::displayName($fullName), self::identifier($nationalId), self::fileNoDisplay($medicalFileNo),
             self::mobile($mobile), in_array($mobileOwner, self::MOBILE_OWNERS, true) ? $mobileOwner : 'patient', $age,
+            in_array($sex, self::SEXES, true) ? $sex : null,
         );
     }
 
@@ -109,6 +115,7 @@ final class PatientInput
         return [
             'fullName' => '[redacted]', 'nationalId' => '[redacted]', 'medicalFileNo' => '[redacted]',
             'mobile' => '[redacted]', 'mobileOwner' => $this->mobileOwner, 'age' => '[redacted]',
+            'sex' => '[redacted]',
         ];
     }
 }

@@ -305,7 +305,8 @@ mixin _$WizardState {
 
  WizardStep get step; Patient? get patient; String get identitySource; String? get ocrJobId;/// «تم التحقق من وثيقة الهوية», ticked in the patient step (§9.2).
  bool get idDocumentChecked; ConsentKind get kind; TemplateSummary? get generalTemplate; String? get specialtyId; List<WizardProcedure> get procedures;/// The doctor's answers; null until they touch the switch, so the suggestion from the procedures applies.
- bool? get localAnaesthesiaChoice; bool? get radiographyChoice; bool get gaPlanned; bool get isMinor;/// Null until chosen: then the device's default (side by side on a tablet, sequential on a phone).
+ bool? get localAnaesthesiaChoice; bool? get radiographyChoice; bool get gaPlanned; bool get isMinor;/// «القسم / الوحدة / Dept.» of the form's header, as typed (review step); optional, for any kind.
+ String get department;/// Null until chosen: then the device's default (side by side on a tablet, sequential on a phone).
  LanguageLayout? get layout; LanguageLayout get defaultLayout;/// Steps the user tried to leave: their problems are shown from then on.
  Set<WizardStep> get attempted; bool get submitting; Object? get error;/// Sent as `Idempotency-Key`; renewed whenever the content changes, so a retry of the same request is replayed.
  String get idempotencyKey;/// «إقرار مُصحّح» (§12.3): the signed consent this one corrects. The patient is that consent's and can't change;
@@ -322,20 +323,20 @@ $WizardStateCopyWith<WizardState> get copyWith => _$WizardStateCopyWithImpl<Wiza
 @override
 bool operator ==(Object other) {
   final _this = this as WizardState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WizardState&&(identical(other.step, _this.step) || other.step == _this.step)&&(identical(other.patient, _this.patient) || other.patient == _this.patient)&&(identical(other.identitySource, _this.identitySource) || other.identitySource == _this.identitySource)&&(identical(other.ocrJobId, _this.ocrJobId) || other.ocrJobId == _this.ocrJobId)&&(identical(other.idDocumentChecked, _this.idDocumentChecked) || other.idDocumentChecked == _this.idDocumentChecked)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.generalTemplate, _this.generalTemplate) || other.generalTemplate == _this.generalTemplate)&&(identical(other.specialtyId, _this.specialtyId) || other.specialtyId == _this.specialtyId)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures)&&(identical(other.localAnaesthesiaChoice, _this.localAnaesthesiaChoice) || other.localAnaesthesiaChoice == _this.localAnaesthesiaChoice)&&(identical(other.radiographyChoice, _this.radiographyChoice) || other.radiographyChoice == _this.radiographyChoice)&&(identical(other.gaPlanned, _this.gaPlanned) || other.gaPlanned == _this.gaPlanned)&&(identical(other.isMinor, _this.isMinor) || other.isMinor == _this.isMinor)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.defaultLayout, _this.defaultLayout) || other.defaultLayout == _this.defaultLayout)&&const DeepCollectionEquality().equals(other.attempted, _this.attempted)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&const DeepCollectionEquality().equals(other.error, _this.error)&&(identical(other.idempotencyKey, _this.idempotencyKey) || other.idempotencyKey == _this.idempotencyKey)&&(identical(other.correctionOf, _this.correctionOf) || other.correctionOf == _this.correctionOf));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WizardState&&(identical(other.step, _this.step) || other.step == _this.step)&&(identical(other.patient, _this.patient) || other.patient == _this.patient)&&(identical(other.identitySource, _this.identitySource) || other.identitySource == _this.identitySource)&&(identical(other.ocrJobId, _this.ocrJobId) || other.ocrJobId == _this.ocrJobId)&&(identical(other.idDocumentChecked, _this.idDocumentChecked) || other.idDocumentChecked == _this.idDocumentChecked)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.generalTemplate, _this.generalTemplate) || other.generalTemplate == _this.generalTemplate)&&(identical(other.specialtyId, _this.specialtyId) || other.specialtyId == _this.specialtyId)&&const DeepCollectionEquality().equals(other.procedures, _this.procedures)&&(identical(other.localAnaesthesiaChoice, _this.localAnaesthesiaChoice) || other.localAnaesthesiaChoice == _this.localAnaesthesiaChoice)&&(identical(other.radiographyChoice, _this.radiographyChoice) || other.radiographyChoice == _this.radiographyChoice)&&(identical(other.gaPlanned, _this.gaPlanned) || other.gaPlanned == _this.gaPlanned)&&(identical(other.isMinor, _this.isMinor) || other.isMinor == _this.isMinor)&&(identical(other.department, _this.department) || other.department == _this.department)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.defaultLayout, _this.defaultLayout) || other.defaultLayout == _this.defaultLayout)&&const DeepCollectionEquality().equals(other.attempted, _this.attempted)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&const DeepCollectionEquality().equals(other.error, _this.error)&&(identical(other.idempotencyKey, _this.idempotencyKey) || other.idempotencyKey == _this.idempotencyKey)&&(identical(other.correctionOf, _this.correctionOf) || other.correctionOf == _this.correctionOf));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WizardState;
-  return Object.hashAll([runtimeType,_this.step,_this.patient,_this.identitySource,_this.ocrJobId,_this.idDocumentChecked,_this.kind,_this.generalTemplate,_this.specialtyId,const DeepCollectionEquality().hash(_this.procedures),_this.localAnaesthesiaChoice,_this.radiographyChoice,_this.gaPlanned,_this.isMinor,_this.layout,_this.defaultLayout,const DeepCollectionEquality().hash(_this.attempted),_this.submitting,const DeepCollectionEquality().hash(_this.error),_this.idempotencyKey,_this.correctionOf]);
+  return Object.hashAll([runtimeType,_this.step,_this.patient,_this.identitySource,_this.ocrJobId,_this.idDocumentChecked,_this.kind,_this.generalTemplate,_this.specialtyId,const DeepCollectionEquality().hash(_this.procedures),_this.localAnaesthesiaChoice,_this.radiographyChoice,_this.gaPlanned,_this.isMinor,_this.department,_this.layout,_this.defaultLayout,const DeepCollectionEquality().hash(_this.attempted),_this.submitting,const DeepCollectionEquality().hash(_this.error),_this.idempotencyKey,_this.correctionOf]);
 }
 
 @override
 String toString() {
   final _this = this as WizardState;
-  return 'WizardState(step: ${_this.step}, patient: ${_this.patient}, identitySource: ${_this.identitySource}, ocrJobId: ${_this.ocrJobId}, idDocumentChecked: ${_this.idDocumentChecked}, kind: ${_this.kind}, generalTemplate: ${_this.generalTemplate}, specialtyId: ${_this.specialtyId}, procedures: ${_this.procedures}, localAnaesthesiaChoice: ${_this.localAnaesthesiaChoice}, radiographyChoice: ${_this.radiographyChoice}, gaPlanned: ${_this.gaPlanned}, isMinor: ${_this.isMinor}, layout: ${_this.layout}, defaultLayout: ${_this.defaultLayout}, attempted: ${_this.attempted}, submitting: ${_this.submitting}, error: ${_this.error}, idempotencyKey: ${_this.idempotencyKey}, correctionOf: ${_this.correctionOf})';
+  return 'WizardState(step: ${_this.step}, patient: ${_this.patient}, identitySource: ${_this.identitySource}, ocrJobId: ${_this.ocrJobId}, idDocumentChecked: ${_this.idDocumentChecked}, kind: ${_this.kind}, generalTemplate: ${_this.generalTemplate}, specialtyId: ${_this.specialtyId}, procedures: ${_this.procedures}, localAnaesthesiaChoice: ${_this.localAnaesthesiaChoice}, radiographyChoice: ${_this.radiographyChoice}, gaPlanned: ${_this.gaPlanned}, isMinor: ${_this.isMinor}, department: ${_this.department}, layout: ${_this.layout}, defaultLayout: ${_this.defaultLayout}, attempted: ${_this.attempted}, submitting: ${_this.submitting}, error: ${_this.error}, idempotencyKey: ${_this.idempotencyKey}, correctionOf: ${_this.correctionOf})';
 }
 
 
@@ -346,7 +347,7 @@ abstract mixin class $WizardStateCopyWith<$Res>  {
   factory $WizardStateCopyWith(WizardState value, $Res Function(WizardState) _then) = _$WizardStateCopyWithImpl;
 @useResult
 $Res call({
- WizardStep step, Patient? patient, String identitySource, String? ocrJobId, bool idDocumentChecked, ConsentKind kind, TemplateSummary? generalTemplate, String? specialtyId, List<WizardProcedure> procedures, bool? localAnaesthesiaChoice, bool? radiographyChoice, bool gaPlanned, bool isMinor, LanguageLayout? layout, LanguageLayout defaultLayout, Set<WizardStep> attempted, bool submitting, Object? error, String idempotencyKey, String? correctionOf
+ WizardStep step, Patient? patient, String identitySource, String? ocrJobId, bool idDocumentChecked, ConsentKind kind, TemplateSummary? generalTemplate, String? specialtyId, List<WizardProcedure> procedures, bool? localAnaesthesiaChoice, bool? radiographyChoice, bool gaPlanned, bool isMinor, String department, LanguageLayout? layout, LanguageLayout defaultLayout, Set<WizardStep> attempted, bool submitting, Object? error, String idempotencyKey, String? correctionOf
 });
 
 
@@ -363,7 +364,7 @@ class _$WizardStateCopyWithImpl<$Res>
 
 /// Create a copy of WizardState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? step = null,Object? patient = freezed,Object? identitySource = null,Object? ocrJobId = freezed,Object? idDocumentChecked = null,Object? kind = null,Object? generalTemplate = freezed,Object? specialtyId = freezed,Object? procedures = null,Object? localAnaesthesiaChoice = freezed,Object? radiographyChoice = freezed,Object? gaPlanned = null,Object? isMinor = null,Object? layout = freezed,Object? defaultLayout = null,Object? attempted = null,Object? submitting = null,Object? error = freezed,Object? idempotencyKey = null,Object? correctionOf = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? step = null,Object? patient = freezed,Object? identitySource = null,Object? ocrJobId = freezed,Object? idDocumentChecked = null,Object? kind = null,Object? generalTemplate = freezed,Object? specialtyId = freezed,Object? procedures = null,Object? localAnaesthesiaChoice = freezed,Object? radiographyChoice = freezed,Object? gaPlanned = null,Object? isMinor = null,Object? department = null,Object? layout = freezed,Object? defaultLayout = null,Object? attempted = null,Object? submitting = null,Object? error = freezed,Object? idempotencyKey = null,Object? correctionOf = freezed,}) {
   return _then(WizardState(
 step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
 as WizardStep,patient: freezed == patient ? _self.patient : patient // ignore: cast_nullable_to_non_nullable
@@ -378,7 +379,8 @@ as List<WizardProcedure>,localAnaesthesiaChoice: freezed == localAnaesthesiaChoi
 as bool?,radiographyChoice: freezed == radiographyChoice ? _self.radiographyChoice : radiographyChoice // ignore: cast_nullable_to_non_nullable
 as bool?,gaPlanned: null == gaPlanned ? _self.gaPlanned : gaPlanned // ignore: cast_nullable_to_non_nullable
 as bool,isMinor: null == isMinor ? _self.isMinor : isMinor // ignore: cast_nullable_to_non_nullable
-as bool,layout: freezed == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
+as bool,department: null == department ? _self.department : department // ignore: cast_nullable_to_non_nullable
+as String,layout: freezed == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
 as LanguageLayout?,defaultLayout: null == defaultLayout ? _self.defaultLayout : defaultLayout // ignore: cast_nullable_to_non_nullable
 as LanguageLayout,attempted: null == attempted ? _self.attempted : attempted // ignore: cast_nullable_to_non_nullable
 as Set<WizardStep>,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable
@@ -493,10 +495,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WizardStep step,  Patient? patient,  String identitySource,  String? ocrJobId,  bool idDocumentChecked,  ConsentKind kind,  TemplateSummary? generalTemplate,  String? specialtyId,  List<WizardProcedure> procedures,  bool? localAnaesthesiaChoice,  bool? radiographyChoice,  bool gaPlanned,  bool isMinor,  LanguageLayout? layout,  LanguageLayout defaultLayout,  Set<WizardStep> attempted,  bool submitting,  Object? error,  String idempotencyKey,  String? correctionOf)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WizardStep step,  Patient? patient,  String identitySource,  String? ocrJobId,  bool idDocumentChecked,  ConsentKind kind,  TemplateSummary? generalTemplate,  String? specialtyId,  List<WizardProcedure> procedures,  bool? localAnaesthesiaChoice,  bool? radiographyChoice,  bool gaPlanned,  bool isMinor,  String department,  LanguageLayout? layout,  LanguageLayout defaultLayout,  Set<WizardStep> attempted,  bool submitting,  Object? error,  String idempotencyKey,  String? correctionOf)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WizardState() when $default != null:
-return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_that.idDocumentChecked,_that.kind,_that.generalTemplate,_that.specialtyId,_that.procedures,_that.localAnaesthesiaChoice,_that.radiographyChoice,_that.gaPlanned,_that.isMinor,_that.layout,_that.defaultLayout,_that.attempted,_that.submitting,_that.error,_that.idempotencyKey,_that.correctionOf);case _:
+return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_that.idDocumentChecked,_that.kind,_that.generalTemplate,_that.specialtyId,_that.procedures,_that.localAnaesthesiaChoice,_that.radiographyChoice,_that.gaPlanned,_that.isMinor,_that.department,_that.layout,_that.defaultLayout,_that.attempted,_that.submitting,_that.error,_that.idempotencyKey,_that.correctionOf);case _:
   return orElse();
 
 }
@@ -514,10 +516,10 @@ return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WizardStep step,  Patient? patient,  String identitySource,  String? ocrJobId,  bool idDocumentChecked,  ConsentKind kind,  TemplateSummary? generalTemplate,  String? specialtyId,  List<WizardProcedure> procedures,  bool? localAnaesthesiaChoice,  bool? radiographyChoice,  bool gaPlanned,  bool isMinor,  LanguageLayout? layout,  LanguageLayout defaultLayout,  Set<WizardStep> attempted,  bool submitting,  Object? error,  String idempotencyKey,  String? correctionOf)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WizardStep step,  Patient? patient,  String identitySource,  String? ocrJobId,  bool idDocumentChecked,  ConsentKind kind,  TemplateSummary? generalTemplate,  String? specialtyId,  List<WizardProcedure> procedures,  bool? localAnaesthesiaChoice,  bool? radiographyChoice,  bool gaPlanned,  bool isMinor,  String department,  LanguageLayout? layout,  LanguageLayout defaultLayout,  Set<WizardStep> attempted,  bool submitting,  Object? error,  String idempotencyKey,  String? correctionOf)  $default,) {final _that = this;
 switch (_that) {
 case _WizardState():
-return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_that.idDocumentChecked,_that.kind,_that.generalTemplate,_that.specialtyId,_that.procedures,_that.localAnaesthesiaChoice,_that.radiographyChoice,_that.gaPlanned,_that.isMinor,_that.layout,_that.defaultLayout,_that.attempted,_that.submitting,_that.error,_that.idempotencyKey,_that.correctionOf);case _:
+return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_that.idDocumentChecked,_that.kind,_that.generalTemplate,_that.specialtyId,_that.procedures,_that.localAnaesthesiaChoice,_that.radiographyChoice,_that.gaPlanned,_that.isMinor,_that.department,_that.layout,_that.defaultLayout,_that.attempted,_that.submitting,_that.error,_that.idempotencyKey,_that.correctionOf);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -534,10 +536,10 @@ return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WizardStep step,  Patient? patient,  String identitySource,  String? ocrJobId,  bool idDocumentChecked,  ConsentKind kind,  TemplateSummary? generalTemplate,  String? specialtyId,  List<WizardProcedure> procedures,  bool? localAnaesthesiaChoice,  bool? radiographyChoice,  bool gaPlanned,  bool isMinor,  LanguageLayout? layout,  LanguageLayout defaultLayout,  Set<WizardStep> attempted,  bool submitting,  Object? error,  String idempotencyKey,  String? correctionOf)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WizardStep step,  Patient? patient,  String identitySource,  String? ocrJobId,  bool idDocumentChecked,  ConsentKind kind,  TemplateSummary? generalTemplate,  String? specialtyId,  List<WizardProcedure> procedures,  bool? localAnaesthesiaChoice,  bool? radiographyChoice,  bool gaPlanned,  bool isMinor,  String department,  LanguageLayout? layout,  LanguageLayout defaultLayout,  Set<WizardStep> attempted,  bool submitting,  Object? error,  String idempotencyKey,  String? correctionOf)?  $default,) {final _that = this;
 switch (_that) {
 case _WizardState() when $default != null:
-return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_that.idDocumentChecked,_that.kind,_that.generalTemplate,_that.specialtyId,_that.procedures,_that.localAnaesthesiaChoice,_that.radiographyChoice,_that.gaPlanned,_that.isMinor,_that.layout,_that.defaultLayout,_that.attempted,_that.submitting,_that.error,_that.idempotencyKey,_that.correctionOf);case _:
+return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_that.idDocumentChecked,_that.kind,_that.generalTemplate,_that.specialtyId,_that.procedures,_that.localAnaesthesiaChoice,_that.radiographyChoice,_that.gaPlanned,_that.isMinor,_that.department,_that.layout,_that.defaultLayout,_that.attempted,_that.submitting,_that.error,_that.idempotencyKey,_that.correctionOf);case _:
   return null;
 
 }
@@ -549,7 +551,7 @@ return $default(_that.step,_that.patient,_that.identitySource,_that.ocrJobId,_th
 
 
 class _WizardState extends WizardState {
-  const _WizardState({this.step = WizardStep.patient, this.patient, this.identitySource = 'manual', this.ocrJobId, this.idDocumentChecked = false, this.kind = ConsentKind.treatment, this.generalTemplate, this.specialtyId,  List<WizardProcedure> procedures = const <WizardProcedure>[], this.localAnaesthesiaChoice, this.radiographyChoice, this.gaPlanned = false, this.isMinor = false, this.layout, this.defaultLayout = LanguageLayout.sequential,  Set<WizardStep> attempted = const <WizardStep>{}, this.submitting = false, this.error, required this.idempotencyKey, this.correctionOf}): _procedures = procedures,_attempted = attempted,super._();
+  const _WizardState({this.step = WizardStep.patient, this.patient, this.identitySource = 'manual', this.ocrJobId, this.idDocumentChecked = false, this.kind = ConsentKind.treatment, this.generalTemplate, this.specialtyId,  List<WizardProcedure> procedures = const <WizardProcedure>[], this.localAnaesthesiaChoice, this.radiographyChoice, this.gaPlanned = false, this.isMinor = false, this.department = '', this.layout, this.defaultLayout = LanguageLayout.sequential,  Set<WizardStep> attempted = const <WizardStep>{}, this.submitting = false, this.error, required this.idempotencyKey, this.correctionOf}): _procedures = procedures,_attempted = attempted,super._();
   
 
 @override@JsonKey() final  WizardStep step;
@@ -573,6 +575,8 @@ class _WizardState extends WizardState {
 @override final  bool? radiographyChoice;
 @override@JsonKey() final  bool gaPlanned;
 @override@JsonKey() final  bool isMinor;
+/// «القسم / الوحدة / Dept.» of the form's header, as typed (review step); optional, for any kind.
+@override@JsonKey() final  String department;
 /// Null until chosen: then the device's default (side by side on a tablet, sequential on a phone).
 @override final  LanguageLayout? layout;
 @override@JsonKey() final  LanguageLayout defaultLayout;
@@ -603,18 +607,18 @@ _$WizardStateCopyWith<_WizardState> get copyWith => __$WizardStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WizardState&&(identical(other.step, step) || other.step == step)&&(identical(other.patient, patient) || other.patient == patient)&&(identical(other.identitySource, identitySource) || other.identitySource == identitySource)&&(identical(other.ocrJobId, ocrJobId) || other.ocrJobId == ocrJobId)&&(identical(other.idDocumentChecked, idDocumentChecked) || other.idDocumentChecked == idDocumentChecked)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.generalTemplate, generalTemplate) || other.generalTemplate == generalTemplate)&&(identical(other.specialtyId, specialtyId) || other.specialtyId == specialtyId)&&const DeepCollectionEquality().equals(other.procedures, _procedures)&&(identical(other.localAnaesthesiaChoice, localAnaesthesiaChoice) || other.localAnaesthesiaChoice == localAnaesthesiaChoice)&&(identical(other.radiographyChoice, radiographyChoice) || other.radiographyChoice == radiographyChoice)&&(identical(other.gaPlanned, gaPlanned) || other.gaPlanned == gaPlanned)&&(identical(other.isMinor, isMinor) || other.isMinor == isMinor)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.defaultLayout, defaultLayout) || other.defaultLayout == defaultLayout)&&const DeepCollectionEquality().equals(other.attempted, _attempted)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&const DeepCollectionEquality().equals(other.error, error)&&(identical(other.idempotencyKey, idempotencyKey) || other.idempotencyKey == idempotencyKey)&&(identical(other.correctionOf, correctionOf) || other.correctionOf == correctionOf));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WizardState&&(identical(other.step, step) || other.step == step)&&(identical(other.patient, patient) || other.patient == patient)&&(identical(other.identitySource, identitySource) || other.identitySource == identitySource)&&(identical(other.ocrJobId, ocrJobId) || other.ocrJobId == ocrJobId)&&(identical(other.idDocumentChecked, idDocumentChecked) || other.idDocumentChecked == idDocumentChecked)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.generalTemplate, generalTemplate) || other.generalTemplate == generalTemplate)&&(identical(other.specialtyId, specialtyId) || other.specialtyId == specialtyId)&&const DeepCollectionEquality().equals(other.procedures, _procedures)&&(identical(other.localAnaesthesiaChoice, localAnaesthesiaChoice) || other.localAnaesthesiaChoice == localAnaesthesiaChoice)&&(identical(other.radiographyChoice, radiographyChoice) || other.radiographyChoice == radiographyChoice)&&(identical(other.gaPlanned, gaPlanned) || other.gaPlanned == gaPlanned)&&(identical(other.isMinor, isMinor) || other.isMinor == isMinor)&&(identical(other.department, department) || other.department == department)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.defaultLayout, defaultLayout) || other.defaultLayout == defaultLayout)&&const DeepCollectionEquality().equals(other.attempted, _attempted)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&const DeepCollectionEquality().equals(other.error, error)&&(identical(other.idempotencyKey, idempotencyKey) || other.idempotencyKey == idempotencyKey)&&(identical(other.correctionOf, correctionOf) || other.correctionOf == correctionOf));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,step,patient,identitySource,ocrJobId,idDocumentChecked,kind,generalTemplate,specialtyId,const DeepCollectionEquality().hash(_procedures),localAnaesthesiaChoice,radiographyChoice,gaPlanned,isMinor,layout,defaultLayout,const DeepCollectionEquality().hash(_attempted),submitting,const DeepCollectionEquality().hash(error),idempotencyKey,correctionOf]);
+    return Object.hashAll([runtimeType,step,patient,identitySource,ocrJobId,idDocumentChecked,kind,generalTemplate,specialtyId,const DeepCollectionEquality().hash(_procedures),localAnaesthesiaChoice,radiographyChoice,gaPlanned,isMinor,department,layout,defaultLayout,const DeepCollectionEquality().hash(_attempted),submitting,const DeepCollectionEquality().hash(error),idempotencyKey,correctionOf]);
 }
 
 @override
 String toString() {
-    return 'WizardState(step: $step, patient: $patient, identitySource: $identitySource, ocrJobId: $ocrJobId, idDocumentChecked: $idDocumentChecked, kind: $kind, generalTemplate: $generalTemplate, specialtyId: $specialtyId, procedures: $procedures, localAnaesthesiaChoice: $localAnaesthesiaChoice, radiographyChoice: $radiographyChoice, gaPlanned: $gaPlanned, isMinor: $isMinor, layout: $layout, defaultLayout: $defaultLayout, attempted: $attempted, submitting: $submitting, error: $error, idempotencyKey: $idempotencyKey, correctionOf: $correctionOf)';
+    return 'WizardState(step: $step, patient: $patient, identitySource: $identitySource, ocrJobId: $ocrJobId, idDocumentChecked: $idDocumentChecked, kind: $kind, generalTemplate: $generalTemplate, specialtyId: $specialtyId, procedures: $procedures, localAnaesthesiaChoice: $localAnaesthesiaChoice, radiographyChoice: $radiographyChoice, gaPlanned: $gaPlanned, isMinor: $isMinor, department: $department, layout: $layout, defaultLayout: $defaultLayout, attempted: $attempted, submitting: $submitting, error: $error, idempotencyKey: $idempotencyKey, correctionOf: $correctionOf)';
 }
 
 
@@ -625,7 +629,7 @@ abstract mixin class _$WizardStateCopyWith<$Res> implements $WizardStateCopyWith
   factory _$WizardStateCopyWith(_WizardState value, $Res Function(_WizardState) _then) = __$WizardStateCopyWithImpl;
 @override @useResult
 $Res call({
- WizardStep step, Patient? patient, String identitySource, String? ocrJobId, bool idDocumentChecked, ConsentKind kind, TemplateSummary? generalTemplate, String? specialtyId, List<WizardProcedure> procedures, bool? localAnaesthesiaChoice, bool? radiographyChoice, bool gaPlanned, bool isMinor, LanguageLayout? layout, LanguageLayout defaultLayout, Set<WizardStep> attempted, bool submitting, Object? error, String idempotencyKey, String? correctionOf
+ WizardStep step, Patient? patient, String identitySource, String? ocrJobId, bool idDocumentChecked, ConsentKind kind, TemplateSummary? generalTemplate, String? specialtyId, List<WizardProcedure> procedures, bool? localAnaesthesiaChoice, bool? radiographyChoice, bool gaPlanned, bool isMinor, String department, LanguageLayout? layout, LanguageLayout defaultLayout, Set<WizardStep> attempted, bool submitting, Object? error, String idempotencyKey, String? correctionOf
 });
 
 
@@ -642,7 +646,7 @@ class __$WizardStateCopyWithImpl<$Res>
 
 /// Create a copy of WizardState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? step = null,Object? patient = freezed,Object? identitySource = null,Object? ocrJobId = freezed,Object? idDocumentChecked = null,Object? kind = null,Object? generalTemplate = freezed,Object? specialtyId = freezed,Object? procedures = null,Object? localAnaesthesiaChoice = freezed,Object? radiographyChoice = freezed,Object? gaPlanned = null,Object? isMinor = null,Object? layout = freezed,Object? defaultLayout = null,Object? attempted = null,Object? submitting = null,Object? error = freezed,Object? idempotencyKey = null,Object? correctionOf = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? step = null,Object? patient = freezed,Object? identitySource = null,Object? ocrJobId = freezed,Object? idDocumentChecked = null,Object? kind = null,Object? generalTemplate = freezed,Object? specialtyId = freezed,Object? procedures = null,Object? localAnaesthesiaChoice = freezed,Object? radiographyChoice = freezed,Object? gaPlanned = null,Object? isMinor = null,Object? department = null,Object? layout = freezed,Object? defaultLayout = null,Object? attempted = null,Object? submitting = null,Object? error = freezed,Object? idempotencyKey = null,Object? correctionOf = freezed,}) {
   return _then(_WizardState(
 step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
 as WizardStep,patient: freezed == patient ? _self.patient : patient // ignore: cast_nullable_to_non_nullable
@@ -657,7 +661,8 @@ as List<WizardProcedure>,localAnaesthesiaChoice: freezed == localAnaesthesiaChoi
 as bool?,radiographyChoice: freezed == radiographyChoice ? _self.radiographyChoice : radiographyChoice // ignore: cast_nullable_to_non_nullable
 as bool?,gaPlanned: null == gaPlanned ? _self.gaPlanned : gaPlanned // ignore: cast_nullable_to_non_nullable
 as bool,isMinor: null == isMinor ? _self.isMinor : isMinor // ignore: cast_nullable_to_non_nullable
-as bool,layout: freezed == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
+as bool,department: null == department ? _self.department : department // ignore: cast_nullable_to_non_nullable
+as String,layout: freezed == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
 as LanguageLayout?,defaultLayout: null == defaultLayout ? _self.defaultLayout : defaultLayout // ignore: cast_nullable_to_non_nullable
 as LanguageLayout,attempted: null == attempted ? _self._attempted : attempted // ignore: cast_nullable_to_non_nullable
 as Set<WizardStep>,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable

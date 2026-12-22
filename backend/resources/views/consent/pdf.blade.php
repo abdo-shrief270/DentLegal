@@ -158,8 +158,14 @@ svg.tooth { margin: 0.6mm 0; }
 <table class="facts" id="patient">
 @foreach (array_chunk($facts, 2) as $pair)
     <tr>
-    @foreach ($pair as [$labelAr, $labelEn, $value])
-        <td class="label">{{ $labelAr }} <span class="en">{{ $labelEn }}</span></td><td class="value">{{ $value }}</td>
+    @foreach ($pair as $fact)
+        <td class="label">{{ $fact[0] }} <span class="en">{{ $fact[1] }}</span></td>
+        @if (isset($fact[3]))
+        {{-- Both options as on the paper form, the chosen one ticked. --}}
+        <td class="value choice">@foreach ($fact[3] as [$optAr, $optEn, $on])<span class="opt">{!! $box($on) !!}{{ $optAr }} / {{ $optEn }}</span> @endforeach</td>
+        @else
+        <td class="value">{{ $fact[2] }}</td>
+        @endif
     @endforeach
     @if (count($pair) === 1)<td class="label"></td><td class="value"></td>@endif
     </tr>

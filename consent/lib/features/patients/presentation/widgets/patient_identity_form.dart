@@ -25,7 +25,8 @@ enum PatientField {
 }
 
 /// The identity fields of a patient (docs/dental-consent-api.md §9.2): full name, national ID and mobile (required),
-/// whose number the mobile is, age and file number (optional), and «تم التحقق من وثيقة الهوية».
+/// whose number the mobile is, age, sex and file number (optional), and «تم التحقق من وثيقة الهوية». The sex («الجنس»,
+/// as on the paper form) is never read from the sheet: it is kept from [initial] and otherwise chosen here.
 ///
 /// Reused by the examination-sheet reading: [initial] pre-fills the fields. A field in [uncertain] was read but not
 /// surely: it is highlighted (amber) and blocks [onSubmit] until the user has touched it (focused or edited it). A
@@ -66,6 +67,9 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
     PatientField.fileNo: TextEditingController(text: latinDigits(widget.initial.fileNo ?? '')),
   };
   late final Map<PatientField, FocusNode> _focus = {for (final f in PatientField.values) f: FocusNode()..addListener(() => _onFocus(f))};
+
+  /// «الجنس»: optional; null until chosen.
+  late PatientSex? _sex = widget.initial.sex;
   final Set<PatientField> _touched = {};
   final Set<PatientField> _edited = {};
 
@@ -138,6 +142,7 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
         mobile: SaudiMobile.normalise(_text[PatientField.mobile]!.text),
         mobileOwner: _guardian ? MobileOwner.guardian : MobileOwner.patient,
         age: _age,
+        sex: _sex,
         fileNo: optional(latinDigits(_text[PatientField.fileNo]!.text))?.toUpperCase(),
         idDocumentChecked: _idChecked,
       ),
@@ -190,6 +195,8 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
             action: TextInputAction.next,
             validator: (v) => (v ?? '').trim().isEmpty || _age != null ? null : l10n.cr1AgeInvalid,
           ),
+          const SizedBox(height: 14),
+          _SexPicker(value: _sex, enabled: !widget.busy, onChanged: (v) => setState(() => _sex = v)),
           const SizedBox(height: 14),
           _field(
             PatientField.mobile,
@@ -337,6 +344,104 @@ class _PatientIdentityFormState extends State<PatientIdentityForm> {
             : null,
         enabledBorder: marked ? border : null,
         focusedBorder: marked ? border : null,
+      ),
+    );
+  }
+}
+
+/// «الجنس»: two tiles with the male and female symbols, as the paper form's two boxes. Optional: tapping the chosen
+/// one clears it.
+class _SexPicker extends StatelessWidget {
+  const _SexPicker({required this.value, required this.enabled, required this.onChanged});
+
+  final PatientSex? value;
+  final bool enabled;
+  final ValueChanged<PatientSex?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      key: const Key('patient-sex'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(LucideIcons.venusAndMars, size: 18, color: AppColors.muted),
+            const SizedBox(width: 6),
+            Text(
+              l10n.patientSexLabel,
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink2),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final (i, sex) in PatientSex.values.indexed) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: _SexOption(
+                  sex: sex,
+                  label: sex == PatientSex.male ? l10n.patientSexMale : l10n.patientSexFemale,
+                  selected: value == sex,
+                  onTap: enabled ? () => onChanged(value == sex ? null : sex) : null,
+                ),
+              ),
+            ],
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12, top: 6),
+          child: Text(l10n.patientSexHelper, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        ),
+      ],
+    );
+  }
+}
+
+class _SexOption extends StatelessWidget {
+  const _SexOption({required this.sex, required this.label, required this.selected, required this.onTap});
+
+  final PatientSex sex;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.blue600 : AppColors.ink2;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        key: Key('patient-sex-${sex.name}'),
+        color: selected ? AppColors.blue50 : AppColors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: selected ? AppColors.blue600 : AppColors.line, width: selected ? 1.6 : 1),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(sex == PatientSex.male ? LucideIcons.mars : LucideIcons.venus, size: 20, color: color),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color),
+                  ),
+                ),
+                if (selected) ...[const SizedBox(width: 6), Icon(LucideIcons.circleCheck, size: 16, color: color)],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

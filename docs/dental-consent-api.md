@@ -146,6 +146,7 @@ Scope = the acting doctor and `X-Clinic-Id`. Employees need `patients.manage` fo
   "mobile_masked": "05• ••• 4417",                     // GET /dc/patients/{patient} only
   "mobile_owner": "patient",                            // patient | guardian
   "age": 34 | null,                                     // whole years as recorded, never computed
+  "sex": "male" | "female" | null,                      // «الجنس / Sex», typed by staff (never read from the sheet)
   "consents_count": 0,
   "created_at": "…"
 }
@@ -153,8 +154,8 @@ Scope = the acting doctor and `X-Clinic-Id`. Employees need `patients.manage` fo
 
 | Method | Path | Body / result |
 |---|---|---|
-| POST | `/dc/patients/match` | `{full_name?, national_id?, mobile?, mobile_owner?, age?, medical_file_no?}` (at least one of name, national ID, mobile, file number) → `{data: {national_id_match: Patient|null, file_no_match: Patient|null, name_matches: [Patient] (max 5), mobile_matches: [Patient] (max 5, newest first; a shared number is shown, never refused)}}`. Read-only, logs nothing readable. |
-| POST | `/dc/patients` | `{full_name, national_id, mobile, mobile_owner?, age?, medical_file_no?, confirm_file_no_duplicate?: bool, id_document_checked?: bool}` (§9.2) → 201 Patient. 409 `patient_duplicate` on national ID. A file-number match without `confirm_file_no_duplicate=true` → 409 `patient_file_no_exists` with `details.patient_id`. `dc.entitled`. |
+| POST | `/dc/patients/match` | `{full_name?, national_id?, mobile?, mobile_owner?, age?, sex?, medical_file_no?}` (at least one of name, national ID, mobile, file number) → `{data: {national_id_match: Patient|null, file_no_match: Patient|null, name_matches: [Patient] (max 5), mobile_matches: [Patient] (max 5, newest first; a shared number is shown, never refused)}}`. Read-only, logs nothing readable. |
+| POST | `/dc/patients` | `{full_name, national_id, mobile, mobile_owner?, age?, sex?, medical_file_no?, confirm_file_no_duplicate?: bool, id_document_checked?: bool}` (§9.2) → 201 Patient. `sex` is optional: `male`, `female` or null (`sex: in`). 409 `patient_duplicate` on national ID. A file-number match without `confirm_file_no_duplicate=true` → 409 `patient_file_no_exists` with `details.patient_id`. `dc.entitled`. |
 | GET | `/dc/patients/search?q=&age=&per_page=&cursor=` | (CR-1: a tier 0 for the mobile and the `age` filter come first, see §9.2.) Tiers, tried in order; **the first tier with any hit answers**, and later tiers are not searched: (1) national ID, when `q` (normalised) is 10 digits starting with 1 or 2 → exact keyed-hash match; (2) file number → exact keyed-hash match on the normalised form; (3) name words (each word ≥ 3 letters matched by token/prefix hash, all words must match). A 10-digit `q` is always an identifier: if it finds no national ID or file number the answer is empty, it never falls into the name search. Newest first. → `{data: [Patient], links, meta}` |
 | GET | `/dc/patients/{patient}` | Patient, with `mobile_masked` |
 | GET | `/dc/patients/{patient}/exam-sheets` | §9.4 |
@@ -271,7 +272,8 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
   "is_minor": false,                     // drives sections with condition = minor
   "language_layout": "side_by_side",     // side_by_side | sequential
   "identity_source": "ocr",              // ocr | manual
-  "ocr_job_id": "uuid" | null            // must be a confirmed job of this patient when identity_source = ocr
+  "ocr_job_id": "uuid" | null,           // must be a confirmed job of this patient when identity_source = ocr
+  "department": "قسم التقويم" | null     // optional «القسم / الوحدة / Dept.», any kind; trimmed, ≤ 60 (`department: string | max`)
 }
 ```
 
@@ -287,7 +289,7 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
                     "template_id": "uuid", "template_version_id": "uuid", "version_no": 2, "is_draft": false,
                     "placeholders": { "tooth": "36" } } ],
   "local_anaesthesia": true, "radiography": false, "ga_planned": false, "is_minor": false,
-  "language_layout": "side_by_side", "identity_source": "ocr", "current_revision_no": 1,
+  "language_layout": "side_by_side", "department": "…" | null, "identity_source": "ocr", "current_revision_no": 1,
   "uses_draft_content": false, "signed_at": null }
 
 // ConsentDocument (preview)
@@ -297,7 +299,8 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
   "header": {
     "clinic": { "name_ar": "…", "name_en": "…", "logo": { "url": "…", "height_mm": 18 } | null },
     "doctor": { "name": "…", "licence_no": "…" | null },
-    "patient": { "full_name": "…", "national_id_last4": "1234" | null, "medical_file_no": "…" | null },
+    "patient": { "full_name": "…", "national_id_last4": "1234" | null, "medical_file_no": "…" | null },   // §9.5 for today's keys
+    "department": "…" | null,            // «القسم / الوحدة / Dept.» of the record; absent on documents made before it existed
     "date": "2026-12-20",
     "title_ar": "إقرار موافقة مستنيرة", "title_en": "Informed consent",
     "procedures": [ { "name_ar": "…", "name_en": "…", "placeholders": { "tooth": "36" } } ]
@@ -385,7 +388,7 @@ The client revised the brief. These rules **replace** anything older in this fil
 ### 9.5 Template placeholders
 
 - New placeholders filled from the patient: `{{patient_name}}`, `{{patient_national_id}}` (in full, as in the document header), `{{patient_mobile}}` (always masked, `05• ••• 4417`), `{{patient_age}}`, `{{medical_record_number}}`.
-- One rule for the document (preview, patient screen, PDF): the national ID is shown **in full**, the mobile **masked**. `header.patient` therefore carries `national_id` (full) instead of `national_id_last4`, plus `mobile_masked`, `mobile_owner` and `age`. When `mobile_owner = guardian` the label is «جوال ولي الأمر / Guardian's mobile», else «الجوال / Mobile». Lists and search results keep `last4` only.
+- One rule for the document (preview, patient screen, PDF): the national ID is shown **in full**, the mobile **masked**. `header.patient` therefore carries `national_id` (full) instead of `national_id_last4`, plus `mobile_masked`, `mobile_owner`, `age` and `sex` (`male` | `female` | null; absent on documents made before it existed). When `mobile_owner = guardian` the label is «جوال ولي الأمر / Guardian's mobile», else «الجوال / Mobile». Lists and search results keep `last4` only.
 - An optional value that is missing (age, file number) removes **the whole line** that holds the placeholder, cleanly: never `null`, an empty value or a leftover `{{…}}`. A required one that is missing is a 422 `placeholder_missing` at create time (`details.placeholder`).
 - The admin can add or remove these placeholders in any template's draft version through the normal editor or import; `unknown_placeholder` accepts them. Published versions are never changed.
 
@@ -397,6 +400,7 @@ All event times come from the server clock (UTC) and are shown in the clinic's t
 - *Patient JSON:* `mobile_last4`, `mobile_owner`, `age` everywhere; `mobile_masked` only on `GET /dc/patients/{patient}`. The mobile is not listed in `identifiers` (so clients that read `identifiers` see no new type). The mask is the fixed `05• ••• ` followed by the last four digits.
 - *Input:* `mobile` is normalised before validation (spaces, dashes, Arabic-Indic digits; `05…`, `5…`, `9665…`, `+9665…`, `009665…`); anything else is `mobile: invalid_format`. `mobile_owner: in`. `age` takes a number or digits (Arabic-Indic too): `age: integer | between`. `id_document_checked: boolean`. On the match route every field is optional (`full_name: required_without_all` when none of name, national ID, mobile, file number is sent).
 - *Search:* tier 0 takes a mobile written with its prefix (`05…`, `9665…`, `+9665…`); a bare `5XXXXXXXX` is not a mobile in a search (it could be a file number). A mobile-shaped `q` that finds nobody tries file numbers and then answers empty, never a name search. `?age=` (0–120) is applied inside every tier, so a tier answers only if it has someone of that age. The age is stored encrypted with a keyed hash (`patients.age_hash`) for this filter.
+- *Sex and department (the paper form's «الجنس / Sex» and «القسم / الوحدة / Dept.»):* both optional and never blocking. `patients.sex` is `male` or `female`, encrypted like the age, typed by staff only (the sheet reading never fills it); the `dc.patient.created` audit row says only `sex_recorded: true|false`. `consent_records.department` is free text (≤ 60, trimmed, blank = null) given on `POST /dc/consents` or a correction, for treatment and general records alike; the GA record of the episode and a withdrawal or addendum take their parent's. Both are frozen into `header` (`header.patient.sex`, `header.department`), so the signed document keeps them. The PDF's patient table shows «الجنس / Sex» with both options and the chosen one ticked, and «القسم / الوحدة / Dept.» as a fact; neither row appears when not set.
 - *Document check on a patient:* `POST /dc/patients` with `id_document_checked` records it in the `dc.patient.created` audit row (`id_document_checked: true`; who and when are the row's actor and time). On a consent it sets `identity_document_checked_by/at` on the record (and on its GA record) and adds the event to both chains.
 - *Consent events at create* (after `created`, in this order, ids/times/field names only): `identity_document_checked` (when sent), then for `identity_source = ocr`: `exam_sheet_captured` `{ocr_job_id, file_id, captured_at}`, `patient_data_confirmed` `{ocr_job_id, corrected_fields, confirmed_at}`, and `exam_sheet_linked` `{file_id, ocr_job_id}` when the sheet is still stored. The GA record gets `identity_document_checked` and `exam_sheet_linked` only. Before a consent exists, the capture and confirmation are the audit rows `dc.ocr.started` and `dc.ocr.confirmed` (`image_linked`, `file_id`, no values).
 - *Kept sheet:* on confirm, `consent_files.patient_id` is set (the only update the database allows on `consent_files`: once, on an `exam_sheet` row, nothing else changed). Consent create links `consent_records.exam_sheet_file_id` only to a sheet confirmed for that patient. A linked sheet is never deleted, even with a retention number. `GET /dc/patients/{patient}/exam-sheets` lists only sheets confirmed for the patient in the selected clinic, newest first; each listed link writes a `dc.exam_sheet.link_issued` audit row (ids only). The link serves `image/jpeg` at `/api/v1/dc/exam-sheets/{file}/file` (signed, 5 minutes).

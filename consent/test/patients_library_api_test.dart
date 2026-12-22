@@ -193,6 +193,26 @@ void main() {
       expect(Patient.fromJson({'id': 'x', 'full_name': 'y'}).maskedMobile, isNull, reason: 'older rows without a mobile stay readable');
     });
 
+    test('sex («الجنس»): sent on create only when chosen, read back from the answer', () async {
+      final repo = HttpPatientRepository(
+        client({
+          'POST /dc/patients': (_) => FakeAdapter.status(201, {
+            'data': {...patientJson(id1), 'sex': 'female'},
+          }),
+        }),
+      );
+      final created = await repo.create(const NewPatient(fullName: 'ريم التجريبية', sex: PatientSex.female));
+      await repo.create(const NewPatient(fullName: 'ريم التجريبية'));
+      expect(adapter.bodies('POST', '/dc/patients'), [
+        {'full_name': 'ريم التجريبية', 'sex': 'female'},
+        {'full_name': 'ريم التجريبية'},
+      ]);
+      expect(created.sex, PatientSex.female);
+      expect(Patient.fromJson({'id': 'x', 'full_name': 'y', 'sex': 'male'}).sex, PatientSex.male);
+      expect(Patient.fromJson({'id': 'x', 'full_name': 'y', 'sex': null}).sex, isNull);
+      expect(Patient.fromJson({'id': 'x', 'full_name': 'y', 'sex': 'other'}).sex, isNull);
+    });
+
     test('the two 409s become PatientConflict with the existing patient id; other errors stay ApiError', () async {
       var answer = 'patient_duplicate';
       final repo = HttpPatientRepository(

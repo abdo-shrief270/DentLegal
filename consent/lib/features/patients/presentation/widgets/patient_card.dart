@@ -54,6 +54,7 @@ class PatientCard extends StatelessWidget {
                           value: patient.maskedMobile!,
                         ),
                       if (patient.age != null) AgeChip(age: patient.age!),
+                      if (patient.sex != null) SexChip(sex: patient.sex!),
                       if (patient.fileNo != null) IdentifierChip(icon: LucideIcons.folderOpen, value: patient.fileNo!),
                     ],
                   ),
@@ -108,6 +109,32 @@ class AgeChip extends StatelessWidget {
       Icon(LucideIcons.cake, size: 14, color: AppColors.muted),
       const SizedBox(width: 4),
       Text(AppLocalizations.of(context).cr1AgeYears(age), style: TextStyle(color: AppColors.ink2, fontSize: 13)),
+    ],
+  );
+}
+
+/// «ذكر» / «أنثى» in the app's language.
+String patientSexLabel(AppLocalizations l10n, PatientSex sex) => switch (sex) {
+  PatientSex.male => l10n.patientSexMale,
+  PatientSex.female => l10n.patientSexFemale,
+};
+
+/// The symbol drawn next to the patient's sex.
+IconData patientSexIcon(PatientSex sex) => sex == PatientSex.male ? LucideIcons.mars : LucideIcons.venus;
+
+/// The patient's sex, when recorded.
+class SexChip extends StatelessWidget {
+  const SexChip({super.key, required this.sex});
+
+  final PatientSex sex;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(patientSexIcon(sex), size: 14, color: AppColors.muted),
+      const SizedBox(width: 4),
+      Text(patientSexLabel(AppLocalizations.of(context), sex), style: TextStyle(color: AppColors.ink2, fontSize: 13)),
     ],
   );
 }

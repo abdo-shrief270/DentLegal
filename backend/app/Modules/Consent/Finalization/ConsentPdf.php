@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\View;
  * `data:` URIs and the fonts come from docgen, which fetches nothing.
  *
  * What it prints follows §9.5 for the patient (national ID in full, mobile masked with the guardian's label when it
- * is the guardian's number, age and file number only when known, never an empty line) and §8.2 for the identity
+ * is the guardian's number, age, sex, file number and department only when known, never an empty line) and §8.2 for the identity
  * record ("taken from the examination sheet / typed, reviewed by …"), and it never calls the drawn signature anything
  * more than a handwritten signature.
  */
@@ -26,6 +26,9 @@ final class ConsentPdf
     ];
 
     private const PLACEHOLDER = ['tooth' => ['السن', 'Tooth'], 'area' => ['المنطقة', 'Area']];
+
+    /** «الجنس / Sex» as the paper form offers it, in its order. */
+    private const SEX = ['male' => ['ذكر', 'Male'], 'female' => ['أنثى', 'Female']];
 
     /**
      * @param  string  $signaturePng  the signing party's drawing, embedded under their name
@@ -61,7 +64,7 @@ final class ConsentPdf
                 'src' => 'data:image/png;base64,'.base64_encode($logoPng),
                 'height_mm' => (int) (((array) ($clinic['logo'] ?? []))['height_mm'] ?? $snapshot->clinic['logo_max_height_mm']),
             ],
-            'patient_rows' => $this->patientRows($patient),
+            'patient_rows' => $this->patientRows($patient, $header['department'] ?? null),
             'doctor_rows' => array_values(array_filter([
                 ['الطبيب', 'Doctor', (string) ((array) $header['doctor'])['name']],
                 ((array) $header['doctor'])['licence_no'] === null ? null : ['رقم الترخيص المهني', 'Licence no.', (string) ((array) $header['doctor'])['licence_no']],
@@ -114,26 +117,34 @@ final class ConsentPdf
     }
 
     /**
-     * §9.5: name, national ID (in full), mobile (masked; the guardian's label when it is theirs), then age and file
-     * number only when present. A missing optional value leaves no row at all.
+     * §9.5: name, national ID (in full), mobile (masked; the guardian's label when it is theirs), then age, sex, file
+     * number and department only when present. A missing optional value leaves no row at all. The sex is drawn as on
+     * the paper form: both options, the chosen one ticked (the fourth item; the third is then its plain text).
      *
      * @param  array<string, mixed>  $p
-     * @return list<array{0: string, 1: string, 2: string}>
+     * @return list<array{0: string, 1: string, 2: string, 3?: list<array{0: string, 1: string, 2: bool}>}>
      */
-    private function patientRows(array $p): array
+    private function patientRows(array $p, mixed $department): array
     {
         $guardianMobile = ($p['mobile_owner'] ?? 'patient') === 'guardian';
+        $sex = $p['sex'] ?? null;
+        $sex = isset(self::SEX[$sex]) ? $sex : null;
         $rows = [
             ['اسم المريض', 'Patient name', $p['full_name'] ?? null],
             ['رقم الهوية', 'National ID', $p['national_id'] ?? null],
             [$guardianMobile ? 'جوال وليّ الأمر' : 'الجوال', $guardianMobile ? "Guardian's mobile" : 'Mobile', $p['mobile_masked'] ?? null],
             ['العمر', 'Age', isset($p['age']) ? (string) $p['age'] : null],
+            $sex === null ? null : ['الجنس', 'Sex', implode(' / ', self::SEX[$sex]), array_map(
+                fn (string $key): array => [self::SEX[$key][0], self::SEX[$key][1], $key === $sex],
+                array_keys(self::SEX),
+            )],
             ['رقم الملف الطبي', 'Medical file no.', $p['medical_file_no'] ?? null],
+            ['القسم / الوحدة', 'Dept.', self::optional($department)],
         ];
 
         return array_values(array_map(
-            fn (array $r): array => [$r[0], $r[1], (string) $r[2]],
-            array_filter($rows, fn (array $r): bool => is_string($r[2]) && trim($r[2]) !== ''),
+            fn (array $r): array => [$r[0], $r[1], (string) $r[2], ...isset($r[3]) ? [3 => $r[3]] : []],
+            array_filter($rows, fn (?array $r): bool => $r !== null && is_string($r[2]) && trim($r[2]) !== ''),
         ));
     }
 

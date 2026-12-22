@@ -7,6 +7,7 @@ namespace App\Modules\Consent\Http\Resources;
 use App\Modules\Consent\Enums\IdentifierType;
 use App\Modules\Consent\Models\Patient;
 use App\Modules\Consent\Models\PatientIdentifier;
+use App\Modules\Consent\Patients\PatientInput;
 use App\Modules\Consent\Patients\PatientMasks;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -49,6 +50,7 @@ final class PatientResource extends JsonResource
             ...$this->withMaskedMobile ? ['mobile_masked' => PatientMasks::mobile($mobile?->value)] : [],
             'mobile_owner' => $this->mobile_owner ?? 'patient',
             'age' => $this->age === null ? null : (int) $this->age,
+            'sex' => in_array($this->sex, PatientInput::SEXES, true) ? $this->sex : null,
             'consents_count' => (int) ($this->consents_count ?? 0),
             'created_at' => $this->created_at->toIso8601ZuluString(),
         ];

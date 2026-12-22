@@ -26,12 +26,25 @@ class StoreConsentRequest extends FormRequest
     /** The tooth blank holds the teeth marked on the chart: all 52 FDI numbers, `11, 12, …`, fit. */
     public const TOOTH_MAX = 220;
 
+    /** «القسم / الوحدة / Dept.» of the form's header: free text, optional. */
+    public const DEPARTMENT_MAX = 60;
+
     /** Checked before validation, so a caller without the grant learns nothing from validation errors. */
     public function authorize(): bool
     {
         ConsentDirectory::forAnyOf(ConsentScope::from($this), StaffPermission::ConsentsPrepare);
 
         return true;
+    }
+
+    /** The department as shown: trimmed, runs of whitespace collapsed; empty is no department. */
+    protected function prepareForValidation(): void
+    {
+        $department = $this->input('department');
+        if (is_string($department)) {
+            $department = trim((string) preg_replace('/[\s\p{Z}]+/u', ' ', $department));
+            $this->merge(['department' => $department === '' ? null : $department]);
+        }
     }
 
     /** @return array<string, list<mixed>> */
@@ -57,6 +70,7 @@ class StoreConsentRequest extends FormRequest
             'ocr_job_id' => ['nullable', 'required_if:identity_source,ocr', 'prohibited_unless:identity_source,ocr', 'uuid'],
             // Staff looked at an identity document (§9.2): recorded as who and when, never as a government check.
             'id_document_checked' => ['sometimes', 'boolean'],
+            'department' => ['sometimes', 'nullable', 'string', 'max:'.self::DEPARTMENT_MAX],
         ];
     }
 
@@ -75,6 +89,8 @@ class StoreConsentRequest extends FormRequest
             'procedures.prohibited_unless' => 'الإجراءات تُرسل مع إقرار العلاج فقط.',
             'procedures.*.array' => 'بيانات الإجراء غير صالحة.',
             'procedures.*.placeholders.array' => 'الحقول المتاحة هي رقم السن والمنطقة فقط.',
+            'department.max' => 'اسم القسم أو الوحدة أطول من '.self::DEPARTMENT_MAX.' حرفًا.',
+            'department.string' => 'اسم القسم أو الوحدة غير صالح.',
         ]);
     }
 
@@ -93,6 +109,7 @@ class StoreConsentRequest extends FormRequest
             }
         }
         $ocrJobId = $this->validated('ocr_job_id');
+        $department = $this->validated('department');
 
         return new NewConsent(
             patientId: $patientId ?? strtolower($this->string('patient_id')->toString()),
@@ -108,6 +125,7 @@ class StoreConsentRequest extends FormRequest
             ocrJobId: is_string($ocrJobId) ? strtolower($ocrJobId) : null,
             idDocumentChecked: $this->boolean('id_document_checked'),
             supersedesId: $supersedesId,
+            department: is_string($department) ? $department : null,
         );
     }
 

@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $age encrypted; whole years as written or typed, never computed
  * @property string|null $age_hash
  * @property Carbon|null $age_recorded_at
+ * @property string|null $sex encrypted; male | female, typed by staff, never read from the sheet
  * @property string $created_by
  * @property Carbon $created_at
  * @property int|null $consents_count
@@ -43,6 +44,7 @@ class Patient extends Model
         return [
             'full_name' => 'encrypted',
             'age' => 'encrypted',
+            'sex' => 'encrypted',
             'age_recorded_at' => 'datetime',
         ];
     }

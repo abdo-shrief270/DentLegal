@@ -61,6 +61,7 @@ final class RegisterPatient
             ...$input->age === null ? [] : [
                 'age' => (string) $input->age, 'age_hash' => $this->index->ageHash($input->age), 'age_recorded_at' => now(),
             ],
+            ...$input->sex === null ? [] : ['sex' => $input->sex],
         ]);
         $identifiers = [
             IdentifierType::NationalId->value => $input->nationalId,
@@ -88,6 +89,7 @@ final class RegisterPatient
             'doctor_id' => $patient->doctor_id, 'clinic_id' => $patient->clinic_id,
             'identifiers' => array_keys(array_filter($identifiers)),
             'mobile_owner' => $input->mobileOwner, 'age_recorded' => $input->age !== null,
+            'sex_recorded' => $input->sex !== null,
             'file_no_duplicate_confirmed' => $confirmFileNoDuplicate && $input->medicalFileNo !== null,
             // Who and when are the audit row's actor and time (§9.2).
             'id_document_checked' => $idDocumentChecked,

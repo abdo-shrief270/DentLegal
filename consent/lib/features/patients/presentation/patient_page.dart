@@ -105,6 +105,17 @@ class _Body extends StatelessWidget {
                     value: patient.age == null ? null : l10n.cr1AgeYears(patient.age!),
                     latin: false,
                   ),
+                  // «الجنس», only when recorded (optional, never read from the sheet).
+                  if (patient.sex != null) ...[
+                    Divider(height: 1, color: AppColors.line),
+                    _IdentifierRow(
+                      key: const Key('patient-sex'),
+                      icon: patientSexIcon(patient.sex!),
+                      label: l10n.patientSexLabel,
+                      value: patientSexLabel(l10n, patient.sex!),
+                      latin: false,
+                    ),
+                  ],
                   Divider(height: 1, color: AppColors.line),
                   _IdentifierRow(icon: LucideIcons.folderOpen, label: l10n.patientFileNoLabel, value: patient.fileNo),
                 ],

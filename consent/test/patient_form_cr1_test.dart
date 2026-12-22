@@ -5,6 +5,7 @@ import 'package:dental_consent/features/patients/presentation/widgets/patient_id
 import 'package:dental_consent/l10n/app_localizations.dart';
 import 'package:dl_core/api/api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/feature_harness.dart';
@@ -40,7 +41,10 @@ void main() {
   }
 
   Future<void> submit(WidgetTester tester) async {
+    // The form is taller than a phone: let any scroll a text field started finish, then bring the button up.
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.ensureVisible(find.byKey(const Key('patient-submit')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('patient-submit')));
     await tester.pump();
   }
@@ -176,7 +180,10 @@ void main() {
     await enter(tester, PatientField.mobile, '0500000123');
     await enter(tester, PatientField.age, '30');
     await submit(tester);
-    await pumpUntil(tester, find.byKey(const Key('patient-add-error')));
+    // The banner sits above the form, which is scrolled down to its button on a phone.
+    await pumpUntil(tester, find.byKey(const Key('patient-add-error'), skipOffstage: false));
+    await tester.ensureVisible(find.byKey(const Key('patient-add-error'), skipOffstage: false));
+    await tester.pump();
 
     expect(find.text('تحقق من الحقول المعلّمة.'), findsOneWidget);
     expect(find.text('أدخل رقم جوال سعوديًا يبدأ بـ 05، مثل 0500000123.'), findsOneWidget);
@@ -186,5 +193,51 @@ void main() {
     await enter(tester, PatientField.mobile, '0500000124');
     expect(find.text('أدخل رقم جوال سعوديًا يبدأ بـ 05، مثل 0500000123.'), findsNothing, reason: 'edited: the server message goes');
     expect(find.text('أدخل العمر بالسنوات عددًا صحيحًا من 0 إلى 120.'), findsOneWidget);
+  });
+
+  testWidgets('«الجنس»: optional; a tile chooses male or female, tapping it again clears it; kept from the initial values', (tester) async {
+    final submitted = await pumpForm(tester);
+    await enter(tester, PatientField.fullName, 'ليان مازن الحربي');
+    await enter(tester, PatientField.nationalId, '2044556677');
+    await enter(tester, PatientField.mobile, '0500000123');
+    expect(find.text('الجنس'), findsOneWidget);
+
+    Future<void> tapSex(PatientSex sex) async {
+      await tester.ensureVisible(find.byKey(Key('patient-sex-${sex.name}')));
+      await tester.pump();
+      await tester.tap(find.byKey(Key('patient-sex-${sex.name}')));
+      await tester.pump();
+    }
+
+    // The chosen tile carries a check mark.
+    bool selected(PatientSex sex) =>
+        find.descendant(of: find.byKey(Key('patient-sex-${sex.name}')), matching: find.byIcon(LucideIcons.circleCheck)).evaluate().isNotEmpty;
+
+    // Not chosen: never required.
+    await submit(tester);
+    expect(submitted.single.sex, isNull);
+
+    await tapSex(PatientSex.female);
+    expect(selected(PatientSex.female), isTrue);
+    expect(selected(PatientSex.male), isFalse);
+    await submit(tester);
+    expect(submitted.last.sex, PatientSex.female);
+
+    await tapSex(PatientSex.male);
+    await submit(tester);
+    expect(submitted.last.sex, PatientSex.male);
+
+    await tapSex(PatientSex.male);
+    await submit(tester);
+    expect(submitted.last.sex, isNull, reason: 'tapping the chosen tile again clears it');
+  });
+
+  testWidgets('«الجنس» from the initial values is kept', (tester) async {
+    final submitted = await pumpForm(
+      tester,
+      initial: const NewPatient(fullName: 'ليان مازن الحربي', nationalId: '2044556677', mobile: '+966500000123', sex: PatientSex.female),
+    );
+    await submit(tester);
+    expect(submitted.single.sex, PatientSex.female);
   });
 }

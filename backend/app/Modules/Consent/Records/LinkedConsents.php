@@ -85,7 +85,7 @@ final class LinkedConsents
             $child = ($this->create)($consents, new NewConsent(
                 $parent->patient_id, $new->kind, $new->generalTemplateId, $new->procedures, $new->localAnaesthesia,
                 $new->radiography, $new->gaPlanned, $new->isMinor, $new->layout, $new->identitySource, $new->ocrJobId,
-                $new->idDocumentChecked, supersedesId: $parent->id,
+                $new->idDocumentChecked, supersedesId: $parent->id, department: $new->department,
             ), null);
             $this->events->record($parent, ConsentEventType::CorrectionCreated, $scope->user, $scope->role->value, ['child_id' => $child->id]);
 
@@ -152,7 +152,7 @@ final class LinkedConsents
             'number' => $this->numbers->next((int) now()->format('Y')), 'episode_id' => $parent->episode_id, 'kind' => $kind,
             'parent_id' => $parent->id, 'doctor_id' => $parent->doctor_id, 'clinic_id' => $parent->clinic_id,
             'patient_id' => $parent->patient_id, 'specialty_id' => $parent->specialty_id, 'status' => ConsentStatus::Draft,
-            'is_minor' => $parent->is_minor, 'language_layout' => $parent->language_layout,
+            'is_minor' => $parent->is_minor, 'language_layout' => $parent->language_layout, 'department' => $parent->department,
             'local_anaesthesia' => false, 'radiography' => false, 'identity_source' => null,
             'identity_confirmed_by' => $scope->user->id, 'identity_confirmed_at' => now(), 'created_by' => $scope->user->id,
             'uses_draft_content' => $composition->usesDraftContent(),

@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$Patient {
 
  String get id; String get fullName; String? get nationalIdLast4; String? get fileNo; String? get mobileLast4;/// `mobile_masked`, which only `GET /dc/patients/{id}` returns; null in lists.
- String? get mobileMasked; MobileOwner get mobileOwner; int? get age; int get consentsCount; DateTime? get createdAt;
+ String? get mobileMasked; MobileOwner get mobileOwner; int? get age;/// Null when not recorded.
+ PatientSex? get sex; int get consentsCount; DateTime? get createdAt;
 /// Create a copy of Patient
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +29,20 @@ $PatientCopyWith<Patient> get copyWith => _$PatientCopyWithImpl<Patient>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Patient;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Patient&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.nationalIdLast4, _this.nationalIdLast4) || other.nationalIdLast4 == _this.nationalIdLast4)&&(identical(other.fileNo, _this.fileNo) || other.fileNo == _this.fileNo)&&(identical(other.mobileLast4, _this.mobileLast4) || other.mobileLast4 == _this.mobileLast4)&&(identical(other.mobileMasked, _this.mobileMasked) || other.mobileMasked == _this.mobileMasked)&&(identical(other.mobileOwner, _this.mobileOwner) || other.mobileOwner == _this.mobileOwner)&&(identical(other.age, _this.age) || other.age == _this.age)&&(identical(other.consentsCount, _this.consentsCount) || other.consentsCount == _this.consentsCount)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Patient&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.nationalIdLast4, _this.nationalIdLast4) || other.nationalIdLast4 == _this.nationalIdLast4)&&(identical(other.fileNo, _this.fileNo) || other.fileNo == _this.fileNo)&&(identical(other.mobileLast4, _this.mobileLast4) || other.mobileLast4 == _this.mobileLast4)&&(identical(other.mobileMasked, _this.mobileMasked) || other.mobileMasked == _this.mobileMasked)&&(identical(other.mobileOwner, _this.mobileOwner) || other.mobileOwner == _this.mobileOwner)&&(identical(other.age, _this.age) || other.age == _this.age)&&(identical(other.sex, _this.sex) || other.sex == _this.sex)&&(identical(other.consentsCount, _this.consentsCount) || other.consentsCount == _this.consentsCount)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Patient;
-  return Object.hash(runtimeType,_this.id,_this.fullName,_this.nationalIdLast4,_this.fileNo,_this.mobileLast4,_this.mobileMasked,_this.mobileOwner,_this.age,_this.consentsCount,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.fullName,_this.nationalIdLast4,_this.fileNo,_this.mobileLast4,_this.mobileMasked,_this.mobileOwner,_this.age,_this.sex,_this.consentsCount,_this.createdAt);
 }
 
 @override
 String toString() {
   final _this = this as Patient;
-  return 'Patient(id: ${_this.id}, fullName: ${_this.fullName}, nationalIdLast4: ${_this.nationalIdLast4}, fileNo: ${_this.fileNo}, mobileLast4: ${_this.mobileLast4}, mobileMasked: ${_this.mobileMasked}, mobileOwner: ${_this.mobileOwner}, age: ${_this.age}, consentsCount: ${_this.consentsCount}, createdAt: ${_this.createdAt})';
+  return 'Patient(id: ${_this.id}, fullName: ${_this.fullName}, nationalIdLast4: ${_this.nationalIdLast4}, fileNo: ${_this.fileNo}, mobileLast4: ${_this.mobileLast4}, mobileMasked: ${_this.mobileMasked}, mobileOwner: ${_this.mobileOwner}, age: ${_this.age}, sex: ${_this.sex}, consentsCount: ${_this.consentsCount}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -52,7 +53,7 @@ abstract mixin class $PatientCopyWith<$Res>  {
   factory $PatientCopyWith(Patient value, $Res Function(Patient) _then) = _$PatientCopyWithImpl;
 @useResult
 $Res call({
- String id, String fullName, String? nationalIdLast4, String? fileNo, String? mobileLast4, String? mobileMasked, MobileOwner mobileOwner, int? age, int consentsCount, DateTime? createdAt
+ String id, String fullName, String? nationalIdLast4, String? fileNo, String? mobileLast4, String? mobileMasked, MobileOwner mobileOwner, int? age, PatientSex? sex, int consentsCount, DateTime? createdAt
 });
 
 
@@ -69,7 +70,7 @@ class _$PatientCopyWithImpl<$Res>
 
 /// Create a copy of Patient
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? nationalIdLast4 = freezed,Object? fileNo = freezed,Object? mobileLast4 = freezed,Object? mobileMasked = freezed,Object? mobileOwner = null,Object? age = freezed,Object? consentsCount = null,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? nationalIdLast4 = freezed,Object? fileNo = freezed,Object? mobileLast4 = freezed,Object? mobileMasked = freezed,Object? mobileOwner = null,Object? age = freezed,Object? sex = freezed,Object? consentsCount = null,Object? createdAt = freezed,}) {
   return _then(Patient(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
@@ -79,7 +80,8 @@ as String?,mobileLast4: freezed == mobileLast4 ? _self.mobileLast4 : mobileLast4
 as String?,mobileMasked: freezed == mobileMasked ? _self.mobileMasked : mobileMasked // ignore: cast_nullable_to_non_nullable
 as String?,mobileOwner: null == mobileOwner ? _self.mobileOwner : mobileOwner // ignore: cast_nullable_to_non_nullable
 as MobileOwner,age: freezed == age ? _self.age : age // ignore: cast_nullable_to_non_nullable
-as int?,consentsCount: null == consentsCount ? _self.consentsCount : consentsCount // ignore: cast_nullable_to_non_nullable
+as int?,sex: freezed == sex ? _self.sex : sex // ignore: cast_nullable_to_non_nullable
+as PatientSex?,consentsCount: null == consentsCount ? _self.consentsCount : consentsCount // ignore: cast_nullable_to_non_nullable
 as int,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
@@ -166,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String? nationalIdLast4,  String? fileNo,  String? mobileLast4,  String? mobileMasked,  MobileOwner mobileOwner,  int? age,  int consentsCount,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String? nationalIdLast4,  String? fileNo,  String? mobileLast4,  String? mobileMasked,  MobileOwner mobileOwner,  int? age,  PatientSex? sex,  int consentsCount,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Patient() when $default != null:
-return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that.mobileLast4,_that.mobileMasked,_that.mobileOwner,_that.age,_that.consentsCount,_that.createdAt);case _:
+return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that.mobileLast4,_that.mobileMasked,_that.mobileOwner,_that.age,_that.sex,_that.consentsCount,_that.createdAt);case _:
   return orElse();
 
 }
@@ -187,10 +189,10 @@ return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String? nationalIdLast4,  String? fileNo,  String? mobileLast4,  String? mobileMasked,  MobileOwner mobileOwner,  int? age,  int consentsCount,  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String? nationalIdLast4,  String? fileNo,  String? mobileLast4,  String? mobileMasked,  MobileOwner mobileOwner,  int? age,  PatientSex? sex,  int consentsCount,  DateTime? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _Patient():
-return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that.mobileLast4,_that.mobileMasked,_that.mobileOwner,_that.age,_that.consentsCount,_that.createdAt);case _:
+return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that.mobileLast4,_that.mobileMasked,_that.mobileOwner,_that.age,_that.sex,_that.consentsCount,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +209,10 @@ return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String? nationalIdLast4,  String? fileNo,  String? mobileLast4,  String? mobileMasked,  MobileOwner mobileOwner,  int? age,  int consentsCount,  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String? nationalIdLast4,  String? fileNo,  String? mobileLast4,  String? mobileMasked,  MobileOwner mobileOwner,  int? age,  PatientSex? sex,  int consentsCount,  DateTime? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Patient() when $default != null:
-return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that.mobileLast4,_that.mobileMasked,_that.mobileOwner,_that.age,_that.consentsCount,_that.createdAt);case _:
+return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that.mobileLast4,_that.mobileMasked,_that.mobileOwner,_that.age,_that.sex,_that.consentsCount,_that.createdAt);case _:
   return null;
 
 }
@@ -222,7 +224,7 @@ return $default(_that.id,_that.fullName,_that.nationalIdLast4,_that.fileNo,_that
 
 
 class _Patient extends Patient {
-  const _Patient({required this.id, required this.fullName, this.nationalIdLast4, this.fileNo, this.mobileLast4, this.mobileMasked, this.mobileOwner = MobileOwner.patient, this.age, this.consentsCount = 0, this.createdAt}): super._();
+  const _Patient({required this.id, required this.fullName, this.nationalIdLast4, this.fileNo, this.mobileLast4, this.mobileMasked, this.mobileOwner = MobileOwner.patient, this.age, this.sex, this.consentsCount = 0, this.createdAt}): super._();
   
 
 @override final  String id;
@@ -234,6 +236,8 @@ class _Patient extends Patient {
 @override final  String? mobileMasked;
 @override@JsonKey() final  MobileOwner mobileOwner;
 @override final  int? age;
+/// Null when not recorded.
+@override final  PatientSex? sex;
 @override@JsonKey() final  int consentsCount;
 @override final  DateTime? createdAt;
 
@@ -247,18 +251,18 @@ _$PatientCopyWith<_Patient> get copyWith => __$PatientCopyWithImpl<_Patient>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Patient&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.nationalIdLast4, nationalIdLast4) || other.nationalIdLast4 == nationalIdLast4)&&(identical(other.fileNo, fileNo) || other.fileNo == fileNo)&&(identical(other.mobileLast4, mobileLast4) || other.mobileLast4 == mobileLast4)&&(identical(other.mobileMasked, mobileMasked) || other.mobileMasked == mobileMasked)&&(identical(other.mobileOwner, mobileOwner) || other.mobileOwner == mobileOwner)&&(identical(other.age, age) || other.age == age)&&(identical(other.consentsCount, consentsCount) || other.consentsCount == consentsCount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Patient&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.nationalIdLast4, nationalIdLast4) || other.nationalIdLast4 == nationalIdLast4)&&(identical(other.fileNo, fileNo) || other.fileNo == fileNo)&&(identical(other.mobileLast4, mobileLast4) || other.mobileLast4 == mobileLast4)&&(identical(other.mobileMasked, mobileMasked) || other.mobileMasked == mobileMasked)&&(identical(other.mobileOwner, mobileOwner) || other.mobileOwner == mobileOwner)&&(identical(other.age, age) || other.age == age)&&(identical(other.sex, sex) || other.sex == sex)&&(identical(other.consentsCount, consentsCount) || other.consentsCount == consentsCount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,fullName,nationalIdLast4,fileNo,mobileLast4,mobileMasked,mobileOwner,age,consentsCount,createdAt);
+    return Object.hash(runtimeType,id,fullName,nationalIdLast4,fileNo,mobileLast4,mobileMasked,mobileOwner,age,sex,consentsCount,createdAt);
 }
 
 @override
 String toString() {
-    return 'Patient(id: $id, fullName: $fullName, nationalIdLast4: $nationalIdLast4, fileNo: $fileNo, mobileLast4: $mobileLast4, mobileMasked: $mobileMasked, mobileOwner: $mobileOwner, age: $age, consentsCount: $consentsCount, createdAt: $createdAt)';
+    return 'Patient(id: $id, fullName: $fullName, nationalIdLast4: $nationalIdLast4, fileNo: $fileNo, mobileLast4: $mobileLast4, mobileMasked: $mobileMasked, mobileOwner: $mobileOwner, age: $age, sex: $sex, consentsCount: $consentsCount, createdAt: $createdAt)';
 }
 
 
@@ -269,7 +273,7 @@ abstract mixin class _$PatientCopyWith<$Res> implements $PatientCopyWith<$Res> {
   factory _$PatientCopyWith(_Patient value, $Res Function(_Patient) _then) = __$PatientCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String fullName, String? nationalIdLast4, String? fileNo, String? mobileLast4, String? mobileMasked, MobileOwner mobileOwner, int? age, int consentsCount, DateTime? createdAt
+ String id, String fullName, String? nationalIdLast4, String? fileNo, String? mobileLast4, String? mobileMasked, MobileOwner mobileOwner, int? age, PatientSex? sex, int consentsCount, DateTime? createdAt
 });
 
 
@@ -286,7 +290,7 @@ class __$PatientCopyWithImpl<$Res>
 
 /// Create a copy of Patient
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? nationalIdLast4 = freezed,Object? fileNo = freezed,Object? mobileLast4 = freezed,Object? mobileMasked = freezed,Object? mobileOwner = null,Object? age = freezed,Object? consentsCount = null,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? nationalIdLast4 = freezed,Object? fileNo = freezed,Object? mobileLast4 = freezed,Object? mobileMasked = freezed,Object? mobileOwner = null,Object? age = freezed,Object? sex = freezed,Object? consentsCount = null,Object? createdAt = freezed,}) {
   return _then(_Patient(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
@@ -296,7 +300,8 @@ as String?,mobileLast4: freezed == mobileLast4 ? _self.mobileLast4 : mobileLast4
 as String?,mobileMasked: freezed == mobileMasked ? _self.mobileMasked : mobileMasked // ignore: cast_nullable_to_non_nullable
 as String?,mobileOwner: null == mobileOwner ? _self.mobileOwner : mobileOwner // ignore: cast_nullable_to_non_nullable
 as MobileOwner,age: freezed == age ? _self.age : age // ignore: cast_nullable_to_non_nullable
-as int?,consentsCount: null == consentsCount ? _self.consentsCount : consentsCount // ignore: cast_nullable_to_non_nullable
+as int?,sex: freezed == sex ? _self.sex : sex // ignore: cast_nullable_to_non_nullable
+as PatientSex?,consentsCount: null == consentsCount ? _self.consentsCount : consentsCount // ignore: cast_nullable_to_non_nullable
 as int,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
@@ -641,7 +646,8 @@ $PatientCopyWith<$Res>? get fileNoMatch {
 /// @nodoc
 mixin _$NewPatient {
 
- String get fullName; String? get nationalId; String? get mobile; MobileOwner get mobileOwner; int? get age; String? get fileNo;/// «تم التحقق من وثيقة الهوية»: staff looked at the identity document. Sent on create only; never described as a
+ String get fullName; String? get nationalId; String? get mobile; MobileOwner get mobileOwner; int? get age;/// «الجنس / Sex»: optional, never read from the sheet.
+ PatientSex? get sex; String? get fileNo;/// «تم التحقق من وثيقة الهوية»: staff looked at the identity document. Sent on create only; never described as a
 /// government identity check.
  bool get idDocumentChecked;
 /// Create a copy of NewPatient
@@ -655,20 +661,20 @@ $NewPatientCopyWith<NewPatient> get copyWith => _$NewPatientCopyWithImpl<NewPati
 @override
 bool operator ==(Object other) {
   final _this = this as NewPatient;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewPatient&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.nationalId, _this.nationalId) || other.nationalId == _this.nationalId)&&(identical(other.mobile, _this.mobile) || other.mobile == _this.mobile)&&(identical(other.mobileOwner, _this.mobileOwner) || other.mobileOwner == _this.mobileOwner)&&(identical(other.age, _this.age) || other.age == _this.age)&&(identical(other.fileNo, _this.fileNo) || other.fileNo == _this.fileNo)&&(identical(other.idDocumentChecked, _this.idDocumentChecked) || other.idDocumentChecked == _this.idDocumentChecked));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewPatient&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.nationalId, _this.nationalId) || other.nationalId == _this.nationalId)&&(identical(other.mobile, _this.mobile) || other.mobile == _this.mobile)&&(identical(other.mobileOwner, _this.mobileOwner) || other.mobileOwner == _this.mobileOwner)&&(identical(other.age, _this.age) || other.age == _this.age)&&(identical(other.sex, _this.sex) || other.sex == _this.sex)&&(identical(other.fileNo, _this.fileNo) || other.fileNo == _this.fileNo)&&(identical(other.idDocumentChecked, _this.idDocumentChecked) || other.idDocumentChecked == _this.idDocumentChecked));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NewPatient;
-  return Object.hash(runtimeType,_this.fullName,_this.nationalId,_this.mobile,_this.mobileOwner,_this.age,_this.fileNo,_this.idDocumentChecked);
+  return Object.hash(runtimeType,_this.fullName,_this.nationalId,_this.mobile,_this.mobileOwner,_this.age,_this.sex,_this.fileNo,_this.idDocumentChecked);
 }
 
 @override
 String toString() {
   final _this = this as NewPatient;
-  return 'NewPatient(fullName: ${_this.fullName}, nationalId: ${_this.nationalId}, mobile: ${_this.mobile}, mobileOwner: ${_this.mobileOwner}, age: ${_this.age}, fileNo: ${_this.fileNo}, idDocumentChecked: ${_this.idDocumentChecked})';
+  return 'NewPatient(fullName: ${_this.fullName}, nationalId: ${_this.nationalId}, mobile: ${_this.mobile}, mobileOwner: ${_this.mobileOwner}, age: ${_this.age}, sex: ${_this.sex}, fileNo: ${_this.fileNo}, idDocumentChecked: ${_this.idDocumentChecked})';
 }
 
 
@@ -679,7 +685,7 @@ abstract mixin class $NewPatientCopyWith<$Res>  {
   factory $NewPatientCopyWith(NewPatient value, $Res Function(NewPatient) _then) = _$NewPatientCopyWithImpl;
 @useResult
 $Res call({
- String fullName, String? nationalId, String? mobile, MobileOwner mobileOwner, int? age, String? fileNo, bool idDocumentChecked
+ String fullName, String? nationalId, String? mobile, MobileOwner mobileOwner, int? age, PatientSex? sex, String? fileNo, bool idDocumentChecked
 });
 
 
@@ -696,14 +702,15 @@ class _$NewPatientCopyWithImpl<$Res>
 
 /// Create a copy of NewPatient
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fullName = null,Object? nationalId = freezed,Object? mobile = freezed,Object? mobileOwner = null,Object? age = freezed,Object? fileNo = freezed,Object? idDocumentChecked = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fullName = null,Object? nationalId = freezed,Object? mobile = freezed,Object? mobileOwner = null,Object? age = freezed,Object? sex = freezed,Object? fileNo = freezed,Object? idDocumentChecked = null,}) {
   return _then(NewPatient(
 fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,nationalId: freezed == nationalId ? _self.nationalId : nationalId // ignore: cast_nullable_to_non_nullable
 as String?,mobile: freezed == mobile ? _self.mobile : mobile // ignore: cast_nullable_to_non_nullable
 as String?,mobileOwner: null == mobileOwner ? _self.mobileOwner : mobileOwner // ignore: cast_nullable_to_non_nullable
 as MobileOwner,age: freezed == age ? _self.age : age // ignore: cast_nullable_to_non_nullable
-as int?,fileNo: freezed == fileNo ? _self.fileNo : fileNo // ignore: cast_nullable_to_non_nullable
+as int?,sex: freezed == sex ? _self.sex : sex // ignore: cast_nullable_to_non_nullable
+as PatientSex?,fileNo: freezed == fileNo ? _self.fileNo : fileNo // ignore: cast_nullable_to_non_nullable
 as String?,idDocumentChecked: null == idDocumentChecked ? _self.idDocumentChecked : idDocumentChecked // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -790,10 +797,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fullName,  String? nationalId,  String? mobile,  MobileOwner mobileOwner,  int? age,  String? fileNo,  bool idDocumentChecked)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fullName,  String? nationalId,  String? mobile,  MobileOwner mobileOwner,  int? age,  PatientSex? sex,  String? fileNo,  bool idDocumentChecked)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NewPatient() when $default != null:
-return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_that.age,_that.fileNo,_that.idDocumentChecked);case _:
+return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_that.age,_that.sex,_that.fileNo,_that.idDocumentChecked);case _:
   return orElse();
 
 }
@@ -811,10 +818,10 @@ return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fullName,  String? nationalId,  String? mobile,  MobileOwner mobileOwner,  int? age,  String? fileNo,  bool idDocumentChecked)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fullName,  String? nationalId,  String? mobile,  MobileOwner mobileOwner,  int? age,  PatientSex? sex,  String? fileNo,  bool idDocumentChecked)  $default,) {final _that = this;
 switch (_that) {
 case _NewPatient():
-return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_that.age,_that.fileNo,_that.idDocumentChecked);case _:
+return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_that.age,_that.sex,_that.fileNo,_that.idDocumentChecked);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -831,10 +838,10 @@ return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fullName,  String? nationalId,  String? mobile,  MobileOwner mobileOwner,  int? age,  String? fileNo,  bool idDocumentChecked)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fullName,  String? nationalId,  String? mobile,  MobileOwner mobileOwner,  int? age,  PatientSex? sex,  String? fileNo,  bool idDocumentChecked)?  $default,) {final _that = this;
 switch (_that) {
 case _NewPatient() when $default != null:
-return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_that.age,_that.fileNo,_that.idDocumentChecked);case _:
+return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_that.age,_that.sex,_that.fileNo,_that.idDocumentChecked);case _:
   return null;
 
 }
@@ -846,7 +853,7 @@ return $default(_that.fullName,_that.nationalId,_that.mobile,_that.mobileOwner,_
 
 
 class _NewPatient extends NewPatient {
-  const _NewPatient({required this.fullName, this.nationalId, this.mobile, this.mobileOwner = MobileOwner.patient, this.age, this.fileNo, this.idDocumentChecked = false}): super._();
+  const _NewPatient({required this.fullName, this.nationalId, this.mobile, this.mobileOwner = MobileOwner.patient, this.age, this.sex, this.fileNo, this.idDocumentChecked = false}): super._();
   
 
 @override final  String fullName;
@@ -854,6 +861,8 @@ class _NewPatient extends NewPatient {
 @override final  String? mobile;
 @override@JsonKey() final  MobileOwner mobileOwner;
 @override final  int? age;
+/// «الجنس / Sex»: optional, never read from the sheet.
+@override final  PatientSex? sex;
 @override final  String? fileNo;
 /// «تم التحقق من وثيقة الهوية»: staff looked at the identity document. Sent on create only; never described as a
 /// government identity check.
@@ -869,18 +878,18 @@ _$NewPatientCopyWith<_NewPatient> get copyWith => __$NewPatientCopyWithImpl<_New
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewPatient&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.nationalId, nationalId) || other.nationalId == nationalId)&&(identical(other.mobile, mobile) || other.mobile == mobile)&&(identical(other.mobileOwner, mobileOwner) || other.mobileOwner == mobileOwner)&&(identical(other.age, age) || other.age == age)&&(identical(other.fileNo, fileNo) || other.fileNo == fileNo)&&(identical(other.idDocumentChecked, idDocumentChecked) || other.idDocumentChecked == idDocumentChecked));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewPatient&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.nationalId, nationalId) || other.nationalId == nationalId)&&(identical(other.mobile, mobile) || other.mobile == mobile)&&(identical(other.mobileOwner, mobileOwner) || other.mobileOwner == mobileOwner)&&(identical(other.age, age) || other.age == age)&&(identical(other.sex, sex) || other.sex == sex)&&(identical(other.fileNo, fileNo) || other.fileNo == fileNo)&&(identical(other.idDocumentChecked, idDocumentChecked) || other.idDocumentChecked == idDocumentChecked));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,fullName,nationalId,mobile,mobileOwner,age,fileNo,idDocumentChecked);
+    return Object.hash(runtimeType,fullName,nationalId,mobile,mobileOwner,age,sex,fileNo,idDocumentChecked);
 }
 
 @override
 String toString() {
-    return 'NewPatient(fullName: $fullName, nationalId: $nationalId, mobile: $mobile, mobileOwner: $mobileOwner, age: $age, fileNo: $fileNo, idDocumentChecked: $idDocumentChecked)';
+    return 'NewPatient(fullName: $fullName, nationalId: $nationalId, mobile: $mobile, mobileOwner: $mobileOwner, age: $age, sex: $sex, fileNo: $fileNo, idDocumentChecked: $idDocumentChecked)';
 }
 
 
@@ -891,7 +900,7 @@ abstract mixin class _$NewPatientCopyWith<$Res> implements $NewPatientCopyWith<$
   factory _$NewPatientCopyWith(_NewPatient value, $Res Function(_NewPatient) _then) = __$NewPatientCopyWithImpl;
 @override @useResult
 $Res call({
- String fullName, String? nationalId, String? mobile, MobileOwner mobileOwner, int? age, String? fileNo, bool idDocumentChecked
+ String fullName, String? nationalId, String? mobile, MobileOwner mobileOwner, int? age, PatientSex? sex, String? fileNo, bool idDocumentChecked
 });
 
 
@@ -908,14 +917,15 @@ class __$NewPatientCopyWithImpl<$Res>
 
 /// Create a copy of NewPatient
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? fullName = null,Object? nationalId = freezed,Object? mobile = freezed,Object? mobileOwner = null,Object? age = freezed,Object? fileNo = freezed,Object? idDocumentChecked = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fullName = null,Object? nationalId = freezed,Object? mobile = freezed,Object? mobileOwner = null,Object? age = freezed,Object? sex = freezed,Object? fileNo = freezed,Object? idDocumentChecked = null,}) {
   return _then(_NewPatient(
 fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,nationalId: freezed == nationalId ? _self.nationalId : nationalId // ignore: cast_nullable_to_non_nullable
 as String?,mobile: freezed == mobile ? _self.mobile : mobile // ignore: cast_nullable_to_non_nullable
 as String?,mobileOwner: null == mobileOwner ? _self.mobileOwner : mobileOwner // ignore: cast_nullable_to_non_nullable
 as MobileOwner,age: freezed == age ? _self.age : age // ignore: cast_nullable_to_non_nullable
-as int?,fileNo: freezed == fileNo ? _self.fileNo : fileNo // ignore: cast_nullable_to_non_nullable
+as int?,sex: freezed == sex ? _self.sex : sex // ignore: cast_nullable_to_non_nullable
+as PatientSex?,fileNo: freezed == fileNo ? _self.fileNo : fileNo // ignore: cast_nullable_to_non_nullable
 as String?,idDocumentChecked: null == idDocumentChecked ? _self.idDocumentChecked : idDocumentChecked // ignore: cast_nullable_to_non_nullable
 as bool,
   ));

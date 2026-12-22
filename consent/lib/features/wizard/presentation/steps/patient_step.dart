@@ -242,6 +242,7 @@ class SelectedPatientCard extends StatelessWidget {
                         value: patient.maskedMobile!,
                       ),
                     if (patient.age != null) AgeChip(age: patient.age!),
+                    if (patient.sex != null) SexChip(key: const Key('wizard-patient-sex'), sex: patient.sex!),
                     if (patient.fileNo != null) IdentifierChip(icon: LucideIcons.folderOpen, value: patient.fileNo!),
                   ],
                 ),

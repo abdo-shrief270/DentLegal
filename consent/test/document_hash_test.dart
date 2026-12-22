@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dental_consent/features/consents/domain/consent_models.dart';
+import 'package:dental_consent/features/patients/domain/patient.dart';
 import 'package:dental_consent/features/signing/domain/document_hash.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -71,6 +72,20 @@ void main() {
     expect(DocumentHash.ofJson(json), '29f553d96ac397626512d5ccbb84f92b2732077bda84626f7f009e36a8a8b9fa');
   });
 
+  test('header.patient.sex and header.department: read from the server\'s JSON and written back the same', () {
+    final json = jsonDecode(File('test/fixtures/document_hash_vector.json').readAsStringSync()) as Map<String, Object?>;
+    json.remove('extra');
+    final header = json['header'] as Map<String, Object?>;
+    header['parent'] = null;
+    (header['patient'] as Map<String, Object?>)['sex'] = 'female';
+    header['department'] = 'قسم التقويم';
+    final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
+    expect(model.header.patientSex, PatientSex.female);
+    expect(model.header.department, 'قسم التقويم');
+    expect(DocumentHash.documentJson(model), json);
+    expect(DocumentHash.of(model), DocumentHash.ofJson(json));
+  });
+
   test("the contract's example", () {
     expect(DocumentHash.canonical(jsonDecode(r'{"c":[],"b":{},"a":"x/y\n"}') as Map<String, Object?>), r'{"a":"x/y\n","b":{},"c":[]}');
   });
@@ -80,6 +95,9 @@ void main() {
     json.remove('extra');
     // Since §12.3 every document carries `header.parent` (null unless a withdrawal or addendum); the fixture predates it.
     (json['header'] as Map<String, Object?>).putIfAbsent('parent', () => null);
+    // Likewise `header.patient.sex` and `header.department` (the paper form's «الجنس» and «القسم / الوحدة»).
+    ((json['header'] as Map<String, Object?>)['patient'] as Map<String, Object?>).putIfAbsent('sex', () => null);
+    (json['header'] as Map<String, Object?>).putIfAbsent('department', () => null);
     final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
     expect(DocumentHash.documentJson(model), json);
     expect(DocumentHash.of(model), DocumentHash.ofJson(json));

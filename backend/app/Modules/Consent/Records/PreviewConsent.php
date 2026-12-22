@@ -17,6 +17,7 @@ use App\Modules\Consent\Models\ConsentProcedure;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentTemplate;
 use App\Modules\Consent\Models\PatientIdentifier;
+use App\Modules\Consent\Patients\PatientInput;
 use App\Modules\Consent\Patients\PatientMasks;
 use App\Modules\Identity\Models\User;
 use App\Support\Api\ApiException;
@@ -128,7 +129,11 @@ final class PreviewConsent
                 'mobile_masked' => PatientMasks::mobile($mobile?->value),
                 'mobile_owner' => $patient->mobile_owner,
                 'age' => $patient->age === null ? null : (int) $patient->age,
+                // «الجنس / Sex» of the form; null when not recorded (older documents have no key).
+                'sex' => in_array($patient->sex, PatientInput::SEXES, true) ? $patient->sex : null,
             ],
+            // «القسم / الوحدة / Dept.» of the form; null when not given (older documents have no key).
+            'department' => $record->department,
             'date' => $record->created_at->toDateString(),
             'title_ar' => $titleAr,
             'title_en' => $titleEn,

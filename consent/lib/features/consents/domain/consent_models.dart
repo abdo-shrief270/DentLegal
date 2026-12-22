@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../library/domain/library_models.dart';
-import '../../patients/domain/patient.dart' show MobileOwner;
+import '../../patients/domain/patient.dart' show MobileOwner, PatientSex;
 
 part 'consent_models.freezed.dart';
 
@@ -111,12 +111,15 @@ abstract class NewConsent with _$NewConsent {
 
     /// «تم التحقق من وثيقة الهوية» was ticked in the patient step (§9.2): sent only when true.
     @Default(false) bool idDocumentChecked,
+
+    /// «القسم / الوحدة / Dept.» of the form's header, trimmed; sent only when given.
+    String? department,
   }) = _NewConsent;
 
   const NewConsent._();
 
   /// Exactly the contract's keys. A general consent sends no procedures (an empty list) and a treatment consent no
-  /// general template (null). `id_document_checked` only when ticked.
+  /// general template (null). `id_document_checked` only when ticked, `department` only when given.
   Map<String, Object?> toJson() => {
     'patient_id': patientId,
     'kind': kind.name,
@@ -130,6 +133,7 @@ abstract class NewConsent with _$NewConsent {
     'identity_source': identitySource,
     'ocr_job_id': identitySource == 'ocr' ? ocrJobId : null,
     if (idDocumentChecked) 'id_document_checked': true,
+    if (department != null && department!.trim().isNotEmpty) 'department': department!.trim(),
   };
 }
 
@@ -225,6 +229,9 @@ abstract class Consent with _$Consent {
     @Default(false) bool gaPlanned,
     @Default(false) bool isMinor,
     @Default(LanguageLayout.sideBySide) LanguageLayout languageLayout,
+
+    /// «القسم / الوحدة», as given at creation.
+    String? department,
     @Default('manual') String identitySource,
     @Default(1) int currentRevisionNo,
     @Default(false) bool usesDraftContent,
@@ -274,6 +281,7 @@ abstract class Consent with _$Consent {
       gaPlanned: j['ga_planned'] == true,
       isMinor: j['is_minor'] == true,
       languageLayout: LanguageLayout.parse(j['language_layout'] as String?),
+      department: j['department'] as String?,
       identitySource: j['identity_source'] as String? ?? 'manual',
       currentRevisionNo: (j['current_revision_no'] as num?)?.toInt() ?? 1,
       usesDraftContent: j['uses_draft_content'] == true,
@@ -488,7 +496,7 @@ abstract class HeaderProcedure with _$HeaderProcedure {
       _HeaderProcedure;
 }
 
-/// The document header: clinic branding, doctor, patient, date, title and procedures.
+/// The document header: clinic branding, doctor, patient, department, date, title and procedures.
 @freezed
 abstract class DocumentHeader with _$DocumentHeader {
   const factory DocumentHeader({
@@ -512,6 +520,12 @@ abstract class DocumentHeader with _$DocumentHeader {
 
     /// Null when unknown; never calculated.
     int? patientAge,
+
+    /// «الجنس / Sex»; null when not recorded or on documents made before it existed.
+    PatientSex? patientSex,
+
+    /// «القسم / الوحدة / Dept.» (`header.department`); null when not given.
+    String? department,
     String? date,
     required String titleAr,
     required String titleEn,
@@ -542,6 +556,8 @@ abstract class DocumentHeader with _$DocumentHeader {
       patientMobileMasked: patient['mobile_masked'] as String?,
       patientMobileOwner: MobileOwner.parse(patient['mobile_owner']),
       patientAge: (patient['age'] as num?)?.toInt(),
+      patientSex: PatientSex.parse(patient['sex']),
+      department: j['department'] is String && (j['department'] as String).trim().isNotEmpty ? (j['department'] as String).trim() : null,
       date: j['date'] as String?,
       titleAr: j['title_ar'] as String? ?? '',
       titleEn: j['title_en'] as String? ?? '',

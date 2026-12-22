@@ -49,6 +49,7 @@ final class MatchPatientRequest extends FormRequest
         return PatientInput::from(
             $data['full_name'] ?? null, $data['national_id'] ?? null, $data['medical_file_no'] ?? null,
             $data['mobile'] ?? null, $data['mobile_owner'] ?? null, isset($data['age']) ? (int) $data['age'] : null,
+            isset($data['sex']) && is_string($data['sex']) ? $data['sex'] : null,
         );
     }
 }

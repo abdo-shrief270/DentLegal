@@ -83,6 +83,9 @@ abstract class WizardState with _$WizardState {
     @Default(false) bool gaPlanned,
     @Default(false) bool isMinor,
 
+    /// «القسم / الوحدة / Dept.» of the form's header, as typed (review step); optional, for any kind.
+    @Default('') String department,
+
     /// Null until chosen: then the device's default (side by side on a tablet, sequential on a phone).
     LanguageLayout? layout,
     @Default(LanguageLayout.sequential) LanguageLayout defaultLayout,
@@ -109,6 +112,9 @@ abstract class WizardState with _$WizardState {
   static const maxPlaceholderLength = 40;
   static const maxAreaLength = maxPlaceholderLength;
   static const maxToothLength = 220;
+
+  /// `department` takes up to 60 characters.
+  static const maxDepartmentLength = 60;
 
   List<WizardStep> get steps => kind == ConsentKind.general ? WizardStep.values.where((s) => s != WizardStep.procedures).toList() : WizardStep.values;
 
@@ -171,6 +177,7 @@ abstract class WizardState with _$WizardState {
     identitySource: identitySource,
     ocrJobId: identitySource == 'ocr' ? ocrJobId : null,
     idDocumentChecked: idDocumentChecked,
+    department: department.trim().isEmpty ? null : department.trim().replaceAll(RegExp(r'\s+'), ' '),
   );
 }
 

@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property bool $local_anaesthesia
  * @property bool $radiography
  * @property bool $is_minor
+ * @property string|null $department «القسم / الوحدة», as typed; part of the document header
  * @property bool $uses_draft_content
  * @property LanguageLayout $language_layout
  * @property IdentitySource|null $identity_source

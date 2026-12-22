@@ -187,6 +187,7 @@ class FakePatientRepository implements PatientRepository {
       mobile: SaudiMobile.normalise(patient.mobile ?? ''),
       owner: patient.mobileOwner,
       age: patient.age,
+      sex: patient.sex,
     );
     _patients.insert(0, row);
     return row.toPatient(detail: true);
@@ -238,7 +239,7 @@ class FakePatientRepository implements PatientRepository {
 }
 
 class _Row {
-  _Row(this.id, this.name, this.nationalId, this.fileNo, this.consents, this.createdAt, {this.mobile, this.owner = MobileOwner.patient, this.age});
+  _Row(this.id, this.name, this.nationalId, this.fileNo, this.consents, this.createdAt, {this.mobile, this.owner = MobileOwner.patient, this.age, this.sex});
 
   final String id;
   final String name;
@@ -251,6 +252,7 @@ class _Row {
   final String? mobile;
   final MobileOwner owner;
   final int? age;
+  final PatientSex? sex;
 
   /// As the API answers: lists carry `mobile_last4`; the patient's own page also the masked number.
   Patient toPatient({bool detail = false}) {
@@ -264,6 +266,7 @@ class _Row {
       mobileMasked: detail && last4 != null ? SaudiMobile.masked(last4) : null,
       mobileOwner: owner,
       age: age,
+      sex: sex,
       consentsCount: consents,
       createdAt: createdAt,
     );

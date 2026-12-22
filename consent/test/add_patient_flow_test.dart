@@ -40,7 +40,10 @@ void main() {
   }
 
   Future<void> submit(WidgetTester tester) async {
+    // The form is taller than a phone: let any scroll a text field started finish, then bring the button up.
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.ensureVisible(find.byKey(const Key('patient-submit')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('patient-submit')));
     await tester.pump();
   }

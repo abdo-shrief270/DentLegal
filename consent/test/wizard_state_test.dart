@@ -267,6 +267,57 @@ void main() {
     expect((await w.submit())?.summary.number, startsWith('DC-'));
   });
 
+  test('department («القسم / الوحدة»): optional, trimmed, for a treatment or a general consent; kept by a correction', () {
+    final (c, w) = make();
+    w
+      ..selectPatient(patient)
+      ..toggleProcedure(rct);
+    expect(c.read(newConsentWizardProvider).toRequest().toJson().containsKey('department'), isFalse, reason: 'not given: not sent');
+    w.setDepartment('   ');
+    expect(c.read(newConsentWizardProvider).toRequest().toJson().containsKey('department'), isFalse, reason: 'blank: not sent');
+    w.setDepartment('  قسم   التقويم ');
+    expect(c.read(newConsentWizardProvider).toRequest().toJson()['department'], 'قسم التقويم');
+    expect(c.read(newConsentWizardProvider).isValid(WizardStep.review), isTrue, reason: 'never blocks');
+
+    w
+      ..setKind(ConsentKind.general)
+      ..setGeneralTemplate(const TemplateSummary(id: 'tp-G', code: 'G', kind: 'general', titleAr: 'ع', titleEn: 'G'));
+    expect(c.read(newConsentWizardProvider).toRequest().toJson()['department'], 'قسم التقويم', reason: 'a general consent has no procedures step');
+
+    final consent = Consent.fromJson({
+      'id': 'cs-9',
+      'number': 'DC-2026-000009',
+      'kind': 'general',
+      'status': 'signed',
+      'patient': {'id': 'p-004', 'full_name': 'x'},
+      'department': 'Dept. 3',
+    });
+    expect(consent.department, 'Dept. 3');
+    w.startCorrection(consent, patient);
+    expect(c.read(newConsentWizardProvider).department, 'Dept. 3');
+  });
+
+  test('the fake repository puts the department and the patient\'s sex into the document header, as the server', () async {
+    final repo = FakeConsentRepository(
+      patient: (_) async => patient.copyWith(sex: PatientSex.female),
+      scope: testConsentScope,
+      latencyMs: 0,
+      seed: false,
+    );
+    final created = await repo.create(
+      const NewConsent(
+        patientId: 'p-004',
+        procedures: [NewConsentProcedure(procedureId: 'pr-ENDO-RCT')],
+        department: ' قسم التقويم ',
+      ),
+      idempotencyKey: 'k-dept',
+    );
+    expect(created.department, 'قسم التقويم');
+    final header = (await repo.preview(created.id)).header;
+    expect(header.department, 'قسم التقويم');
+    expect(header.patientSex, PatientSex.female);
+  });
+
   test('the fake repository replays a repeated Idempotency-Key with the original record', () async {
     final repo = FakeConsentRepository(patient: (_) async => patient, scope: testConsentScope, latencyMs: 0, seed: false);
     const body = NewConsent(
