@@ -12,7 +12,7 @@ part 'wizard_state.freezed.dart';
 enum WizardStep { patient, type, procedures, questions, layout, review }
 
 /// Why a step can't be left yet.
-enum WizardIssue { noPatient, noGeneralTemplate, noProcedures, tooManyProcedures, invalidTooth, areaTooLong, requiredField }
+enum WizardIssue { noPatient, noGeneralTemplate, generalRequiredField, noProcedures, tooManyProcedures, invalidTooth, areaTooLong, requiredField }
 
 /// A chosen procedure, its optional blanks as typed, and the answers to its template's form fields.
 @freezed
@@ -95,6 +95,9 @@ abstract class WizardState with _$WizardState {
     @Default(false) bool idDocumentChecked,
     @Default(ConsentKind.treatment) ConsentKind kind,
     TemplateSummary? generalTemplate,
+
+    /// The answers to the chosen general template's form fields, by field key (type step).
+    @Default(<String, FieldAnswer>{}) Map<String, FieldAnswer> generalAnswers,
     String? specialtyId,
     @Default(<WizardProcedure>[]) List<WizardProcedure> procedures,
 
@@ -158,10 +161,27 @@ abstract class WizardState with _$WizardState {
 
   bool isChosen(String procedureId) => procedures.any((p) => p.procedure.id == procedureId);
 
+  /// The chosen general template's form fields (`@field`), in order; none for a treatment consent.
+  List<TemplateField> get generalFields => kind == ConsentKind.general ? generalTemplate?.fields ?? const [] : const [];
+
+  FieldAnswer generalAnswerOf(String key) => generalAnswers[key] ?? const FieldAnswer();
+
+  /// The general template's required fields still without an answer.
+  List<TemplateField> get generalMissingRequired => [
+    for (final f in generalFields)
+      if (f.isRequired && !generalAnswerOf(f.key).isAnswered(f)) f,
+  ];
+
+  /// `fields` of the request for a general consent: the answered fields only.
+  Map<String, Object?> get generalFieldsJson => {for (final f in generalFields) f.key: ?generalAnswerOf(f.key).toJson(f)};
+
   /// What blocks leaving [s].
   List<WizardIssue> issues(WizardStep s) => switch (s) {
     WizardStep.patient => [if (patient == null) WizardIssue.noPatient],
-    WizardStep.type => [if (kind == ConsentKind.general && generalTemplate == null) WizardIssue.noGeneralTemplate],
+    WizardStep.type => [
+      if (kind == ConsentKind.general && generalTemplate == null) WizardIssue.noGeneralTemplate,
+      if (generalMissingRequired.isNotEmpty) WizardIssue.generalRequiredField,
+    ],
     WizardStep.procedures =>
       kind == ConsentKind.general
           ? const []
@@ -200,6 +220,7 @@ abstract class WizardState with _$WizardState {
     ocrJobId: identitySource == 'ocr' ? ocrJobId : null,
     idDocumentChecked: idDocumentChecked,
     department: department.trim().isEmpty ? null : department.trim().replaceAll(RegExp(r'\s+'), ' '),
+    fields: kind == ConsentKind.general ? generalFieldsJson : const {},
   );
 }
 

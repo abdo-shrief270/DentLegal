@@ -8,6 +8,7 @@ use App\Modules\Consent\Enums\TemplateKind;
 use App\Modules\Consent\Enums\TemplateStatus;
 use App\Modules\Consent\Enums\TemplateVersionStatus;
 use App\Modules\Consent\Library\LibraryPresenter;
+use App\Modules\Consent\Library\TemplateFields;
 use App\Modules\Consent\Models\Clinic;
 use App\Modules\Consent\Models\ConsentTemplate;
 use App\Modules\Consent\Models\DentalSpecialty;
@@ -77,7 +78,11 @@ final class LibraryController
             ->cursorPaginate((int) ($data['per_page'] ?? 50));
 
         return response()->json([
-            'data' => collect($page->items())->map(fn (ConsentTemplate $t): array => LibraryPresenter::summary($t, $t->currentVersion ?? $t->latestDraft))->values(),
+            // With the shown version's `@field` definitions, so the wizard can ask a general template's fields at once.
+            'data' => collect($page->items())->map(fn (ConsentTemplate $t): array => [
+                ...LibraryPresenter::summary($t, $t->currentVersion ?? $t->latestDraft),
+                'fields' => TemplateFields::definitions(($t->currentVersion ?? $t->latestDraft)?->fields),
+            ])->values(),
             'meta' => CursorMeta::of($page),
         ]);
     }

@@ -270,6 +270,15 @@ class _HeaderPage extends StatelessWidget {
                     ),
                   ),
               ],
+              // A general consent's own template fields (none on other records or older documents).
+              if (h.fields.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.procedureFieldsTitle,
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.faint),
+                ),
+                ProcedureFieldsView(key: const Key('consent-header-general-fields'), fields: h.fields, arabicOnly: arabicOnly, indent: 0),
+              ],
             ],
           );
         },
@@ -354,12 +363,13 @@ class _Meta extends StatelessWidget {
 
 /// A procedure's template fields as the document froze them, like the paper form: each label (Arabic · English, or
 /// Arabic alone with [arabicOnly]), then every option with its box, ticked or not, «Other» with its text, and a text
-/// field's value.
+/// field's value. A general consent's fields use the same view without the procedure's indent.
 class ProcedureFieldsView extends StatelessWidget {
-  const ProcedureFieldsView({super.key, required this.fields, this.arabicOnly = false});
+  const ProcedureFieldsView({super.key, required this.fields, this.arabicOnly = false, this.indent = 26});
 
   final List<HeaderField> fields;
   final bool arabicOnly;
+  final double indent;
 
   @override
   Widget build(BuildContext context) {
@@ -381,7 +391,7 @@ class ProcedureFieldsView extends StatelessWidget {
       ],
     );
     return Container(
-      margin: const EdgeInsetsDirectional.only(start: 26, top: 4, bottom: 2),
+      margin: EdgeInsetsDirectional.only(start: indent, top: 4, bottom: 2),
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),

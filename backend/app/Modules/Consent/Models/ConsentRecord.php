@@ -34,6 +34,8 @@ use Illuminate\Support\Carbon;
  * @property bool $radiography
  * @property bool $is_minor
  * @property string|null $department «القسم / الوحدة», as typed; part of the document header
+ * @property array<string, mixed> $fields A general consent's answers to its template's fields (App\Modules\Consent\Library\TemplateFields); empty otherwise
+ * @property string|null $general_template_version_id The general template version a general record was composed from
  * @property bool $uses_draft_content
  * @property LanguageLayout $language_layout
  * @property IdentitySource|null $identity_source
@@ -79,6 +81,7 @@ class ConsentRecord extends Model
             'declined_at' => 'datetime',
             'withdrawn_at' => 'datetime',
             'superseded_at' => 'datetime',
+            'fields' => 'array',
         ];
     }
 
@@ -104,6 +107,12 @@ class ConsentRecord extends Model
     public function supersedes(): BelongsTo
     {
         return $this->belongsTo(ConsentRecord::class, 'supersedes_id');
+    }
+
+    /** @return BelongsTo<TemplateVersion, $this> */
+    public function generalTemplateVersion(): BelongsTo
+    {
+        return $this->belongsTo(TemplateVersion::class, 'general_template_version_id');
     }
 
     /** @return BelongsTo<User, $this> */

@@ -53,6 +53,16 @@ final class ConsentPresenter
                 'fields' => (object) ($p->fields ?? []),
                 'template_fields' => TemplateFields::definitions($p->templateVersion->fields),
             ])->values()->all(),
+            // A general consent: the template it was made from, the doctor's answers to its fields as stored and that
+            // version's field definitions, so a correction can offer all three (null, {} and [] on other records).
+            'general_template' => $c->generalTemplateVersion === null ? null : [
+                'id' => $c->generalTemplateVersion->template_id,
+                'code' => $c->generalTemplateVersion->template->code,
+                'title_ar' => $c->generalTemplateVersion->template->title_ar,
+                'title_en' => $c->generalTemplateVersion->template->title_en,
+            ],
+            'fields' => (object) ($c->fields ?? []),
+            'template_fields' => TemplateFields::definitions($c->generalTemplateVersion?->fields),
             'local_anaesthesia' => $c->local_anaesthesia,
             'radiography' => $c->radiography,
             'ga_planned' => $c->episode->ga_planned,

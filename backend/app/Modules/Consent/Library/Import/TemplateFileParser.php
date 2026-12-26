@@ -244,8 +244,8 @@ final class TemplateFileParser
             }
         }
 
-        if ($rawFields !== [] && $kind !== null && $kind !== TemplateKind::Procedure) {
-            $report->error($rawFields[0]['line'], '@field للنماذج من النوع procedure فقط: يملؤه الطبيب لكل إجراء.');
+        if ($rawFields !== [] && $kind !== null && ! in_array($kind, TemplateFields::KINDS, true)) {
+            $report->error($rawFields[0]['line'], '@field للنماذج من النوع procedure أو general فقط: يملؤه الطبيب لكل إجراء أو للإقرار العام.');
         }
         if (count($rawFields) > TemplateFields::MAX_FIELDS) {
             $report->error($rawFields[TemplateFields::MAX_FIELDS]['line'], 'النموذج يقبل '.TemplateFields::MAX_FIELDS.' حقلًا على الأكثر.');

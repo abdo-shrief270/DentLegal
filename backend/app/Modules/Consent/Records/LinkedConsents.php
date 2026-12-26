@@ -85,7 +85,7 @@ final class LinkedConsents
             $child = ($this->create)($consents, new NewConsent(
                 $parent->patient_id, $new->kind, $new->generalTemplateId, $new->procedures, $new->localAnaesthesia,
                 $new->radiography, $new->gaPlanned, $new->isMinor, $new->layout, $new->identitySource, $new->ocrJobId,
-                $new->idDocumentChecked, supersedesId: $parent->id, department: $new->department,
+                $new->idDocumentChecked, supersedesId: $parent->id, department: $new->department, fields: $new->fields,
             ), null);
             $this->events->record($parent, ConsentEventType::CorrectionCreated, $scope->user, $scope->role->value, ['child_id' => $child->id]);
 

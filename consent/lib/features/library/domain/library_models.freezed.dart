@@ -1150,7 +1150,9 @@ as List<FieldOption>,
 /// @nodoc
 mixin _$TemplateSummary {
 
- String get id; String get code; String get kind; String? get specialtyId; String? get procedureId; String get titleAr; String get titleEn; int? get currentVersionNo; bool get isDraft;
+ String get id; String get code; String get kind; String? get specialtyId; String? get procedureId; String get titleAr; String get titleEn; int? get currentVersionNo; bool get isDraft;/// The form fields of the version shown (`fields` of `GET /dc/templates`): a general template's are asked in the
+/// wizard when it is chosen.
+ List<TemplateField> get fields;
 /// Create a copy of TemplateSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1162,20 +1164,20 @@ $TemplateSummaryCopyWith<TemplateSummary> get copyWith => _$TemplateSummaryCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TemplateSummary;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TemplateSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.specialtyId, _this.specialtyId) || other.specialtyId == _this.specialtyId)&&(identical(other.procedureId, _this.procedureId) || other.procedureId == _this.procedureId)&&(identical(other.titleAr, _this.titleAr) || other.titleAr == _this.titleAr)&&(identical(other.titleEn, _this.titleEn) || other.titleEn == _this.titleEn)&&(identical(other.currentVersionNo, _this.currentVersionNo) || other.currentVersionNo == _this.currentVersionNo)&&(identical(other.isDraft, _this.isDraft) || other.isDraft == _this.isDraft));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TemplateSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.specialtyId, _this.specialtyId) || other.specialtyId == _this.specialtyId)&&(identical(other.procedureId, _this.procedureId) || other.procedureId == _this.procedureId)&&(identical(other.titleAr, _this.titleAr) || other.titleAr == _this.titleAr)&&(identical(other.titleEn, _this.titleEn) || other.titleEn == _this.titleEn)&&(identical(other.currentVersionNo, _this.currentVersionNo) || other.currentVersionNo == _this.currentVersionNo)&&(identical(other.isDraft, _this.isDraft) || other.isDraft == _this.isDraft)&&const DeepCollectionEquality().equals(other.fields, _this.fields));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TemplateSummary;
-  return Object.hash(runtimeType,_this.id,_this.code,_this.kind,_this.specialtyId,_this.procedureId,_this.titleAr,_this.titleEn,_this.currentVersionNo,_this.isDraft);
+  return Object.hash(runtimeType,_this.id,_this.code,_this.kind,_this.specialtyId,_this.procedureId,_this.titleAr,_this.titleEn,_this.currentVersionNo,_this.isDraft,const DeepCollectionEquality().hash(_this.fields));
 }
 
 @override
 String toString() {
   final _this = this as TemplateSummary;
-  return 'TemplateSummary(id: ${_this.id}, code: ${_this.code}, kind: ${_this.kind}, specialtyId: ${_this.specialtyId}, procedureId: ${_this.procedureId}, titleAr: ${_this.titleAr}, titleEn: ${_this.titleEn}, currentVersionNo: ${_this.currentVersionNo}, isDraft: ${_this.isDraft})';
+  return 'TemplateSummary(id: ${_this.id}, code: ${_this.code}, kind: ${_this.kind}, specialtyId: ${_this.specialtyId}, procedureId: ${_this.procedureId}, titleAr: ${_this.titleAr}, titleEn: ${_this.titleEn}, currentVersionNo: ${_this.currentVersionNo}, isDraft: ${_this.isDraft}, fields: ${_this.fields})';
 }
 
 
@@ -1186,7 +1188,7 @@ abstract mixin class $TemplateSummaryCopyWith<$Res>  {
   factory $TemplateSummaryCopyWith(TemplateSummary value, $Res Function(TemplateSummary) _then) = _$TemplateSummaryCopyWithImpl;
 @useResult
 $Res call({
- String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int? currentVersionNo, bool isDraft
+ String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int? currentVersionNo, bool isDraft, List<TemplateField> fields
 });
 
 
@@ -1203,7 +1205,7 @@ class _$TemplateSummaryCopyWithImpl<$Res>
 
 /// Create a copy of TemplateSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = freezed,Object? isDraft = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = freezed,Object? isDraft = null,Object? fields = null,}) {
   return _then(TemplateSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
@@ -1214,7 +1216,8 @@ as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nu
 as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
 as String,currentVersionNo: freezed == currentVersionNo ? _self.currentVersionNo : currentVersionNo // ignore: cast_nullable_to_non_nullable
 as int?,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,fields: null == fields ? _self.fields : fields // ignore: cast_nullable_to_non_nullable
+as List<TemplateField>,
   ));
 }
 
@@ -1299,10 +1302,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft,  List<TemplateField> fields)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TemplateSummary() when $default != null:
-return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft);case _:
+return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft,_that.fields);case _:
   return orElse();
 
 }
@@ -1320,10 +1323,10 @@ return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedure
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft,  List<TemplateField> fields)  $default,) {final _that = this;
 switch (_that) {
 case _TemplateSummary():
-return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft);case _:
+return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft,_that.fields);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1340,10 +1343,10 @@ return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedure
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String kind,  String? specialtyId,  String? procedureId,  String titleAr,  String titleEn,  int? currentVersionNo,  bool isDraft,  List<TemplateField> fields)?  $default,) {final _that = this;
 switch (_that) {
 case _TemplateSummary() when $default != null:
-return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft);case _:
+return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedureId,_that.titleAr,_that.titleEn,_that.currentVersionNo,_that.isDraft,_that.fields);case _:
   return null;
 
 }
@@ -1355,7 +1358,7 @@ return $default(_that.id,_that.code,_that.kind,_that.specialtyId,_that.procedure
 
 
 class _TemplateSummary extends TemplateSummary {
-  const _TemplateSummary({required this.id, required this.code, required this.kind, this.specialtyId, this.procedureId, required this.titleAr, required this.titleEn, this.currentVersionNo, this.isDraft = false}): super._();
+  const _TemplateSummary({required this.id, required this.code, required this.kind, this.specialtyId, this.procedureId, required this.titleAr, required this.titleEn, this.currentVersionNo, this.isDraft = false,  List<TemplateField> fields = const <TemplateField>[]}): _fields = fields,super._();
   
 
 @override final  String id;
@@ -1367,6 +1370,17 @@ class _TemplateSummary extends TemplateSummary {
 @override final  String titleEn;
 @override final  int? currentVersionNo;
 @override@JsonKey() final  bool isDraft;
+/// The form fields of the version shown (`fields` of `GET /dc/templates`): a general template's are asked in the
+/// wizard when it is chosen.
+ final  List<TemplateField> _fields;
+/// The form fields of the version shown (`fields` of `GET /dc/templates`): a general template's are asked in the
+/// wizard when it is chosen.
+@override@JsonKey() List<TemplateField> get fields {
+  if (_fields is EqualUnmodifiableListView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fields);
+}
+
 
 /// Create a copy of TemplateSummary
 /// with the given fields replaced by the non-null parameter values.
@@ -1378,18 +1392,18 @@ _$TemplateSummaryCopyWith<_TemplateSummary> get copyWith => __$TemplateSummaryCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TemplateSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.specialtyId, specialtyId) || other.specialtyId == specialtyId)&&(identical(other.procedureId, procedureId) || other.procedureId == procedureId)&&(identical(other.titleAr, titleAr) || other.titleAr == titleAr)&&(identical(other.titleEn, titleEn) || other.titleEn == titleEn)&&(identical(other.currentVersionNo, currentVersionNo) || other.currentVersionNo == currentVersionNo)&&(identical(other.isDraft, isDraft) || other.isDraft == isDraft));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TemplateSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.specialtyId, specialtyId) || other.specialtyId == specialtyId)&&(identical(other.procedureId, procedureId) || other.procedureId == procedureId)&&(identical(other.titleAr, titleAr) || other.titleAr == titleAr)&&(identical(other.titleEn, titleEn) || other.titleEn == titleEn)&&(identical(other.currentVersionNo, currentVersionNo) || other.currentVersionNo == currentVersionNo)&&(identical(other.isDraft, isDraft) || other.isDraft == isDraft)&&const DeepCollectionEquality().equals(other.fields, _fields));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,code,kind,specialtyId,procedureId,titleAr,titleEn,currentVersionNo,isDraft);
+    return Object.hash(runtimeType,id,code,kind,specialtyId,procedureId,titleAr,titleEn,currentVersionNo,isDraft,const DeepCollectionEquality().hash(_fields));
 }
 
 @override
 String toString() {
-    return 'TemplateSummary(id: $id, code: $code, kind: $kind, specialtyId: $specialtyId, procedureId: $procedureId, titleAr: $titleAr, titleEn: $titleEn, currentVersionNo: $currentVersionNo, isDraft: $isDraft)';
+    return 'TemplateSummary(id: $id, code: $code, kind: $kind, specialtyId: $specialtyId, procedureId: $procedureId, titleAr: $titleAr, titleEn: $titleEn, currentVersionNo: $currentVersionNo, isDraft: $isDraft, fields: $fields)';
 }
 
 
@@ -1400,7 +1414,7 @@ abstract mixin class _$TemplateSummaryCopyWith<$Res> implements $TemplateSummary
   factory _$TemplateSummaryCopyWith(_TemplateSummary value, $Res Function(_TemplateSummary) _then) = __$TemplateSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int? currentVersionNo, bool isDraft
+ String id, String code, String kind, String? specialtyId, String? procedureId, String titleAr, String titleEn, int? currentVersionNo, bool isDraft, List<TemplateField> fields
 });
 
 
@@ -1417,7 +1431,7 @@ class __$TemplateSummaryCopyWithImpl<$Res>
 
 /// Create a copy of TemplateSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = freezed,Object? isDraft = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? kind = null,Object? specialtyId = freezed,Object? procedureId = freezed,Object? titleAr = null,Object? titleEn = null,Object? currentVersionNo = freezed,Object? isDraft = null,Object? fields = null,}) {
   return _then(_TemplateSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
@@ -1428,7 +1442,8 @@ as String?,titleAr: null == titleAr ? _self.titleAr : titleAr // ignore: cast_nu
 as String,titleEn: null == titleEn ? _self.titleEn : titleEn // ignore: cast_nullable_to_non_nullable
 as String,currentVersionNo: freezed == currentVersionNo ? _self.currentVersionNo : currentVersionNo // ignore: cast_nullable_to_non_nullable
 as int?,isDraft: null == isDraft ? _self.isDraft : isDraft // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as List<TemplateField>,
   ));
 }
 

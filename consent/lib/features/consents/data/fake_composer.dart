@@ -10,13 +10,16 @@ import '../domain/consent_models.dart';
 import '../../../core/demo/store_screenshots.dart';
 
 /// What the fake composer produced for one record: the blocks (no header), whether any came from an unpublished
-/// version, and the procedures with the template version behind each.
+/// version, the procedures with the template version behind each, and a general consent's template with its fields.
 class FakeComposition {
-  const FakeComposition({required this.blocks, required this.usesDraft, required this.procedures});
+  const FakeComposition({required this.blocks, required this.usesDraft, required this.procedures, this.generalTemplate});
 
   final List<ConsentBlock> blocks;
   final bool usesDraft;
   final List<ConsentProcedure> procedures;
+
+  /// A general consent's template, its fields included (null for other kinds).
+  final TemplateSummary? generalTemplate;
 }
 
 /// A local stand-in for the server's composer (docs/dental-consent-api.md §8, plan §6.3), over the fake library data
@@ -54,6 +57,7 @@ class FakeComposer {
     final body = <ConsentBlock>[];
     final seen = <String>{};
     final procedures = <ConsentProcedure>[];
+    TemplateSummary? generalTemplate;
     var usesDraft = false;
     // Blocks from a module or the record's own template take the placeholders of the only procedure, if one.
     final shared = input.kind == ConsentKind.treatment && input.procedures.length == 1 ? input.procedures.single.placeholders : const ProcedurePlaceholders();
@@ -75,9 +79,22 @@ class FakeComposer {
     }
 
     if (input.kind == ConsentKind.general) {
-      final t = fakeTemplates.where((t) => t.$1 == input.generalTemplateId && t.$3 == 'general').firstOrNull;
+      final t = fakeAllTemplates.where((t) => t.$1 == input.generalTemplateId && t.$3 == 'general').firstOrNull;
       if (t == null) throw validation('general_template_id', 'template_not_selectable');
       usesDraft |= _isDraft(t);
+      // The answers to the general template's own fields, as the server checks them (`fields.<key>`).
+      final fields = fakeTemplateFields[t.$1] ?? const <TemplateField>[];
+      _checkAnswers(fields, input.fields, 'fields');
+      generalTemplate = TemplateSummary(
+        id: t.$1,
+        code: t.$2,
+        kind: t.$3,
+        titleAr: t.$6,
+        titleEn: t.$7,
+        currentVersionNo: 1,
+        isDraft: _isDraft(t),
+        fields: fields,
+      );
       for (final (i, s) in t.$9.indexed) {
         if (!keep(s)) continue;
         if (_isGeneral(s)) {
@@ -91,7 +108,7 @@ class FakeComposer {
       for (final (n, chosen) in input.procedures.indexed) {
         final p = fakeProcedures.where((p) => p.$1 == chosen.procedureId).firstOrNull;
         if (p == null) throw validation('procedures.$n.procedure_id', 'procedure_not_selectable');
-        final t = fakeTemplates.where((t) => t.$1 == p.$8).firstOrNull;
+        final t = fakeAllTemplates.where((t) => t.$1 == p.$8).firstOrNull;
         if (t == null) {
           throw ApiError('template_not_published', 'لا يوجد نموذج معتمد لهذا الإجراء.', status: 422, details: {'procedure_id': p.$1});
         }
@@ -99,12 +116,7 @@ class FakeComposer {
         usesDraft |= draft;
         // The answers to the template's fields: known keys only, required ones present (as the server checks).
         final fields = fakeTemplateFields[t.$1] ?? const <TemplateField>[];
-        for (final key in chosen.fields.keys) {
-          if (!fields.any((f) => f.key == key)) throw validation('procedures.$n.fields.$key', 'unknown_field');
-        }
-        for (final f in fields) {
-          if (f.isRequired && chosen.fields[f.key] == null) throw validation('procedures.$n.fields.${f.key}', 'field_required');
-        }
+        _checkAnswers(fields, chosen.fields, 'procedures.$n.fields');
         procedures.add(
           ConsentProcedure(
             procedureId: p.$1,
@@ -145,7 +157,17 @@ class FakeComposer {
       }
     }
 
-    return FakeComposition(blocks: [...body, ...modules, ..._ordered(general)], usesDraft: usesDraft, procedures: procedures);
+    return FakeComposition(blocks: [...body, ...modules, ..._ordered(general)], usesDraft: usesDraft, procedures: procedures, generalTemplate: generalTemplate);
+  }
+
+  /// Known keys only, required ones present: 422 on `<path>.<key>`, as the server checks.
+  static void _checkAnswers(List<TemplateField> fields, Map<String, Object?> answers, String path) {
+    for (final key in answers.keys) {
+      if (!fields.any((f) => f.key == key)) throw validation('$path.$key', 'unknown_field');
+    }
+    for (final f in fields) {
+      if (f.isRequired && answers[f.key] == null) throw validation('$path.${f.key}', 'field_required');
+    }
   }
 
   /// The linked GA record (rule 6): for each procedure's specialty in order, a `ga` template of that specialty, then
@@ -153,8 +175,8 @@ class FakeComposer {
   /// only procedure, if one.
   FakeComposition composeGa(NewConsent input) {
     final specialties = [for (final chosen in input.procedures) ?fakeProcedures.where((p) => p.$1 == chosen.procedureId).firstOrNull?.$2];
-    final generalGa = fakeTemplates.where((t) => t.$3 == 'ga' && t.$4 == null).toList()..sort((a, b) => a.$2.compareTo(b.$2));
-    final t = [for (final sp in specialties) ...fakeTemplates.where((t) => t.$3 == 'ga' && t.$4 == sp), ...generalGa].firstOrNull;
+    final generalGa = fakeAllTemplates.where((t) => t.$3 == 'ga' && t.$4 == null).toList()..sort((a, b) => a.$2.compareTo(b.$2));
+    final t = [for (final sp in specialties) ...fakeAllTemplates.where((t) => t.$3 == 'ga' && t.$4 == sp), ...generalGa].firstOrNull;
     if (t == null) throw const ApiError('template_not_published', 'لا يوجد نموذج معتمد للتخدير العام.', status: 422, details: {'template_kind': 'ga'});
     final shared = input.procedures.length == 1 ? input.procedures.single.placeholders : const ProcedurePlaceholders();
     final general = <_Pending>[];

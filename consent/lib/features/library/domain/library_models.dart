@@ -156,6 +156,10 @@ abstract class TemplateSummary with _$TemplateSummary {
     required String titleEn,
     int? currentVersionNo,
     @Default(false) bool isDraft,
+
+    /// The form fields of the version shown (`fields` of `GET /dc/templates`): a general template's are asked in the
+    /// wizard when it is chosen.
+    @Default(<TemplateField>[]) List<TemplateField> fields,
   }) = _TemplateSummary;
 
   const TemplateSummary._();
@@ -170,6 +174,7 @@ abstract class TemplateSummary with _$TemplateSummary {
     titleEn: j['title_en'] as String? ?? '',
     currentVersionNo: (j['current_version_no'] as num?)?.toInt(),
     isDraft: j['is_draft'] == true,
+    fields: TemplateField.listFromJson(j['fields']),
   );
 
   String title(String languageCode) => languageCode == 'ar' ? titleAr : titleEn;

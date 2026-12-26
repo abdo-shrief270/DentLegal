@@ -168,7 +168,7 @@ Rules: file numbers are stored (encrypted) and returned as typed, trimmed; only 
 |---|---|---|
 | GET | `/dc/specialties` | `{data: [{id, code, name_ar, name_en, ordinal}]}` active only, ordered |
 | GET | `/dc/procedures?specialty_id=` | `{data: [{id, specialty_id, code, name_ar, name_en, local_anaesthesia_default, radiography_default, template_id, fields: [Field]}]}`; `fields` are those of the version the procedure's template would be composed from (published, or a demo clinic's draft), `[]` without a template |
-| GET | `/dc/templates?kind=&specialty_id=&q=` | `{data: [TemplateSummary], meta}`: selectable, `status=active` templates with a published current version (demo clinics also see drafts, flagged) |
+| GET | `/dc/templates?kind=&specialty_id=&q=` | `{data: [{...TemplateSummary, fields: [Field]}], meta}`: selectable, `status=active` templates with a published current version (demo clinics also see drafts, flagged); `fields` are those of the version shown, so the wizard can ask a general template's fields without another request (`[]` without any) |
 | GET | `/dc/templates/{template}` | `{data: {...TemplateSummary, version: {id, version_no, status, layout, approved_on, sections: [Section], fields: [Field]}}}` |
 | GET | `/dc/templates/{template}/versions` | `{data: [{id, version_no, status, published_at}]}` |
 
@@ -283,7 +283,10 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
   "language_layout": "side_by_side",     // side_by_side | sequential
   "identity_source": "ocr",              // ocr | manual
   "ocr_job_id": "uuid" | null,           // must be a confirmed job of this patient when identity_source = ocr
-  "department": "قسم التقويم" | null     // optional «القسم / الوحدة / Dept.», any kind; trimmed, ≤ 60 (`department: string | max`)
+  "department": "قسم التقويم" | null,    // optional «القسم / الوحدة / Dept.», any kind; trimmed, ≤ 60 (`department: string | max`)
+  "fields": {                            // kind = general only, optional: answers to the general template's fields, same shapes
+    "uses": { "options": ["record", "education"] }
+  }
 }
 ```
 
@@ -300,6 +303,9 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
                     "placeholders": { "tooth": "36" },
                     "fields": { "appliance": { "option": "fixed", "other": null } },   // the answers as stored
                     "template_fields": [Field] } ],                                    // that version's definitions
+  "general_template": { "id": "uuid", "code": "GEN-PHOTOGRAPHY", "title_ar": "…", "title_en": "…" } | null,  // a general record's template
+  "fields": { "uses": { "options": ["record"], "other": null } },   // a general record's answers as stored; {} otherwise
+  "template_fields": [Field],                                         // that general version's definitions; [] otherwise
   "local_anaesthesia": true, "radiography": false, "ga_planned": false, "is_minor": false,
   "language_layout": "side_by_side", "department": "…" | null, "identity_source": "ocr", "current_revision_no": 1,
   "uses_draft_content": false, "signed_at": null }
@@ -321,7 +327,10 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
                         "options": [ { "key": "fixed", "label_ar": "ثابت", "label_en": "Fixed", "checked": true },
                                      { "key": "clear_aligners", "label_ar": "شفاف", "label_en": "Clear aligners", "checked": false } ],
                         "other": null,           // the «Other» text when given
-                        "text": null } ] } ]     // the value of a text field
+                        "text": null } ] } ],    // the value of a text field
+    "fields": [ … ],                     // a general consent's own template fields, same shape; [] on other records
+                                         // (absent on documents made before they existed)
+    "parent": null
   },
   "blocks": [
     { "key": "p1.s3",                    // stable within a revision: p<n> = nth procedure, m.la / m.rad = modules, g = general
@@ -352,7 +361,7 @@ Scope: the acting doctor + `X-Clinic-Id` (`dc.scope:clinic`). The doctor needs a
 
 **Details settled while building (C5.1–C5.3):**
 - *Body:* `ga_planned` is accepted only with `kind = treatment` (a GA record hangs off a treatment record); `procedures` only with `treatment`, `general_template_id` only with `general`, `ocr_job_id` only with `identity_source = ocr`. The same `procedure_id` may appear twice (two teeth). `placeholders` takes only `tooth` (≤ 220 characters: the FDI numbers marked on the chart, `36, 37`) and `area` (≤ 40).
-- *Template fields:* `procedures.<i>.fields` is checked against the fields of the version procedure i resolved to, and stored normalised (`consent_procedures.fields`: checkboxes `{options, other}` with the options in template order, choice `{option, other}`, text trimmed; unanswered fields left out). Field codes on `procedures.<i>.fields.<key>`: `unknown_field`, `answer_invalid` (wrong shape), `unknown_option` (on `….option` or `….options.<n>`), `other_not_allowed` / `other_too_long` (on `….other`), `one_choice_only` (an option and an Other text on a choice), `answer_too_long` (text > 120), `field_required`; `fields_invalid` on `procedures.<i>.fields` when it is not an object. Only procedures have fields: a general consent has none. A corrected consent (§12.3) sends its own answers like a new one.
+- *Template fields:* `procedures.<i>.fields` is checked against the fields of the version procedure i resolved to, and stored normalised (`consent_procedures.fields`: checkboxes `{options, other}` with the options in template order, choice `{option, other}`, text trimmed; unanswered fields left out). Field codes on `procedures.<i>.fields.<key>`: `unknown_field`, `answer_invalid` (wrong shape), `unknown_option` (on `….option` or `….options.<n>`), `other_not_allowed` / `other_too_long` (on `….other`), `one_choice_only` (an option and an Other text on a choice), `answer_too_long` (text > 120), `field_required`; `fields_invalid` on `procedures.<i>.fields` when it is not an object. A general consent's template may have fields too: top-level `fields` (only with `kind = general`, else `fields: prohibited_unless`) is checked against the fields of the general template version the record resolved to, with the same codes on `fields.<key>` (`fields_invalid` on `fields`), and stored normalised on `consent_records.fields` (`{}` on every other record) with the version in `consent_records.general_template_version_id`. A corrected consent (§12.3) sends its own answers like a new one.
 - *Field codes* (`error.details.codes`): `patient_id: not_found` (missing or another doctor's/clinic's patient); `procedures.<i>.procedure_id: procedure_not_selectable` (inactive procedure or specialty, or no active selectable template — a retired one counts as none); `general_template_id: template_not_selectable` (not an active, selectable `kind = general` template).
 - *`template_not_published` details:* `procedure_id` for a procedure template, `template_id` for the general template, `template_code` (`MOD-LA-GENERAL` / `MOD-RAD-GENERAL`) for a module, `template_kind: "ga"` when no GA template can be used.
 - *Identity:* `identity_confirmed_by` / `identity_confirmed_at` are the caller and the time of creation. With `ocr`, the job must be this doctor's, in this clinic, `status = confirmed` and confirmed for this `patient_id`: the OCR confirmation (§7) now stores `ocr_jobs.patient_id`.
@@ -589,7 +598,7 @@ Rendered once from the snapshot by Blade view `consent::pdf` in the backend, fon
 - *Cancel-session:* `ConsentStatus` now allows `awaiting_patient_review | awaiting_signature → draft`; send-back keeps requiring `awaiting_doctor_finalization` (409 `invalid_transition` otherwise). The answer is a SigningSession with `signatory: null`.
 - *Verify-password:* five wrong passwords per user per minute, then 429 `rate_limited` (`retry_after_s`) until the minute passes; a correct password clears the count. Each wrong one writes `dc.app_lock.password_failed`.
 - *Witnesses (§11.1):* Transaction 1 freezes `witnesses: [{full_name, signature_file_id, signature_sha256, signed_at}]` (order kept) into the snapshot; the pipeline reads each drawing from the vault, checks its hash (else 500 `finalize_failed`) and embeds it in the PDF; Transaction 2 refuses with 409 `witnesses_changed` when a witness was added or removed meanwhile. After commit each witness drawing is deleted like the signatory's (one `signature_image_deleted` each); the JSON export lists `witnesses: [{full_name, signature_sha256, signed_at}]`.
-- *PDF layout:* A4, 15 mm margins, Tajawal (its Latin glyphs serve English). Footer: left `number · CODE vN, …`, centre «Page x of y · صفحة x من y», right the verification code. Below the patient block, the identity record of plan §8.2 as rows: source (examination sheet / typed in), reviewed and confirmed by + time, and, when recorded, who checked the ID document + time. A block (one row: English left, Arabic right) is kept on one page when it fits. A withdrawal or addendum prints `header.parent` (number, signing time) when the document carries it. Under each procedure of the «1-» row, its `header.procedures[i].fields` as on the paper form: the label in bold, then every option with an empty or filled box, the Other text in parentheses, and a text field as «label: value» (a dotted blank when empty); Arabic in the Arabic cell, English in the English cell. Documents signed before fields existed have none. Times are `YYYY-MM-DD HH:MM (Zone)` in the clinic's zone.
+- *PDF layout:* A4, 15 mm margins, Tajawal (its Latin glyphs serve English). Footer: left `number · CODE vN, …`, centre «Page x of y · صفحة x من y», right the verification code. Below the patient block, the identity record of plan §8.2 as rows: source (examination sheet / typed in), reviewed and confirmed by + time, and, when recorded, who checked the ID document + time. A block (one row: English left, Arabic right) is kept on one page when it fits. A withdrawal or addendum prints `header.parent` (number, signing time) when the document carries it. Under each procedure of the «1-» row, its `header.procedures[i].fields` as on the paper form: the label in bold, then every option with an empty or filled box, the Other text in parentheses, and a text field as «label: value» (a dotted blank when empty); Arabic in the Arabic cell, English in the English cell. Documents signed before fields existed have none. A general consent's `header.fields` print the same way in its declaration area, as a row of their own after «I, The Undersigned» (`tr.gf` of `table#undersigned`); no row without fields. Times are `YYYY-MM-DD HH:MM (Zone)` in the clinic's zone.
 
 ### 12.3 Withdrawal, addendum, corrected consent (C7.6)
 

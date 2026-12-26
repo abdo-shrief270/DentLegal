@@ -6,6 +6,8 @@ import 'package:dl_core/fake/fake_latency.dart';
 import '../../customize/domain/change_rules.dart';
 import '../../customize/domain/customization_models.dart';
 import '../../library/data/fake_library_data.dart';
+import '../../library/data/fake_template_fields.dart';
+import '../../library/domain/library_models.dart';
 import '../../patients/domain/patient.dart';
 import '../domain/consent_models.dart';
 import 'fake_composer.dart';
@@ -520,7 +522,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
           fields: [for (final f in cp.templateFields) HeaderField.resolve(f, cp.fields[f.key])],
         ),
     ];
-    final general = input.kind == ConsentKind.general ? fakeTemplates.where((t) => t.$1 == input.generalTemplateId).firstOrNull : null;
+    final general = input.kind == ConsentKind.general ? fakeAllTemplates.where((t) => t.$1 == input.generalTemplateId).firstOrNull : null;
 
     Consent consent(String id, String number, ConsentKind kind, FakeComposition c, {String? ga, String? parent}) => Consent(
       summary: ConsentSummary(
@@ -542,6 +544,9 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
       clinicNameEn: s.clinicNameEn,
       // The GA record has no procedures of its own and never carries the LA or radiography modules.
       procedures: c.procedures,
+      generalTemplate: c.generalTemplate,
+      fields: c.generalTemplate == null ? const {} : input.fields,
+      templateFields: c.generalTemplate?.fields ?? const [],
       localAnaesthesia: kind != ConsentKind.ga && input.localAnaesthesia,
       radiography: kind != ConsentKind.ga && input.radiography,
       gaPlanned: input.gaPlanned,
@@ -576,6 +581,7 @@ class FakeConsentRepository implements ConsentRepository, CustomizationRepositor
         titleAr: title.$1,
         titleEn: title.$2,
         procedures: headerProcedures,
+        fields: [for (final f in c.generalTemplate?.fields ?? const <TemplateField>[]) HeaderField.resolve(f, input.fields[f.key])],
       ),
       blocks: c.blocks,
     );

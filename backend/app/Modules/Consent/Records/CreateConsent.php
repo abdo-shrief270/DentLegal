@@ -71,12 +71,13 @@ final class CreateConsent
             ConsentKind::Ga, $new->procedures, false, false, $new->isMinor, $demo,
         )) : null;
         $answers = self::fieldAnswers($new, $main);
+        $generalAnswers = self::generalAnswers($new, $main);
         // §9.5: the name, national ID and mobile the content uses must exist; they are filled when the document is shown.
         $values = PatientPlaceholders::values($patient);
         PatientPlaceholders::assertRequiredPresent([...$main->blocks, ...($ga === null ? [] : $ga->blocks)], $values);
 
         try {
-            $record = DB::transaction(fn (): ConsentRecord => $this->write($consents, $new, $main, $ga, $idempotencyKey, $ocrJob, $answers));
+            $record = DB::transaction(fn (): ConsentRecord => $this->write($consents, $new, $main, $ga, $idempotencyKey, $ocrJob, $answers, $generalAnswers));
         } catch (QueryException $e) {
             // A concurrent double tap lost the race on the idempotency unique index: return the winner's record.
             if ($idempotencyKey !== null && ($existing = $this->replay($consents, $idempotencyKey)) !== null) {
@@ -88,8 +89,11 @@ final class CreateConsent
         return $consents->findOrFail($record->id);
     }
 
-    /** @param array<int, array<string, mixed>> $answers 1-based procedure index => its normalised field answers */
-    private function write(ConsentDirectory $consents, NewConsent $new, Composition $main, ?Composition $ga, ?string $idempotencyKey, ?OcrJob $ocrJob, array $answers): ConsentRecord
+    /**
+     * @param  array<int, array<string, mixed>>  $answers  1-based procedure index => its normalised field answers
+     * @param  array<string, mixed>  $generalAnswers  a general consent's normalised field answers
+     */
+    private function write(ConsentDirectory $consents, NewConsent $new, Composition $main, ?Composition $ga, ?string $idempotencyKey, ?OcrJob $ocrJob, array $answers, array $generalAnswers): ConsentRecord
     {
         $scope = $consents->scope;
         $sheetId = $ocrJob === null ? null : $this->examSheetOf($ocrJob, $new->patientId);
@@ -111,6 +115,9 @@ final class CreateConsent
             ...$common, 'number' => $number, 'kind' => $new->kind, 'specialty_id' => $main->specialtyId,
             'local_anaesthesia' => $new->localAnaesthesia, 'radiography' => $new->radiography,
             'uses_draft_content' => $main->usesDraftContent(), 'supersedes_id' => $new->supersedesId,
+            // A general record keeps the version its fields are defined by; an object even when empty, so it reads `{}`.
+            'general_template_version_id' => $new->kind === ConsentKind::General ? $main->main?->version->id : null,
+            'fields' => (object) $generalAnswers,
         ]);
         foreach ($main->procedureVersions as $n => $resolved) {
             ConsentProcedure::query()->create([
@@ -169,6 +176,24 @@ final class CreateConsent
         foreach ($main->procedureVersions as $n => $resolved) {
             $answers[$n] = TemplateFields::answers($resolved->version->fields, $new->procedures[$n - 1]->fields, 'procedures.'.($n - 1).'.fields', $errors);
         }
+        $errors->throwIfAny();
+
+        return $answers;
+    }
+
+    /**
+     * A general consent's answers to its template's fields, checked against the version the template resolved to
+     * (unknown fields or options, missing required ones: 422 on `fields.{key}`), normalised. Empty for other kinds.
+     *
+     * @return array<string, mixed>
+     */
+    private static function generalAnswers(NewConsent $new, Composition $main): array
+    {
+        if ($new->kind !== ConsentKind::General || $main->main === null) {
+            return [];
+        }
+        $errors = FieldErrors::make();
+        $answers = TemplateFields::answers($main->main->version->fields, $new->fields, 'fields', $errors);
         $errors->throwIfAny();
 
         return $answers;

@@ -179,12 +179,17 @@ abstract class NewConsent with _$NewConsent {
 
     /// «القسم / الوحدة / Dept.» of the form's header, trimmed; sent only when given.
     String? department,
+
+    /// A general consent's answers to its template's fields, in the request's shape (`{key: answer}`); sent when not
+    /// empty, and only with a general consent.
+    @Default(<String, Object?>{}) Map<String, Object?> fields,
   }) = _NewConsent;
 
   const NewConsent._();
 
   /// Exactly the contract's keys. A general consent sends no procedures (an empty list) and a treatment consent no
-  /// general template (null). `id_document_checked` only when ticked, `department` only when given.
+  /// general template (null). `id_document_checked` only when ticked, `department` only when given, `fields` only for
+  /// a general consent with answers.
   Map<String, Object?> toJson() => {
     'patient_id': patientId,
     'kind': kind.name,
@@ -199,6 +204,7 @@ abstract class NewConsent with _$NewConsent {
     'ocr_job_id': identitySource == 'ocr' ? ocrJobId : null,
     if (idDocumentChecked) 'id_document_checked': true,
     if (department != null && department!.trim().isNotEmpty) 'department': department!.trim(),
+    if (kind == ConsentKind.general && fields.isNotEmpty) 'fields': fields,
   };
 }
 
@@ -295,6 +301,12 @@ abstract class Consent with _$Consent {
     @Default('') String clinicNameAr,
     String? clinicNameEn,
     @Default(<ConsentProcedure>[]) List<ConsentProcedure> procedures,
+
+    /// A general consent: the template it was made from (`general_template`; null on other records and on servers
+    /// before it), the answers to its fields as stored (`{key: answer}`) and that version's field definitions.
+    TemplateSummary? generalTemplate,
+    @Default(<String, Object?>{}) Map<String, Object?> fields,
+    @Default(<TemplateField>[]) List<TemplateField> templateFields,
     @Default(false) bool localAnaesthesia,
     @Default(false) bool radiography,
     @Default(false) bool gaPlanned,
@@ -350,6 +362,12 @@ abstract class Consent with _$Consent {
         for (final p in (j['procedures'] as List?) ?? const [])
           if (p is Map) ConsentProcedure.fromJson(p.cast<String, dynamic>()),
       ],
+      generalTemplate: switch (j['general_template']) {
+        final Map t when t['id'] is String => TemplateSummary.fromJson({...t.cast<String, dynamic>(), 'kind': 'general', 'fields': j['template_fields']}),
+        _ => null,
+      },
+      fields: j['fields'] is Map ? (j['fields'] as Map).cast<String, Object?>() : const {},
+      templateFields: TemplateField.listFromJson(j['template_fields']),
       localAnaesthesia: j['local_anaesthesia'] == true,
       radiography: j['radiography'] == true,
       gaPlanned: j['ga_planned'] == true,
@@ -588,7 +606,7 @@ abstract class HeaderFieldOption with _$HeaderFieldOption {
   String label(String languageCode) => languageCode == 'ar' ? labelAr : labelEn;
 }
 
-/// A template field as the document froze it (`header.procedures[].fields`): self-contained, every option listed with
+/// A template field as the document froze it (`header.procedures[].fields`, and `header.fields` of a general consent): self-contained, every option listed with
 /// whether it is ticked, like the paper form.
 @freezed
 abstract class HeaderField with _$HeaderField {
@@ -710,6 +728,10 @@ abstract class DocumentHeader with _$DocumentHeader {
     required String titleEn,
     @Default(<HeaderProcedure>[]) List<HeaderProcedure> procedures,
 
+    /// A general consent's own template fields, resolved (`header.fields`); empty on other records and on documents
+    /// made before they existed.
+    @Default(<HeaderField>[]) List<HeaderField> fields,
+
     /// A withdrawal or addendum names the signed consent it refers to (`header.parent`, §12.3).
     String? parentNumber,
     DateTime? parentSignedAt,
@@ -752,6 +774,10 @@ abstract class DocumentHeader with _$DocumentHeader {
                   if (f is Map) HeaderField.fromJson(f.cast<String, dynamic>()),
               ],
             ),
+      ],
+      fields: [
+        for (final f in (j['fields'] as List?) ?? const [])
+          if (f is Map) HeaderField.fromJson(f.cast<String, dynamic>()),
       ],
       parentNumber: parent?['number'] as String?,
       parentSignedAt: _date(parent?['signed_at']),

@@ -62,6 +62,8 @@ class StoreConsentRequest extends FormRequest
             'procedures.*.placeholders.area' => ['nullable', 'string', 'max:'.self::PLACEHOLDER_MAX],
             // The template's own fields, `{key: answer}`: checked against the resolved version (TemplateFields).
             'procedures.*.fields' => ['nullable', 'array'],
+            // A general consent's template fields, `{key: answer}`, the same way.
+            'fields' => ['nullable', 'prohibited_unless:kind,general', 'array'],
             'local_anaesthesia' => ['required', 'boolean'],
             'radiography' => ['required', 'boolean'],
             // A GA record hangs off a treatment record (plan §4.4), so GA is planned only with a treatment consent.
@@ -94,6 +96,8 @@ class StoreConsentRequest extends FormRequest
             'department.max' => 'اسم القسم أو الوحدة أطول من '.self::DEPARTMENT_MAX.' حرفًا.',
             'department.string' => 'اسم القسم أو الوحدة غير صالح.',
             'procedures.*.fields.array' => 'حقول الإجراء تُرسل كائنًا: {"المفتاح": القيمة}.',
+            'fields.array' => 'حقول الإقرار تُرسل كائنًا: {"المفتاح": القيمة}.',
+            'fields.prohibited_unless' => 'حقول النموذج تُرسل مع الإقرار العام فقط؛ حقول الإجراء داخل procedures.',
         ]);
     }
 
@@ -128,6 +132,7 @@ class StoreConsentRequest extends FormRequest
             ocrJobId: is_string($ocrJobId) ? strtolower($ocrJobId) : null,
             idDocumentChecked: $this->boolean('id_document_checked'),
             supersedesId: $supersedesId,
+            fields: $kind === ConsentKind::General ? (array) ($this->validated('fields') ?? []) : [],
             department: is_string($department) ? $department : null,
         );
     }

@@ -65,6 +65,8 @@ class ConsentApiTest extends TestCase
         $this->assertSame(array_keys([
             'id' => 1, 'number' => 1, 'kind' => 1, 'status' => 1, 'patient' => 1, 'procedures_count' => 1, 'ga_consent_id' => 1,
             'parent_id' => 1, 'created_at' => 1, 'updated_at' => 1, 'signed_at' => 1, 'doctor' => 1, 'clinic' => 1, 'procedures' => 1,
+            // A general consent's template and field answers (null, {} and [] here)
+            'general_template' => 1, 'fields' => 1, 'template_fields' => 1,
             'local_anaesthesia' => 1, 'radiography' => 1, 'ga_planned' => 1, 'is_minor' => 1, 'language_layout' => 1,
             'department' => 1, 'identity_source' => 1, 'current_revision_no' => 1, 'uses_draft_content' => 1,
             // §12.1

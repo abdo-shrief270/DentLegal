@@ -1,0 +1,109 @@
+# Dental photography and clinical imaging consent, written for the library in the product's own words (not copied from
+# any form). Loads as a draft: the client's dentist and lawyer approve it and the admin publishes it in the portal (plan
+# section 6.6). A general consent: chosen on its own, without procedures.
+
+@template
+code: GEN-PHOTOGRAPHY
+kind: general
+title_ar: إقرار تصوير الأسنان
+title_en: Dental Photography and Clinical Imaging Consent
+layout: side_by_side
+selectable: yes
+
+@field
+key: uses
+type: checkboxes
+label_ar: الاستخدامات المسموح بها
+label_en: Permitted uses
+required: yes
+option: record | الملف الطبي والعلاج فقط | Medical record and treatment only
+option: lab | التواصل مع المختبر أو الأخصائيين | Communication with the lab or specialists
+option: education | التعليم والمؤتمرات دون إظهار الهوية | Education and conferences without identification
+option: social | النشر في وسائل التواصل والموقع دون إظهار الوجه | Social media and website without showing the face
+option: face | النشر مع إظهار الوجه | Publication showing the face
+
+@section
+type: description
+edit_policy: addition_only
+mandatory: yes
+
+[ar]
+**الغرض من التصوير:**
+
+يلتقط الطبيب أو الفريق المعالج صورًا سريرية للأسنان والفم من داخل الفم وخارجه، وقد يشمل ذلك مقاطع فيديو قصيرة والمسح الرقمي للأسنان وغيرها من الصور التشخيصية، وذلك من أجل:
+
+- توثيق الحالة قبل العلاج وأثناءه وبعده، وحفظها جزءًا من الملف الطبي.
+- التشخيص ووضع خطة العلاج ومتابعة نتائجه.
+- التواصل مع مختبر الأسنان أو مع الأخصائيين المشاركين في العلاج عند الحاجة.
+
+[en]
+**Purpose of the photography:**
+
+The dentist or the treating team takes clinical photographs of the teeth and mouth, from inside and outside the mouth. This may include short videos, digital scans of the teeth and other diagnostic images, in order to:
+
+- Document the condition before, during and after treatment, and keep it as part of the medical record.
+- Diagnose, plan the treatment and follow its results.
+- Communicate with the dental laboratory or with specialists involved in the treatment when needed.
+
+@section
+type: general
+edit_policy: locked
+mandatory: yes
+
+[ar]
+**السرية والحفظ:**
+
+- تُعامل الصور والمقاطع على أنها بيانات صحية سرية، وتُحفظ ضمن الملف الطبي في أنظمة العيادة بوسائل حماية مناسبة.
+- لا يطّلع عليها إلا من يحتاج إليها لعلاجي أو لما وافقت عليه في هذا الإقرار.
+- تُعالج هذه البيانات وفق مبادئ حماية البيانات الشخصية المعمول بها في المملكة العربية السعودية: جمع ما يلزم فقط، واستخدامه للغرض المحدد، وحمايته من الوصول غير المصرّح به.
+- لا تُستخدم الصور خارج الملف الطبي والعلاج إلا في الاستخدامات التي اخترتها أدناه.
+
+[en]
+**Confidentiality and storage:**
+
+- Photographs and videos are treated as confidential health data and are kept in the medical record within the clinic's systems, with suitable safeguards.
+- Only those who need them for my treatment, or for what I agree to in this consent, may access them.
+- This data is handled according to the personal data protection principles applicable in the Kingdom of Saudi Arabia: collecting only what is needed, using it for the stated purpose and protecting it from unauthorised access.
+- The images are not used outside the medical record and treatment except for the uses I choose below.
+
+@section
+type: general
+edit_policy: locked
+mandatory: yes
+
+[ar]
+**حقي في الاختيار والسحب:**
+
+- رفضي لأي استخدام غير علاجي (التعليم أو النشر) لا يؤثر على علاجي أو على جودة الرعاية المقدمة لي.
+- يحق لي سحب موافقتي على الاستخدامات غير العلاجية في أي وقت بطلب إلى العيادة، دون أن يؤثر ذلك على علاجي، ويسري السحب على الاستخدامات اللاحقة له.
+- يبقى ما يلزم من الصور جزءًا من الملف الطبي وفق متطلبات حفظ السجلات الطبية.
+
+[en]
+**My right to choose and to withdraw:**
+
+- Declining any non-clinical use (education or publication) does not affect my treatment or the quality of the care I receive.
+- I may withdraw my consent to non-clinical uses at any time by asking the clinic, without affecting my treatment; the withdrawal applies to uses after it.
+- The images needed for the medical record remain part of it, as medical record keeping requires.
+
+@section
+type: patient_ack
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بأنني قرأت هذا الإقرار وفهمته، وأُتيحت لي فرصة طرح الأسئلة، وأوافق على التصوير للأغراض العلاجية وعلى الاستخدامات التي اخترتها فقط.
+
+[en]
+I confirm that I have read and understood this consent, that I had the chance to ask questions, and that I agree to the photography for clinical purposes and only to the uses I have chosen.
+
+@section
+type: guardian
+condition: minor
+edit_policy: locked
+mandatory: yes
+
+[ar]
+أقرّ بصفتي ولي أمر المريض القاصر أو ممثله النظامي بأنني مفوض بالموافقة نيابةً عنه، وأن الاختيارات أعلاه تمثل موافقتي على تصويره واستخدام صوره.
+
+[en]
+As the parent, guardian or legal representative of the minor patient, I confirm that I am authorised to consent on their behalf, and that the choices above are my consent to their photography and the use of their images.

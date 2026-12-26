@@ -52,7 +52,7 @@ class FakeLibraryRepository implements LibraryRepository {
     await _delay();
     final query = q?.trim().toLowerCase() ?? '';
     return [
-      for (final t in fakeTemplates)
+      for (final t in fakeAllTemplates)
         if ((kind == null || t.$3 == kind) &&
             (specialtyId == null || t.$4 == specialtyId) &&
             (query.isEmpty || t.$2.toLowerCase().contains(query) || t.$6.contains(query) || t.$7.toLowerCase().contains(query)))
@@ -63,7 +63,7 @@ class FakeLibraryRepository implements LibraryRepository {
   @override
   Future<TemplateDetail> template(String id) async {
     await _delay();
-    final t = fakeTemplates.where((t) => t.$1 == id).firstOrNull;
+    final t = fakeAllTemplates.where((t) => t.$1 == id).firstOrNull;
     if (t == null) throw const ApiError('not_found', 'العنصر المطلوب غير موجود.', status: 404);
     final isPublished = storeScreenshots || published.contains(t.$2);
     return TemplateDetail(
@@ -104,5 +104,6 @@ class FakeLibraryRepository implements LibraryRepository {
     titleEn: storeText(t.$7),
     currentVersionNo: 1,
     isDraft: !storeScreenshots && !published.contains(t.$2),
+    fields: fakeTemplateFields[t.$1] ?? const [],
   );
 }

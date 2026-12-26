@@ -12,7 +12,10 @@ use App\Modules\Consent\Enums\LanguageLayout;
 /** The validated body of `POST /dc/consents` (docs/dental-consent-api.md §8), or of a correction (§12.3). */
 final class NewConsent
 {
-    /** @param list<ProcedureSelection> $procedures */
+    /**
+     * @param  list<ProcedureSelection>  $procedures
+     * @param  array<array-key, mixed>  $fields  A general consent's answers to its template's fields, as sent (checked against the resolved version by CreateConsent).
+     */
     public function __construct(
         public readonly string $patientId,
         public readonly ConsentKind $kind,
@@ -30,5 +33,6 @@ final class NewConsent
         public readonly ?string $supersedesId = null,
         // «القسم / الوحدة» of the form's header, as typed.
         public readonly ?string $department = null,
+        public readonly array $fields = [],
     ) {}
 }

@@ -27,6 +27,7 @@ IconData wizardStepIcon(WizardStep step) => switch (step) {
 String wizardIssueText(AppLocalizations l10n, WizardIssue issue) => switch (issue) {
   WizardIssue.noPatient => l10n.wizardIssueNoPatient,
   WizardIssue.noGeneralTemplate => l10n.wizardIssueNoGeneralTemplate,
+  WizardIssue.generalRequiredField => l10n.wizardIssueGeneralRequiredField,
   WizardIssue.noProcedures => l10n.wizardIssueNoProcedures,
   WizardIssue.tooManyProcedures => l10n.wizardMaxReached,
   WizardIssue.invalidTooth => l10n.wizardIssueInvalidTooth,

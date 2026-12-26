@@ -343,6 +343,36 @@ class ConsentPdfHtmlTest extends TestCase
         $this->assertStringNotContainsString('class="pf"', $this->html(self::snapshot()));
     }
 
+    public function test_a_general_consents_fields_print_in_its_declaration_area(): void
+    {
+        $option = fn (string $key, string $ar, string $en, bool $checked = false): array => ['key' => $key, 'label_ar' => $ar, 'label_en' => $en, 'checked' => $checked];
+        $html = $this->html(self::snapshot(header: [
+            'title_ar' => 'إقرار تصوير الأسنان', 'title_en' => 'Dental Photography and Clinical Imaging Consent', 'procedures' => [],
+            'fields' => [
+                ['key' => 'uses', 'type' => 'checkboxes', 'label_ar' => 'الاستخدامات المسموح بها', 'label_en' => 'Permitted uses',
+                    'options' => [$option('record', 'الملف الطبي والعلاج فقط', 'Medical record and treatment only', true), $option('face', 'النشر مع إظهار الوجه', 'Publication showing the face')],
+                    'other' => null, 'text' => null],
+                ['key' => 'note', 'type' => 'text', 'label_ar' => 'ملاحظة', 'label_en' => 'Note', 'options' => [], 'other' => null, 'text' => 'Case 12-B'],
+            ],
+        ]));
+
+        $rows = $this->rows($html, 'undersigned');
+        $this->assertCount(2, $rows, 'The undersigned row, then the fields; no procedures row.');
+        $this->assertStringNotContainsString('My Physician Has Scheduled Me', $html);
+        $this->assertStringContainsString('Permitted uses: Medical record and treatment only Publication showing the face Note: Case 12-B', $rows[1]);
+        $this->assertStringContainsString('الاستخدامات المسموح بها: الملف الطبي والعلاج فقط النشر مع إظهار الوجه ملاحظة: Case 12-B', $rows[1]);
+        $this->assertStringContainsString('<tr class="gf">', $html);
+        $this->assertStringContainsString('<span class="opt"><span class="cb on"></span>Medical record and treatment only</span>', $html);
+        $this->assertStringContainsString('<span class="opt"><span class="cb"></span>Publication showing the face</span>', $html);
+        $this->assertStringContainsString('<span class="opt"><span class="cb on"></span>الملف الطبي والعلاج فقط</span>', $html);
+        $this->assertStringContainsString('<span class="opt"><span class="cb"></span>النشر مع إظهار الوجه</span>', $html);
+        $this->assertStringContainsString('<span class="pf-text ltr">Case 12-B</span>', $html);
+
+        // No fields (another kind, or a document from before they existed): nothing.
+        $this->assertStringNotContainsString('class="gf"', $this->html(self::snapshot(header: ['fields' => []])));
+        $this->assertStringNotContainsString('class="gf"', $this->html(self::snapshot()));
+    }
+
     public function test_the_clinic_header_has_the_city_and_licence_when_the_clinic_has_them(): void
     {
         $html = $this->html(self::withProcedures([], ['city' => 'الرياض', 'licence_no' => 'TEST-LIC-77']));

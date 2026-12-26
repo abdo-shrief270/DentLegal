@@ -183,9 +183,11 @@ class TemplateFieldsTest extends TestCase
         $this->assertSame(['[ar] مكانه داخل @section.'], $at($block([...$valid, '[ar]', 'نص']))[14]);
         $this->assertSame(['الحقل «history» مكرر في هذا النموذج.'], $at($block([...$valid])."\n".$block([...$valid]))[16]);
 
-        // Only a procedure template has fields.
+        // Only a procedure or a general template has fields.
         $general = str_replace(['kind: procedure', "specialty: endodontics\n", "procedure: ENDO-RCT\n"], ['kind: general', '', ''], self::HEAD);
-        $this->assertSame(['@field للنماذج من النوع procedure فقط: يملؤه الطبيب لكل إجراء.'], $this->errors($general.$block([...$valid]).self::SECTION)[6]);
+        $this->assertSame([], $this->errors($general.$block([...$valid]).self::SECTION));
+        $ga = str_replace(['TEST-FIELDS', 'kind: general'], ['TEST-GA-FIELDS', 'kind: ga'], $general);
+        $this->assertSame(['@field للنماذج من النوع procedure أو general فقط: يملؤه الطبيب لكل إجراء أو للإقرار العام.'], $this->errors($ga.$block([...$valid]).self::SECTION)[6]);
     }
 
     public function test_the_library_api_serves_the_fields(): void

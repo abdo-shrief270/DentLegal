@@ -109,6 +109,8 @@ abstract final class DocumentHash {
               'fields': [for (final f in p.fields) f.toJson()],
             },
         ],
+        // A general consent's own template fields; [] on other records.
+        'fields': [for (final f in h.fields) f.toJson()],
         // On every document (§12.3): the parent of a withdrawal or addendum, null otherwise.
         'parent': h.parentNumber == null ? null : {'number': h.parentNumber, 'signed_at': h.parentSignedAt?.toUtc().toIso8601String()},
       },

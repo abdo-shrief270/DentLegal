@@ -29,16 +29,24 @@ class NewConsentWizard extends _$NewConsentWizard {
   );
 
   /// A corrected consent (§12.3) of [consent]: the same patient, kind, procedures (with their teeth and areas),
-  /// answers and layout, ready to change. A general consent's template is chosen again (the record doesn't say which
-  /// it was). Opens on the type step.
+  /// answers and layout, ready to change. A general consent keeps its template and the answers to its fields when the
+  /// server says which it was (`general_template`); otherwise the template is chosen again. Opens on the type step.
   void startCorrection(Consent consent, Patient patient) {
     final general = consent.summary.kind == ConsentKind.general;
+    final template = general ? consent.generalTemplate : null;
     state = WizardState(
       idempotencyKey: newIdempotencyKey(),
       correctionOf: consent.id,
       patient: patient,
       identitySource: 'manual',
       kind: general ? ConsentKind.general : ConsentKind.treatment,
+      // The fields as the doctor filled them, against the definitions of the version they were filled on.
+      generalTemplate: template,
+      generalAnswers: {
+        if (template != null)
+          for (final f in template.fields)
+            if (consent.fields.containsKey(f.key)) f.key: FieldAnswer.fromJson(f, consent.fields[f.key]),
+      },
       procedures: [
         if (!general)
           for (final p in consent.procedures)
@@ -82,7 +90,9 @@ class NewConsentWizard extends _$NewConsentWizard {
 
   void setKind(ConsentKind kind) => _edit((s) => s.copyWith(kind: kind));
 
-  void setGeneralTemplate(TemplateSummary template) => _edit((s) => s.copyWith(generalTemplate: template));
+  /// Another template starts with no answers; choosing the same one again keeps them.
+  void setGeneralTemplate(TemplateSummary template) =>
+      _edit((s) => s.copyWith(generalTemplate: template, generalAnswers: s.generalTemplate?.id == template.id ? s.generalAnswers : const {}));
 
   /// The specialty whose procedures are listed. Chosen procedures stay chosen when it changes.
   void setSpecialty(String specialtyId) => state = state.copyWith(specialtyId: specialtyId);
@@ -122,27 +132,29 @@ class NewConsentWizard extends _$NewConsentWizard {
 
   void setArea(String procedureId, String value) => _updateProcedure(procedureId, (p) => p.copyWith(area: value));
 
-  /// A checkboxes field: ticks or unticks [option].
-  void toggleFieldOption(String procedureId, String fieldKey, String option) => _updateAnswer(
+  /// A checkboxes field: ticks or unticks [option]. Here and below, a null [procedureId] is the general consent's own
+  /// template.
+  void toggleFieldOption(String? procedureId, String fieldKey, String option) => _updateAnswer(
     procedureId,
     fieldKey,
     (a) => a.copyWith(options: a.options.contains(option) ? [...a.options.where((o) => o != option)] : [...a.options, option]),
   );
 
   /// A choice field: [option] becomes the one chosen (and «Other» is off); null clears it.
-  void chooseFieldOption(String procedureId, String fieldKey, String? option) =>
+  void chooseFieldOption(String? procedureId, String fieldKey, String? option) =>
       _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(options: [?option], otherChosen: false));
 
   /// «Other» on or off. On a choice field it replaces the chosen option.
-  void setFieldOtherChosen(String procedureId, String fieldKey, bool chosen, {required bool single}) =>
+  void setFieldOtherChosen(String? procedureId, String fieldKey, bool chosen, {required bool single}) =>
       _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(otherChosen: chosen, options: single && chosen ? const [] : a.options));
 
-  void setFieldOther(String procedureId, String fieldKey, String value) => _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(other: value));
+  void setFieldOther(String? procedureId, String fieldKey, String value) => _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(other: value));
 
-  void setFieldText(String procedureId, String fieldKey, String value) => _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(text: value));
+  void setFieldText(String? procedureId, String fieldKey, String value) => _updateAnswer(procedureId, fieldKey, (a) => a.copyWith(text: value));
 
-  void _updateAnswer(String procedureId, String fieldKey, FieldAnswer Function(FieldAnswer a) change) =>
-      _updateProcedure(procedureId, (p) => p.copyWith(answers: {...p.answers, fieldKey: change(p.answerOf(fieldKey))}));
+  void _updateAnswer(String? procedureId, String fieldKey, FieldAnswer Function(FieldAnswer a) change) => procedureId == null
+      ? _edit((s) => s.copyWith(generalAnswers: {...s.generalAnswers, fieldKey: change(s.generalAnswerOf(fieldKey))}))
+      : _updateProcedure(procedureId, (p) => p.copyWith(answers: {...p.answers, fieldKey: change(p.answerOf(fieldKey))}));
 
   void _updateProcedure(String id, WizardProcedure Function(WizardProcedure p) change) =>
       _edit((s) => s.copyWith(procedures: [for (final p in s.procedures) p.procedure.id == id ? change(p) : p]));

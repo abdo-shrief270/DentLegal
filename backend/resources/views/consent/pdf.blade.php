@@ -74,6 +74,8 @@ table.decl .q { color: #12467a; font-weight: bold; }
 .pf-text { unicode-bidi: isolate; }
 .pf-text.ltr { direction: ltr; }
 .pf-blank { display: inline-block; min-width: 30mm; border-bottom: 0.5pt dotted #1b2430; }
+/* A general consent's template fields, in its declaration area: the same marks, without the procedure indent. */
+.gf .pf { padding-inline-start: 0; }
 
 /* Signatures: the signatory on the right, the physician's confirmation on the left. */
 table.sign { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
@@ -253,6 +255,40 @@ svg.tooth { margin: 0.6mm 0; }
             @endif
         </div>
         @endforeach
+        @endforeach
+    </td>
+</tr>
+@endif
+@if ($fields !== [])
+<tr class="gf">
+    <td class="en" lang="en">
+        @foreach ($fields as $field)
+        <div class="pf">
+            <span class="pf-label">{{ $field['label_en'] }}:</span>
+            @if ($field['type'] === 'text')
+            @if ($field['text'] !== null)<span class="ltr">{{ $field['text'] }}</span>@else<span class="pf-blank"></span>@endif
+            @else
+            @foreach ($field['options'] as [$ar, $en, $on])
+            <span class="opt">{!! $box($on) !!}{{ $en }}</span>
+            @endforeach
+            @if ($field['other'] !== null)<span class="opt">{!! $box(true) !!}Other ({{ $field['other'] }})</span>@endif
+            @endif
+        </div>
+        @endforeach
+    </td>
+    <td class="ar" lang="ar">
+        @foreach ($fields as $field)
+        <div class="pf">
+            <span class="pf-label">{{ $field['label_ar'] }}:</span>
+            @if ($field['type'] === 'text')
+            @if ($field['text'] !== null)<span class="pf-text{{ preg_match('/\p{Arabic}/u', $field['text']) ? '' : ' ltr' }}">{{ $field['text'] }}</span>@else<span class="pf-blank"></span>@endif
+            @else
+            @foreach ($field['options'] as [$ar, $en, $on])
+            <span class="opt">{!! $box($on) !!}{{ $ar }}</span>
+            @endforeach
+            @if ($field['other'] !== null)<span class="opt">{!! $box(true) !!}أخرى (<span class="pf-text{{ preg_match('/\p{Arabic}/u', $field['other']) ? '' : ' ltr' }}">{{ $field['other'] }}</span>)</span>@endif
+            @endif
+        </div>
         @endforeach
     </td>
 </tr>

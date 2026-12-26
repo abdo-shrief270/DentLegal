@@ -73,9 +73,11 @@ Each section needs both texts: `[ar]` then `[en]` (either order works; each once
 
 ## `@field` blocks
 
-A procedure template can declare **form fields**: the boxes of the client's paper form («التاريخ الطبي», «نوع التقويم»,
-…) that the doctor ticks or fills for each procedure in the wizard. They print under the procedure in the consent's
-«1- أعلم أن الطبيب أمر بالإجراء التالي» row, every option with its box, the chosen ones ticked.
+A procedure or general template can declare **form fields**: the boxes of the client's paper form («التاريخ الطبي»,
+«نوع التقويم», «الاستخدامات المسموح بها», …) that the doctor ticks or fills in the wizard. A procedure's are filled for
+each procedure and print under it in the consent's «1- أعلم أن الطبيب أمر بالإجراء التالي» row; a general template's
+are filled once, under the chosen template in the wizard's type step, and print in the general consent's declaration
+area. Every option is printed with its box, the chosen ones ticked.
 
 A `@field` block may appear anywhere after `@template` (between sections too); write them right after `@template` for
 readability. Fields keep their file order. A `@field` block has a header only: `[ar]`/`[en]` are not allowed in it.
@@ -106,8 +108,7 @@ Rules: up to 12 fields per template and 20 options per field; a `checkboxes` fie
 `choice` field at least two (or one with `other: yes`), a `text` field none. Option keys and labels are unique within
 their field. Labels are one line of plain text: the Arabic one needs Arabic letters, the English one Latin letters; no
 markup (`**`, HTML, `{{…}}`), no `|`, and no percentages or numeric risk rates (as in the texts). Only a `procedure`
-template has fields: general, GA, module, withdrawal and addendum consents have none (a general consent's form boxes
-are not supported yet).
+or a `general` template has fields: GA, module, withdrawal and addendum templates have none.
 
 The fields are stored with the version (`template_versions.fields`) and re-imported like the sections: a draft is
 replaced, a published version keeps its fields. Publishing includes them in the version's content hash.
@@ -134,7 +135,7 @@ block.
   expected; `[ar]`/`[en]` outside a section or given twice.
 - Fields: missing `key`, `type` or a label; key formats; a repeated field key, option key or option label; an option
   line not in the form `key | Arabic | English`; options or `other` on a `text` field; too few options; label rules
-  (letters, length, markup, percentages); `@field` in a template that is not a `procedure`.
+  (letters, length, markup, percentages); `@field` in a template that is neither a `procedure` nor a `general` one.
 - Required keys, allowed values, code formats, title lengths; the Arabic title and text must contain Arabic letters,
   the English text Latin letters; at least one section; both texts in every section.
 - Placeholders: only `{{tooth}}` and `{{area}}`; a `{{` or `}}` left open is an error. `**` must be paired on its line.
@@ -172,7 +173,8 @@ block.
 
 The seeders load `backend/database/seeders/consent-templates/modules/*.txt` (the general local anaesthesia and
 radiography modules, in every environment), `backend/database/seeders/consent-templates/library/*.txt` (the client's
-own consent forms, transcribed as drafts, in every environment; usable for real patients once published) and `backend/database/seeders/consent-templates/*.txt` (synthetic demo
+own consent forms, transcribed as drafts, and the general dental photography consent `GEN-PHOTOGRAPHY`, in every
+environment; usable for real patients once published) and `backend/database/seeders/consent-templates/*.txt` (synthetic demo
 drafts, never in production). They import a file only when its code is not in the library yet.
 
 ## Specialty codes

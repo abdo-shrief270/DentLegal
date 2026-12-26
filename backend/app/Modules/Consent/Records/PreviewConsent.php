@@ -18,6 +18,7 @@ use App\Modules\Consent\Models\ConsentProcedure;
 use App\Modules\Consent\Models\ConsentRecord;
 use App\Modules\Consent\Models\ConsentTemplate;
 use App\Modules\Consent\Models\PatientIdentifier;
+use App\Modules\Consent\Models\TemplateVersion;
 use App\Modules\Consent\Patients\PatientInput;
 use App\Modules\Consent\Patients\PatientMasks;
 use App\Modules\Identity\Models\User;
@@ -145,8 +146,25 @@ final class PreviewConsent
                 // Self-contained, like the paper form: every field and option of the version, the chosen ones checked.
                 'fields' => TemplateFields::resolve($p->templateVersion->fields, $p->fields),
             ])->values()->all(),
+            // A general consent's own template fields, self-contained like a procedure's; [] on other records.
+            'fields' => $this->generalFields($record),
             'parent' => $this->parent($record),
         ];
+    }
+
+    /**
+     * The fields of the general template version the record was composed from, resolved with the doctor's answers.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function generalFields(ConsentRecord $record): array
+    {
+        if ($record->kind !== ConsentKind::General || $record->general_template_version_id === null) {
+            return [];
+        }
+        $version = TemplateVersion::query()->find($record->general_template_version_id, ['id', 'fields']);
+
+        return TemplateFields::resolve($version?->fields, $record->fields);
     }
 
     /**

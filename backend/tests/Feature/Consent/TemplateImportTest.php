@@ -338,6 +338,10 @@ class TemplateImportTest extends TestCase
         $this->assertSame([], $fieldsOf('ENDO-RCT'));
         $this->assertSame(7, $library->filter(fn (ConsentTemplate $t) => ($t->latestDraft->fields ?? []) !== [])->count());
         $this->assertFalse($library->contains(fn (ConsentTemplate $t) => collect($t->latestDraft->fields ?? [])->contains('required', true)));
+        // The dental photography consent: a general one, its permitted uses a required field.
+        $photography = ConsentTemplate::query()->where('code', 'GEN-PHOTOGRAPHY')->with('latestDraft')->firstOrFail();
+        $this->assertSame([TemplateKind::General, null, null, true], [$photography->kind, $photography->current_version_id, $photography->specialty_id, $photography->selectable]);
+        $this->assertSame([['uses', 'checkboxes', true, 5]], array_map(fn (array $f): array => [$f['key'], $f['type'], $f['required'], count($f['options'])], $photography->latestDraft->fields));
 
         $this->seed(ConsentDemoTemplateSeeder::class);
         $demo = ConsentTemplate::query()->where('code', 'like', 'DEMO-%')->get()->keyBy('code');
@@ -356,7 +360,7 @@ class TemplateImportTest extends TestCase
         $this->seed(ConsentDemoTemplateSeeder::class);
         $this->assertSame(14, DentalSpecialty::query()->count());
         $this->assertSame(90, Procedure::query()->count());
-        $this->assertSame(26, ConsentTemplate::query()->count());
+        $this->assertSame(27, ConsentTemplate::query()->count());
         $this->assertSame(1, $modules[0]->versions()->count());
         $this->assertSame('published', $published->refresh()->status->value);
     }

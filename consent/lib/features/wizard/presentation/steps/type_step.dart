@@ -9,6 +9,7 @@ import '../../../consents/domain/consent_models.dart';
 import '../../../consents/presentation/consent_errors.dart';
 import '../../../library/presentation/library_providers.dart';
 import '../wizard_controller.dart';
+import '../widgets/procedure_fields.dart';
 import '../widgets/wizard_widgets.dart';
 
 /// Step 2: a treatment consent (the default) or a general consent from a `kind=general` template.
@@ -42,7 +43,12 @@ class TypeStep extends ConsumerWidget {
           selected: state.kind == ConsentKind.general,
           onTap: () => wizard.setKind(ConsentKind.general),
         ),
-        if (state.kind == ConsentKind.general) ...[const SizedBox(height: 18), const _GeneralTemplates()],
+        if (state.kind == ConsentKind.general) ...[
+          const SizedBox(height: 18),
+          const _GeneralTemplates(),
+          // The chosen template's own boxes (e.g. the permitted uses of a photography consent).
+          GeneralFieldsEditor(showErrors: state.attempted.contains(state.step)),
+        ],
       ],
     );
   }

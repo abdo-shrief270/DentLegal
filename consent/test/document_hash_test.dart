@@ -82,6 +82,7 @@ void main() {
     for (final p in header['procedures'] as List) {
       (p as Map<String, Object?>).putIfAbsent('fields', () => <Object?>[]);
     }
+    header['fields'] = <Object?>[];
     final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
     expect(model.header.patientSex, PatientSex.female);
     expect(model.header.department, 'قسم التقويم');
@@ -105,6 +106,8 @@ void main() {
     for (final p in (json['header'] as Map<String, Object?>)['procedures'] as List) {
       (p as Map<String, Object?>).putIfAbsent('fields', () => <Object?>[]);
     }
+    // And `header.fields`, a general consent's own template fields (`[]` on other records).
+    (json['header'] as Map<String, Object?>).putIfAbsent('fields', () => <Object?>[]);
     final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
     expect(DocumentHash.documentJson(model), json);
     expect(DocumentHash.of(model), DocumentHash.ofJson(json));
@@ -130,5 +133,47 @@ void main() {
     expect(withFields.header.procedures.first.fields.first.options.first.checked, isTrue);
     expect(DocumentHash.documentJson(withFields), json);
     expect(DocumentHash.of(withFields), DocumentHash.ofJson(json));
+  });
+
+  test("a general consent's header.fields round-trip; a document from before them still reads and hashes as sent", () {
+    final json = jsonDecode(File('test/fixtures/document_hash_vector.json').readAsStringSync()) as Map<String, Object?>;
+    json.remove('extra');
+    final header = json['header'] as Map<String, Object?>;
+    header
+      ..putIfAbsent('parent', () => null)
+      ..putIfAbsent('department', () => null)
+      ..['procedures'] = <Object?>[]
+      ..['title_ar'] = 'إقرار تصوير الأسنان'
+      ..['title_en'] = 'Dental photography consent';
+    (header['patient'] as Map<String, Object?>).putIfAbsent('sex', () => null);
+
+    // Older: no `header.fields` at all. The app hashes the server's JSON as it is, and the model reads no fields.
+    final older = ConsentDocument.fromJson(json.cast<String, dynamic>());
+    expect(older.header.fields, isEmpty);
+    final olderHash = DocumentHash.ofJson(json);
+    expect(DocumentHash.canonical(json), isNot(contains('"fields"')));
+
+    header['fields'] = [
+      {
+        'key': 'uses',
+        'type': 'checkboxes',
+        'label_ar': 'الاستخدامات المسموح بها',
+        'label_en': 'Permitted uses',
+        'options': [
+          {'key': 'record', 'label_ar': 'الملف الطبي فقط', 'label_en': 'Medical record only', 'checked': true},
+          {'key': 'face', 'label_ar': 'النشر مع إظهار الوجه', 'label_en': 'Publication showing the face', 'checked': false},
+        ],
+        'other': null,
+        'text': null,
+      },
+      {'key': 'note', 'type': 'text', 'label_ar': 'ملاحظة', 'label_en': 'Note', 'options': <Object?>[], 'other': null, 'text': 'Case 12-B'},
+    ];
+    final model = ConsentDocument.fromJson(json.cast<String, dynamic>());
+    expect(model.header.fields.map((f) => f.key), ['uses', 'note']);
+    expect(model.header.fields.first.options.map((o) => o.checked), [true, false]);
+    expect(model.header.fields.last.text, 'Case 12-B');
+    expect(DocumentHash.documentJson(model), json);
+    expect(DocumentHash.of(model), DocumentHash.ofJson(json));
+    expect(DocumentHash.ofJson(json), isNot(olderHash));
   });
 }

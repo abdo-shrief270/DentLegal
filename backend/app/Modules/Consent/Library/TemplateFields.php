@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Consent\Library;
 
+use App\Modules\Consent\Enums\TemplateKind;
 use App\Support\Api\FieldErrors;
 
 /**
@@ -24,6 +25,9 @@ use App\Support\Api\FieldErrors;
 final class TemplateFields
 {
     public const TYPES = ['checkboxes', 'choice', 'text'];
+
+    /** The template kinds that may declare fields: a procedure's (answered per procedure) and a general consent's. */
+    public const KINDS = [TemplateKind::Procedure, TemplateKind::General];
 
     public const KEY_PATTERN = '/^[a-z][a-z0-9_]{0,39}$/';
 
@@ -83,7 +87,7 @@ final class TemplateFields
         if ($values === null || $values === []) {
             $values = [];
         } elseif (! is_array($values) || array_is_list($values)) {
-            $errors->add($path, 'fields_invalid', 'حقول الإجراء تُرسل كائنًا: {"المفتاح": القيمة}.');
+            $errors->add($path, 'fields_invalid', 'حقول النموذج تُرسل كائنًا: {"المفتاح": القيمة}.');
 
             return [];
         }
@@ -93,7 +97,7 @@ final class TemplateFields
         }
         foreach (array_keys($values) as $key) {
             if (! isset($byKey[(string) $key])) {
-                $errors->add("{$path}.{$key}", 'unknown_field', "الحقل «{$key}» غير موجود في نموذج هذا الإجراء.");
+                $errors->add("{$path}.{$key}", 'unknown_field', "الحقل «{$key}» غير موجود في هذا النموذج.");
             }
         }
 

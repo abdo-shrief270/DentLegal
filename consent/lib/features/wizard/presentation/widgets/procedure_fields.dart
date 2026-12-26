@@ -15,17 +15,45 @@ import '../wizard_controller.dart';
 /// The form fields of a chosen procedure's template (`@field`), as the paper form's boxes: checkboxes as filter chips,
 /// a single choice as choice chips, «Other» with its own line of text, and text fields. Required fields left empty are
 /// marked once the doctor has tried to go on ([showErrors]).
-class ProcedureFieldsEditor extends ConsumerWidget {
+class ProcedureFieldsEditor extends StatelessWidget {
   const ProcedureFieldsEditor({super.key, required this.item, required this.showErrors});
 
   final WizardProcedure item;
   final bool showErrors;
 
   @override
+  Widget build(BuildContext context) =>
+      TemplateFieldsEditor(procedureId: item.procedure.id, fields: item.fields, answerOf: item.answerOf, showErrors: showErrors);
+}
+
+/// The chosen general template's own form fields, under it in the type step: the same editor as a procedure's.
+class GeneralFieldsEditor extends ConsumerWidget {
+  const GeneralFieldsEditor({super.key, required this.showErrors});
+
+  final bool showErrors;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(newConsentWizardProvider);
+    return TemplateFieldsEditor(procedureId: null, fields: state.generalFields, answerOf: state.generalAnswerOf, showErrors: showErrors);
+  }
+}
+
+/// A template's form fields, answered into the wizard: a procedure's ([procedureId]) or, with null, the general
+/// consent's own. Keys use the procedure id, or `general`.
+class TemplateFieldsEditor extends StatelessWidget {
+  const TemplateFieldsEditor({super.key, required this.procedureId, required this.fields, required this.answerOf, required this.showErrors});
+
+  final String? procedureId;
+  final List<TemplateField> fields;
+  final FieldAnswer Function(String key) answerOf;
+  final bool showErrors;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (item.fields.isEmpty) return const SizedBox.shrink();
-    final id = item.procedure.id;
+    if (fields.isEmpty) return const SizedBox.shrink();
+    final id = procedureId ?? 'general';
     return Container(
       key: Key('wizard-fields-$id'),
       margin: const EdgeInsets.only(top: 10),
@@ -48,13 +76,13 @@ class ProcedureFieldsEditor extends ConsumerWidget {
               ),
             ],
           ),
-          for (final f in item.fields)
+          for (final f in fields)
             _FieldEditor(
               key: Key('wizard-field-$id-${f.key}'),
-              procedureId: id,
+              procedureId: procedureId,
               field: f,
-              answer: item.answerOf(f.key),
-              missing: showErrors && f.isRequired && !item.answerOf(f.key).isAnswered(f),
+              answer: answerOf(f.key),
+              missing: showErrors && f.isRequired && !answerOf(f.key).isAnswered(f),
             ),
         ],
       ),
@@ -65,7 +93,7 @@ class ProcedureFieldsEditor extends ConsumerWidget {
 class _FieldEditor extends ConsumerWidget {
   const _FieldEditor({super.key, required this.procedureId, required this.field, required this.answer, required this.missing});
 
-  final String procedureId;
+  final String? procedureId;
   final TemplateField field;
   final FieldAnswer answer;
   final bool missing;
@@ -76,7 +104,7 @@ class _FieldEditor extends ConsumerWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final wizard = ref.read(newConsentWizardProvider.notifier);
     final f = field;
-    final base = 'wizard-field-$procedureId-${f.key}';
+    final base = 'wizard-field-${procedureId ?? 'general'}-${f.key}';
     final single = f.type == TemplateFieldType.choice;
 
     Widget chip(String key, String label, bool selected, ValueChanged<bool> onSelected) => single

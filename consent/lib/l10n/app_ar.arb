@@ -775,6 +775,8 @@
   "@wizardDepartmentHint": {},
   "wizardDepartmentHelper": "اختياري. يظهر في رأس الإقرار وملف PDF.",
   "@wizardDepartmentHelper": {},
+  "wizardIssueGeneralRequiredField": "أكمل الحقول المطلوبة في بيانات نموذج الإقرار.",
+  "@wizardIssueGeneralRequiredField": {"description": "Shown when a general consent's template has required form fields left empty."},
   "consentHeaderDepartment": "القسم / الوحدة",
   "@consentHeaderDepartment": {},
   "wizardToothInvalid": "أرقام FDI من رقمين، مثل 36",

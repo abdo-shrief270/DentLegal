@@ -389,6 +389,7 @@
   "wizardDepartmentLabel": "Department / unit",
   "wizardDepartmentHint": "e.g. Orthodontics",
   "wizardDepartmentHelper": "Optional. Shown in the consent header and the PDF.",
+  "wizardIssueGeneralRequiredField": "Complete the required form details of the consent.",
   "consentHeaderDepartment": "Department",
   "wizardToothInvalid": "Two-digit FDI numbers, e.g. 36",
   "wizardAreaLabel": "Area",

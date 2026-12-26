@@ -85,6 +85,8 @@ final class ConsentPdf
                 'details' => $this->placeholders((array) (((array) $p)['placeholders'] ?? [])),
                 'fields' => $this->fields((array) (((array) $p)['fields'] ?? [])),
             ], (array) $header['procedures']),
+            // A general consent's own template fields (older documents and other kinds have none).
+            'fields' => $this->fields((array) ($header['fields'] ?? [])),
             'teeth' => $this->teeth((array) $header['procedures']),
             'blocks' => array_map(fn (mixed $b): array => [
                 'key' => (string) ((array) $b)['key'],
