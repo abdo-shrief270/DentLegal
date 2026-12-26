@@ -5,7 +5,6 @@ import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/consent_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/clinic_mappers.dart' show ClinicServerText;
 import '../domain/clinic_models.dart';
@@ -144,7 +143,8 @@ class _SampleLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const color = BrandColors.indigo;
+    // The sample clinic's own colour, whatever the app's palette.
+    const color = Color(0xFF3B44B8);
     final mark = AspectRatio(
       aspectRatio: 1,
       child: DecoratedBox(
