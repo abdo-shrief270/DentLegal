@@ -21,6 +21,7 @@ use App\Support\Api\ErrorRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -35,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Sanctum SPA mode for the dashboard (portal.<domain>): cookie session + CSRF on API routes from stateful domains.
         $middleware->statefulApi();
+        // No web login page: a guest on the API gets the JSON 401, even without `Accept: application/json`.
+        $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('api/*') ? null : '/');
         $middleware->append(SecurityHeaders::class);
         // Outermost, so it sees the CORS headers HandleCors adds (including on preflights it answers itself).
         $middleware->prepend(WithholdCredentialsFromDentistWeb::class);
