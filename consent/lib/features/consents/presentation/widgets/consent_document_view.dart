@@ -72,13 +72,26 @@ List<BlockSection> groupBlocks(List<ConsentBlock> blocks) {
 /// The composed document as slivers: the header page, then the grouped blocks, each in both languages whatever the
 /// app's language (side by side with Arabic on the right, or Arabic then English, per [ConsentDocument.layout]).
 /// Each block carries badges for its edit policy, mandatory and condition.
+///
+/// With [arabicOnly] (patient mode) only the Arabic text is shown: block bodies, title, clinic name, procedure names
+/// and field labels. The document itself (and so its hash and the bilingual PDF) is unchanged.
 class ConsentDocumentView extends StatelessWidget {
-  const ConsentDocumentView({super.key, required this.document, this.leading = const [], this.trailing = const [], this.showEditBadges = true});
+  const ConsentDocumentView({
+    super.key,
+    required this.document,
+    this.leading = const [],
+    this.trailing = const [],
+    this.showEditBadges = true,
+    this.arabicOnly = false,
+  });
 
   final ConsentDocument document;
 
   /// The edit-policy and condition badges are for the clinic; patient mode hides them.
   final bool showEditBadges;
+
+  /// The signatory reads the consent in Arabic only; the clinic's screens show both languages.
+  final bool arabicOnly;
 
   /// Widgets above the document (the draft banner, the linked GA card).
   final List<Widget> leading;
@@ -88,21 +101,26 @@ class ConsentDocumentView extends StatelessWidget {
   Widget build(BuildContext context) {
     final sections = groupBlocks(document.blocks);
     final sideBySide = document.layout == LanguageLayout.sideBySide;
-    return ListView(
+    final view = ListView(
       key: const Key('consent-document'),
       padding: EdgeInsets.fromLTRB(14, 10, 14, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         ...leading,
-        _HeaderPage(document: document),
+        _HeaderPage(document: document, arabicOnly: arabicOnly),
         const SizedBox(height: 14),
         for (final section in sections) ...[
-          _SectionHeading(section: section, document: document),
-          for (final block in section.blocks) ...[_BlockCard(block: block, sideBySide: sideBySide, showBadges: showEditBadges), const SizedBox(height: 8)],
+          _SectionHeading(section: section, document: document, arabicOnly: arabicOnly),
+          for (final block in section.blocks) ...[
+            _BlockCard(block: block, sideBySide: sideBySide, showBadges: showEditBadges, arabicOnly: arabicOnly),
+            const SizedBox(height: 8),
+          ],
           const SizedBox(height: 10),
         ],
         ...trailing,
       ],
     );
+    // The headings and labels follow the text: Arabic whatever the app's language.
+    return arabicOnly ? Localizations.override(context: context, locale: const Locale('ar'), child: view) : view;
   }
 }
 
@@ -123,9 +141,10 @@ List<String> patientDetails(AppLocalizations l10n, DocumentHeader h) => [
 /// The first page's header: clinic names around the logo, the bilingual title, then doctor, patient, date, number
 /// and the procedures.
 class _HeaderPage extends StatelessWidget {
-  const _HeaderPage({required this.document});
+  const _HeaderPage({required this.document, required this.arabicOnly});
 
   final ConsentDocument document;
+  final bool arabicOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +172,7 @@ class _HeaderPage extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        h.clinicNameEn ?? '',
+                        arabicOnly ? '' : h.clinicNameEn ?? '',
                         key: const Key('consent-clinic-en'),
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                         maxLines: 3,
@@ -189,14 +208,15 @@ class _HeaderPage extends StatelessWidget {
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                 ),
               ),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  h.titleEn,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: AppColors.ink2),
+              if (!arabicOnly)
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    h.titleEn,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: AppColors.ink2),
+                  ),
                 ),
-              ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 16,
@@ -244,8 +264,8 @@ class _HeaderPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _ProcedureLine(index: i + 1, nameAr: p.nameAr, nameEn: p.nameEn, placeholders: p.placeholders),
-                        if (p.fields.isNotEmpty) ProcedureFieldsView(key: Key('consent-header-fields-$i'), fields: p.fields),
+                        _ProcedureLine(index: i + 1, nameAr: p.nameAr, nameEn: arabicOnly ? null : p.nameEn, placeholders: p.placeholders),
+                        if (p.fields.isNotEmpty) ProcedureFieldsView(key: Key('consent-header-fields-$i'), fields: p.fields, arabicOnly: arabicOnly),
                       ],
                     ),
                   ),
@@ -332,17 +352,19 @@ class _Meta extends StatelessWidget {
   );
 }
 
-/// A procedure's template fields as the document froze them, like the paper form: each label (Arabic · English),
-/// then every option with its box, ticked or not, «Other» with its text, and a text field's value.
+/// A procedure's template fields as the document froze them, like the paper form: each label (Arabic · English, or
+/// Arabic alone with [arabicOnly]), then every option with its box, ticked or not, «Other» with its text, and a text
+/// field's value.
 class ProcedureFieldsView extends StatelessWidget {
-  const ProcedureFieldsView({super.key, required this.fields});
+  const ProcedureFieldsView({super.key, required this.fields, this.arabicOnly = false});
 
   final List<HeaderField> fields;
+  final bool arabicOnly;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
+    final lang = arabicOnly ? 'ar' : Localizations.localeOf(context).languageCode;
     Widget box(bool on) => Icon(on ? LucideIcons.squareCheck : LucideIcons.square, size: 15, color: on ? BrandColors.primary : AppColors.faint);
     Widget option(Key key, bool on, String label) => Row(
       key: key,
@@ -381,13 +403,14 @@ class ProcedureFieldsView extends StatelessWidget {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: f.labelAr,
+                          text: arabicOnly ? '${f.labelAr}:' : f.labelAr,
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
-                        TextSpan(
-                          text: ' · ${f.labelEn}:',
-                          style: TextStyle(color: AppColors.ink2),
-                        ),
+                        if (!arabicOnly)
+                          TextSpan(
+                            text: ' · ${f.labelEn}:',
+                            style: TextStyle(color: AppColors.ink2),
+                          ),
                       ],
                     ),
                     style: const TextStyle(fontSize: 12.5),
@@ -410,13 +433,14 @@ class ProcedureFieldsView extends StatelessWidget {
   }
 }
 
-/// «1. علاج قناة الجذر · Root canal treatment» with the tooth and area chips.
+/// «1. علاج قناة الجذر · Root canal treatment» with the tooth and area chips; the Arabic name alone when [nameEn] is
+/// null (patient mode).
 class _ProcedureLine extends StatelessWidget {
   const _ProcedureLine({required this.index, required this.nameAr, required this.nameEn, required this.placeholders});
 
   final int index;
   final String nameAr;
-  final String nameEn;
+  final String? nameEn;
   final ProcedurePlaceholders placeholders;
 
   @override
@@ -440,11 +464,12 @@ class _ProcedureLine extends StatelessWidget {
           textDirection: TextDirection.rtl,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
         ),
-        Text(
-          '· $nameEn',
-          textDirection: TextDirection.ltr,
-          style: TextStyle(fontSize: 12.5, color: AppColors.ink2),
-        ),
+        if (nameEn != null)
+          Text(
+            '· $nameEn',
+            textDirection: TextDirection.ltr,
+            style: TextStyle(fontSize: 12.5, color: AppColors.ink2),
+          ),
         if (placeholders.tooth != null) ToneBadge(l10n.consentTooth(ltr(placeholders.tooth!)), tone: Tone.blue, icon: LucideIcons.hash),
         if (placeholders.area != null) ToneBadge(l10n.consentArea(placeholders.area!), tone: Tone.teal, icon: LucideIcons.mapPin),
       ],
@@ -453,10 +478,11 @@ class _ProcedureLine extends StatelessWidget {
 }
 
 class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.section, required this.document});
+  const _SectionHeading({required this.section, required this.document, required this.arabicOnly});
 
   final BlockSection section;
   final ConsentDocument document;
+  final bool arabicOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -496,7 +522,12 @@ class _SectionHeading extends StatelessWidget {
           if (procedure != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(top: 4, start: 4),
-              child: _ProcedureLine(index: section.procedureIndex!, nameAr: procedure.nameAr, nameEn: procedure.nameEn, placeholders: procedure.placeholders),
+              child: _ProcedureLine(
+                index: section.procedureIndex!,
+                nameAr: procedure.nameAr,
+                nameEn: arabicOnly ? null : procedure.nameEn,
+                placeholders: procedure.placeholders,
+              ),
             ),
         ],
       ),
@@ -505,11 +536,12 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _BlockCard extends StatelessWidget {
-  const _BlockCard({required this.block, required this.sideBySide, required this.showBadges});
+  const _BlockCard({required this.block, required this.sideBySide, required this.showBadges, required this.arabicOnly});
 
   final ConsentBlock block;
   final bool sideBySide;
   final bool showBadges;
+  final bool arabicOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -537,7 +569,14 @@ class _BlockCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          if (sideBySide)
+          if (arabicOnly)
+            // Patient mode: the Arabic text alone, without a language label.
+            Directionality(
+              key: const Key('consent-body-ar'),
+              textDirection: TextDirection.rtl,
+              child: TemplateBodyView(source: block.bodyAr, languageCode: 'ar'),
+            )
+          else if (sideBySide)
             // Arabic on the right and English on the left, whatever the app's direction.
             Directionality(
               key: const Key('consent-side-by-side'),
@@ -628,7 +667,10 @@ class _Language extends StatelessWidget {
 
 /// A faint diagonal «مسودة غير معتمدة · DRAFT» across the page.
 class DraftWatermark extends StatelessWidget {
-  const DraftWatermark({super.key});
+  const DraftWatermark({super.key, this.arabicOnly = false});
+
+  /// Patient mode: «مسودة غير معتمدة» without the English word.
+  final bool arabicOnly;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -641,7 +683,7 @@ class DraftWatermark extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                AppLocalizations.of(context).consentWatermark,
+                arabicOnly ? lookupAppLocalizations(const Locale('ar')).patientWatermark : AppLocalizations.of(context).consentWatermark,
                 textDirection: TextDirection.rtl,
                 style: TextStyle(fontSize: 52, fontWeight: FontWeight.w800, color: AppColors.red600.withValues(alpha: 0.10)),
               ),

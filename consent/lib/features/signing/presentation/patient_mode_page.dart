@@ -26,6 +26,9 @@ import 'widgets/signature_capture.dart';
 /// Screens at least this wide (an iPad in landscape) put the text and the pad side by side.
 const double signingWideBreakpoint = 900;
 
+/// The signatory reads, signs and is thanked in Arabic only, whatever the app's language.
+const Locale patientLocale = Locale('ar');
+
 /// Patient mode (plan §8.2, contract §11): a full-screen route with no way to other records. Staff choose the
 /// signatory, then hand the device over; from then on, leaving needs the staff app lock. Screenshots are blocked.
 class PatientModePage extends ConsumerStatefulWidget {
@@ -77,8 +80,18 @@ class _PatientModePageState extends ConsumerState<PatientModePage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final state = ref.watch(patientModeProvider(_id));
+    // Choosing the signatory is the clinic's step, in the app's language; from the hand-over on, Arabic only.
+    final locale = state.step == PatientStep.signatory ? Localizations.localeOf(context) : patientLocale;
+    return Localizations.override(
+      context: context,
+      locale: locale,
+      child: Builder(builder: (context) => _build(context, state)),
+    );
+  }
+
+  Widget _build(BuildContext context, PatientModeState state) {
+    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(patientModeProvider(_id).notifier);
     final title = switch (state.step) {
       PatientStep.signatory => l10n.signSignatoryAppBar,
@@ -264,12 +277,12 @@ class _Document extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final view = ConsentDocumentView(document: document, showEditBadges: false, trailing: trailing);
+    final view = ConsentDocumentView(document: document, showEditBadges: false, arabicOnly: true, trailing: trailing);
     if (!document.isDraft) return view;
     return Stack(
       children: [
         view,
-        const Positioned.fill(child: DraftWatermark()),
+        const Positioned.fill(child: DraftWatermark(arabicOnly: true)),
       ],
     );
   }
@@ -365,7 +378,7 @@ class _SigningStep extends StatelessWidget {
   }
 }
 
-/// Who and what is being signed: the patient (masked), doctor, clinic, procedures, and the guardian or representative.
+/// Who and what is being signed, in Arabic: the patient (masked), doctor, clinic, procedures, and the guardian or representative.
 class _Summary extends StatelessWidget {
   const _Summary({required this.document, required this.session});
 
@@ -375,10 +388,8 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
     final h = document.header;
     final signatory = session?.signatory;
-    final clinic = lang == 'en' && (h.clinicNameEn?.isNotEmpty ?? false) ? h.clinicNameEn! : h.clinicNameAr;
     Widget row(IconData icon, String label, String value, {Key? key}) => Padding(
       key: key,
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -403,13 +414,12 @@ class _Summary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(lang == 'en' ? h.titleEn : h.titleAr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(h.titleAr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 6),
           row(LucideIcons.user, l10n.consentHeaderPatient, patientExtra.isEmpty ? h.patientName : '${h.patientName}\n$patientExtra'),
           row(LucideIcons.stethoscope, l10n.consentHeaderDoctor, h.doctorName),
-          row(LucideIcons.building2, l10n.signSummaryClinic, clinic),
-          if (h.procedures.isNotEmpty)
-            row(LucideIcons.clipboardList, l10n.consentHeaderProcedures, [for (final p in h.procedures) lang == 'en' ? p.nameEn : p.nameAr].join('، ')),
+          row(LucideIcons.building2, l10n.signSummaryClinic, h.clinicNameAr),
+          if (h.procedures.isNotEmpty) row(LucideIcons.clipboardList, l10n.consentHeaderProcedures, [for (final p in h.procedures) p.nameAr].join('، ')),
           if (signatory != null && signatory.role != SignatoryRole.patient)
             row(
               LucideIcons.users,
@@ -481,7 +491,7 @@ class _Actions extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        // On a phone the bilingual label needs the full width: stack confirm above decline.
+        // On a phone the label needs the full width: stack confirm above decline.
         if (constraints.maxWidth < 430) {
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -512,7 +522,12 @@ class _DeclineButton extends StatelessWidget {
   final PatientMode notifier;
 
   Future<void> _decline(BuildContext context) async {
-    final reason = await showDialog<(DeclineReason?,)>(context: context, builder: (_) => const _DeclineDialog());
+    // The dialog sits above patient mode's language override: it takes the same language.
+    final locale = Localizations.localeOf(context);
+    final reason = await showDialog<(DeclineReason?,)>(
+      context: context,
+      builder: (dialogContext) => Localizations.override(context: dialogContext, locale: locale, child: const _DeclineDialog()),
+    );
     if (reason == null) return;
     await notifier.decline(reason.$1);
   }

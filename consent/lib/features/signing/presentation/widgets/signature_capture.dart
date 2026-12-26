@@ -89,20 +89,26 @@ class _SignatureCaptureState extends State<SignatureCapture> {
       if (mounted) setState(() => _exporting = false);
     }
     if (!mounted) return;
+    // In the caller's language and direction (patient mode overrides the app's).
+    final locale = Localizations.localeOf(context);
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('signature-preview-dialog'),
-        title: Text(l10n.signPadPreviewTitle),
-        content: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(8),
+      builder: (dialogContext) => Localizations.override(
+        context: dialogContext,
+        locale: locale,
+        child: AlertDialog(
+          key: const Key('signature-preview-dialog'),
+          title: Text(l10n.signPadPreviewTitle),
+          content: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: AppColors.line),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Image.memory(png, key: const Key('signature-preview-image'), width: 420, fit: BoxFit.contain),
           ),
-          child: Image.memory(png, key: const Key('signature-preview-image'), width: 420, fit: BoxFit.contain),
+          actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.signClose))],
         ),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.signClose))],
       ),
     );
   }

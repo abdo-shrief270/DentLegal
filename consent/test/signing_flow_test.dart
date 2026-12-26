@@ -11,6 +11,7 @@ import 'package:dental_consent/features/signing/domain/document_hash.dart';
 import 'package:dental_consent/features/signing/domain/signing_models.dart';
 import 'package:dental_consent/features/signing/presentation/signing_providers.dart';
 import 'package:dental_consent/features/signing/presentation/signing_routes.dart';
+import 'package:dental_consent/l10n/app_localizations.dart';
 import 'package:dl_core/api/api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -41,11 +42,12 @@ void main() {
 
   ConsentStatus status(String id) => consents.record(id).consent.summary.status;
 
-  Future<GoRouter> open(WidgetTester tester, String location, {Size size = phoneSize}) => pumpFeature(
+  Future<GoRouter> open(WidgetTester tester, String location, {Size size = phoneSize, Locale locale = const Locale('ar')}) => pumpFeature(
     tester,
     location: location,
     consents: consents,
     size: size,
+    locale: locale,
     overrides: [
       signingRepositoryProvider.overrideWithValue(signing),
       staffVerifierProvider.overrideWithValue(verifier),
@@ -54,8 +56,8 @@ void main() {
   );
 
   /// From the preview (which records `preview_opened`), «عرض على المريض», the patient as signatory, start.
-  Future<GoRouter> startAsPatient(WidgetTester tester, {String id = 'cs-1', Size size = phoneSize}) async {
-    final router = await open(tester, ConsentRoutes.preview(id), size: size);
+  Future<GoRouter> startAsPatient(WidgetTester tester, {String id = 'cs-1', Size size = phoneSize, Locale locale = const Locale('ar')}) async {
+    final router = await open(tester, ConsentRoutes.preview(id), size: size, locale: locale);
     await pumpUntil(tester, find.byKey(const Key('consent-present')));
     await tester.tap(find.byKey(const Key('consent-present')));
     await pumpUntil(tester, find.byKey(const Key('signatory-start')));
@@ -253,6 +255,86 @@ void main() {
     expect(status('cs-1'), ConsentStatus.draft);
     expect(signing.calls.last, 'send-back');
     await expectLater(signing.evidence('cs-1'), throwsA(isA<ApiError>()), reason: 'the signature is gone');
+  });
+
+  testWidgets('the app in English: the signatory reads, signs and declines in Arabic only; the doctor\'s review keeps both languages', (tester) async {
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    final document = consents.record('cs-1').document;
+    // Plain English words from the blocks (markup and placeholders left out), and the header's English.
+    final englishWords = [
+      for (final b in document.blocks)
+        if (RegExp(r'[A-Za-z]{4,}(?: [A-Za-z]{2,}){2}').firstMatch(b.bodyEn) case final m?) m.group(0)!,
+    ];
+    expect(englishWords, isNotEmpty);
+    final englishHeader = [document.header.titleEn, for (final p in document.header.procedures) p.nameEn];
+
+    // A tablet in portrait: on a phone the clinic's English review screen has its own layout limits.
+    await startAsPatient(tester, locale: const Locale('en'), size: const Size(820, 1180));
+    expect(find.text(ar.signPatientModeTitle), findsOneWidget);
+    expect(find.text(ar.signReadingIntro), findsOneWidget);
+    expect(find.text(en.signReadingIntro), findsNothing);
+    expect(find.text(ar.signDecline), findsOneWidget);
+    expect(
+      tester.widget<Directionality>(find.ancestor(of: find.byKey(const Key('reading-banner')), matching: find.byType(Directionality)).first).textDirection,
+      TextDirection.rtl,
+    );
+    for (final t in englishHeader) {
+      expect(find.textContaining(t, findRichText: true), findsNothing, reason: '«$t» is English');
+    }
+
+    // The whole text, scrolled to the end: never an English body.
+    for (var i = 0; i < 40 && find.byKey(const Key('reading-end')).evaluate().isEmpty; i++) {
+      expect(find.byKey(const Key('consent-body-en')), findsNothing);
+      for (final w in englishWords) {
+        expect(find.textContaining(w, findRichText: true), findsNothing, reason: '«$w» is English');
+      }
+      await tester.drag(find.byKey(const Key('consent-document')), const Offset(0, -500));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('consent-body-ar')), findsWidgets);
+    await pumpUntil(tester, find.text(ar.signReadingContinue));
+    await tester.tap(find.byKey(const Key('reading-continue')));
+    await pumpUntil(tester, find.byKey(const Key('signature-pad')));
+
+    // Signing: the summary in Arabic, the button without «Confirm Consent».
+    final summary = find.byKey(const Key('signing-summary'));
+    expect(find.descendant(of: summary, matching: find.text(document.header.titleAr)), findsOneWidget);
+    expect(find.descendant(of: summary, matching: find.text('عيادة الاختبار')), findsOneWidget);
+    expect(find.text('Test Clinic'), findsNothing);
+    expect(find.text(ar.signConfirmConsent), findsOneWidget);
+    expect(find.textContaining('Confirm'), findsNothing);
+    expect(find.text(ar.signAgreeLabel), findsOneWidget);
+
+    // The decline dialog, above the page, is Arabic too.
+    await tester.tap(find.byKey(const Key('patient-decline')));
+    await pumpUntil(tester, find.byKey(const Key('decline-dialog')));
+    expect(find.text(ar.signDeclineTitle), findsOneWidget);
+    expect(find.text(en.signDeclineTitle), findsNothing);
+    await tester.tap(find.text(ar.signBack));
+    await tester.pumpAndSettle();
+
+    await signAndAccept(tester);
+    await tester.ensureVisible(find.byKey(const Key('signing-agree')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('signing-agree')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('signing-confirm')));
+    await pumpUntil(tester, find.byKey(const Key('patient-handback')));
+    expect(find.text(ar.signHandBackTitle), findsOneWidget);
+    expect(signing.calls, ['present', 'review-complete', 'signature', 'confirm'], reason: 'the same calls and hash as before');
+
+    // The doctor's review is the clinic's screen: the app's language, both languages of the text.
+    await tester.tap(find.byKey(const Key('handback-continue')));
+    await pumpUntil(tester, find.byKey(const Key('review-signature-image')));
+    final block = find.byKey(const Key('consent-block-p1.s1'));
+    await tester.scrollUntilVisible(
+      block,
+      400,
+      scrollable: find.descendant(of: find.byKey(const Key('consent-document')), matching: find.byType(Scrollable)).first,
+    );
+    expect(find.descendant(of: block, matching: find.byKey(const Key('consent-body-en'))), findsOneWidget);
+    expect(find.textContaining(document.header.titleEn, findRichText: true), findsWidgets);
   });
 
   testWidgets('decline while reading, with a reason; the hand-back goes to the record behind the lock', (tester) async {

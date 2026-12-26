@@ -494,6 +494,7 @@ Scope as §8. Starting a session needs `consents.sign_session` for an employee; 
 ```
 
 - `document_sha256` is the SHA-256 of the canonical JSON of the ConsentDocument (blocks in order, keys sorted, header without the logo URL). The server recomputes it and refuses a mismatch with 409 `document_changed`.
+- **Patient mode reads Arabic only.** The app shows the signatory the Arabic side of the document (`body_ar`, `title_ar`, `name_ar`, `label_ar`) and Arabic labels, whatever the app's language; this is presentation only. `present` still returns the whole bilingual document, `document_sha256` is still the hash of that whole document, and the final PDF stays bilingual (§15). No request carries a reading language.
 - The signature is a fresh drawing every time: there is no route that copies or reuses one, and an image whose SHA-256 equals any earlier signature in the platform is refused (`signature_invalid`, `reused`).
 - **Temporary signature:** after the final PDF is stored and verified (phase 5) the separate signature file is deleted; only the PDF keeps it. Until then it is encrypted in the vault. No reusable signature store exists.
 - No OTP, no patient account, no email, at any step. Nothing in the API or UI calls the signature identity verification.
