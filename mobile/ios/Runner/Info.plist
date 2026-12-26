@@ -11,7 +11,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>لتصوير خطاب الشكوى أو المستندات وإرفاقها بالقضية.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>لاختيار صورة مستند وإرفاقها بالقضية.</string>
+	<string>لاستيراد صور المستندات من الاستوديو وإرفاقها بالقضية، كل صورة مستند مستقل.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- Only local addresses (a development server); everything else stays HTTPS. -->

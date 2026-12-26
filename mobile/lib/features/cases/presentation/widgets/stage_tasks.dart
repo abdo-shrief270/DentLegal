@@ -3,6 +3,7 @@ import 'package:dl_core/utils/dates.dart';
 import 'package:dl_core/widgets/app_card.dart';
 import 'package:dl_core/widgets/tone_badge.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -228,7 +229,11 @@ class StageDataForm extends StatelessWidget {
   }
 }
 
-/// Asks where a file comes from: the camera, a PDF or the gallery (no camera in a browser).
+/// The photo-library source, as the dentist sees it in every place a document is attached.
+const importFromLibraryLabel = 'استيراد من الاستوديو';
+
+/// Asks where a file comes from: the camera, the photo library (several photos at once) or a PDF. No camera in a
+/// browser, where the library is the images file chooser.
 Future<PickSource?> showPickSourceSheet(BuildContext context) => showModalBottomSheet<PickSource>(
   context: context,
   showDragHandle: true,
@@ -237,17 +242,49 @@ Future<PickSource?> showPickSourceSheet(BuildContext context) => showModalBottom
       mainAxisSize: MainAxisSize.min,
       children: [
         if (!kIsWeb)
-          ListTile(leading: const Icon(LucideIcons.camera), title: const Text('تصوير بالكاميرا'), onTap: () => Navigator.pop(context, PickSource.scanner)),
-        ListTile(leading: const Icon(LucideIcons.fileText), title: const Text('ملف PDF'), onTap: () => Navigator.pop(context, PickSource.pdf)),
+          ListTile(
+            key: const Key('source-scanner'),
+            leading: const Icon(LucideIcons.camera),
+            title: const Text('تصوير بالكاميرا'),
+            onTap: () => Navigator.pop(context, PickSource.scanner),
+          ),
         ListTile(
-          leading: const Icon(LucideIcons.image),
-          title: Text(kIsWeb ? 'صورة (JPG/PNG)' : 'من المعرض'),
+          key: const Key('source-photo'),
+          leading: const Icon(LucideIcons.images),
+          title: const Text(importFromLibraryLabel),
+          subtitle: Text(kIsWeb ? 'صور JPG أو PNG من جهازك، حتى $maxPhotosPerPick في كل مرة' : 'اختر حتى $maxPhotosPerPick صور، كل صورة مستند'),
           onTap: () => Navigator.pop(context, PickSource.photo),
+        ),
+        ListTile(
+          key: const Key('source-pdf'),
+          leading: const Icon(LucideIcons.fileText),
+          title: const Text('ملف PDF'),
+          onTap: () => Navigator.pop(context, PickSource.pdf),
         ),
       ],
     ),
   ),
 );
+
+/// Shows how a pick went: the controller's summary (several attached, some refused) or its error.
+void showPickOutcome(BuildContext context, Future<String?> pick) {
+  void show(String text) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  pick.then(
+    (summary) {
+      if (summary != null) show(summary);
+    },
+    onError: (Object e) => show(
+      e is PlatformException && e.code.contains('access_denied')
+          ? 'لا يملك التطبيق إذنًا بالوصول إلى الصور: اسمح به من إعدادات الجهاز.'
+          : e is PlatformException
+          ? 'تعذّر فتح الملفات، حاول مرة أخرى.'
+          : e.toString(),
+    ),
+  );
+}
 
 /// A checklist document: attach it, see it attached, or remove it before it is uploaded.
 class RequirementTile extends StatelessWidget {

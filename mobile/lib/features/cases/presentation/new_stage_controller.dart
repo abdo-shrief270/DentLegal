@@ -94,21 +94,20 @@ class NewStageController extends _$NewStageController {
 
   void back() => state = state.copyWith(step: state.stageId == null ? 1 : 2);
 
-  Future<void> pick(PickSource source, {String requirementKey = 'other'}) async {
+  /// Attaches the picked files to the checklist item [requirementKey], each its own document (several photos from one
+  /// import from the photo library), up to the case's file limit. Returns what to tell the dentist (several attached,
+  /// some refused or left out), or null.
+  Future<String?> pick(PickSource source, {String requirementKey = 'other'}) async {
+    final room = maxDocumentsPerCase - state.documents.length;
+    if (room <= 0) return 'الحد الأقصى $maxDocumentsPerCase مستندًا لكل قضية.';
+    final limit = room < maxPhotosPerPick ? room : maxPhotosPerPick;
     state = state.copyWith(picking: true);
     try {
-      final doc = await ref.read(documentPickerProvider).pick(source);
-      if (!ref.mounted) return;
-      if (doc != null) {
-        final kind = doc.kind == DocumentKind.other ? documentKindFor(requirementKey) : doc.kind;
-        state = state.copyWith(
-          documents: [
-            ...state.documents,
-            doc.copyWith(kind: kind),
-          ],
-          documentFor: {...state.documentFor, doc.id: requirementKey},
-        );
-      }
+      final result = await ref.read(documentPickerProvider).pick(source, max: limit);
+      if (!ref.mounted) return null;
+      final docs = [for (final d in result.documents) d.copyWith(kind: d.kind == DocumentKind.other ? documentKindFor(requirementKey) : d.kind)];
+      state = state.copyWith(documents: [...state.documents, ...docs], documentFor: {...state.documentFor, for (final d in docs) d.id: requirementKey});
+      return result.summary(photos: source == PickSource.photo, limit: limit);
     } finally {
       if (ref.mounted) state = state.copyWith(picking: false);
     }

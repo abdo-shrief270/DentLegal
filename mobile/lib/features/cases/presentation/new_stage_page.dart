@@ -122,9 +122,7 @@ class _NewStagePageState extends ConsumerState<NewStagePage> {
   Widget _requirements(BuildContext context, NewStageState s, NewStageController c) {
     final stage = s.stage!;
     final locked = s.stageId != null;
-    void attach(PickSource source, String key) => c.pick(source, requirementKey: key).catchError((Object e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-    });
+    void attach(PickSource source, String key) => showPickOutcome(context, c.pick(source, requirementKey: key));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [

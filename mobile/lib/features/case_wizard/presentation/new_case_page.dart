@@ -34,7 +34,7 @@ class NewCasePage extends ConsumerWidget {
         if (!context.mounted) return;
         context.pushReplacement(s.guidanceOnly ? '/cases/$id' : '/cases/$id/processing');
       } on Object catch (e) {
-        // ApiError, AuthException and DocumentTooLarge all carry a message that is safe to show.
+        // ApiError and AuthException carry a message that is safe to show.
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
@@ -172,9 +172,7 @@ class _StepRequirements extends ConsumerWidget {
       return s.stageDataDone ? [s.authority.trim(), s.complaintNo.trim()].join(' · ') : '${stage.commonLabels.$1} و${stage.commonLabels.$2} والتاريخ';
     }
 
-    void attach(PickSource source, String key) => c.pick(source, requirementKey: key).catchError((Object e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-    });
+    void attach(PickSource source, String key) => showPickOutcome(context, c.pick(source, requirementKey: key));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
