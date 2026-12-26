@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/dictation_button.dart';
 import '../../case_wizard/domain/document_picker.dart';
 import '../domain/case_models.dart';
 import '../domain/case_stages.dart';
@@ -151,18 +152,9 @@ class _NewStagePageState extends ConsumerState<NewStagePage> {
                       onReceivedOn: (d) => c.update((x) => x.copyWith(receivedOn: d)),
                       onField: c.setStageField,
                     ),
-                    fieldLabel('ما الجديد في هذه المرحلة؟ (اختياري)'),
-                    TextFormField(
-                      key: const Key('stage-notes'),
-                      initialValue: s.notes,
-                      maxLength: 8000,
-                      minLines: 3,
-                      maxLines: 8,
+                    _NotesField(
+                      initial: s.notes,
                       onChanged: (v) => c.update((x) => x.copyWith(notes: v)),
-                      decoration: const InputDecoration(
-                        hintText: 'مثل: طلب المحقق إفادة ثانية بعد ورود تقرير اللجنة…',
-                        helperText: 'دون اسم المريض أو هويته أو رقم جواله.',
-                      ),
                     ),
                   ],
                 ),
@@ -198,4 +190,46 @@ class _NewStagePageState extends ConsumerState<NewStagePage> {
       ],
     );
   }
+}
+
+/// «ما الجديد في هذه المرحلة؟», typed or dictated (the mic beside the label).
+class _NotesField extends StatefulWidget {
+  const _NotesField({required this.initial, required this.onChanged});
+  final String initial;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_NotesField> createState() => _NotesFieldState();
+}
+
+class _NotesFieldState extends State<_NotesField> {
+  late final _text = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(child: fieldLabel('ما الجديد في هذه المرحلة؟ (اختياري)')),
+          DictationButton(controller: _text, onChanged: widget.onChanged),
+        ],
+      ),
+      TextFormField(
+        key: const Key('stage-notes'),
+        controller: _text,
+        maxLength: 8000,
+        minLines: 3,
+        maxLines: 8,
+        onChanged: widget.onChanged,
+        decoration: const InputDecoration(hintText: 'مثل: طلب المحقق إفادة ثانية بعد ورود تقرير اللجنة…', helperText: 'دون اسم المريض أو هويته أو رقم جواله.'),
+      ),
+    ],
+  );
 }

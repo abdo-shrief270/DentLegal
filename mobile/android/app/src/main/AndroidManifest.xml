@@ -2,6 +2,8 @@
     <!-- The API (release builds talk to https://api.<domain>). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Dictation of the complaint text with the device's speech recogniser; the app does not record or keep audio. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="${appName}"
         android:name="${applicationName}"
@@ -43,6 +45,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Android 11+: lets speech_to_text find the device's speech recogniser service (dictation). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>

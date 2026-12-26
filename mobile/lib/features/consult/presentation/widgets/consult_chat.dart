@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/citation_chip.dart';
+import '../../../../core/widgets/dictation_button.dart';
 import '../../../../core/widgets/rating_row.dart';
 import '../../../cases/presentation/widgets/source_sheet.dart';
 import '../../domain/consult_models.dart';
@@ -140,7 +141,9 @@ class _ConsultChatState extends State<ConsultChat> {
                     decoration: InputDecoration(hintText: widget.hint),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
+                DictationButton(controller: _input),
+                const SizedBox(width: 4),
                 IconButton.filled(tooltip: 'إرسال', onPressed: busy ? null : () => _ask(_input.text), icon: const Icon(LucideIcons.sendHorizontal)),
               ],
             ),

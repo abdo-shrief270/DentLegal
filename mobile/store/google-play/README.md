@@ -50,6 +50,10 @@ The listing as the repo holds it. Images use the app's demo screens (synthetic d
 | Other user-generated content (ratings, notes) | yes | App functionality |
 | Crash logs, Diagnostics: only while `ERROR_TRACKING_DSN` is set | yes | Analytics |
 
+Dictation (the mic on the complaint and question fields) adds no row: the audio goes to the device's own speech
+recogniser, never to our servers, and is not kept; the words it returns are typed into the field and are sent as the case
+details or consultation message already listed. The app asks for `RECORD_AUDIO` for it.
+
 Update this table, and the Data safety form, whenever the app starts collecting something new.
 
 ## Releases (from GitHub Actions only)

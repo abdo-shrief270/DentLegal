@@ -62,6 +62,7 @@ flutter run --dart-define=MOCK_DATA=false --dart-define=API_BASE_URL=http://10.0
 | Consultant: suggested questions, threads, polling the answer every 2 s | `features/consult/data/http_consult_repository.dart` |
 | Feedback | `features/account/data/http_feedback_repository.dart` |
 | Documents: PDF from Files (`file_picker`), photo from the camera (`image_picker`); ≤ 20 MB | `features/case_wizard/data/device_document_picker.dart` |
+| Dictation («الإملاء الصوتي», Arabic or English): the mic beside the complaint facts, the new stage's notes and the consultant's question. The OS recogniser through `speech_to_text` (iOS Speech, Android SpeechRecognizer), on-device when the device has the language's model: Android prefers its offline recogniser; iOS requires on-device recognition and, when the language has no on-device model, retries with Apple's default recogniser, which may process the audio on Apple's servers. The app never uploads or keeps audio; only the words come back, into the field, editable before sending. Hidden on the web and desktop (browser speech APIs may send audio to a server). Permissions: iOS `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription`, Android `RECORD_AUDIO` + the `android.speech.RecognitionService` query | `core/dictation/`, `core/widgets/dictation_button.dart` |
 
 Tests: `test/api/` runs the HTTP layer against recorded API shapes with a fake Dio adapter (no network). `test_live/` is a smoke test against a running Laravel with the demo seeder (sign in with the demo dentist's password, profile, create a case with a PDF, list, logout); see the command at the top of the file. It passed against the current backend.
 
@@ -73,7 +74,7 @@ Protections (real API mode on a device):
 | Document viewer (S3.12) | Tap a document on the case screen: the original comes through the 5-minute signed link into memory (PDF with `pdfrx`, images with zoom), never to disk, with screenshots blocked |
 | Screenshot protection (S9.1) | `screen_protector` on the document viewer, analysis, draft and approved screens (Android FLAG_SECURE, iOS screenshot protection); iOS app-switcher snapshot blurred |
 
-Still to add: push (`firebase_messaging`, once the Firebase project exists) and the native document scanner. Not yet run on a physical device: camera, file picker, secure storage, biometrics and screenshot blocking are checked by the analyzer and unit tests only.
+Still to add: push (`firebase_messaging`, once the Firebase project exists) and the native document scanner. Not yet run on a physical device: camera, file picker, secure storage, biometrics, screenshot blocking and dictation are checked by the analyzer and unit tests only.
 
 ## Fake data mode
 

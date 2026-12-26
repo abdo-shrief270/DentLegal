@@ -12,6 +12,10 @@
 	<string>لتصوير خطاب الشكوى أو المستندات وإرفاقها بالقضية.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>لاستيراد صور المستندات من الاستوديو وإرفاقها بالقضية، كل صورة مستند مستقل.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>لإملاء نص الشكوى أو السؤال بصوتك بدل كتابته. يتحوّل الكلام إلى نص تراجعه قبل الإرسال، ولا يُحفظ الصوت.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>لتحويل ما تمليه إلى نص بالعربية أو الإنجليزية باستخدام التعرّف على الكلام في الجهاز. لا يرفع DentLegal الصوت ولا يحفظه.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- Only local addresses (a development server); everything else stays HTTPS. -->

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/dictation_button.dart';
 import '../../cases/domain/case_models.dart';
 import '../domain/document_picker.dart';
 import '../../cases/domain/case_stages.dart';
@@ -294,18 +295,7 @@ class _CaseDetailsForm extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         const StageNote('لا تُدخل اسم المريض أو هويته — يكفي رمز داخلي من ملفك. نحمي الخصوصية من البداية.', icon: LucideIcons.lock),
-        fieldLabel('ملخص ما ورد في الشكوى'),
-        TextFormField(
-          key: const Key('case-facts'),
-          initialValue: s.facts,
-          minLines: 4,
-          maxLines: 8,
-          onChanged: (v) => c.update((s) => s.copyWith(facts: v)),
-          decoration: InputDecoration(
-            hintText: 'اكتب الوقائع كما وردت في الشكوى وما حدث فعلًا (20 حرفًا على الأقل)',
-            errorText: s.factsContainIdentifier ? 'يبدو أنك أدخلت رقم هوية أو جوال. استخدم رمز المريض فقط.' : null,
-          ),
-        ),
+        const _FactsField(),
         fieldLabel('نوع المطالبة'),
         Wrap(
           spacing: 8,
@@ -317,6 +307,53 @@ class _CaseDetailsForm extends ConsumerWidget {
                 onSelected: (_) => c.update((s) => s.copyWith(claimType: claim)),
               ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// «ملخص ما ورد في الشكوى», typed or dictated (the mic beside the label).
+class _FactsField extends ConsumerStatefulWidget {
+  const _FactsField();
+
+  @override
+  ConsumerState<_FactsField> createState() => _FactsFieldState();
+}
+
+class _FactsFieldState extends ConsumerState<_FactsField> {
+  late final _text = TextEditingController(text: ref.read(wizardControllerProvider).facts);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _changed(String v) => ref.read(wizardControllerProvider.notifier).update((s) => s.copyWith(facts: v));
+
+  @override
+  Widget build(BuildContext context) {
+    final containsIdentifier = ref.watch(wizardControllerProvider.select((s) => s.factsContainIdentifier));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: fieldLabel('ملخص ما ورد في الشكوى')),
+            DictationButton(controller: _text, onChanged: _changed),
+          ],
+        ),
+        TextFormField(
+          key: const Key('case-facts'),
+          controller: _text,
+          minLines: 4,
+          maxLines: 8,
+          onChanged: _changed,
+          decoration: InputDecoration(
+            hintText: 'اكتب الوقائع كما وردت في الشكوى وما حدث فعلًا (20 حرفًا على الأقل)',
+            errorText: containsIdentifier ? 'يبدو أنك أدخلت رقم هوية أو جوال. استخدم رمز المريض فقط.' : null,
+          ),
         ),
       ],
     );

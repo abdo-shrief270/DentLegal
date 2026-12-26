@@ -43,7 +43,10 @@ Run it before **Mobile iOS release** with `submit: app_store_review` whenever th
 What the App Store Connect API can't do:
 
 - The app record (Apps → New App), with the bundle ID registered first; done for DentLegal.
-- **App Privacy** answers (same data as Play's Data safety, in `../google-play/README.md`).
+- **App Privacy** answers (same data as Play's Data safety, in `../google-play/README.md`). Dictation changes nothing
+  there: the app does not collect audio. The microphone and Speech Recognition permissions feed iOS's own recogniser,
+  on-device when the language's model is on the device; otherwise iOS may process the audio with Apple (Apple's
+  service, not data we collect). Only the recognised words reach the field, as case details or a consultation question.
 
 Also done once by hand, though the API could: **Pricing and Availability** (free, the countries).
 
