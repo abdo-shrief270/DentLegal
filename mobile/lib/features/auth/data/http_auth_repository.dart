@@ -103,6 +103,7 @@ class HttpAuthRepository implements AuthRepository {
     final needsProfile = me['needs_profile'] as bool? ?? profile == null;
     return Session(
       phone: (me['phone'] as String? ?? '').replaceFirst('+966', ''),
+      needsNda: me['needs_nda'] as bool? ?? false,
       profile: needsProfile || profile == null
           ? null
           : DentistProfile(

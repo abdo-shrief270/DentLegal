@@ -7,6 +7,7 @@ import type {
 } from './api'
 import type { DcAdminApi } from './dc'
 import type { DcOversightApi } from './dcOversight'
+import type { NdaApi } from './nda'
 
 export interface InviteInfo { name: string; email: string; role: Role }
 export interface TwoFactorSetup { secret: string; otpauthUrl: string; recoveryCodes: string[] }
@@ -96,6 +97,8 @@ export interface DashboardApi {
   dc: DcAdminApi
   /** Dental Consent oversight: counts, clinics, the consent event trail, settings (docs/dental-consent-api.md §12.5). */
   dcOversight: DcOversightApi
+  /** «اتفاقية عدم الإفصاح»: versions, publish, acceptances (/api/v1/admin/nda, docs/nda-api.md). */
+  nda: NdaApi
 }
 
 export class ApiError extends Error {

@@ -23,6 +23,7 @@ app/
   Modules/
     Identity/           users, invitations, password sign-in and activation codes, OTP (off), profile, consents, devices
     Audit/              append-only audit log (database trigger blocks UPDATE/DELETE)
+    Nda/                «اتفاقية عدم الإفصاح»: versions written by the admin, append-only acceptances, the `nda` gate (docs/nda-api.md)
     Cases/              cases, DL-YYYY-NNNN codes, state machine, policy
     Knowledge/          sources, versions, chunks (pgvector), publish/archive lifecycle, «نص المادة» endpoint
     Ai/                 typed port to ai-svc (retrieve, mask, consult, case analyze/draft, extract, ingest) with retries

@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/presentation/auth_controller.dart';
 import '../../credits/presentation/credits_card.dart';
+import '../../nda/presentation/nda_providers.dart';
 
 /// «حسابي»: profile, AI credits, security, feedback, legal pages, logout and account deletion (store requirement).
 class AccountPage extends ConsumerStatefulWidget {
@@ -160,6 +161,22 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 _tile(LucideIcons.lock, 'سياسة الخصوصية', null, () => _open(LegalInfo.privacyUrl)),
                 const Divider(height: 1),
                 _tile(LucideIcons.fileText, 'الشروط والأحكام', null, () => _open(LegalInfo.termsUrl)),
+                // Only once an NDA is published (none yet: no entry).
+                if (ref.watch(ndaStatusProvider).value case final nda? when nda.current != null) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const Key('account-nda'),
+                    leading: const Icon(LucideIcons.fileLock),
+                    title: const Text('اتفاقية عدم الإفصاح'),
+                    subtitle: Text(
+                      nda.acceptance == null
+                          ? 'الإصدار ${nda.current!.version} · لم تُسجَّل موافقتك'
+                          : 'الإصدار ${nda.acceptance!.version} · ${nda.acceptance!.acceptedAtLabel}',
+                    ),
+                    trailing: Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.faint),
+                    onTap: () => context.push('/account/nda'),
+                  ),
+                ],
                 const Divider(height: 1),
                 ListTile(
                   key: const Key('account-lawyer'),

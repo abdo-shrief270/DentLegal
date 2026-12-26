@@ -17,6 +17,7 @@ use App\Modules\Consent\Http\Middleware\ResolveConsentScope;
 use App\Modules\Credits\Console\LoadTestConsultations;
 use App\Modules\Feedback\Console\AiHealthDigest;
 use App\Modules\Feedback\Console\RollUpUsageStats;
+use App\Modules\Nda\Http\Middleware\RequireNdaAcceptance;
 use App\Support\Api\ErrorRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -55,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'dc.scope' => ResolveConsentScope::class,
             'dc.entitled' => RequireConsentEntitlement::class,
+            'nda' => RequireNdaAcceptance::class,
         ]);
     })
     ->withCommands([

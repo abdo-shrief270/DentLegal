@@ -19,7 +19,9 @@ abstract class DentistProfile with _$DentistProfile {
 
 @freezed
 abstract class Session with _$Session {
-  const factory Session({required String phone, DentistProfile? profile}) = _Session;
+  /// [needsNda]: a published «اتفاقية عدم الإفصاح» waits for this dentist's acceptance (`needs_nda` in `GET /me`, or
+  /// an API call answered `nda_required`); the router holds the app on the NDA page until it is accepted.
+  const factory Session({required String phone, DentistProfile? profile, @Default(false) bool needsNda}) = _Session;
 
   const Session._();
 

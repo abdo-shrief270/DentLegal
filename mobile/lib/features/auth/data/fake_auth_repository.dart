@@ -70,7 +70,8 @@ class FakeAuthRepository implements AuthRepository {
     }
     final phone = _phone ?? demoPhone;
     _profiles[phone] = profile;
-    return Session(phone: phone, profile: profile);
+    // A new dentist has not accepted the demo NDA yet (FakeNdaRepository); Dr Ahmed has.
+    return Session(phone: phone, profile: profile, needsNda: phone != demoPhone);
   }
 
   @override

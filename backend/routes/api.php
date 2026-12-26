@@ -44,6 +44,8 @@ use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\OtpController;
 use App\Modules\Identity\Http\Controllers\PasswordAuthController;
 use App\Modules\Knowledge\Http\Controllers\ChunkController;
+use App\Modules\Nda\Http\Controllers\AdminNdaController;
+use App\Modules\Nda\Http\Controllers\NdaController;
 use App\Modules\Pipeline\Http\Controllers\AnalysisController;
 use App\Modules\Pipeline\Http\Controllers\DraftController;
 use App\Modules\Review\Http\Controllers\ReviewController;
@@ -69,6 +71,14 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('me/consents', [MeController::class, 'consents'])->name('me.consents');
         Route::put('me/devices/current', [MeController::class, 'updateDevice'])->name('me.device');
         Route::delete('me', [MeController::class, 'destroy'])->name('me.destroy');
+        // «اتفاقية عدم الإفصاح»: readable and acceptable while the gate below holds everything else back.
+        Route::get('nda', [NdaController::class, 'show'])->name('nda.show');
+        Route::post('nda/accept', [NdaController::class, 'accept'])->name('nda.accept');
+    });
+
+    // Dentist features: 403 `nda_required` while a published NDA waits for the dentist's acceptance (none published:
+    // no effect).
+    Route::middleware(['auth:sanctum', 'abilities:dentist', 'role:dentist', 'throttle:api', 'nda'])->group(function (): void {
         Route::get('me/credits', [CreditController::class, 'show'])->name('me.credits');
         Route::get('me/credits/history', [CreditController::class, 'history'])->name('me.credits.history');
 
@@ -293,6 +303,14 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin
     Route::post('knowledge/versions/{version}/archive', [AdminKnowledgeController::class, 'archive'])->whereUuid('version')->name('admin.knowledge.archive');
     Route::post('knowledge/versions/{version}/reindex', [AdminKnowledgeController::class, 'reindex'])->whereUuid('version')->name('admin.knowledge.reindex');
     Route::delete('knowledge/versions/{version}', [AdminKnowledgeController::class, 'destroy'])->whereUuid('version')->name('admin.knowledge.destroy');
+
+    // «اتفاقية عدم الإفصاح» (docs/nda-api.md): one draft at a time; publishing makes every dentist accept again.
+    Route::get('nda/versions', [AdminNdaController::class, 'index'])->name('admin.nda.index');
+    Route::post('nda/versions', [AdminNdaController::class, 'store'])->name('admin.nda.store');
+    Route::patch('nda/versions/{ndaVersion}', [AdminNdaController::class, 'update'])->whereUuid('ndaVersion')->name('admin.nda.update');
+    Route::delete('nda/versions/{ndaVersion}', [AdminNdaController::class, 'destroy'])->whereUuid('ndaVersion')->name('admin.nda.destroy');
+    Route::post('nda/versions/{ndaVersion}/publish', [AdminNdaController::class, 'publish'])->whereUuid('ndaVersion')->name('admin.nda.publish');
+    Route::get('nda/acceptances', [AdminNdaController::class, 'acceptances'])->name('admin.nda.acceptances');
 });
 
 // Admin: the Dental Consent template library (docs/dental-consent-api.md §6), same protection as the admin routes above.

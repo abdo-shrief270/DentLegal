@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The second half of «حذف الحساب» (PROJECT1_PLAN.md §9.4, §9.7): removes the account's cases with their encrypted
- * files, analyses, drafts and notes, consultations, ratings, feedback, consents, devices and profile, and empties the
- * user row. The row itself stays as a tombstone so the audit log's references stay valid; it holds no personal data.
+ * files, analyses, drafts and notes, consultations, ratings, feedback, consents, NDA acceptances, devices and profile,
+ * and empties the user row. The row itself stays as a tombstone so the audit log's references stay valid; it holds no
+ * personal data.
  */
 final class PurgeAccount
 {
@@ -43,6 +44,8 @@ final class PurgeAccount
                 'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
                 'purged_at' => now(),
             ]);
+            // NDA acceptances hold the IP and user agent; their trigger lets them go once the row is a tombstone.
+            DB::table('nda_acceptances')->where('user_id', $user->id)->delete();
             $this->audit->record('account.purged', null, $user, ['cases' => $caseIds->count()]);
         });
 

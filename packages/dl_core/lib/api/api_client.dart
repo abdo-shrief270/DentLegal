@@ -39,6 +39,10 @@ class ApiClient {
   /// Called after a 401 (expired or revoked token), so the app can return to sign-in.
   void Function()? onUnauthorized;
 
+  /// Called with every error the API answered (not network failures), before it is thrown: lets the app react to
+  /// codes that concern every screen, e.g. a document the user must accept first.
+  void Function(ApiError error)? onApiError;
+
   /// GET and unwrap `data`.
   Future<T> get<T>(String path, {Map<String, dynamic>? query}) => _send(() => dio.get<Json>(path, queryParameters: query));
 
@@ -91,14 +95,15 @@ class ApiClient {
       await _tokens.clear();
       onUnauthorized?.call();
     }
-    if (error is Map) {
-      return ApiError(
-        error['code'] as String? ?? 'error',
-        error['message'] as String? ?? 'حدث خطأ غير متوقع.',
-        status: status,
-        details: (error['details'] as Map?)?.cast<String, dynamic>() ?? const {},
-      );
-    }
-    return ApiError('http_$status', 'حدث خطأ غير متوقع. حاول مرة أخرى.', status: status);
+    final mapped = error is Map
+        ? ApiError(
+            error['code'] as String? ?? 'error',
+            error['message'] as String? ?? 'حدث خطأ غير متوقع.',
+            status: status,
+            details: (error['details'] as Map?)?.cast<String, dynamic>() ?? const {},
+          )
+        : ApiError('http_$status', 'حدث خطأ غير متوقع. حاول مرة أخرى.', status: status);
+    onApiError?.call(mapped);
+    return mapped;
   }
 }

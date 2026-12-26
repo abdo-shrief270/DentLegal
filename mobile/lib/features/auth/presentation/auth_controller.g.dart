@@ -76,7 +76,7 @@ final class AuthControllerProvider extends $NotifierProvider<AuthController, Ses
   }
 }
 
-String _$authControllerHash() => r'c1c8a37bce28683a0b8ad3f835688b686cd61078';
+String _$authControllerHash() => r'0fab927f390f41840a7e1c51e44e6c80a841534f';
 
 /// The signed-in dentist, or null. The token lives in secure storage (Keychain/Keystore), never in state.
 

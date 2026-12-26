@@ -19,10 +19,27 @@ class AuthController extends _$AuthController {
   @override
   Session? build() {
     // A 401 anywhere (expired token, account disabled by an admin) returns the app to sign-in.
-    ref.read(apiClientProvider).onUnauthorized = () {
-      if (ref.mounted) state = null;
+    final api = ref.read(apiClientProvider)
+      ..onUnauthorized = () {
+        if (ref.mounted) state = null;
+      };
+    // A new NDA version published mid-session: the next API call answers `nda_required` and the router moves to the
+    // NDA page.
+    api.onApiError = (error) {
+      if (error.code == 'nda_required') ndaRequired();
     };
     return null;
+  }
+
+  /// Holds the app on the NDA page (router) until [ndaAccepted].
+  void ndaRequired() {
+    final session = state;
+    if (ref.mounted && session != null && !session.needsNda) state = session.copyWith(needsNda: true);
+  }
+
+  void ndaAccepted() {
+    final session = state;
+    if (session != null && session.needsNda) state = session.copyWith(needsNda: false);
   }
 
   /// At app start, before the first frame: reuse a stored token if it still works.

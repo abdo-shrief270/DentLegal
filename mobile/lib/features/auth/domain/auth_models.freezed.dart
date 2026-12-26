@@ -291,7 +291,7 @@ as String?,
 /// @nodoc
 mixin _$Session {
 
- String get phone; DentistProfile? get profile;
+ String get phone; DentistProfile? get profile; bool get needsNda;
 /// Create a copy of Session
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -303,20 +303,20 @@ $SessionCopyWith<Session> get copyWith => _$SessionCopyWithImpl<Session>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Session;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Session&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.profile, _this.profile) || other.profile == _this.profile));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Session&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.profile, _this.profile) || other.profile == _this.profile)&&(identical(other.needsNda, _this.needsNda) || other.needsNda == _this.needsNda));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Session;
-  return Object.hash(runtimeType,_this.phone,_this.profile);
+  return Object.hash(runtimeType,_this.phone,_this.profile,_this.needsNda);
 }
 
 @override
 String toString() {
   final _this = this as Session;
-  return 'Session(phone: ${_this.phone}, profile: ${_this.profile})';
+  return 'Session(phone: ${_this.phone}, profile: ${_this.profile}, needsNda: ${_this.needsNda})';
 }
 
 
@@ -327,7 +327,7 @@ abstract mixin class $SessionCopyWith<$Res>  {
   factory $SessionCopyWith(Session value, $Res Function(Session) _then) = _$SessionCopyWithImpl;
 @useResult
 $Res call({
- String phone, DentistProfile? profile
+ String phone, DentistProfile? profile, bool needsNda
 });
 
 
@@ -344,11 +344,12 @@ class _$SessionCopyWithImpl<$Res>
 
 /// Create a copy of Session
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? phone = null,Object? profile = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? phone = null,Object? profile = freezed,Object? needsNda = null,}) {
   return _then(Session(
 phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String,profile: freezed == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as DentistProfile?,
+as DentistProfile?,needsNda: null == needsNda ? _self.needsNda : needsNda // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of Session
@@ -445,10 +446,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String phone,  DentistProfile? profile)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String phone,  DentistProfile? profile,  bool needsNda)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Session() when $default != null:
-return $default(_that.phone,_that.profile);case _:
+return $default(_that.phone,_that.profile,_that.needsNda);case _:
   return orElse();
 
 }
@@ -466,10 +467,10 @@ return $default(_that.phone,_that.profile);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String phone,  DentistProfile? profile)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String phone,  DentistProfile? profile,  bool needsNda)  $default,) {final _that = this;
 switch (_that) {
 case _Session():
-return $default(_that.phone,_that.profile);case _:
+return $default(_that.phone,_that.profile,_that.needsNda);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -486,10 +487,10 @@ return $default(_that.phone,_that.profile);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String phone,  DentistProfile? profile)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String phone,  DentistProfile? profile,  bool needsNda)?  $default,) {final _that = this;
 switch (_that) {
 case _Session() when $default != null:
-return $default(_that.phone,_that.profile);case _:
+return $default(_that.phone,_that.profile,_that.needsNda);case _:
   return null;
 
 }
@@ -501,11 +502,12 @@ return $default(_that.phone,_that.profile);case _:
 
 
 class _Session extends Session {
-  const _Session({required this.phone, this.profile}): super._();
+  const _Session({required this.phone, this.profile, this.needsNda = false}): super._();
   
 
 @override final  String phone;
 @override final  DentistProfile? profile;
+@override@JsonKey() final  bool needsNda;
 
 /// Create a copy of Session
 /// with the given fields replaced by the non-null parameter values.
@@ -517,18 +519,18 @@ _$SessionCopyWith<_Session> get copyWith => __$SessionCopyWithImpl<_Session>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Session&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.profile, profile) || other.profile == profile));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Session&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.profile, profile) || other.profile == profile)&&(identical(other.needsNda, needsNda) || other.needsNda == needsNda));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,phone,profile);
+    return Object.hash(runtimeType,phone,profile,needsNda);
 }
 
 @override
 String toString() {
-    return 'Session(phone: $phone, profile: $profile)';
+    return 'Session(phone: $phone, profile: $profile, needsNda: $needsNda)';
 }
 
 
@@ -539,7 +541,7 @@ abstract mixin class _$SessionCopyWith<$Res> implements $SessionCopyWith<$Res> {
   factory _$SessionCopyWith(_Session value, $Res Function(_Session) _then) = __$SessionCopyWithImpl;
 @override @useResult
 $Res call({
- String phone, DentistProfile? profile
+ String phone, DentistProfile? profile, bool needsNda
 });
 
 
@@ -556,11 +558,12 @@ class __$SessionCopyWithImpl<$Res>
 
 /// Create a copy of Session
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? phone = null,Object? profile = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? phone = null,Object? profile = freezed,Object? needsNda = null,}) {
   return _then(_Session(
 phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String,profile: freezed == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as DentistProfile?,
+as DentistProfile?,needsNda: null == needsNda ? _self.needsNda : needsNda // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

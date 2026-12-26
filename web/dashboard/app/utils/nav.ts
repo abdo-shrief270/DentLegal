@@ -11,7 +11,10 @@ export const ADMIN_NAV: NavGroup[] = [
     { to: '/admin/addons', label: 'باقات النقاط', icon: 'layers' },
     { to: '/admin/review-times', label: 'زمن المراجعة', icon: 'hourglass' },
   ] },
-  { id: 'content', title: 'المحتوى', icon: 'book', items: [{ to: '/admin/knowledge', label: 'قاعدة المعرفة', icon: 'database' }] },
+  { id: 'content', title: 'المحتوى', icon: 'book', items: [
+    { to: '/admin/knowledge', label: 'قاعدة المعرفة', icon: 'database' },
+    { to: '/admin/nda', label: 'اتفاقية عدم الإفصاح', icon: 'lock' },
+  ] },
   // Dental Consent: the template library of the second app on the platform (DENTAL_CONSENT_PLAN.md §10).
   { id: 'dc', title: 'الإقرارات', icon: 'fileCheck', items: [
     { to: '/admin/dc/overview', label: 'ملخص الإقرارات', icon: 'grid' },

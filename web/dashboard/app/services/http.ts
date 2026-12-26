@@ -6,6 +6,7 @@ import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 import { createDcHttpApi } from './dc'
 import { createDcOversightHttpApi } from './dcOversight'
+import { createNdaHttpApi } from './nda'
 
 function xsrfToken(): string | undefined {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)
@@ -229,5 +230,6 @@ export function createHttpApi(baseURL: string): DashboardApi {
     },
     dc: createDcHttpApi(request),
     dcOversight: createDcOversightHttpApi(request),
+    nda: createNdaHttpApi(request),
   }
 }

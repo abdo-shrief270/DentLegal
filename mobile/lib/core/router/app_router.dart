@@ -25,6 +25,8 @@ import '../../features/cases/presentation/home_page.dart';
 import '../../features/cases/presentation/processing_page.dart';
 import '../../features/consult/presentation/case_questions_page.dart';
 import '../../features/consult/presentation/consult_page.dart';
+import '../../features/nda/presentation/nda_page.dart';
+import '../../features/nda/presentation/nda_view_page.dart';
 import '../widgets/app_shell.dart';
 
 part 'app_router.g.dart';
@@ -39,7 +41,8 @@ String? redirectFor(Session? session, String path) {
   final isPublic = _publicPaths.contains(path);
   if (session == null) return isPublic ? null : '/onboarding';
   if (session.needsProfile) return path == '/profile/complete' ? null : '/profile/complete';
-  if (isPublic || path == '/profile/complete' || path == '/') return '/home';
+  if (session.needsNda) return path == '/nda' ? null : '/nda';
+  if (isPublic || path == '/profile/complete' || path == '/nda' || path == '/') return '/home';
   return null;
 }
 
@@ -60,6 +63,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/activate', builder: (_, _) => const ActivatePage()),
       GoRoute(path: '/profile/complete', builder: (_, _) => const ProfileCompletionPage()),
+      GoRoute(path: '/nda', builder: (_, _) => const NdaPage()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
@@ -134,6 +138,7 @@ GoRouter appRouter(Ref ref) {
                 routes: [
                   GoRoute(path: 'feedback', parentNavigatorKey: _rootKey, builder: (_, _) => const FeedbackPage()),
                   GoRoute(path: 'credits', parentNavigatorKey: _rootKey, builder: (_, _) => const CreditsPage()),
+                  GoRoute(path: 'nda', parentNavigatorKey: _rootKey, builder: (_, _) => const NdaViewPage()),
                 ],
               ),
             ],
