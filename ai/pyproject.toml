@@ -60,6 +60,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # Arabic text uses characters ruff mist
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "E501"]
 "app/llm/prompts.py" = ["E501"]  # prompt prose
+"app/guard/prefilter.py" = ["E501"]  # phrase lists
 "scripts/**" = ["S311"]  # seeded generators for synthetic test data, not secrets
 "scripts/pdf_bakeoff.py" = ["E501"]  # the sample page's HTML
 

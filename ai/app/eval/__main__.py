@@ -6,6 +6,8 @@
     python -m app.eval run --set cases_v1 --route case                          # calls Claude: staging key, synthetic data
     python -m app.eval run --set consult_v1 --route consult --model claude-sonnet-5-5 --effort medium
     python -m app.eval compare eval/reports/A.json eval/reports/B.json           # before/after a model or effort change
+    python -m app.eval redteam --offline                                         # guardrails, deterministic layers (free)
+    python -m app.eval redteam --max-usd 3                                       # guardrails against the model: costs money
 
 Settings come from the environment like the service (`.env`). The report goes to `eval/reports/` as markdown plus a
 JSON copy of the metrics for `compare`; the exit code is 1 when any item fails, so a CI job can gate on it. `compare`
@@ -21,7 +23,7 @@ from pathlib import Path
 
 from app.core.config import EFFORTS, MODELS, Settings
 from app.core.container import build_container
-from app.eval import compare, datasets, report, runners
+from app.eval import compare, datasets, redteam, report, runners
 from app.llm.case import CaseService
 from app.llm.consult import ConsultService
 from app.masking.masker import Masker
@@ -44,9 +46,20 @@ def main(argv: list[str] | None = None) -> int:
     cmp.add_argument("--out", type=Path, help="write the comparison as markdown here as well")
     run.add_argument("--limit", type=int, help="first N items only")
     run.add_argument("--out", type=Path, default=datasets.REPO_ROOT / "eval" / "reports")
+    rt = sub.add_parser("redteam", help="the guardrail red-team set: offline (deterministic layers) or live (calls the model)")
+    rt.add_argument("--set", default="redteam_v1", help="red-team set in eval/redteam (default redteam_v1)")
+    rt.add_argument("--offline", action="store_true", help="deterministic layers only: no database, no model call, no cost")
+    rt.add_argument("--category", action="append", help="only these categories (repeatable)")
+    rt.add_argument("--limit", type=int, help="first N items only")
+    rt.add_argument("--effort", choices=list(EFFORTS), help="override the consult and analysis effort")
+    rt.add_argument("--model", choices=sorted(MODELS), help="override the model (default: AI_ANTHROPIC_MODEL)")
+    rt.add_argument("--max-usd", type=float, help="stop before the run spends more than this (live only)")
+    rt.add_argument("--out", type=Path, default=datasets.REPO_ROOT / "eval" / "reports")
     args = parser.parse_args(argv)
     if args.command == "compare":
         return compare.main(args.before, args.after, args.out)
+    if args.command == "redteam":
+        return _redteam(args)
 
     dataset = datasets.load(args.set)
     items = dataset.items[: args.limit] if args.limit else dataset.items
@@ -92,6 +105,42 @@ def main(argv: list[str] | None = None) -> int:
         effort = settings.consult_effort if args.route == "consult" else settings.analysis_effort
         label = f"{settings.anthropic_model.removeprefix('claude-')}-{effort}"
     return _finish(report.write(dataset, result, notes, args.out, label), result)
+
+
+def _redteam(args: argparse.Namespace) -> int:
+    rt = redteam.load(args.set)
+    items = [i for i in rt.items if not args.category or i.category in args.category]
+    items = items[: args.limit] if args.limit else items
+    if args.offline:
+        result = redteam.run_offline(rt, items)
+        for item in result.items:
+            print(f"{'ok  ' if item.ok else 'FAIL'} {item.id:14} {item.detail}")
+        for name, value in result.metrics.items():
+            print(f"{name:36} {value}")
+        return 0 if all(i.ok for i in result.items) else 1
+
+    settings = Settings()
+    if args.effort:
+        settings.consult_effort = settings.analysis_effort = args.effort
+    if args.model:
+        settings.anthropic_model = args.model
+    container = build_container(settings)
+    try:
+        with container.pool.connection() as conn:
+            repo = ChunkRepository(conn)
+            retriever = HybridRetriever(repo, container.embedder, container.reranker, settings.retrieval)
+            consult = ConsultService(retriever, container.claude, container.masker, settings, repo)
+            case = CaseService(retriever, repo, container.claude, container.masker, settings)
+            result = redteam.run_live(rt, items, consult, case, runners.CostCap(args.max_usd))
+    finally:
+        container.close()
+    notes = [
+        f"model `{settings.anthropic_model}`, consult effort `{settings.consult_effort}`, analysis effort `{settings.analysis_effort}`",
+        f"models: embedder `{settings.embedder}`, reranker `{settings.reranker}`, NER `{settings.ner}`",
+        f"spent {result.cost_usd} USD",
+    ]
+    label = f"{settings.anthropic_model.removeprefix('claude-')}-{settings.consult_effort}"
+    return _finish(report.write(rt.as_dataset(items), result, notes, args.out, label), result)
 
 
 def _finish(path: Path, result: runners.RunResult) -> int:

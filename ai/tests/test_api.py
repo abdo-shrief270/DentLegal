@@ -232,7 +232,7 @@ def test_case_follow_up_brings_the_case_and_its_analysis_sources(make_client: An
     assert "follow-up question" in fake.calls[0]["system"][0]["text"]
     content = "\n".join(p["text"] for p in fake.calls[0]["messages"][0]["content"])
     assert "<case>شكوى من [PATIENT]" in content and "<analysis>موقف" in content
-    assert body["run"]["run_type"] == "case_followup" and body["run"]["prompt_version"] == "case-followup-v1"
+    assert body["run"]["run_type"] == "case_followup" and body["run"]["prompt_version"] == "case-followup-v2"
     assert chunk_id in {s["chunk_id"] for s in body["sources"]}
 
 

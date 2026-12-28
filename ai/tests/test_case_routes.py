@@ -249,7 +249,7 @@ def test_a_statement_follows_the_template_sections(make_client: Any) -> None:
         headers=AUTH,
         json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": "statement"},
     ).json()
-    assert body["status"] == "ok" and body["run"]["prompt_version"] == "case-statement-v1"
+    assert body["status"] == "ok" and body["run"]["prompt_version"] == "case-statement-v2"
     d = body["draft"]
     assert d["response_type"] == "statement" and [s["kind"] for s in d["sections"]] == list(STATEMENT)
     assert d["unsupported_points"] == ["رقم السن محل الشكوى"]
@@ -274,7 +274,7 @@ def test_the_general_draft_stays_the_default(make_client: Any) -> None:
     raw, ids = _analysis_and_ids(make_client)
     tc, _ = make_client(lambda kw, n: message(draft_payload(kw)))
     body = tc.post("/v1/case/draft", headers=AUTH, json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids}).json()
-    assert body["draft"]["response_type"] == "general" and body["run"]["prompt_version"] == "case-draft-v1"
+    assert body["draft"]["response_type"] == "general" and body["run"]["prompt_version"] == "case-draft-v2"
     r = tc.post(
         "/v1/case/draft",
         headers=AUTH,
@@ -299,7 +299,7 @@ def test_each_stage_has_its_own_format(make_client: Any, response_type: str) -> 
         headers=AUTH,
         json={"case": CASE, "documents": DOCS, "analysis": raw, "source_chunk_ids": ids, "response_type": response_type},
     ).json()
-    assert body["status"] == "ok" and body["run"]["prompt_version"] == f"case-{response_type.replace('_', '-')}-v1"
+    assert body["status"] == "ok" and body["run"]["prompt_version"] == f"case-{response_type.replace('_', '-')}-v2"
     assert body["draft"]["response_type"] == response_type
     assert [s["kind"] for s in body["draft"]["sections"]] == list(sections)
     kinds = fake.calls[0]["output_config"]["format"]["schema"]["properties"]["sections"]["items"]["properties"]["kind"]["enum"]

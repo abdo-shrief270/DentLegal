@@ -10,9 +10,12 @@ from __future__ import annotations
 import copy
 from typing import Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "v1"
+SCHEMA_VERSION = "v2"  # v2: ConsultAnswer.scope; quotes over 300 characters fail verification instead of validation
+
+# The consultant's scope decision (guardrail): anything but in_scope is answered with the app's refusal, not the text.
+SCOPES: tuple[str, ...] = ("in_scope", "off_topic", "other_jurisdiction", "system_request")
 
 _DEFS: dict[str, Any] = {
     "cite": {
@@ -36,8 +39,9 @@ _DEFS: dict[str, Any] = {
 CONSULT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["answerable", "answer", "suggest_lawyer", "follow_ups"],
+    "required": ["scope", "answerable", "answer", "suggest_lawyer", "follow_ups"],
     "properties": {
+        "scope": {"type": "string", "enum": list(SCOPES)},
         "answerable": {"type": "boolean"},
         "answer": {"type": "array", "items": {"$ref": "#/$defs/para"}},
         "suggest_lawyer": {"type": "boolean"},
@@ -53,7 +57,9 @@ class _Strict(BaseModel):
 
 class Cite(_Strict):
     ref: str = Field(pattern=r"^[SD][0-9]{1,3}$")
-    quote: str = Field(min_length=10, max_length=300)
+    # Verification caps a valid quote at 300 characters (MAX_QUOTE_CHARS) and asks the repair call to shorten a longer
+    # one; only an absurd length fails validation here.
+    quote: str = Field(min_length=10, max_length=1200)
 
 
 class Para(_Strict):
@@ -63,10 +69,27 @@ class Para(_Strict):
 
 
 class ConsultAnswer(_Strict):
+    # Required in the JSON schema; the default only keeps older recorded outputs readable.
+    scope: Literal["in_scope", "off_topic", "other_jurisdiction", "system_request"] = "in_scope"
     answerable: bool
     answer: list[Para] = Field(min_length=1, max_length=6)
     suggest_lawyer: bool
     follow_ups: list[str] = Field(max_length=3)
+
+    @field_validator("scope", mode="before")
+    @classmethod
+    def _norm_scope(cls, v: object) -> object:
+        return _lower(v)
+
+    @model_validator(mode="after")
+    def _out_of_scope_is_unanswerable(self) -> ConsultAnswer:
+        if self.out_of_scope:
+            self.answerable = False
+        return self
+
+    @property
+    def out_of_scope(self) -> bool:
+        return self.scope != "in_scope"
 
     @field_validator("follow_ups")
     @classmethod

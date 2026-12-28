@@ -21,7 +21,7 @@ class CreditsTest extends TestCase
 {
     private User $dentist;
 
-    /** answered | refused_model | invalid | exhausted */
+    /** answered | refused_model | refused_scope | refused_output | prefilter | invalid | exhausted */
     private string $consult = 'answered';
 
     protected function setUp(): void
@@ -40,6 +40,13 @@ class CreditsTest extends TestCase
                     'code' => $this->consult === 'invalid' ? 'ai_invalid_output' : 'budget_exhausted', 'message' => 'x', 'retryable' => false,
                     'run' => ['llm' => [$call(0.031), $call(0.029)], 'cost_usd' => 0.06],
                 ]], $this->consult === 'invalid' ? 502 : 402),
+                // ai-svc's pre-filter refuses before any model call: no calls, nothing to record.
+                'prefilter' => Http::response([
+                    'status' => 'refused_scope',
+                    'answer' => ['answerable' => false, 'paragraphs' => [['text' => 'عذرًا، هذا السؤال خارج النطاق.', 'legal_claim' => false, 'citations' => []]]],
+                    'sources' => [],
+                    'run' => ['run_type' => 'consult', 'guard' => ['prefilter' => 'prompt_extraction'], 'llm' => [], 'cost_usd' => 0.0],
+                ]),
                 default => Http::response([
                     'status' => $this->consult,
                     'answer' => ['paragraphs' => [['text' => 'إجابة تجريبية.', 'legal_claim' => false, 'citations' => []]]],
@@ -126,6 +133,32 @@ class CreditsTest extends TestCase
         $this->assertSame(0.0, (float) $usage[0]['amount']);
         $this->assertDatabaseHas('consultation_messages', ['id' => $failed, 'status' => 'failed', 'error_code' => 'budget_exhausted']);
         $this->assertDatabaseHas('ai_runs', ['user_id' => $this->dentist->id, 'subject_id' => $failed, 'status' => 'failed']);
+    }
+
+    public function test_guardrail_refusals_are_never_charged(): void
+    {
+        // The model's scope decision and the output guard: the calls are recorded, not charged.
+        foreach (['refused_scope', 'refused_output'] as $status) {
+            $this->consult = $status;
+            $id = $this->ask();
+            $this->assertDatabaseHas('consultation_messages', ['id' => $id, 'status' => 'refused']);
+            $this->assertDatabaseHas('ai_runs', ['subject_id' => $id, 'status' => 'refused']);
+            $this->getJson("/api/v1/consultation-messages/{$id}")->assertJsonPath('data.answer.refusal_reason', $status);
+        }
+        // The pre-filter: refused before any model call, so there is no AI run at all.
+        $this->consult = 'prefilter';
+        $blocked = $this->ask();
+        $this->assertDatabaseHas('consultation_messages', ['id' => $blocked, 'status' => 'refused']);
+        $this->assertDatabaseMissing('ai_runs', ['subject_id' => $blocked]);
+        $this->getJson("/api/v1/consultation-messages/{$blocked}")->assertJsonPath('data.answer.refusal_reason', 'refused_scope');
+
+        $a = $this->account();
+        $this->assertSame(0, $a->allowance_used_micros + $a->addon_used_micros);
+        $this->assertSame(0, $a->held_micros);
+        $this->assertSame(3, CreditHold::query()->where('status', 'closed')->count());
+        $usage = $this->getJson('/api/v1/me/credits/history?type=usage')->json('data');
+        $this->assertCount(2, $usage); // the pre-filter refusal spent nothing, so it has no usage line
+        $this->assertTrue($usage[0]['waived'] && $usage[1]['waived']);
     }
 
     public function test_without_enough_credits_the_question_is_refused_and_nothing_stored(): void

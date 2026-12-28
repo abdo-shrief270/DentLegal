@@ -5,15 +5,23 @@ analyze: residual PII guard → multi-query retrieval (facts, complaint letter, 
 draft: the same bundle with the analysis's own sources (same S refs, so the analysis citations stay meaningful) plus the
 analysis → Claude (DraftResponse) → validation → verification (legal claims need an S source) → one repair call.
 The pipeline in Laravel calls analyze, stores the result, then calls draft with the returned source_chunk_ids.
+
+Guardrails: attack phrases in the case text and documents (a hostile complaint letter) are counted, not refused: the
+prompt treats document text as data, and the count goes into the run (`guard.injection_markers`). Before a result is
+returned the output guard redacts identifiers the prompt did not contain and refuses an output that echoes the system
+prompt (status «refused»: recorded, never charged).
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, replace
 from typing import Any
 
 from app.core.config import Settings
 from app.core.errors import ServiceError
+from app.guard.output import OutputCheck, check_output
+from app.guard.prefilter import injection_markers
 from app.llm.client import Budget, ClaudeClient, LlmCall, LlmChoice
 from app.llm.consult import para_json, sources_json
 from app.llm.context import DocPage, DocumentEntry, Manifest, build_documents, build_sources, escape
@@ -28,6 +36,8 @@ from app.masking.masker import Masker, PlaceholderState
 from app.retrieval.hybrid import HybridRetriever, RetrievalResult, RetrievedChunk
 from app.retrieval.repository import ChunkRepository
 from app.verify.citations import Claim, verify
+
+log = logging.getLogger(__name__)
 
 COMPLAINT_EXCERPT = 1500
 
@@ -93,11 +103,16 @@ class CaseService:
             llm_model=call.model,
         )
         run = self._run_meta("case_analysis", CASE_ANALYSIS_PROMPT_VERSION, retrieval, outcome, residual)
+        run["guard"] = {"injection_markers": _markers(case, documents)}
         base = {"sources": sources_json(retrieval, sources), "source_chunk_ids": [e.chunk_id for e in sources.values()], "run": run}
         if outcome.refused or outcome.parsed is None or outcome.verification is None:
             return {"status": "refused", "analysis": None, **base}
+        a, check = _guarded(outcome.parsed, messages, call.system)
+        run["guard"]["output"] = check.meta() if check else {"action": "refused", "error": True}
+        if check is None or check.echoed:
+            return {"status": "refused", "analysis": None, **base}
 
-        a, v = outcome.parsed, outcome.verification
+        v = outcome.verification
         checks = iter(v.paragraphs)
         analysis = {
             "position_strength": a.position_strength,
@@ -157,11 +172,16 @@ class CaseService:
             llm_model=call.model,
         )
         run = self._run_meta("case_draft", version, retrieval, outcome, residual)
+        run["guard"] = {"injection_markers": _markers(case, documents)}
         base = {"sources": sources_json(retrieval, sources), "run": run}
         if outcome.refused or outcome.parsed is None or outcome.verification is None:
             return {"status": "refused", "draft": None, **base}
+        d, check = _guarded(outcome.parsed, messages, call.system)
+        run["guard"]["output"] = check.meta() if check else {"action": "refused", "error": True}
+        if check is None or check.echoed:
+            return {"status": "refused", "draft": None, **base}
 
-        d, v = outcome.parsed, outcome.verification
+        v = outcome.verification
         checks = iter(v.paragraphs)
         intro_check = next(checks)
         draft = {
@@ -253,6 +273,19 @@ class CaseService:
         if outcome.verification is not None:
             run["citation_validity"] = round(outcome.verification.citation_validity, 4)
         return run
+
+
+def _markers(case: CaseFacts, documents: list[DocumentEntry]) -> int:
+    return injection_markers([case.title, case.procedure, case.facts, *(p.text for d in documents for p in d.pages)])
+
+
+def _guarded[T: CaseAnalysis | DraftResponse](parsed: T, messages: list[dict[str, Any]], system: str) -> tuple[T, OutputCheck | None]:
+    """The output guard, fail-closed: None when it could not run (the caller refuses the output)."""
+    try:
+        return check_output(parsed, [part["text"] for m in messages for part in m["content"]], system)
+    except Exception:
+        log.exception("output guard failed")
+        return parsed, None
 
 
 def _analysis_claims(a: CaseAnalysis) -> list[Claim]:

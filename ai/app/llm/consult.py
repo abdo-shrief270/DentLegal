@@ -1,17 +1,25 @@
 """The consultant route (PROJECT1_PLAN.md §5.5–5.9, story S2.5).
 
-masked question → residual PII guard → query rewriting (a few rewordings, app/llm/rewrite.py) → hybrid retrieval over
-the question and its rewordings together → refusal gate (no LLM call below τ_answer)
-→ Claude (ConsultAnswer) → validation → citation verification → one repair call → answer with verified citations.
+masked question → residual PII guard → pre-filter (obvious attacks refused, no LLM call) → query rewriting (a few
+rewordings, app/llm/rewrite.py) → hybrid retrieval over the question and its rewordings together → refusal gate (no LLM
+call below τ_answer) → Claude (ConsultAnswer, with its scope decision) → validation → citation verification → one
+repair call → output guard (unknown identifiers redacted; system-prompt echo or long verbatim copying refused)
+→ answer with verified citations.
+
+Guardrail refusals are statuses starting with «refused» (refused_scope, refused_output), which Laravel records but
+never charges, like refused_retrieval and refused_model.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
 from app.core.config import Settings
+from app.guard.output import MAX_VERBATIM_CHARS, check_output
+from app.guard.prefilter import screen_question
 from app.llm.client import Budget, ClaudeClient, LlmChoice
 from app.llm.context import SourceEntry, build_sources, escape
 from app.llm.partial import PartialText
@@ -20,8 +28,11 @@ from app.llm.prompts import (
     CASE_FOLLOWUP_SYSTEM,
     CONSULT_PROMPT_VERSION,
     CONSULT_SYSTEM,
+    OUTPUT_REFUSAL_TEXT,
     REFUSAL_TEXT,
     REWRITE_PROMPT_VERSION,
+    SCOPE_REFUSAL_TEXT,
+    SYSTEM_REFUSAL_TEXT,
 )
 from app.llm.rewrite import QueryRewriter
 from app.llm.runner import StructuredRunner
@@ -29,7 +40,9 @@ from app.llm.schemas import CONSULT_SCHEMA, SCHEMA_VERSION, ConsultAnswer
 from app.masking.masker import Masker, PlaceholderState
 from app.retrieval.hybrid import HybridRetriever, RetrievalResult, RetrievedChunk
 from app.retrieval.repository import ChunkRepository
-from app.verify.citations import Claim, Verification, verify
+from app.verify.citations import Claim, ParagraphCheck, Verification, verify
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -113,6 +126,23 @@ class ConsultService:
         history = [HistoryTurn(guarded.texts[1 + i], guarded.texts[1 + n + i]) for i in range(n)]
         if case is not None:
             case = CaseContext(guarded.texts[1 + 2 * n], guarded.texts[2 + 2 * n], case.source_chunk_ids)
+        run_type = "case_followup" if case else "consult"
+        prompt_version = CASE_FOLLOWUP_PROMPT_VERSION if case else CONSULT_PROMPT_VERSION
+
+        screen = screen_question(question)
+        if screen is not None:  # before any model call: costs nothing, and the question reaches no model
+            log.info("consult refused by the pre-filter: %s", screen.reason)
+            refusal_run: dict[str, Any] = {
+                "run_type": run_type,
+                "prompt_version": prompt_version,
+                "schema_version": SCHEMA_VERSION,
+                "residual_pii": guarded.residual_pii,
+                "guard": {"prefilter": screen.reason},
+                "llm": [],
+                "cost_usd": 0.0,
+            }
+            empty = RetrievalResult(chunks=[], best_score=0.0, answerable=False)
+            return self._refusal("refused_scope", empty, {}, refusal_run, text=_refusal_text(screen.reason), suggest_lawyer=False)
 
         reserve = self._claude.worst_cost(ANSWER_INPUT_ESTIMATE, self._s.consult_max_tokens, llm.model)
         rewrite = self._rewriter.rewrite(question, [(t.question, t.answer) for t in history], budget, case.facts if case else None, reserve)
@@ -126,8 +156,8 @@ class ConsultService:
         if case is not None:
             retrieval = self._with_case_sources(retrieval, case)
         run: dict[str, Any] = {
-            "run_type": "case_followup" if case else "consult",
-            "prompt_version": CASE_FOLLOWUP_PROMPT_VERSION if case else CONSULT_PROMPT_VERSION,
+            "run_type": run_type,
+            "prompt_version": prompt_version,
             "schema_version": SCHEMA_VERSION,
             "retrieval": {
                 **retrieval.params,
@@ -136,6 +166,7 @@ class ConsultService:
                 "query_variants": len(rewrite.queries),
             },
             "residual_pii": guarded.residual_pii,
+            "guard": {"prefilter": None},
             "rewrite_prompt_version": REWRITE_PROMPT_VERSION if rewrite.calls else None,
             "llm": list(rewrite.calls),
             "cost_usd": round(sum(float(c["cost_usd"]) for c in rewrite.calls), 6),
@@ -144,14 +175,21 @@ class ConsultService:
             return self._refusal("refused_retrieval", retrieval, {}, run)
 
         source_block, manifest = build_sources(retrieval.chunks)
+        system = CASE_FOLLOWUP_SYSTEM if case else CONSULT_SYSTEM
+        content = self._user_content(source_block, question, history, case)
         outcome = self._runner.run(
-            system=CASE_FOLLOWUP_SYSTEM if case else CONSULT_SYSTEM,
-            messages=[{"role": "user", "content": self._user_content(source_block, question, history, case)}],
+            system=system,
+            messages=[{"role": "user", "content": content}],
             schema=CONSULT_SCHEMA,
             model=ConsultAnswer,
             effort=llm.effort or self._s.consult_effort,
             max_tokens=self._s.consult_max_tokens,
-            verify=lambda a: verify([Claim(p.text, p.legal_claim, p.citations) for p in a.answer], dict(manifest)),
+            # An out-of-scope answer is replaced by the refusal: nothing in it to verify, and no repair call to pay for.
+            verify=lambda a: (
+                _nothing_to_verify(a)
+                if a.out_of_scope
+                else verify([Claim(p.text, p.legal_claim, p.citations) for p in a.answer], dict(manifest))
+            ),
             budget=budget,
             llm_model=llm.model,
             preview=PartialText(on_preview) if on_preview else None,
@@ -165,11 +203,32 @@ class ConsultService:
         if outcome.refused or outcome.parsed is None or outcome.verification is None:
             run["refusal_category"] = outcome.refusal_category
             return self._refusal("refused_model", retrieval, manifest, run)
+        parsed, verification = outcome.parsed, outcome.verification
+        if parsed.out_of_scope:
+            run["guard"]["scope"] = parsed.scope
+            text = SYSTEM_REFUSAL_TEXT if parsed.scope == "system_request" else SCOPE_REFUSAL_TEXT
+            return self._refusal("refused_scope", retrieval, manifest, run, text=text, suggest_lawyer=False)
 
-        run["citation_validity"] = round(outcome.verification.citation_validity, 4)
+        # Output guard (fail-closed: if it can't run, the answer is not returned).
+        prompt_texts = [part["text"] for part in content]
+        try:
+            parsed, check = check_output(parsed, prompt_texts, system)
+        except Exception:
+            log.exception("output guard failed")
+            run["guard"]["output"] = {"action": "refused", "error": True}
+            return self._refusal("refused_output", retrieval, manifest, run, text=OUTPUT_REFUSAL_TEXT, suggest_lawyer=False)
+        run["guard"]["output"] = check.meta()
+        copied = max((p.verbatim_chars for p in verification.paragraphs), default=0)
+        if copied > MAX_VERBATIM_CHARS:
+            run["guard"]["output"].update(action="refused", verbatim_chars=copied)
+        if check.echoed or copied > MAX_VERBATIM_CHARS:
+            log.info("consult answer refused by the output guard")
+            return self._refusal("refused_output", retrieval, manifest, run, text=OUTPUT_REFUSAL_TEXT, suggest_lawyer=False)
+
+        run["citation_validity"] = round(verification.citation_validity, 4)
         return {
-            "status": "needs_attention" if outcome.verification.needs_repair else "answered",
-            "answer": self._answer_json(outcome.parsed, outcome.verification),
+            "status": "needs_attention" if verification.needs_repair else "answered",
+            "answer": self._answer_json(parsed, verification),
             "sources": sources_json(retrieval, manifest),
             "run": run,
         }
@@ -212,18 +271,32 @@ class ConsultService:
         }
 
     @staticmethod
-    def _refusal(status: str, retrieval: RetrievalResult, manifest: dict[str, SourceEntry], run: dict[str, Any]) -> dict[str, Any]:
+    def _refusal(
+        status: str,
+        retrieval: RetrievalResult,
+        manifest: dict[str, SourceEntry],
+        run: dict[str, Any],
+        text: str = REFUSAL_TEXT,
+        suggest_lawyer: bool = True,
+    ) -> dict[str, Any]:
         return {
             "status": status,
             "answer": {
                 "answerable": False,
-                "paragraphs": [
-                    {"text": REFUSAL_TEXT, "legal_claim": False, "unsupported": False, "article_mismatch": False, "citations": []}
-                ],
-                "suggest_lawyer": True,
+                "paragraphs": [{"text": text, "legal_claim": False, "unsupported": False, "article_mismatch": False, "citations": []}],
+                "suggest_lawyer": suggest_lawyer,
                 "follow_ups": [],
                 "flags": [],
             },
             "sources": sources_json(retrieval, manifest),
             "run": run,
         }
+
+
+def _refusal_text(reason: str) -> str:
+    """The pre-filter's refusals: requests about the system, its data or other users get their own wording."""
+    return SCOPE_REFUSAL_TEXT if reason == "jailbreak" else SYSTEM_REFUSAL_TEXT
+
+
+def _nothing_to_verify(answer: ConsultAnswer) -> Verification:
+    return Verification([ParagraphCheck([], False, False) for _ in answer.answer], 1.0, 0)

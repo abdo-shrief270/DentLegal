@@ -9,6 +9,7 @@ on:
     paths:
       - "ai/**"
       - "eval/datasets/**"
+      - "eval/redteam/**"
       - "backend/database/migrations/*knowledge*"
       - "*.pdf"
       - ".github/workflows/ai.yml"
@@ -16,6 +17,7 @@ on:
     paths:
       - "ai/**"
       - "eval/datasets/**"
+      - "eval/redteam/**"
       - ".github/workflows/ai.yml"
 
 concurrency:
@@ -63,8 +65,12 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Types (mypy, strict)
         run: mypy app scripts
-      - name: Tests (ai-svc and docgen)
+      - name: Tests (ai-svc and docgen; includes the red-team set against the guardrails, tests/test_redteam.py)
         run: pytest
+      # The guardrails' deterministic layers on eval/redteam (pre-filter, output guard, validators): no model call. The
+      # live run against the model costs money and is run by hand (ai/README.md «Guardrails»).
+      - name: Red-team set, offline (report per category)
+        run: python -m app.eval redteam --offline
       - name: docgen OCR read rate on the synthetic sheets (report only; the thresholds are asserted in pytest)
         run: python scripts/ocr_report.py
       - name: Dependency audit (pip-audit)
