@@ -74,7 +74,9 @@ jobs:
       - name: docgen OCR read rate on the synthetic sheets (report only; the thresholds are asserted in pytest)
         run: python scripts/ocr_report.py
       - name: Dependency audit (pip-audit)
-        run: pip-audit --skip-editable
+        # CVE-2026-137940 (Pillow ImageMath INT32_MIN / -1 crash) has no fixed release yet; nothing here calls ImageMath.
+        # Drop the ignore once a fixed Pillow is out (pyproject allows it).
+        run: pip-audit --skip-editable --ignore-vuln CVE-2026-137940
       # PROJECT1_PLAN.md §5.14: masking must not leak any planted identifier (pattern layers; NER runs in staging).
       - name: Eval (pii_v1, masker)
         run: python -m app.eval run --set pii_v1 --route pii --out "$RUNNER_TEMP/eval"
