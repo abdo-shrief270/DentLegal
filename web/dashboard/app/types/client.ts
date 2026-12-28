@@ -9,6 +9,7 @@ import type { DcAdminApi } from './dc'
 import type { DcOversightApi } from './dcOversight'
 import type { NdaApi } from './nda'
 import type { TeamApi } from './team'
+import type { SecurityApi } from './security'
 
 /** GET /invitations/{token}; admin invitations also carry the admin role (`role` stays `admin`). */
 export interface InviteInfo { name: string; email: string; role: Role; admin_role?: AdminRole | null; admin_role_label?: string | null }
@@ -103,6 +104,8 @@ export interface DashboardApi {
   nda: NdaApi
   /** «المشرفون والصلاحيات»: admin accounts and roles (/api/v1/admin/team, super admins). */
   team: TeamApi
+  /** «الأمان والمراقبة»: security events, counts and the deep health snapshot (/api/v1/admin/security). */
+  security: SecurityApi
 }
 
 export class ApiError extends Error {

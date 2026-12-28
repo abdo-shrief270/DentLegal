@@ -25,3 +25,7 @@ Schedule::command('dc:ocr-cleanup')->hourly()->onOneServer()->withoutOverlapping
 
 // Dental Consent (§12.1): files a failed finalisation left behind, and signature images of signed consents.
 Schedule::command('dc:files:prune-orphans')->dailyAt('02:40')->timezone('Asia/Riyadh')->onOneServer()->withoutOverlapping();
+
+// Security monitoring (docs/runbook.md «تنبيهات الأمان»): the daily digest next to the AI health digest, and AI usage spikes.
+Schedule::command('security:digest')->dailyAt('07:45')->timezone('Asia/Riyadh')->onOneServer()->withoutOverlapping();
+Schedule::command('security:scan-ai-usage')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();

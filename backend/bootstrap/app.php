@@ -18,6 +18,9 @@ use App\Modules\Credits\Console\LoadTestConsultations;
 use App\Modules\Feedback\Console\AiHealthDigest;
 use App\Modules\Feedback\Console\RollUpUsageStats;
 use App\Modules\Nda\Http\Middleware\RequireNdaAcceptance;
+use App\Modules\Security\Console\ScanAiUsage;
+use App\Modules\Security\Console\SecurityDigest;
+use App\Modules\Security\Http\Middleware\RecordAccessDenials;
 use App\Support\Api\ErrorRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -41,6 +44,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // No web login page: a guest on the API gets the JSON 401, even without `Accept: application/json`.
         $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('api/*') ? null : '/');
         $middleware->append(SecurityHeaders::class);
+        // Counts 401/403 answers per user or IP for the security events (Security module).
+        $middleware->append(RecordAccessDenials::class);
         // Outermost, so it sees the CORS headers HandleCors adds (including on preflights it answers itself).
         $middleware->prepend(WithholdCredentialsFromDentistWeb::class);
         // Behind Caddy (§8): trust X-Forwarded-* only from the proxies listed in TRUSTED_PROXIES (comma-separated
@@ -73,6 +78,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ImportTemplates::class,
         CleanUpOcrJobs::class,
         PruneOrphanFiles::class,
+        SecurityDigest::class,
+        ScanAiUsage::class,
     ])
     ->withExceptions(function (Exceptions $exceptions): void {
         ErrorRenderer::register($exceptions);

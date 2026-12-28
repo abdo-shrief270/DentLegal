@@ -1,0 +1,33 @@
+# Ops scripts (infra/ops): the uptime monitor's unit tests, standard library only.
+name: Ops
+
+on:
+  push:
+    branches-ignore: [main, "dependabot/**"]
+    paths:
+      - "infra/ops/**"
+      - ".github/workflows/ops.yml"
+      - ".github/workflows/uptime.yml"
+  pull_request:
+    paths:
+      - "infra/ops/**"
+      - ".github/workflows/ops.yml"
+      - ".github/workflows/uptime.yml"
+
+concurrency:
+  group: ops-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Uptime monitor unit tests
+        run: python3 -m unittest discover -s infra/ops -p 'test_*.py' -v

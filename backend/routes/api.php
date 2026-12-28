@@ -51,6 +51,8 @@ use App\Modules\Nda\Http\Controllers\NdaController;
 use App\Modules\Pipeline\Http\Controllers\AnalysisController;
 use App\Modules\Pipeline\Http\Controllers\DraftController;
 use App\Modules\Review\Http\Controllers\ReviewController;
+use App\Modules\Security\Http\Controllers\AdminSecurityController;
+use App\Modules\Security\Http\Controllers\DeepHealthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -358,4 +360,14 @@ Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', AdminPer
     Route::get('audit', [AdminOversightController::class, 'audit'])->name('admin.dc.audit.index')->middleware(AdminPermission::AuditView->middleware());
     Route::get('audit/chain/{number}', [AdminOversightController::class, 'chain'])->where('number', '[A-Za-z0-9\-]{1,40}')->name('admin.dc.audit.chain')->middleware(AdminPermission::AuditView->middleware());
     Route::get('settings', [AdminOversightController::class, 'settings'])->name('admin.dc.settings')->middleware(AdminPermission::SettingsManage->middleware());
+});
+
+// Deep health check for the uptime monitor (.github/workflows/uptime.yml): X-Health-Token = HEALTH_TOKEN, else 404/401.
+Route::get('v1/health', DeepHealthController::class)->middleware('throttle:health')->name('health.deep');
+
+// Admin: «الأمان والمراقبة» (`admin.security.view`: super admins and auditors).
+Route::prefix('v1/admin/security')->middleware(['auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), AdminPermission::SecurityView->middleware(), 'throttle:dashboard'])->group(function (): void {
+    Route::get('events', [AdminSecurityController::class, 'events'])->name('admin.security.events');
+    Route::get('summary', [AdminSecurityController::class, 'summary'])->name('admin.security.summary');
+    Route::get('health', [AdminSecurityController::class, 'health'])->name('admin.security.health');
 });

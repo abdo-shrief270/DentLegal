@@ -45,6 +45,9 @@ export const ADMIN_NAV: NavGroup[] = [
   { id: 'access', title: 'المشرفون', icon: 'shield', items: [
     { to: '/admin/team', label: 'المشرفون والصلاحيات', icon: 'key', permission: 'admin.team.manage' },
   ] },
+  { id: 'security', title: 'الأمان', icon: 'shield', items: [
+    { to: '/admin/security', label: 'الأمان والمراقبة', icon: 'shield', permission: 'admin.security.view' },
+  ] },
 ]
 
 export const LAWYER_NAV: NavGroup[] = [

@@ -9,6 +9,8 @@ use App\Modules\Consent\Support\TokenAbility;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
+use App\Modules\Security\AccountLockout;
+use App\Modules\Security\SecurityMonitor;
 use App\Support\Api\ApiException;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,12 @@ final class PasswordLogin
     /** bcrypt of a random value nobody knows; only used to spend the same time as a real check. */
     private const DUMMY_HASH = '$2y$12$CGOtfA.aP3fW5dwgdOjSQ.dFhvJwWSAsNim.97TvwcQmFBmaqdV46';
 
-    public function __construct(private readonly AuditLogger $audit, private readonly IssueDentistToken $issue) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly IssueDentistToken $issue,
+        private readonly AccountLockout $lockout,
+        private readonly SecurityMonitor $monitor,
+    ) {}
 
     /**
      * @param  array{platform: string, name?: string|null, app_version?: string|null}  $device
@@ -35,6 +42,9 @@ final class PasswordLogin
     {
         $identifier = self::identifier($login);
         $key = 'login:'.hash('sha256', $identifier ?? $login);
+        // Per-account lock-out with backoff (Security module): checked before the password, so a locked account
+        // gives the same answer whether the password is right or not.
+        $this->lockout->ensureNotLocked('app:'.($identifier ?? $login));
         if (RateLimiter::tooManyAttempts($key, (int) config('dentlegal.auth.login_per_identifier_per_hour'))) {
             throw ApiException::rateLimited(RateLimiter::availableIn($key));
         }
@@ -47,10 +57,16 @@ final class PasswordLogin
         if (! $valid || $user->status !== UserStatus::Active) {
             RateLimiter::hit($key, 3600);
             $this->audit->record('auth.login_failed', null, null, ['reason' => $user === null ? 'unknown' : ($valid ? 'disabled' : 'password')]);
+            $this->monitor->loginFailed('app');
+            $locked = $this->lockout->failed('app:'.($identifier ?? $login), 'app', $user?->id);
+            if ($locked !== null) {
+                throw AccountLockout::lockedException($locked);
+            }
 
             throw new ApiException(422, 'invalid_credentials', 'بيانات الدخول غير صحيحة. تأكد من رقم الجوال أو البريد وكلمة المرور.');
         }
         RateLimiter::clear($key);
+        $this->lockout->succeeded('app:'.$identifier);
 
         return DB::transaction(function () use ($user, $device): array {
             // A doctor keeps the doctor token exactly as before; only an account that is not a doctor gets the other.

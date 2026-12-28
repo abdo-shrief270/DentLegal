@@ -10,6 +10,7 @@ use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\ActivationCode;
+use App\Modules\Security\SecurityMonitor;
 use App\Support\Api\ApiException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 final class ActivateDentist
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly IssueDentistToken $issue) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly IssueDentistToken $issue, private readonly SecurityMonitor $monitor) {}
 
     /**
      * @param  array{platform: string, name?: string|null, app_version?: string|null}  $device
@@ -67,7 +68,9 @@ final class ActivateDentist
 
         if ($result === null) {
             RateLimiter::hit($key, 3600);
+            // The audit entry counts towards the per-IP code threshold (AuditedActions); this adds the per-phone one.
             $this->audit->record('auth.activation_failed', null, null, []);
+            $this->monitor->codeFailed('activation', $phone, null, countIp: false);
 
             throw new ApiException(422, 'activation_invalid', 'رمز التفعيل غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا من إدارة المنصة.');
         }

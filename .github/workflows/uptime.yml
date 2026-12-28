@@ -1,0 +1,83 @@
+# Uptime monitor (docs/runbook.md «مراقبة التوفر»): every 5 minutes, the production hosts with retries, the backend's
+# deep health check and the TLS certificates. Alerts go to the ALERT_WEBHOOK_URL secret (the backend's alert channel,
+# {"text": ...}) only when something changes: down, back up, or a certificate under 14 days (once a day per host).
+#
+# Repository settings (infra/prod/README.md «المراقبة والتنبيهات»):
+#   variable MONITOR_URLS          one per line or comma, `name=url`; unset = the run only prints a notice
+#   variable MONITOR_HEALTH_URL    optional, https://api.<domain>/api/v1/health
+#   secret   MONITOR_HEALTH_TOKEN  optional, the server's HEALTH_TOKEN
+#   secret   ALERT_WEBHOOK_URL     optional; without it alerts are only printed in the run log
+#   variable MONITOR_FAIL_ON_ALERT `false` turns off the failed run (and GitHub's e-mail) on a new incident
+#
+# GitHub may start scheduled runs late (or skip some) when it is busy: treat this as a 5-15 minute monitor. The state
+# between runs is a small JSON file in the Actions cache; old copies are deleted, the newest few are kept.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+# One run at a time, in order: each run reads the state the previous one saved.
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: write # delete the older state caches
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: infra/ops
+          persist-credentials: false
+
+      - name: Restore the previous state
+        uses: actions/cache/restore@v6
+        with:
+          path: .uptime-state
+          key: uptime-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: uptime-state-
+
+      - name: Check the hosts
+        id: check
+        run: python3 infra/ops/uptime_check.py
+        env:
+          MONITOR_URLS: ${{ vars.MONITOR_URLS }}
+          MONITOR_HEALTH_URL: ${{ vars.MONITOR_HEALTH_URL }}
+          MONITOR_HEALTH_TOKEN: ${{ secrets.MONITOR_HEALTH_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          STATE_FILE: .uptime-state/state.json
+
+      - name: Save the state
+        if: always() && hashFiles('.uptime-state/state.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .uptime-state
+          key: uptime-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Delete older state caches
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/caches?key=uptime-state-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[5:][].id' | while read -r id; do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/caches/${id}" > /dev/null
+          done
+
+      # A new incident (down, or a certificate about to expire) fails this one run, so GitHub's own failure e-mail
+      # reaches the repository's watchers even without a webhook. The next runs pass while the incident lasts.
+      - name: Report a new incident
+        if: steps.check.outputs.incident == 'true' && vars.MONITOR_FAIL_ON_ALERT != 'false'
+        run: |
+          echo "::error::Uptime monitor: a new incident (see the check step and docs/runbook.md)."
+          exit 1

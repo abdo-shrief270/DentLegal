@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Modules\Ai\AiService;
 use App\Modules\Ai\HttpAiService;
+use App\Modules\Audit\AuditLog;
 use App\Modules\Cases\Models\DentalCase;
 use App\Modules\Cases\Policies\CasePolicy;
 use App\Modules\Citations\Models\Citation;
@@ -24,6 +25,7 @@ use App\Modules\Notifications\Push\LogPushGateway;
 use App\Modules\Notifications\Push\PushGateway;
 use App\Modules\Pipeline\Models\Draft;
 use App\Modules\Review\Events\DraftApproved;
+use App\Modules\Security\AuditedActions;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -64,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
         Route::model('case', DentalCase::class);
         Event::listen(DraftApproved::class, NotifyDentistOfApproval::class);
 
+        // Security monitoring: audit entries that matter become security events (Security module).
+        AuditLog::created(fn (AuditLog $log) => app(AuditedActions::class)($log));
+
         Route::model('document', Document::class);
         Route::model('consultation', Consultation::class);
         Route::model('message', ConsultationMessage::class);
@@ -86,6 +91,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('dashboard', fn (Request $request) => Limit::perMinute(120)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('uploads', fn (Request $request) => Limit::perHour(60)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('answer-poll', fn (Request $request) => Limit::perMinute(300)->by($request->user()?->currentAccessToken()?->getKey() ?? $request->ip()));
+        RateLimiter::for('health', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->currentAccessToken()?->getKey() ?? $request->ip()));
     }
 }

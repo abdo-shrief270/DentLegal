@@ -10,6 +10,9 @@ use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\TwoFactor\TwoFactor;
+use App\Modules\Security\AccountLockout;
+use App\Modules\Security\NewDeviceCheck;
+use App\Modules\Security\SecurityMonitor;
 use App\Support\Api\ApiException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,11 +37,19 @@ final class DashboardAuthController
 
     private const PENDING_TTL = 300;
 
-    public function __construct(private readonly TwoFactor $twoFactor, private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly TwoFactor $twoFactor,
+        private readonly AuditLogger $audit,
+        private readonly AccountLockout $lockout,
+        private readonly SecurityMonitor $monitor,
+        private readonly NewDeviceCheck $newDevice,
+    ) {}
 
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string', 'max:255']]);
+        // Per-account lock-out with backoff (Security module), before the password check.
+        $this->lockout->ensureNotLocked(self::lockKey($data['email']));
         $user = User::query()->where('email', mb_strtolower($data['email']))->first();
         $allowed = $user !== null && $user->status === UserStatus::Active && $user->hasAnyRole([Role::Lawyer->value, ...Role::adminValues()]);
         // Hash::check runs even for unknown emails, so timing doesn't tell which emails exist.
@@ -46,6 +57,11 @@ final class DashboardAuthController
         if (! $allowed || ! $passwordOk) {
             if ($user !== null) {
                 $this->audit->record('dashboard.login_failed', $user, $user);
+            }
+            $this->monitor->loginFailed('portal');
+            $locked = $this->lockout->failed(self::lockKey($data['email']), 'portal', $user?->id);
+            if ($locked !== null) {
+                throw AccountLockout::lockedException($locked);
             }
             throw new ApiException(422, 'invalid_credentials', 'البريد الإلكتروني أو كلمة المرور غير صحيحة.');
         }
@@ -72,13 +88,22 @@ final class DashboardAuthController
             throw new ApiException(401, 'login_expired', 'انتهت مهلة تسجيل الدخول. ابدأ من جديد.');
         }
 
-        $this->twoFactor->check($user, $data['code'] ?? null, $data['recovery_code'] ?? null);
+        // Wrong codes count towards the same lock-out as wrong passwords: the password was right, so they matter more.
+        $this->lockout->ensureNotLocked(self::lockKey((string) $user->email));
+        try {
+            $this->twoFactor->check($user, $data['code'] ?? null, $data['recovery_code'] ?? null);
+        } catch (ApiException $e) {
+            $this->twoFactorFailed($user, $e);
+        }
+        $this->lockout->succeeded(self::lockKey((string) $user->email));
 
         $request->session()->forget([self::PENDING, self::PENDING_AT]);
         $request->session()->regenerate();
         Auth::guard('web')->login($user);
         $request->session()->put(self::PASSED, now()->getTimestamp());
         $user->forceFill(['last_login_at' => now()])->save();
+        // Before this sign-in is audited: the check compares with the earlier ones.
+        $this->newDevice->check($user, (string) $request->userAgent());
         $this->audit->record('dashboard.login', $user, $user);
 
         return response()->json(['data' => $this->present($user, $request)]);
@@ -95,12 +120,37 @@ final class DashboardAuthController
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:10']]);
         $user = $this->current($request);
-        $this->twoFactor->confirm($user, $data['code']);
+        try {
+            $this->twoFactor->confirm($user, $data['code']);
+        } catch (ApiException $e) {
+            if ($e->errorCode === 'invalid_code') {
+                $this->monitor->twoFactorFailed($user->id);
+            }
+            throw $e;
+        }
         $request->session()->regenerate();
         $request->session()->put(self::PASSED, now()->getTimestamp());
         $user->forceFill(['last_login_at' => now()])->save();
 
         return response()->json(['data' => $this->present($user, $request)]);
+    }
+
+    /** Records a wrong code (security event threshold, account lock-out) and rethrows; a lock answers 429 instead. */
+    private function twoFactorFailed(User $user, ApiException $e): never
+    {
+        if ($e->errorCode === 'invalid_code') {
+            $this->monitor->twoFactorFailed($user->id);
+            $locked = $this->lockout->failed(self::lockKey((string) $user->email), 'portal', $user->id);
+            if ($locked !== null) {
+                throw AccountLockout::lockedException($locked);
+            }
+        }
+        throw $e;
+    }
+
+    private static function lockKey(string $email): string
+    {
+        return 'portal:'.mb_strtolower(trim($email));
     }
 
     private function current(Request $request): User

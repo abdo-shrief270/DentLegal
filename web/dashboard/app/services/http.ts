@@ -8,6 +8,7 @@ import { createDcHttpApi } from './dc'
 import { createDcOversightHttpApi } from './dcOversight'
 import { createNdaHttpApi } from './nda'
 import { createTeamHttpApi } from './team'
+import { createSecurityHttpApi } from './security'
 
 function xsrfToken(): string | undefined {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)
@@ -237,5 +238,6 @@ export function createHttpApi(baseURL: string): DashboardApi {
     dcOversight: createDcOversightHttpApi(request),
     nda: createNdaHttpApi(request),
     team: createTeamHttpApi(request),
+    security: createSecurityHttpApi(request),
   }
 }

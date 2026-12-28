@@ -206,6 +206,40 @@ return [
         'min_answers' => 10,
     ],
 
+    // Security monitoring (docs/runbook.md «تنبيهات الأمان»): thresholds that turn single failures into a recorded
+    // `security_events` row, the account lock-out, and the real-time alert throttle. Windows are in minutes.
+    'security' => [
+        'window_minutes' => 10,
+        'failed_logins_per_account' => 5,
+        'failed_logins_per_ip' => 10,
+        'two_factor_failures' => 5,
+        'code_failures' => 5, // activation codes, staff codes, OTPs, the consent app lock: per phone/account and per IP
+        'denials_per_actor' => 30, // 401/403 answers to one user or IP
+        // Lock-out: after `failed_logins_per_account` failures in the window, the account is locked for `lock_base_minutes`,
+        // doubling with each further lock within `lock_reset_hours`, up to `lock_max_minutes`.
+        'lock_base_minutes' => 5,
+        'lock_max_minutes' => 60,
+        'lock_reset_hours' => 24,
+        // AI usage spike: one user's charged AI usage (credits) in the last hour / the last 24 hours.
+        'ai_spike_credits_hour' => (int) env('SECURITY_AI_SPIKE_CREDITS_HOUR', 300),
+        'ai_spike_credits_day' => (int) env('SECURITY_AI_SPIKE_CREDITS_DAY', 1500),
+        // Real-time webhook for high-severity events: one message per event type per this many minutes.
+        'alert_throttle_minutes' => 15,
+        // Extra digest recipients on top of the active admins (comma-separated); the AI health recipients get it too.
+        'digest_recipients' => array_values(array_filter(array_map('trim', explode(',', (string) env('SECURITY_DIGEST_RECIPIENTS', ''))))),
+    ],
+
+    // Deep health check for the uptime monitor (GET /up/deep with X-Health-Token). Empty token: the route answers 404.
+    'health' => [
+        'token' => env('HEALTH_TOKEN'),
+        // connection:queue pairs whose waiting jobs count as backlog (config/queue.php, config/horizon.php).
+        'queues' => ['redis:default', 'redis-long:ai', 'redis-long:ingest'],
+        'max_queue_backlog' => (int) env('HEALTH_MAX_QUEUE_BACKLOG', 500),
+        'min_free_disk_ratio' => (float) env('HEALTH_MIN_FREE_DISK_RATIO', 0.10),
+        'disk_path' => env('HEALTH_DISK_PATH', env('DOCUMENTS_ROOT', storage_path())),
+        'cache_seconds' => 20,
+    ],
+
     // §9.7 (proposal; D18 to confirm). The grace period lets support undo a mistaken deletion; it stays under 30 days.
     'retention' => [
         'otp_hours' => 24,

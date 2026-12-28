@@ -81,6 +81,37 @@ As root on a fresh Ubuntu 24.04 VPS:
     two-factor, then invite the lawyers and dentists from the portal. Finally index the sources in «قاعدة المعرفة» and
     install the cron entries from `infra/ops/README.md`.
 
+## Monitoring and alerts (المراقبة والتنبيهات)
+
+How the alerts work and what to do for each: `docs/runbook.md` §6a. To set up (values are never committed):
+
+| Where | Name | Value |
+|---|---|---|
+| server `app.env` | `ALERT_WEBHOOK_URL` | the incoming webhook of the alert channel (Slack/Mattermost as is, Discord URL + `/slack`) |
+| server `app.env` | `HEALTH_TOKEN` | `openssl rand -hex 24`; turns on `GET /api/v1/health` (404 without it) |
+| server `app.env` | `SECURITY_DIGEST_RECIPIENTS` | optional extra e-mails for the daily security digest (the holders of `admin.security.view`, super admins and auditors, always get it; so do `AI_HEALTH_RECIPIENTS`) |
+| server `app.env` | `HEALTH_MAX_QUEUE_BACKLOG`, `HEALTH_MIN_FREE_DISK_RATIO`, `SECURITY_AI_SPIKE_CREDITS_HOUR`, `SECURITY_AI_SPIKE_CREDITS_DAY` | optional; defaults 500, 0.10, 300, 1500 |
+| GitHub repo secret | `ALERT_WEBHOOK_URL` | the same webhook (for the uptime workflow) |
+| GitHub repo secret | `MONITOR_HEALTH_TOKEN` | the same value as `HEALTH_TOKEN` |
+| GitHub repo variable | `MONITOR_URLS` | one per line, see below |
+| GitHub repo variable | `MONITOR_HEALTH_URL` | `https://api.<domain>/api/v1/health` |
+| GitHub repo variable | `MONITOR_FAIL_ON_ALERT` | optional, `false` stops failing the run (and GitHub's e-mail) on a new incident |
+
+Repository-level (Settings → Secrets and variables → Actions), not the `production` environment: the scheduled
+workflow has no environment and no reviewers. Recommended `MONITOR_URLS`:
+
+```
+api=https://api.<domain>/up
+portal=https://portal.<domain>/
+consent=https://consent.<domain>/
+app=https://app.<domain>/
+site=https://<domain>/
+```
+
+After setting them: Actions → «Uptime» → «Run workflow», check the summary table, and `infra/ops/host-alert.sh --test`
+on the server for the channel. The server keeps its own guards: `ufw`, fail2ban (SSH) and the host alarm in
+`infra/ops`; the uptime workflow watches from outside.
+
 ## Shared host (behind another app's edge proxy)
 
 When the server already runs another app whose edge proxy owns port 443 (for example the Trik app's `trik-edge`),
