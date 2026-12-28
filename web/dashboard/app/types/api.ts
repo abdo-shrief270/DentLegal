@@ -7,6 +7,31 @@ export type CaseType = 'complaint' | 'official_notice' | 'sharia_board' | 'preve
 export type ClaimType = 'compensation' | 'disciplinary' | 'unknown'
 export type CaseStatus = 'draft' | 'analyzing' | 'ai_ready' | 'lawyer_review' | 'approved' | 'failed'
 
+/** The admin roles (backend Role enum); every one of them has `role: 'admin'` in the session. */
+export type AdminRole = 'super_admin' | 'content_admin' | 'support_admin' | 'finance_admin' | 'auditor'
+
+/** Admin permissions (backend AdminPermission): the dashboard shows pages by them, the API checks them on every route. */
+export type AdminPermission =
+  | 'admin.access'
+  | 'admin.team.manage'
+  | 'admin.settings.manage'
+  | 'admin.security.view'
+  | 'admin.audit.view'
+  | 'admin.ai_log.view'
+  | 'admin.knowledge.manage'
+  | 'admin.consent_library.manage'
+  | 'admin.nda.manage'
+  | 'admin.accounts.view'
+  | 'admin.accounts.manage'
+  | 'admin.clinics.view'
+  | 'admin.clinics.manage'
+  | 'admin.feedback.view'
+  | 'admin.feedback.manage'
+  | 'admin.credits.view'
+  | 'admin.credits.manage'
+  | 'admin.ai_spend.view'
+  | 'admin.ai_spend.manage'
+
 export interface SessionUser {
   id: string
   name: string
@@ -14,6 +39,10 @@ export interface SessionUser {
   role: Role
   initials: string
   subtitle: string
+  /** Admins only (null for lawyers). */
+  adminRole?: AdminRole | null
+  /** Admin permissions; empty for lawyers. */
+  permissions?: AdminPermission[]
 }
 
 // ---------- lawyer ----------

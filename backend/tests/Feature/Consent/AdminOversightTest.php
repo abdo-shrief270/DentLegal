@@ -51,7 +51,7 @@ class AdminOversightTest extends TestCase
     {
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/']);
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-oversight-admin@dentlegal.test', 'password' => 'password-123', 'name' => 'مشرف تجريبي']);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $admin->forceFill(['two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'two_factor_confirmed_at' => now()])->save();
         $this->app['auth']->forgetGuards();
         $this->actingAs($admin, 'web')->withSession([DashboardAuthController::PASSED => time()]);
@@ -224,7 +224,7 @@ class AdminOversightTest extends TestCase
         foreach (['overview', 'clinics', 'audit', 'settings'] as $view) {
             $this->getJson(self::BASE.'/'.$view)->assertOk();
             $log = AuditLog::query()->latest('id')->firstOrFail();
-            $this->assertSame(['dc.admin.viewed', $admin->id, 'admin', null, ['view' => $view]], [$log->action, $log->actor_id, $log->actor_role, $log->subject_id, $log->metadata], $view);
+            $this->assertSame(['dc.admin.viewed', $admin->id, 'super_admin', null, ['view' => $view]], [$log->action, $log->actor_id, $log->actor_role, $log->subject_id, $log->metadata], $view);
         }
         $this->getJson(self::BASE.'/audit?consent_number='.$this->number)->assertOk();
         $this->assertSame($before + 5, AuditLog::query()->count());
@@ -241,7 +241,7 @@ class AdminOversightTest extends TestCase
             ->assertOk()->assertExactJson(['data' => ['id' => $this->clinicA->id, 'is_demo' => true]]);
         $this->assertTrue((bool) $this->clinicA->fresh()->is_demo);
         $log = AuditLog::query()->where('action', 'dc.admin.clinic_demo_changed')->sole();
-        $this->assertSame([$admin->id, 'admin', $this->clinicA->id, ['is_demo' => true]], [$log->actor_id, $log->actor_role, $log->subject_id, $log->metadata]);
+        $this->assertSame([$admin->id, 'super_admin', $this->clinicA->id, ['is_demo' => true]], [$log->actor_id, $log->actor_role, $log->subject_id, $log->metadata]);
 
         // The same value again changes nothing and logs nothing.
         $this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => true])->assertOk();
@@ -267,7 +267,7 @@ class AdminOversightTest extends TestCase
         $this->assertContains($this->patchJson(self::BASE.'/clinics/'.$this->clinicA->id, ['is_demo' => true])->status(), [401, 403]);
         // An admin without the session's two-factor step is refused too.
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-oversight-2fa@dentlegal.test']);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->app['auth']->forgetGuards();
         Sanctum::actingAs($admin, ['*']);
         foreach ($paths as $path) {

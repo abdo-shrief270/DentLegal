@@ -145,7 +145,7 @@ class ConsentIsolationTest extends TestCase
     public function test_a_platform_admin_has_no_way_in(): void
     {
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-admin@dentlegal.test']);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->app['auth']->forgetGuards();
         Sanctum::actingAs($admin, ['*']);
 

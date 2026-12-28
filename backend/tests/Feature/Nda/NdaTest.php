@@ -21,7 +21,7 @@ class NdaTest extends TestCase
     {
         parent::setUp();
         $this->admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123']);
-        $this->admin->assignRole('admin');
+        $this->admin->assignRole('super_admin');
     }
 
     private function asAdmin(): void

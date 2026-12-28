@@ -39,7 +39,7 @@ class FeedbackAndStatsTest extends TestCase
     {
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123',
             'two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'two_factor_confirmed_at' => now()]);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/'])->actingAs($admin, 'web')->withSession([DashboardAuthController::PASSED => time()]);
     }

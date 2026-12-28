@@ -6,6 +6,8 @@ useHead({ title: 'تكاليف AI — DentLegal' })
 
 // Claude spend by day, use, model and dentist (ai_runs), and the daily limit that triggers the admins' alert.
 const api = useApi()
+const auth = useAuthStore()
+const canEditLimit = computed(() => auth.can('admin.ai_spend.manage'))
 const toast = useToast()
 const range = ref<InsightRange>('30d')
 const data = ref<AiCosts | null>(null)
@@ -115,7 +117,7 @@ function exportCsv() {
               <div class="h-full rounded-full transition-all" :class="meterClass" :style="{ width: `${usedPct}%` }" />
             </div>
           </div>
-          <div class="flex items-end gap-2">
+          <div v-if="canEditLimit" class="flex items-end gap-2">
             <div class="flex flex-1 flex-col gap-1">
               <label for="limit" class="text-[13px] font-semibold">الحد اليومي (دولار)</label>
               <InputNumber locale="en-US" v-model="limitInput" input-id="limit" @input="(e) => (limitInput = typeof e.value === 'number' ? e.value : null)" :min="1" :max="10000" :min-fraction-digits="0" :max-fraction-digits="2" prefix="$" fluid />

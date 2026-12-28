@@ -191,7 +191,7 @@ class PatientIsolationTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/dc/patients/{$this->patientId}", $headers)->assertOk();
 
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test']);
-        $admin->assignRole(Role::Admin->value);
+        $admin->assignRole(Role::SuperAdmin->value);
         app(SetUserActive::class)($admin, $this->doctor, false);
         $this->app['auth']->forgetGuards();
 
@@ -213,7 +213,7 @@ class PatientIsolationTest extends TestCase
     public function test_a_platform_admin_and_a_lawyer_are_refused(): void
     {
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test']);
-        $admin->assignRole(Role::Admin->value);
+        $admin->assignRole(Role::SuperAdmin->value);
         $lawyer = User::factory()->lawyer()->create();
 
         foreach ([$admin, $lawyer] as $user) {

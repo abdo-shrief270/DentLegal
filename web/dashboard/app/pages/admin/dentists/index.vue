@@ -5,6 +5,9 @@ definePageMeta({ layout: 'panel' })
 useHead({ title: 'الأطباء — DentLegal' })
 
 const api = useApi()
+const auth = useAuthStore()
+// Actions need admin.accounts.manage; finance admins see the list only.
+const canManage = computed(() => auth.can('admin.accounts.manage'))
 const toast = useToast()
 const confirm = useConfirm()
 
@@ -113,7 +116,7 @@ function toggle(row: DentistRow) {
     <PanelTopbar title="الأطباء المشاركون" crumb="لوحة الإدارة">
       <template #actions>
         <MockDataBadge />
-        <Button size="small" @click="inviteOpen = true"><AppIcon name="plus" :size="16" /> دعوة طبيب</Button>
+        <Button v-if="canManage" size="small" @click="inviteOpen = true"><AppIcon name="plus" :size="16" /> دعوة طبيب</Button>
       </template>
     </PanelTopbar>
 
@@ -153,9 +156,9 @@ function toggle(row: DentistRow) {
           <Column header="" class="w-px whitespace-nowrap">
             <template #body="{ data }">
               <div class="flex gap-1">
-                <Button v-if="data.status === 'invited'" size="small" text label="رمز جديد" @click="resend(data)" />
-                <Button v-if="data.status === 'active'" size="small" text label="رمز دخول جديد" @click="newAccessCode(data)" />
-                <Button size="small" text :severity="data.status === 'disabled' ? undefined : 'danger'" :label="data.status === 'disabled' ? 'تفعيل' : 'إيقاف'" @click="toggle(data)" />
+                <Button v-if="canManage && data.status === 'invited'" size="small" text label="رمز جديد" @click="resend(data)" />
+                <Button v-if="canManage && data.status === 'active'" size="small" text label="رمز دخول جديد" @click="newAccessCode(data)" />
+                <Button v-if="canManage" size="small" text :severity="data.status === 'disabled' ? undefined : 'danger'" :label="data.status === 'disabled' ? 'تفعيل' : 'إيقاف'" @click="toggle(data)" />
               </div>
             </template>
           </Column>

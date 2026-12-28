@@ -27,7 +27,7 @@ class AdminEvalRunTest extends TestCase
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/']);
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123',
             'two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'two_factor_confirmed_at' => now()]);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->actingAs($admin->refresh(), 'web')->withSession([DashboardAuthController::PASSED => time()]);
     }
 

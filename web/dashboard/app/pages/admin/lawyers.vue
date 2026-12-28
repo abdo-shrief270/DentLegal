@@ -5,6 +5,8 @@ definePageMeta({ layout: 'panel' })
 useHead({ title: 'المحامون — DentLegal' })
 
 const api = useApi()
+const auth = useAuthStore()
+const canManage = computed(() => auth.can('admin.accounts.manage'))
 const toast = useToast()
 const confirm = useConfirm()
 
@@ -73,7 +75,7 @@ function toggle(lawyer: LawyerRow) {
     <PanelTopbar title="المحامون المشاركون" crumb="لوحة الإدارة">
       <template #actions>
         <MockDataBadge />
-        <Button size="small" @click="inviteOpen = true"><AppIcon name="plus" :size="16" /> دعوة محامٍ</Button>
+        <Button v-if="canManage" size="small" @click="inviteOpen = true"><AppIcon name="plus" :size="16" /> دعوة محامٍ</Button>
       </template>
     </PanelTopbar>
 
@@ -96,7 +98,7 @@ function toggle(lawyer: LawyerRow) {
             <dt class="muted">معتمدة هذا الشهر</dt><dd class="m-0 font-semibold">{{ l.approvedThisMonth }}</dd>
             <dt class="muted">متوسط زمن المراجعة</dt><dd class="m-0 font-semibold">{{ l.avgReviewHours === null ? '—' : `${l.avgReviewHours} ساعة` }}</dd>
           </dl>
-          <div class="flex justify-end gap-1 border-t border-line pt-2">
+          <div v-if="canManage" class="flex justify-end gap-1 border-t border-line pt-2">
             <Button v-if="l.status === 'invited'" size="small" text label="رابط جديد" @click="resend(l)" />
             <Button size="small" text :severity="l.status === 'disabled' ? undefined : 'danger'" :label="l.status === 'disabled' ? 'تفعيل' : 'إيقاف'" @click="toggle(l)" />
           </div>

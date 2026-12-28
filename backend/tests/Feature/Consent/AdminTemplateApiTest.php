@@ -30,7 +30,7 @@ class AdminTemplateApiTest extends TestCase
         parent::setUp();
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/']);
         $this->admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-admin@dentlegal.test', 'password' => 'password-123']);
-        $this->admin->assignRole('admin');
+        $this->admin->assignRole('super_admin');
         $this->signIn($this->admin);
     }
 

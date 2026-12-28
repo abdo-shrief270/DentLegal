@@ -498,7 +498,7 @@ class OcrJobTest extends TestCase
         $this->getJson("/api/v1/dc/ocr/jobs/{$job->id}")->assertForbidden()->assertJsonPath('error.code', 'clinic_membership_required');
 
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'ocr-admin@dentlegal.test']);
-        $admin->assignRole(Role::Admin->value);
+        $admin->assignRole(Role::SuperAdmin->value);
         $this->app['auth']->forgetGuards();
         Sanctum::actingAs($admin, ['*']);
         $this->getJson("/api/v1/dc/ocr/jobs/{$job->id}", $this->headers())->assertForbidden();

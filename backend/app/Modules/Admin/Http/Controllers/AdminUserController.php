@@ -9,9 +9,11 @@ use App\Modules\Admin\Actions\IssueAccessCode;
 use App\Modules\Admin\Actions\ResendInvitation;
 use App\Modules\Admin\Actions\SetUserActive;
 use App\Modules\Credits\Models\CreditAccount;
+use App\Modules\Identity\Enums\AdminPermission;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\User;
+use App\Support\Api\ApiException;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -105,6 +107,7 @@ final class AdminUserController
 
     public function activate(Request $request, User $user, SetUserActive $set): JsonResponse
     {
+        $this->guardAdminTarget($request, $user);
         $set($this->admin($request), $user, true);
 
         return response()->json(['data' => ['id' => $user->id, 'status' => $user->status->value]]);
@@ -112,6 +115,7 @@ final class AdminUserController
 
     public function deactivate(Request $request, User $user, SetUserActive $set): JsonResponse
     {
+        $this->guardAdminTarget($request, $user);
         $set($this->admin($request), $user, false);
 
         return response()->json(['data' => ['id' => $user->id, 'status' => $user->status->value]]);
@@ -158,6 +162,14 @@ final class AdminUserController
             'status' => 'invited', 'invite_expired' => $i->expires_at->isPast(), 'in_review' => 0, 'approved_this_month' => 0, 'avg_review_hours' => null,
             'two_factor_enabled' => false,
         ];
+    }
+
+    /** Admin accounts are managed from «المشرفون والصلاحيات» only (admin.team.manage), never with the account permissions. */
+    private function guardAdminTarget(Request $request, User $user): void
+    {
+        if ($user->isAdmin() && ! $this->admin($request)->checkPermissionTo(AdminPermission::TeamManage->value)) {
+            throw ApiException::forbidden();
+        }
     }
 
     private function admin(Request $request): User

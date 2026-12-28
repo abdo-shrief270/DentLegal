@@ -113,7 +113,7 @@ class CitationSampleTest extends TestCase
         }
 
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123', 'two_factor_confirmed_at' => now()]);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->app['auth']->forgetGuards();
         $this->flushSession();
         $this->asLawyer($admin);

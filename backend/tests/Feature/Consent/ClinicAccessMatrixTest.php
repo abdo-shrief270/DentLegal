@@ -55,7 +55,7 @@ class ClinicAccessMatrixTest extends TestCase
         $disabled = User::factory()->dentist()->disabled()->create();
         $this->member($this->clinic, $disabled, MembershipRole::Owner);
         $platformAdmin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test']);
-        $platformAdmin->assignRole(Role::Admin->value);
+        $platformAdmin->assignRole(Role::SuperAdmin->value);
 
         $this->actors = [
             'owner' => $owner, 'admin' => $admin, 'doctor' => $this->doctor, 'staff_granted' => $granted, 'staff_plain' => $plain,

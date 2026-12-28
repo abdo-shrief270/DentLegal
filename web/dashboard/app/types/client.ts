@@ -1,15 +1,17 @@
 // The operations the dashboard needs from the backend (PROJECT1_PLAN.md §4.2).
 // Two implementations: the in-browser fake API (app/mocks/api.ts) and the Laravel client (app/services/http.ts).
 import type {
-  AiCosts, AiRunFilters, AiRunRow, AiRunSummary, EvalCandidate, EvalBatchInput, EvalCandidateInput, EvalComparison, EvalEstimate, EvalMultiComparison, EvalOverview, EvalRunDetail, EvalRunInput, EvalRunRow, LoadTestOverview, LoadTestParams, LoadTestRun, InsightRange, InviteDelivery, ReviewTimes, SpendLimit,
+  AdminRole, AiCosts, AiRunFilters, AiRunRow, AiRunSummary, EvalCandidate, EvalBatchInput, EvalCandidateInput, EvalComparison, EvalEstimate, EvalMultiComparison, EvalOverview, EvalRunDetail, EvalRunInput, EvalRunRow, LoadTestOverview, LoadTestParams, LoadTestRun, InsightRange, InviteDelivery, ReviewTimes, SpendLimit,
   AddonPack, AiEffort, AiSettings, AiUse, AiUseSetting, CitationSample, CreditLine, CreditSummary, DentistDetail, DentistProfilePatch, DentistRow, DraftContent, FeedbackRow, FeedbackStatus, InternalNote, KnowledgeChunk, KnowledgeSource,
   LawyerRow, RatingRow, ReviewDetail, ReviewListItem, ReviewTab, Role, SessionUser, SourceType, SourceVersion, StatsOverview,
 } from './api'
 import type { DcAdminApi } from './dc'
 import type { DcOversightApi } from './dcOversight'
 import type { NdaApi } from './nda'
+import type { TeamApi } from './team'
 
-export interface InviteInfo { name: string; email: string; role: Role }
+/** GET /invitations/{token}; admin invitations also carry the admin role (`role` stays `admin`). */
+export interface InviteInfo { name: string; email: string; role: Role; admin_role?: AdminRole | null; admin_role_label?: string | null }
 export interface TwoFactorSetup { secret: string; otpauthUrl: string; recoveryCodes: string[] }
 
 export interface DashboardApi {
@@ -99,6 +101,8 @@ export interface DashboardApi {
   dcOversight: DcOversightApi
   /** «اتفاقية عدم الإفصاح»: versions, publish, acceptances (/api/v1/admin/nda, docs/nda-api.md). */
   nda: NdaApi
+  /** «المشرفون والصلاحيات»: admin accounts and roles (/api/v1/admin/team, super admins). */
+  team: TeamApi
 }
 
 export class ApiError extends Error {

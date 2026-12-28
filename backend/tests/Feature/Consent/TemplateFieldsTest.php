@@ -206,7 +206,7 @@ class TemplateFieldsTest extends TestCase
 
         // The portal shows them read-only.
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-fields-admin@dentlegal.test', 'password' => 'password-123']);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $admin->forceFill(['two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'two_factor_confirmed_at' => now()])->save();
         $this->app['auth']->forgetGuards();
         $this->flushSession();

@@ -40,7 +40,7 @@ final class DashboardAuthController
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string', 'max:255']]);
         $user = User::query()->where('email', mb_strtolower($data['email']))->first();
-        $allowed = $user !== null && $user->status === UserStatus::Active && $user->hasAnyRole([Role::Lawyer->value, Role::Admin->value]);
+        $allowed = $user !== null && $user->status === UserStatus::Active && $user->hasAnyRole([Role::Lawyer->value, ...Role::adminValues()]);
         // Hash::check runs even for unknown emails, so timing doesn't tell which emails exist.
         $passwordOk = Hash::check($data['password'], $user->password ?? '$2y$12$'.str_repeat('a', 53));
         if (! $allowed || ! $passwordOk) {
@@ -130,7 +130,12 @@ final class DashboardAuthController
     {
         $invitation = $this->openInvitation($token);
 
-        return response()->json(['data' => ['name' => $invitation->name, 'email' => $invitation->email, 'role' => $invitation->role->value]]);
+        $role = $invitation->role;
+
+        return response()->json(['data' => [
+            'name' => $invitation->name, 'email' => $invitation->email, 'role' => $role->isAdmin() ? 'admin' : $role->value,
+            'admin_role' => $role->isAdmin() ? $role->value : null, 'admin_role_label' => $role->isAdmin() ? $role->label() : null,
+        ]]);
     }
 
     /** Sets the password from an invite link, signs the user in for enrolment and starts it (QR + recovery codes). */
@@ -164,7 +169,7 @@ final class DashboardAuthController
     private function openInvitation(string $token, bool $lock = false): Invitation
     {
         $query = Invitation::query()->open()->where('token_hash', hash('sha256', $token))
-            ->whereIn('role', [Role::Lawyer->value, Role::Admin->value])->whereNotNull('email');
+            ->whereIn('role', [Role::Lawyer->value, ...Role::adminValues()])->whereNotNull('email');
         $invitation = ($lock ? $query->lockForUpdate() : $query)->first();
         if ($invitation === null) {
             throw new ApiException(404, 'invitation_invalid', 'رابط الدعوة غير صالح أو منتهي الصلاحية.');
@@ -173,14 +178,24 @@ final class DashboardAuthController
         return $invitation;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * `role` stays `admin` for every admin role (the portal area); `admin_role` and `permissions` decide which admin
+     * pages the dashboard shows. The API checks the same permissions on every route.
+     *
+     * @return array<string, mixed>
+     */
     private function present(User $user, Request $request): array
     {
+        $adminRole = $user->adminRole();
+
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'role' => $user->hasRole(Role::Admin->value) ? 'admin' : 'lawyer',
+            'role' => $adminRole !== null ? 'admin' : 'lawyer',
+            'admin_role' => $adminRole?->value,
+            'admin_role_label' => $adminRole?->label(),
+            'permissions' => $user->adminPermissions(),
             'two_factor' => [
                 'enabled' => $user->two_factor_confirmed_at !== null,
                 'passed' => $request->session()->has(self::PASSED),

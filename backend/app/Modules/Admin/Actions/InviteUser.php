@@ -64,6 +64,27 @@ final class InviteUser
         ], $token);
     }
 
+    /** «دعوة مشرف» (super admins only): a one-time link like a lawyer's, for one admin role. */
+    public function admin(User $admin, string $name, string $email, Role $role): IssuedInvitation
+    {
+        if (! $role->isAdmin()) {
+            throw ApiException::invalidState('هذا ليس دورًا إداريًا.');
+        }
+        $email = mb_strtolower($email);
+        if (User::query()->withTrashed()->where('email', $email)->exists()) {
+            throw new ApiException(409, 'already_registered', 'هذا البريد مسجّل لحساب قائم.');
+        }
+        if (Invitation::query()->open()->where('email', $email)->exists()) {
+            throw new ApiException(409, 'already_invited', 'توجد دعوة سارية لهذا البريد. استخدم «إعادة إرسال الدعوة».');
+        }
+        $token = Str::random(48);
+
+        return $this->create($admin, [
+            'role' => $role, 'name' => $name, 'email' => $email, 'token_hash' => hash('sha256', $token),
+            'expires_at' => now()->addDays((int) config('dentlegal.invitations.dashboard_days')), 'meta' => [],
+        ], $token);
+    }
+
     /** @param array<string, mixed> $attributes */
     private function create(User $admin, array $attributes, string $secret): IssuedInvitation
     {

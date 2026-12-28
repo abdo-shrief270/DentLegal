@@ -181,7 +181,7 @@ class ReviewApiTest extends TestCase
     {
         // Admins and dentists are not reviewers; drafts not yet submitted don't exist for lawyers.
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123']);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->asLawyer($admin);
         $this->getJson($this->url())->assertForbidden();
 

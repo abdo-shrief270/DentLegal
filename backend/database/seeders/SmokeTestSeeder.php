@@ -41,7 +41,7 @@ class SmokeTestSeeder extends Seeder
 
         $lawyer = $this->account('LAWYER', Role::Lawyer, 'محامية الاختبار الآلي');
         LawyerProfile::query()->updateOrCreate(['user_id' => $lawyer->id], ['license_no' => 'TEST-0001', 'firm_name' => 'حساب اختبار']);
-        $this->account('ADMIN', Role::Admin, 'إدارة الاختبار الآلي');
+        $this->account('ADMIN', Role::SuperAdmin, 'إدارة الاختبار الآلي');
 
         $this->reviewCase();
         $this->command?->info('Smoke-test accounts ready and one case waiting for review.');

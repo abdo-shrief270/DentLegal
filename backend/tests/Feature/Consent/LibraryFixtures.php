@@ -81,7 +81,7 @@ trait LibraryFixtures
         $admin = User::query()->where('email', 'library-admin@dentlegal.test')->first();
         if ($admin === null) {
             $admin = User::factory()->create(['phone_e164' => null, 'email' => 'library-admin@dentlegal.test']);
-            $admin->assignRole('admin');
+            $admin->assignRole('super_admin');
         }
 
         return $admin;

@@ -1,12 +1,13 @@
 // Laravel API client (PROJECT1_PLAN.md §4.2). Sanctum SPA cookie mode: the session lives in an httpOnly
 // cookie; $fetch sends it with `credentials: 'include'` and Laravel's XSRF token header.
 // Every call matches the Laravel routes (backend/routes/web.php, backend/routes/api.php).
-import type { AddonPack, AiCosts, EvalCandidate, EvalCompareRow, EvalComparison, EvalEstimate, EvalMultiComparison, EvalMultiMetric, EvalItemResult, EvalOverview, EvalRunDetail, EvalRunRow, LoadTestOverview, LoadTestRun, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
+import type { AdminPermission, AdminRole, AddonPack, AiCosts, EvalCandidate, EvalCompareRow, EvalComparison, EvalEstimate, EvalMultiComparison, EvalMultiMetric, EvalItemResult, EvalOverview, EvalRunDetail, EvalRunRow, LoadTestOverview, LoadTestRun, ReviewTimes, SpendLimit, AiRunRow, AiSettings, AiUseSetting, AiRunSummary, CitationRef, CreditLine, CreditSummary, DentistDetail, InviteDelivery, CitationSample, DentistRow, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, RatingRow, ReviewDetail, ReviewListItem, Role, SessionUser, SourceVersion, StatsOverview } from '~/types/api'
 import type { DashboardApi, TwoFactorSetup } from '~/types/client'
 import { ApiError } from '~/types/client'
 import { createDcHttpApi } from './dc'
 import { createDcOversightHttpApi } from './dcOversight'
 import { createNdaHttpApi } from './nda'
+import { createTeamHttpApi } from './team'
 
 function xsrfToken(): string | undefined {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)
@@ -30,12 +31,16 @@ export function createHttpApi(baseURL: string): DashboardApi {
   const unwrap = async <T>(promise: Promise<{ data: T }>) => (await promise).data
 
   // Shapes returned by the Laravel dashboard auth routes (backend/routes/web.php).
-  interface ApiSessionUser { id: string; name: string | null; email: string; role: Role; two_factor: { enabled: boolean; passed: boolean } }
+  interface ApiSessionUser {
+    id: string; name: string | null; email: string; role: Role; two_factor: { enabled: boolean; passed: boolean }
+    admin_role?: AdminRole | null; admin_role_label?: string | null; permissions?: AdminPermission[]
+  }
   interface ApiTwoFactorSetup { secret: string; otpauth_uri: string; recovery_codes: string[] }
   const toSessionUser = (u: ApiSessionUser): SessionUser => {
     const name = u.name ?? u.email
     const initials = name.replace(/^(أ|م|د)\.\s*/, '').split(/\s+/).map((w) => w.replace(/^ال/, '')[0] ?? '').join('').slice(0, 2)
-    return { id: u.id, name, email: u.email, role: u.role, initials, subtitle: u.role === 'admin' ? 'إدارة المنصة' : 'محامٍ مراجِع' }
+    const subtitle = u.role === 'admin' ? (u.admin_role_label ?? 'إدارة المنصة') : 'محامٍ مراجِع'
+    return { id: u.id, name, email: u.email, role: u.role, initials, subtitle, adminRole: u.admin_role ?? null, permissions: u.permissions ?? [] }
   }
   // Lawyer and admin payloads are snake_case (Laravel); the dashboard types are camelCase.
   const camel = (v: unknown): unknown => Array.isArray(v) ? v.map(camel)
@@ -231,5 +236,6 @@ export function createHttpApi(baseURL: string): DashboardApi {
     dc: createDcHttpApi(request),
     dcOversight: createDcOversightHttpApi(request),
     nda: createNdaHttpApi(request),
+    team: createTeamHttpApi(request),
   }
 }

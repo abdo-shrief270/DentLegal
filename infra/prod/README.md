@@ -75,7 +75,9 @@ As root on a fresh Ubuntu 24.04 VPS:
     docker compose exec app php artisan dentlegal:invite-admin admin@<domain> "اسم المدير"
     ```
 
-    The second command prints a one-time link; send it to the admin privately. They set a password and enrol
+    The second command prints a one-time link for a super admin (`--role=content_admin`, `support_admin`,
+    `finance_admin` or `auditor` for another admin role); send it to the admin privately. Admin roles (Dec 2026):
+    the release migration turns every existing `admin` into `super_admin` on deploy; re-running RoleSeeder is safe. They set a password and enrol
     two-factor, then invite the lawyers and dentists from the portal. Finally index the sources in «قاعدة المعرفة» and
     install the cron entries from `infra/ops/README.md`.
 

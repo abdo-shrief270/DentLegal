@@ -6,6 +6,8 @@ useHead({ title: 'باقات النقاط — DentLegal' })
 
 // Add-on packs admins grant from a dentist's page after payment outside the app. Packs are deactivated, never deleted.
 const api = useApi()
+const auth = useAuthStore()
+const canManage = computed(() => auth.can('admin.credits.manage'))
 const toast = useToast()
 const packs = ref<AddonPack[]>([])
 const loading = ref(true)
@@ -66,7 +68,7 @@ async function toggle(pack: AddonPack) {
     <PanelTopbar title="باقات النقاط" crumb="لوحة الإدارة">
       <template #actions>
         <MockDataBadge />
-        <Button size="small" @click="open(null)"><AppIcon name="plus" :size="16" /> باقة جديدة</Button>
+        <Button v-if="canManage" size="small" @click="open(null)"><AppIcon name="plus" :size="16" /> باقة جديدة</Button>
       </template>
     </PanelTopbar>
 
@@ -88,8 +90,8 @@ async function toggle(pack: AddonPack) {
           <Column header="" class="w-px whitespace-nowrap">
             <template #body="{ data }">
               <div class="flex gap-1">
-                <Button size="small" text label="تعديل" @click="open(data)" />
-                <Button size="small" text :severity="data.active ? 'danger' : undefined" :label="data.active ? 'إيقاف' : 'تفعيل'" @click="toggle(data)" />
+                <Button v-if="canManage" size="small" text label="تعديل" @click="open(data)" />
+                <Button v-if="canManage" size="small" text :severity="data.active ? 'danger' : undefined" :label="data.active ? 'إيقاف' : 'تفعيل'" @click="toggle(data)" />
               </div>
             </template>
           </Column>

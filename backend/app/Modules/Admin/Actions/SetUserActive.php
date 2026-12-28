@@ -7,10 +7,14 @@ namespace App\Modules\Admin\Actions;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Support\AdminTeam;
 use App\Support\Api\ApiException;
 use Illuminate\Support\Facades\DB;
 
-/** «إيقاف / تفعيل»: deactivation revokes every API token and dashboard session at once (S7.1). */
+/**
+ * «إيقاف / تفعيل»: deactivation revokes every API token and dashboard session at once (S7.1). The last active super
+ * admin can never be deactivated.
+ */
 final class SetUserActive
 {
     public function __construct(private readonly AuditLogger $audit) {}
@@ -25,6 +29,9 @@ final class SetUserActive
         }
 
         return DB::transaction(function () use ($admin, $user, $active): User {
+            if (! $active) {
+                AdminTeam::assertNotLastSuperAdmin($user);
+            }
             $user->forceFill(['status' => $active ? UserStatus::Active : UserStatus::Disabled])->save();
             if (! $active) {
                 $user->tokens()->delete();

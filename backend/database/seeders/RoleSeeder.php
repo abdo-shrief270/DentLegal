@@ -2,19 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Modules\Identity\Enums\Role as RoleEnum;
+use App\Modules\Identity\Support\AdminAccess;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
 
-/** Roles are part of the schema: run in every environment (migrate --seed, and in tests). */
+/**
+ * Roles and admin permissions are part of the schema: run in every environment (migrate --seed, and in tests).
+ * Idempotent; also moves any remaining legacy `admin` user to super_admin.
+ */
 class RoleSeeder extends Seeder
 {
     public function run(): void
     {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        foreach (RoleEnum::cases() as $role) {
-            Role::findOrCreate($role->value, 'web');
-        }
+        AdminAccess::sync();
     }
 }

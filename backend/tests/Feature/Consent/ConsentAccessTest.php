@@ -219,7 +219,7 @@ class ConsentAccessTest extends TestCase
 
         $lawyer = User::factory()->lawyer()->create();
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test']);
-        $admin->assignRole(Role::Admin->value);
+        $admin->assignRole(Role::SuperAdmin->value);
         foreach ([$lawyer, $admin] as $user) {
             // Whatever abilities the token claims, the role decides.
             foreach ([['dentist'], ['clinic_staff'], ['*']] as $abilities) {

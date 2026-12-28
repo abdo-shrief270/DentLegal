@@ -1,12 +1,18 @@
 // Synthetic demo data for the fake API. Fictional people and cases only — no real patient data.
 // Cases, lawyers and regulation excerpts are taken from the approved prototype (site/prototype/js/data.js).
 import type { EvalCandidate, AddonPack, AiRunRow, AiSettings, CaseDocumentRef, CitationSample, CreditCall, CreditLine, CreditOperation, DentistRow, DraftContent, DraftVersion, FeedbackRow, InternalNote, KnowledgeChunk, KnowledgeSource, LawyerRow, QualityCheck, RatingRow, RetrievedSource, ReviewDetail, SessionUser } from '~/types/api'
+import { ROLE_PERMISSIONS } from '~/utils/permissions'
 
 export const DEMO_NOW = '2026-12-20T09:30:00+03:00'
 
 export const DEMO_USERS: SessionUser[] = [
   { id: 'L-07', name: 'أ. سارة العتيبي', email: 'sara@dentlegal.test', role: 'lawyer', initials: 'سع', subtitle: 'محامية مراجِعة · ترخيص 44/1203' },
-  { id: 'A-01', name: 'م. نورة الشهري', email: 'noura@dentlegal.test', role: 'admin', initials: 'نش', subtitle: 'مديرة المنصة' },
+  { id: 'A-01', name: 'م. نورة الشهري', email: 'noura@dentlegal.test', role: 'admin', initials: 'نش', subtitle: 'مشرف عام', adminRole: 'super_admin', permissions: ROLE_PERMISSIONS.super_admin },
+  // One account per narrower admin role, to try the permission-based sidebar in mock mode.
+  { id: 'A-02', name: 'أ. هند القحطاني', email: 'content@dentlegal.test', role: 'admin', initials: 'هق', subtitle: 'مشرف المحتوى', adminRole: 'content_admin', permissions: ROLE_PERMISSIONS.content_admin },
+  { id: 'A-03', name: 'أ. ماجد الغامدي', email: 'support@dentlegal.test', role: 'admin', initials: 'مغ', subtitle: 'مشرف الدعم', adminRole: 'support_admin', permissions: ROLE_PERMISSIONS.support_admin },
+  { id: 'A-04', name: 'أ. ليلى الزهراني', email: 'finance@dentlegal.test', role: 'admin', initials: 'لز', subtitle: 'مشرف المالية', adminRole: 'finance_admin', permissions: ROLE_PERMISSIONS.finance_admin },
+  { id: 'A-05', name: 'أ. سعد المطيري', email: 'auditor@dentlegal.test', role: 'admin', initials: 'سم', subtitle: 'مدقق (قراءة فقط)', adminRole: 'auditor', permissions: ROLE_PERMISSIONS.auditor },
 ]
 
 export const DEMO_2FA_CODE = '123456'

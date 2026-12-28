@@ -6,6 +6,8 @@ definePageMeta({ layout: 'panel' })
 // One dentist: profile (editable), AI credits (one-time allowance + add-ons), and where every credit went.
 const route = useRoute()
 const api = useApi()
+const auth = useAuthStore()
+const canGrant = computed(() => auth.can('admin.credits.manage'))
 const toast = useToast()
 const id = computed(() => String(route.params.id))
 
@@ -181,7 +183,7 @@ function exportCsv() {
         <section class="card">
           <div class="card-head">
             <h3>الملف الشخصي</h3>
-            <Button size="small" text @click="openEdit"><AppIcon name="pen" :size="15" /> تعديل</Button>
+            <Button v-if="auth.can('admin.accounts.manage')" size="small" text @click="openEdit"><AppIcon name="pen" :size="15" /> تعديل</Button>
           </div>
           <dl class="profile">
             <dt>الحالة</dt><dd><span class="badge" :class="USER_STATUS[dentist.status as UserStatus].cls">{{ USER_STATUS[dentist.status as UserStatus].label }}</span></dd>
@@ -200,8 +202,8 @@ function exportCsv() {
           <div class="card-head">
             <h3>نقاط AI</h3>
             <div class="flex gap-2">
-              <Button size="small" severity="secondary" outlined @click="openAllowance">تعديل الرصيد الأساسي</Button>
-              <Button size="small" @click="openAddon"><AppIcon name="plus" :size="15" /> إضافة رصيد</Button>
+              <Button v-if="canGrant" size="small" severity="secondary" outlined @click="openAllowance">تعديل الرصيد الأساسي</Button>
+              <Button v-if="canGrant" size="small" @click="openAddon"><AppIcon name="plus" :size="15" /> إضافة رصيد</Button>
             </div>
           </div>
           <div class="grid gap-4 sm:grid-cols-2">

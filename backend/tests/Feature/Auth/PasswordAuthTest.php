@@ -26,7 +26,7 @@ class PasswordAuthTest extends TestCase
         parent::setUp();
         config(['mail.default' => 'log', 'dentlegal.sms.driver' => 'log']); // production without providers
         $this->admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123', 'two_factor_confirmed_at' => now()]);
-        $this->admin->assignRole('admin');
+        $this->admin->assignRole('super_admin');
     }
 
     private function asAdmin(): void

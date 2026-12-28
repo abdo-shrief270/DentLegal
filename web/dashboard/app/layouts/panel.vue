@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ADMIN_NAV, LAWYER_NAV } from '~/utils/nav'
+import { ADMIN_NAV, LAWYER_NAV, navForPermissions } from '~/utils/nav'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const drawerOpen = ref(false)
 
-const groups = computed(() => (auth.role === 'admin' ? ADMIN_NAV : LAWYER_NAV))
+// Admins see the pages their permissions open (the API checks the same permissions).
+const groups = computed(() => (auth.role === 'admin' ? navForPermissions(ADMIN_NAV, auth.permissions) : LAWYER_NAV))
 
 watch(() => route.fullPath, () => { drawerOpen.value = false })
 

@@ -6,6 +6,7 @@ use App\Modules\Admin\Http\Controllers\AdminEvalRunController;
 use App\Modules\Admin\Http\Controllers\AdminInsightsController;
 use App\Modules\Admin\Http\Controllers\AdminKnowledgeController;
 use App\Modules\Admin\Http\Controllers\AdminLoadTestController;
+use App\Modules\Admin\Http\Controllers\AdminTeamController;
 use App\Modules\Admin\Http\Controllers\AdminUserController;
 use App\Modules\Ai\Http\Controllers\AdminAiSettingsController;
 use App\Modules\Cases\Http\Controllers\CaseController;
@@ -40,6 +41,7 @@ use App\Modules\Documents\Http\Controllers\DocumentViewController;
 use App\Modules\Feedback\Http\Controllers\AdminFeedbackController;
 use App\Modules\Feedback\Http\Controllers\AdminStatsController;
 use App\Modules\Feedback\Http\Controllers\DentistFeedbackController;
+use App\Modules\Identity\Enums\AdminPermission;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\OtpController;
 use App\Modules\Identity\Http\Controllers\PasswordAuthController;
@@ -249,101 +251,111 @@ Route::prefix('v1/lawyer')->middleware(['auth:sanctum', 'two_factor', 'role:lawy
     Route::get('documents/{document}/view-url', [DocumentViewController::class, 'forLawyer'])->whereUuid('document')->name('lawyer.documents.view-url');
 });
 
-// Admin: dashboard cookie session with two-factor checked in this session.
-Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', 'role:admin', 'throttle:dashboard'])->group(function (): void {
-    Route::get('dentists', [AdminUserController::class, 'dentists'])->name('admin.dentists.index');
-    Route::post('dentists', [AdminUserController::class, 'inviteDentist'])->name('admin.dentists.invite');
-    Route::get('lawyers', [AdminUserController::class, 'lawyers'])->name('admin.lawyers.index');
-    Route::post('lawyers', [AdminUserController::class, 'inviteLawyer'])->name('admin.lawyers.invite');
-    Route::get('dentists/{id}', [AdminDentistController::class, 'show'])->whereUuid('id')->name('admin.dentists.show');
-    Route::patch('dentists/{id}', [AdminDentistController::class, 'update'])->whereUuid('id')->name('admin.dentists.update');
-    Route::put('dentists/{id}/credits/allowance', [AdminDentistController::class, 'setAllowance'])->whereUuid('id')->name('admin.dentists.allowance');
-    Route::post('dentists/{id}/credits/addons', [AdminDentistController::class, 'grantAddon'])->whereUuid('id')->name('admin.dentists.addons');
-    Route::get('dentists/{id}/credits/history', [AdminDentistController::class, 'history'])->whereUuid('id')->name('admin.dentists.credits');
-    Route::get('addon-packs', [AdminAddonPackController::class, 'index'])->name('admin.packs.index');
-    Route::post('addon-packs', [AdminAddonPackController::class, 'store'])->name('admin.packs.store');
-    Route::patch('addon-packs/{pack}', [AdminAddonPackController::class, 'update'])->whereUuid('pack')->name('admin.packs.update');
-    Route::post('users/{id}/resend-invite', [AdminUserController::class, 'resendInvite'])->whereUuid('id')->name('admin.users.resend');
-    Route::post('users/{user}/activate', [AdminUserController::class, 'activate'])->whereUuid('user')->name('admin.users.activate');
-    Route::post('users/{user}/access-code', [AdminUserController::class, 'accessCode'])->whereUuid('user')->name('admin.users.access-code');
-    Route::post('users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereUuid('user')->name('admin.users.deactivate');
+// Admin: dashboard cookie session with two-factor checked in this session. Every admin role has `admin.access`;
+// each route also requires the permission of its area (AdminPermission, docs/admin-guide-ar.md «المشرفون والصلاحيات»).
+Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), 'throttle:dashboard'])->group(function (): void {
+    Route::get('dentists', [AdminUserController::class, 'dentists'])->name('admin.dentists.index')->middleware(AdminPermission::AccountsView->middleware());
+    Route::post('dentists', [AdminUserController::class, 'inviteDentist'])->name('admin.dentists.invite')->middleware(AdminPermission::AccountsManage->middleware());
+    Route::get('lawyers', [AdminUserController::class, 'lawyers'])->name('admin.lawyers.index')->middleware(AdminPermission::AccountsView->middleware());
+    Route::post('lawyers', [AdminUserController::class, 'inviteLawyer'])->name('admin.lawyers.invite')->middleware(AdminPermission::AccountsManage->middleware());
+    Route::get('dentists/{id}', [AdminDentistController::class, 'show'])->whereUuid('id')->name('admin.dentists.show')->middleware(AdminPermission::AccountsView->middleware());
+    Route::patch('dentists/{id}', [AdminDentistController::class, 'update'])->whereUuid('id')->name('admin.dentists.update')->middleware(AdminPermission::AccountsManage->middleware());
+    Route::put('dentists/{id}/credits/allowance', [AdminDentistController::class, 'setAllowance'])->whereUuid('id')->name('admin.dentists.allowance')->middleware(AdminPermission::CreditsManage->middleware());
+    Route::post('dentists/{id}/credits/addons', [AdminDentistController::class, 'grantAddon'])->whereUuid('id')->name('admin.dentists.addons')->middleware(AdminPermission::CreditsManage->middleware());
+    Route::get('dentists/{id}/credits/history', [AdminDentistController::class, 'history'])->whereUuid('id')->name('admin.dentists.credits')->middleware(AdminPermission::CreditsView->middleware());
+    Route::get('addon-packs', [AdminAddonPackController::class, 'index'])->name('admin.packs.index')->middleware(AdminPermission::CreditsView->middleware());
+    Route::post('addon-packs', [AdminAddonPackController::class, 'store'])->name('admin.packs.store')->middleware(AdminPermission::CreditsManage->middleware());
+    Route::patch('addon-packs/{pack}', [AdminAddonPackController::class, 'update'])->whereUuid('pack')->name('admin.packs.update')->middleware(AdminPermission::CreditsManage->middleware());
+    Route::post('users/{id}/resend-invite', [AdminUserController::class, 'resendInvite'])->whereUuid('id')->name('admin.users.resend')->middleware(AdminPermission::AccountsManage->middleware());
+    Route::post('users/{user}/activate', [AdminUserController::class, 'activate'])->whereUuid('user')->name('admin.users.activate')->middleware(AdminPermission::AccountsManage->middleware());
+    Route::post('users/{user}/access-code', [AdminUserController::class, 'accessCode'])->whereUuid('user')->name('admin.users.access-code')->middleware(AdminPermission::AccountsManage->middleware());
+    Route::post('users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereUuid('user')->name('admin.users.deactivate')->middleware(AdminPermission::AccountsManage->middleware());
 
-    Route::get('ratings', [AdminFeedbackController::class, 'ratings'])->name('admin.ratings');
-    Route::get('feedback', [AdminFeedbackController::class, 'feedback'])->name('admin.feedback');
-    Route::patch('feedback/{id}', [AdminFeedbackController::class, 'setStatus'])->whereUuid('id')->name('admin.feedback.status');
+    Route::get('ratings', [AdminFeedbackController::class, 'ratings'])->name('admin.ratings')->middleware(AdminPermission::FeedbackView->middleware());
+    Route::get('feedback', [AdminFeedbackController::class, 'feedback'])->name('admin.feedback')->middleware(AdminPermission::FeedbackView->middleware());
+    Route::patch('feedback/{id}', [AdminFeedbackController::class, 'setStatus'])->whereUuid('id')->name('admin.feedback.status')->middleware(AdminPermission::FeedbackManage->middleware());
     Route::get('stats/overview', [AdminStatsController::class, 'overview'])->name('admin.stats');
-    Route::get('ai-runs', [AdminAiRunController::class, 'index'])->name('admin.ai-runs');
-    Route::get('ai-settings', [AdminAiSettingsController::class, 'index'])->name('admin.ai-settings');
-    Route::put('ai-settings/{use}', [AdminAiSettingsController::class, 'update'])->where('use', '[a-z_]+')->name('admin.ai-settings.update');
-    Route::get('ai-costs', [AdminInsightsController::class, 'costs'])->name('admin.ai-costs');
-    Route::get('ai-spend-limit', [AdminInsightsController::class, 'spendLimit'])->name('admin.ai-spend-limit');
-    Route::put('ai-spend-limit', [AdminInsightsController::class, 'updateSpendLimit'])->name('admin.ai-spend-limit.update');
-    Route::get('stats/review-times', [AdminInsightsController::class, 'reviewTimes'])->name('admin.stats.review-times');
-    Route::get('eval-candidates', [AdminEvalCandidateController::class, 'index'])->name('admin.eval-candidates');
-    Route::post('eval-candidates', [AdminEvalCandidateController::class, 'store'])->name('admin.eval-candidates.store');
-    Route::get('eval-candidates/export', [AdminEvalCandidateController::class, 'export'])->name('admin.eval-candidates.export');
-    Route::delete('eval-candidates/{id}', [AdminEvalCandidateController::class, 'destroy'])->whereUuid('id')->name('admin.eval-candidates.destroy');
-    Route::get('evals', [AdminEvalRunController::class, 'index'])->name('admin.evals.index');
-    Route::get('evals/estimate', [AdminEvalRunController::class, 'estimate'])->name('admin.evals.estimate');
-    Route::get('evals/compare', [AdminEvalRunController::class, 'compare'])->name('admin.evals.compare');
-    Route::post('evals', [AdminEvalRunController::class, 'store'])->name('admin.evals.store');
-    Route::get('evals/compare-many', [AdminEvalRunController::class, 'compareMany'])->name('admin.evals.compare-many');
-    Route::post('evals/batches', [AdminEvalRunController::class, 'storeBatch'])->name('admin.evals.batches.store');
-    Route::post('evals/batches/{batch}/cancel', [AdminEvalRunController::class, 'cancelBatch'])->whereUuid('batch')->name('admin.evals.batches.cancel');
-    Route::get('evals/{id}', [AdminEvalRunController::class, 'show'])->whereUuid('id')->name('admin.evals.show');
-    Route::get('load-tests', [AdminLoadTestController::class, 'index'])->name('admin.load-tests.index');
-    Route::post('load-tests', [AdminLoadTestController::class, 'store'])->name('admin.load-tests.store');
-    Route::get('load-tests/{id}', [AdminLoadTestController::class, 'show'])->whereUuid('id')->name('admin.load-tests.show');
+    Route::get('ai-runs', [AdminAiRunController::class, 'index'])->name('admin.ai-runs')->middleware(AdminPermission::AiLogView->middleware());
+    Route::get('ai-settings', [AdminAiSettingsController::class, 'index'])->name('admin.ai-settings')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::put('ai-settings/{use}', [AdminAiSettingsController::class, 'update'])->where('use', '[a-z_]+')->name('admin.ai-settings.update')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('ai-costs', [AdminInsightsController::class, 'costs'])->name('admin.ai-costs')->middleware(AdminPermission::AiSpendView->middleware());
+    Route::get('ai-spend-limit', [AdminInsightsController::class, 'spendLimit'])->name('admin.ai-spend-limit')->middleware(AdminPermission::AiSpendView->middleware());
+    Route::put('ai-spend-limit', [AdminInsightsController::class, 'updateSpendLimit'])->name('admin.ai-spend-limit.update')->middleware(AdminPermission::AiSpendManage->middleware());
+    Route::get('stats/review-times', [AdminInsightsController::class, 'reviewTimes'])->name('admin.stats.review-times')->middleware(AdminPermission::FeedbackView->middleware());
+    Route::get('eval-candidates', [AdminEvalCandidateController::class, 'index'])->name('admin.eval-candidates')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::post('eval-candidates', [AdminEvalCandidateController::class, 'store'])->name('admin.eval-candidates.store')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('eval-candidates/export', [AdminEvalCandidateController::class, 'export'])->name('admin.eval-candidates.export')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::delete('eval-candidates/{id}', [AdminEvalCandidateController::class, 'destroy'])->whereUuid('id')->name('admin.eval-candidates.destroy')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('evals', [AdminEvalRunController::class, 'index'])->name('admin.evals.index')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('evals/estimate', [AdminEvalRunController::class, 'estimate'])->name('admin.evals.estimate')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('evals/compare', [AdminEvalRunController::class, 'compare'])->name('admin.evals.compare')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::post('evals', [AdminEvalRunController::class, 'store'])->name('admin.evals.store')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('evals/compare-many', [AdminEvalRunController::class, 'compareMany'])->name('admin.evals.compare-many')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::post('evals/batches', [AdminEvalRunController::class, 'storeBatch'])->name('admin.evals.batches.store')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::post('evals/batches/{batch}/cancel', [AdminEvalRunController::class, 'cancelBatch'])->whereUuid('batch')->name('admin.evals.batches.cancel')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('evals/{id}', [AdminEvalRunController::class, 'show'])->whereUuid('id')->name('admin.evals.show')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('load-tests', [AdminLoadTestController::class, 'index'])->name('admin.load-tests.index')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::post('load-tests', [AdminLoadTestController::class, 'store'])->name('admin.load-tests.store')->middleware(AdminPermission::SettingsManage->middleware());
+    Route::get('load-tests/{id}', [AdminLoadTestController::class, 'show'])->whereUuid('id')->name('admin.load-tests.show')->middleware(AdminPermission::SettingsManage->middleware());
 
-    Route::get('knowledge/sources', [AdminKnowledgeController::class, 'sources'])->name('admin.knowledge.sources');
-    Route::post('knowledge/sources/{source}/versions', [AdminKnowledgeController::class, 'upload'])->where('source', 'new|[0-9a-fA-F-]{36}')->name('admin.knowledge.upload');
-    Route::get('knowledge/versions/{version}', [AdminKnowledgeController::class, 'version'])->whereUuid('version')->name('admin.knowledge.version');
-    Route::get('knowledge/versions/{version}/chunks', [AdminKnowledgeController::class, 'chunks'])->whereUuid('version')->name('admin.knowledge.chunks');
-    Route::post('knowledge/versions/{version}/publish', [AdminKnowledgeController::class, 'publish'])->whereUuid('version')->name('admin.knowledge.publish');
-    Route::post('knowledge/versions/{version}/archive', [AdminKnowledgeController::class, 'archive'])->whereUuid('version')->name('admin.knowledge.archive');
-    Route::post('knowledge/versions/{version}/reindex', [AdminKnowledgeController::class, 'reindex'])->whereUuid('version')->name('admin.knowledge.reindex');
-    Route::delete('knowledge/versions/{version}', [AdminKnowledgeController::class, 'destroy'])->whereUuid('version')->name('admin.knowledge.destroy');
+    Route::get('knowledge/sources', [AdminKnowledgeController::class, 'sources'])->name('admin.knowledge.sources')->middleware(AdminPermission::KnowledgeManage->middleware());
+    Route::post('knowledge/sources/{source}/versions', [AdminKnowledgeController::class, 'upload'])->where('source', 'new|[0-9a-fA-F-]{36}')->name('admin.knowledge.upload')->middleware(AdminPermission::KnowledgeManage->middleware());
+    Route::get('knowledge/versions/{version}', [AdminKnowledgeController::class, 'version'])->whereUuid('version')->name('admin.knowledge.version')->middleware(AdminPermission::KnowledgeManage->middleware());
+    Route::get('knowledge/versions/{version}/chunks', [AdminKnowledgeController::class, 'chunks'])->whereUuid('version')->name('admin.knowledge.chunks')->middleware(AdminPermission::KnowledgeManage->middleware());
+    Route::post('knowledge/versions/{version}/publish', [AdminKnowledgeController::class, 'publish'])->whereUuid('version')->name('admin.knowledge.publish')->middleware(AdminPermission::KnowledgeManage->middleware());
+    Route::post('knowledge/versions/{version}/archive', [AdminKnowledgeController::class, 'archive'])->whereUuid('version')->name('admin.knowledge.archive')->middleware(AdminPermission::KnowledgeManage->middleware());
+    Route::post('knowledge/versions/{version}/reindex', [AdminKnowledgeController::class, 'reindex'])->whereUuid('version')->name('admin.knowledge.reindex')->middleware(AdminPermission::KnowledgeManage->middleware());
+    Route::delete('knowledge/versions/{version}', [AdminKnowledgeController::class, 'destroy'])->whereUuid('version')->name('admin.knowledge.destroy')->middleware(AdminPermission::KnowledgeManage->middleware());
+
+    // «المشرفون والصلاحيات» (docs/admin-guide-ar.md): admin accounts and roles, super admins only.
+    Route::get('team', [AdminTeamController::class, 'index'])->name('admin.team.index')->middleware(AdminPermission::TeamManage->middleware());
+    Route::post('team/invitations', [AdminTeamController::class, 'invite'])->name('admin.team.invite')->middleware(AdminPermission::TeamManage->middleware());
+    Route::post('team/invitations/{id}/resend', [AdminTeamController::class, 'resendInvite'])->whereUuid('id')->name('admin.team.resend')->middleware(AdminPermission::TeamManage->middleware());
+    Route::post('team/invitations/{id}/revoke', [AdminTeamController::class, 'revokeInvite'])->whereUuid('id')->name('admin.team.revoke')->middleware(AdminPermission::TeamManage->middleware());
+    Route::patch('team/{user}/role', [AdminTeamController::class, 'changeRole'])->whereUuid('user')->name('admin.team.role')->middleware(AdminPermission::TeamManage->middleware());
+    Route::post('team/{user}/disable', [AdminTeamController::class, 'disable'])->whereUuid('user')->name('admin.team.disable')->middleware(AdminPermission::TeamManage->middleware());
+    Route::post('team/{user}/enable', [AdminTeamController::class, 'enable'])->whereUuid('user')->name('admin.team.enable')->middleware(AdminPermission::TeamManage->middleware());
 
     // «اتفاقية عدم الإفصاح» (docs/nda-api.md): one draft at a time; publishing makes every dentist accept again.
-    Route::get('nda/versions', [AdminNdaController::class, 'index'])->name('admin.nda.index');
-    Route::post('nda/versions', [AdminNdaController::class, 'store'])->name('admin.nda.store');
-    Route::patch('nda/versions/{ndaVersion}', [AdminNdaController::class, 'update'])->whereUuid('ndaVersion')->name('admin.nda.update');
-    Route::delete('nda/versions/{ndaVersion}', [AdminNdaController::class, 'destroy'])->whereUuid('ndaVersion')->name('admin.nda.destroy');
-    Route::post('nda/versions/{ndaVersion}/publish', [AdminNdaController::class, 'publish'])->whereUuid('ndaVersion')->name('admin.nda.publish');
-    Route::get('nda/acceptances', [AdminNdaController::class, 'acceptances'])->name('admin.nda.acceptances');
+    Route::get('nda/versions', [AdminNdaController::class, 'index'])->name('admin.nda.index')->middleware(AdminPermission::NdaManage->middleware());
+    Route::post('nda/versions', [AdminNdaController::class, 'store'])->name('admin.nda.store')->middleware(AdminPermission::NdaManage->middleware());
+    Route::patch('nda/versions/{ndaVersion}', [AdminNdaController::class, 'update'])->whereUuid('ndaVersion')->name('admin.nda.update')->middleware(AdminPermission::NdaManage->middleware());
+    Route::delete('nda/versions/{ndaVersion}', [AdminNdaController::class, 'destroy'])->whereUuid('ndaVersion')->name('admin.nda.destroy')->middleware(AdminPermission::NdaManage->middleware());
+    Route::post('nda/versions/{ndaVersion}/publish', [AdminNdaController::class, 'publish'])->whereUuid('ndaVersion')->name('admin.nda.publish')->middleware(AdminPermission::NdaManage->middleware());
+    Route::get('nda/acceptances', [AdminNdaController::class, 'acceptances'])->name('admin.nda.acceptances')->middleware(AdminPermission::NdaManage->middleware());
 });
 
 // Admin: the Dental Consent template library (docs/dental-consent-api.md §6), same protection as the admin routes above.
-Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:admin', 'throttle:dashboard'])->group(function (): void {
-    Route::get('specialties', [AdminCatalogueController::class, 'specialties'])->name('admin.dc.specialties.index');
-    Route::post('specialties', [AdminCatalogueController::class, 'storeSpecialty'])->name('admin.dc.specialties.store');
-    Route::patch('specialties/{specialty}', [AdminCatalogueController::class, 'updateSpecialty'])->whereUuid('specialty')->name('admin.dc.specialties.update');
-    Route::get('procedures', [AdminCatalogueController::class, 'procedures'])->name('admin.dc.procedures.index');
-    Route::post('procedures', [AdminCatalogueController::class, 'storeProcedure'])->name('admin.dc.procedures.store');
-    Route::patch('procedures/{procedure}', [AdminCatalogueController::class, 'updateProcedure'])->whereUuid('procedure')->name('admin.dc.procedures.update');
+Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), 'throttle:dashboard'])->group(function (): void {
+    Route::get('specialties', [AdminCatalogueController::class, 'specialties'])->name('admin.dc.specialties.index')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('specialties', [AdminCatalogueController::class, 'storeSpecialty'])->name('admin.dc.specialties.store')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::patch('specialties/{specialty}', [AdminCatalogueController::class, 'updateSpecialty'])->whereUuid('specialty')->name('admin.dc.specialties.update')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::get('procedures', [AdminCatalogueController::class, 'procedures'])->name('admin.dc.procedures.index')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('procedures', [AdminCatalogueController::class, 'storeProcedure'])->name('admin.dc.procedures.store')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::patch('procedures/{procedure}', [AdminCatalogueController::class, 'updateProcedure'])->whereUuid('procedure')->name('admin.dc.procedures.update')->middleware(AdminPermission::ConsentLibraryManage->middleware());
 
-    Route::get('templates', [AdminTemplateController::class, 'index'])->name('admin.dc.templates.index');
-    Route::post('templates', [AdminTemplateController::class, 'store'])->name('admin.dc.templates.store');
-    Route::get('templates/{template}', [AdminTemplateController::class, 'show'])->whereUuid('template')->name('admin.dc.templates.show');
-    Route::patch('templates/{template}', [AdminTemplateController::class, 'update'])->whereUuid('template')->name('admin.dc.templates.update');
-    Route::post('templates/{template}/retire', [AdminTemplateController::class, 'retire'])->whereUuid('template')->name('admin.dc.templates.retire');
-    Route::post('templates/{template}/versions', [AdminTemplateController::class, 'newVersion'])->whereUuid('template')->name('admin.dc.templates.versions.store');
-    Route::get('proposals', [AdminProposalController::class, 'index'])->name('admin.dc.proposals.index');
-    Route::get('proposals/{proposal}', [AdminProposalController::class, 'show'])->whereUuid('proposal')->name('admin.dc.proposals.show');
-    Route::post('proposals/{proposal}/accept', [AdminProposalController::class, 'accept'])->whereUuid('proposal')->name('admin.dc.proposals.accept');
-    Route::post('proposals/{proposal}/reject', [AdminProposalController::class, 'reject'])->whereUuid('proposal')->name('admin.dc.proposals.reject');
-    Route::get('versions/{templateVersion}', [AdminTemplateController::class, 'showVersion'])->whereUuid('templateVersion')->name('admin.dc.versions.show');
-    Route::put('versions/{templateVersion}/sections', [AdminTemplateController::class, 'replaceSections'])->whereUuid('templateVersion')->name('admin.dc.versions.sections');
-    Route::post('versions/{templateVersion}/publish', [AdminTemplateController::class, 'publish'])->whereUuid('templateVersion')->name('admin.dc.versions.publish');
-    Route::post('import', [AdminTemplateController::class, 'import'])->middleware('throttle:uploads')->name('admin.dc.import');
+    Route::get('templates', [AdminTemplateController::class, 'index'])->name('admin.dc.templates.index')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('templates', [AdminTemplateController::class, 'store'])->name('admin.dc.templates.store')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::get('templates/{template}', [AdminTemplateController::class, 'show'])->whereUuid('template')->name('admin.dc.templates.show')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::patch('templates/{template}', [AdminTemplateController::class, 'update'])->whereUuid('template')->name('admin.dc.templates.update')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('templates/{template}/retire', [AdminTemplateController::class, 'retire'])->whereUuid('template')->name('admin.dc.templates.retire')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('templates/{template}/versions', [AdminTemplateController::class, 'newVersion'])->whereUuid('template')->name('admin.dc.templates.versions.store')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::get('proposals', [AdminProposalController::class, 'index'])->name('admin.dc.proposals.index')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::get('proposals/{proposal}', [AdminProposalController::class, 'show'])->whereUuid('proposal')->name('admin.dc.proposals.show')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('proposals/{proposal}/accept', [AdminProposalController::class, 'accept'])->whereUuid('proposal')->name('admin.dc.proposals.accept')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('proposals/{proposal}/reject', [AdminProposalController::class, 'reject'])->whereUuid('proposal')->name('admin.dc.proposals.reject')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::get('versions/{templateVersion}', [AdminTemplateController::class, 'showVersion'])->whereUuid('templateVersion')->name('admin.dc.versions.show')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::put('versions/{templateVersion}/sections', [AdminTemplateController::class, 'replaceSections'])->whereUuid('templateVersion')->name('admin.dc.versions.sections')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('versions/{templateVersion}/publish', [AdminTemplateController::class, 'publish'])->whereUuid('templateVersion')->name('admin.dc.versions.publish')->middleware(AdminPermission::ConsentLibraryManage->middleware());
+    Route::post('import', [AdminTemplateController::class, 'import'])->middleware('throttle:uploads')->name('admin.dc.import')->middleware(AdminPermission::ConsentLibraryManage->middleware());
 });
 
 // Admin: Dental Consent oversight (docs/dental-consent-api.md §12.5). Read-only; every read is audited.
-Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', 'role:admin', 'throttle:dashboard'])->group(function (): void {
-    Route::get('overview', [AdminOversightController::class, 'overview'])->name('admin.dc.overview');
-    Route::get('clinics', [AdminOversightController::class, 'clinics'])->name('admin.dc.clinics.index');
-    Route::patch('clinics/{clinic}', [AdminOversightController::class, 'updateClinic'])->whereUuid('clinic')->name('admin.dc.clinics.update');
-    Route::get('audit', [AdminOversightController::class, 'audit'])->name('admin.dc.audit.index');
-    Route::get('audit/chain/{number}', [AdminOversightController::class, 'chain'])->where('number', '[A-Za-z0-9\-]{1,40}')->name('admin.dc.audit.chain');
-    Route::get('settings', [AdminOversightController::class, 'settings'])->name('admin.dc.settings');
+Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), 'throttle:dashboard'])->group(function (): void {
+    Route::get('overview', [AdminOversightController::class, 'overview'])->name('admin.dc.overview')->middleware(AdminPermission::ClinicsView->middleware());
+    Route::get('clinics', [AdminOversightController::class, 'clinics'])->name('admin.dc.clinics.index')->middleware(AdminPermission::ClinicsView->middleware());
+    Route::patch('clinics/{clinic}', [AdminOversightController::class, 'updateClinic'])->whereUuid('clinic')->name('admin.dc.clinics.update')->middleware(AdminPermission::ClinicsManage->middleware());
+    Route::get('audit', [AdminOversightController::class, 'audit'])->name('admin.dc.audit.index')->middleware(AdminPermission::AuditView->middleware());
+    Route::get('audit/chain/{number}', [AdminOversightController::class, 'chain'])->where('number', '[A-Za-z0-9\-]{1,40}')->name('admin.dc.audit.chain')->middleware(AdminPermission::AuditView->middleware());
+    Route::get('settings', [AdminOversightController::class, 'settings'])->name('admin.dc.settings')->middleware(AdminPermission::SettingsManage->middleware());
 });

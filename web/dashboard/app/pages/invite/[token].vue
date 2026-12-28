@@ -71,7 +71,7 @@ async function confirmCode() {
           {{ step === 1 ? 'مرحبًا بك في DentLegal' : step === 2 ? 'تفعيل التحقق بخطوتين' : 'احفظ رموز الاسترداد' }}
         </h1>
         <p v-if="step === 1" class="m-0 mt-1 text-[13px] muted">
-          دُعيت باسم <b>{{ invite.name }}</b> ({{ invite.role === 'lawyer' ? 'محامٍ مراجِع' : 'إدارة' }}). اختر كلمة مرور لحسابك.
+          دُعيت باسم <b>{{ invite.name }}</b> ({{ invite.role === 'lawyer' ? 'محامٍ مراجِع' : (invite.admin_role_label ?? 'إدارة') }}). اختر كلمة مرور لحسابك.
         </p>
       </div>
 

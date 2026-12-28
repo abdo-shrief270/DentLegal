@@ -46,7 +46,7 @@ class TemplateProposalTest extends TestCase
     {
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/']);
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-proposals-admin@dentlegal.test', 'password' => 'password-123', 'name' => 'مشرف المكتبة']);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $admin->forceFill(['two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'two_factor_confirmed_at' => now()])->save();
         $this->app['auth']->forgetGuards();
         $this->actingAs($admin, 'web')->withSession([DashboardAuthController::PASSED => time()]);
@@ -224,7 +224,7 @@ class TemplateProposalTest extends TestCase
         }
         // An admin without the session's two-factor step is refused too.
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'dc-proposals-2fa@dentlegal.test']);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->app['auth']->forgetGuards();
         Sanctum::actingAs($admin, ['*']);
         $this->assertContains($this->getJson(self::ADMIN)->status(), [401, 403]);

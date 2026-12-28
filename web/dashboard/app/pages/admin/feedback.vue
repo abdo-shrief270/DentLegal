@@ -5,6 +5,8 @@ definePageMeta({ layout: 'panel' })
 useHead({ title: 'الملاحظات — DentLegal' })
 
 const api = useApi()
+const auth = useAuthStore()
+const canManage = computed(() => auth.can('admin.feedback.manage'))
 const toast = useToast()
 const rows = ref<FeedbackRow[]>([])
 const loading = ref(true)
@@ -53,7 +55,7 @@ function exportCsv() {
           <Column header="الشاشة / الإصدار"><template #body="{ data }"><div>{{ data.screen }}</div><div class="text-xs muted"><span class="mono">{{ data.appVersion }}</span> · {{ data.platform === 'ios' ? 'iOS' : 'Android' }}</div></template></Column>
           <Column header="الحالة" class="w-44">
             <template #body="{ data }">
-              <Select :model-value="data.status" :options="editOptions" option-label="label" option-value="value" size="small" class="w-full"
+              <Select :model-value="data.status" :disabled="!canManage" :options="editOptions" option-label="label" option-value="value" size="small" class="w-full"
                 :aria-label="`حالة ملاحظة ${data.dentistName}`" @update:model-value="(v: FeedbackStatus) => setStatus(data, v)" />
             </template>
           </Column>

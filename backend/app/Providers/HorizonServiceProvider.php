@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Enums\AdminPermission;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Http\Controllers\Dashboard\DashboardAuthController;
 use App\Modules\Identity\Models\User;
@@ -31,11 +31,11 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      */
     protected function gate(): void
     {
-        // Admins only, signed in to the dashboard with two-factor checked in this session (S9.3).
+        // Super admins (system settings) only, signed in to the dashboard with two-factor checked in this session (S9.3).
         Gate::define('viewHorizon', function ($user = null): bool {
             return $user instanceof User
                 && $user->status === UserStatus::Active
-                && $user->hasRole(Role::Admin->value)
+                && $user->checkPermissionTo(AdminPermission::SettingsManage->value)
                 && $user->two_factor_confirmed_at !== null
                 && request()->hasSession()
                 && request()->session()->has(DashboardAuthController::PASSED);

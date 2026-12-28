@@ -14,7 +14,7 @@ class InviteMailDownTest extends TestCase
     {
         config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 2]);
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123', 'two_factor_confirmed_at' => now()]);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/'])
             ->actingAs($admin, 'web')->withSession([DashboardAuthController::PASSED => time()]);
 

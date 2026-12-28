@@ -143,7 +143,7 @@ class SecurityHardeningTest extends TestCase
     public function test_horizon_is_for_admins_with_two_factor_in_this_session(): void
     {
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123', 'two_factor_confirmed_at' => now()]);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $lawyer = User::factory()->lawyer()->create(['two_factor_confirmed_at' => now()]);
 
         $this->get('/horizon')->assertForbidden();

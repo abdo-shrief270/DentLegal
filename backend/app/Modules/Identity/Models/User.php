@@ -99,13 +99,37 @@ class User extends Authenticatable
 
     public function primaryRole(): ?Role
     {
-        foreach ([Role::Admin, Role::Lawyer, Role::Dentist, Role::ClinicStaff] as $role) {
+        foreach ([...Role::adminRoles(), Role::Lawyer, Role::Dentist, Role::ClinicStaff] as $role) {
             if ($this->hasRole($role->value)) {
                 return $role;
             }
         }
 
         return null;
+    }
+
+    /** The admin role of a member of the administration (one per account), or null. */
+    public function adminRole(): ?Role
+    {
+        $role = $this->primaryRole();
+
+        return $role !== null && $role->isAdmin() ? $role : null;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->adminRole() !== null;
+    }
+
+    /** @return list<string> the admin permissions this account holds, sorted (the dashboard shows pages by them). */
+    public function adminPermissions(): array
+    {
+        if (! $this->isAdmin()) {
+            return [];
+        }
+        $names = $this->getAllPermissions()->pluck('name')->filter(fn (string $n): bool => str_starts_with($n, 'admin.'))->unique()->sort()->values()->all();
+
+        return array_values($names);
     }
 
     public function isActive(): bool

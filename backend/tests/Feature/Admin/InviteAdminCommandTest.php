@@ -19,7 +19,7 @@ class InviteAdminCommandTest extends TestCase
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/'])
             ->postJson("/invitations/{$m[1]}/accept", ['password' => 'a-long-password-123'])
             ->assertSuccessful();
-        $this->assertTrue(User::query()->where('email', 'first.admin@dentlegal.test')->firstOrFail()->hasRole('admin'));
+        $this->assertTrue(User::query()->where('email', 'first.admin@dentlegal.test')->firstOrFail()->hasRole('super_admin'));
 
         $this->artisan('dentlegal:invite-admin', ['email' => 'first.admin@dentlegal.test', 'name' => 'x'])->assertFailed();
         $this->artisan('dentlegal:invite-admin', ['email' => 'not-an-email', 'name' => 'x'])->assertFailed();

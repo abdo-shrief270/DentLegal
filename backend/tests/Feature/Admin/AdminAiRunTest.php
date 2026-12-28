@@ -33,7 +33,7 @@ class AdminAiRunTest extends TestCase
     private function asAdmin(): void
     {
         $admin = User::factory()->create(['phone_e164' => null, 'email' => 'admin@dentlegal.test', 'password' => 'password-123', 'two_factor_confirmed_at' => now()]);
-        $admin->assignRole('admin');
+        $admin->assignRole('super_admin');
         $this->withHeaders(['Origin' => 'http://localhost', 'Referer' => 'http://localhost/'])
             ->actingAs($admin, 'web')->withSession([DashboardAuthController::PASSED => time()]);
     }

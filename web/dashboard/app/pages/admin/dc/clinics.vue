@@ -6,6 +6,8 @@ useHead({ title: 'العيادات — DentLegal' })
 
 // Every clinic on Dental Consent with its counts (docs/dental-consent-api.md §12.5), newest first, a page at a time.
 const api = useApi()
+const auth = useAuthStore()
+const canManage = computed(() => auth.can('admin.clinics.manage'))
 const toast = useToast()
 const confirm = useConfirm()
 const route = useRoute()
@@ -117,7 +119,7 @@ const CLINIC_STATUS: Record<string, { label: string; cls: string }> = {
           <Column header="" class="whitespace-nowrap">
             <template #body="{ data }">
               <Button
-                size="small" text :severity="data.isDemo ? 'secondary' : 'warn'" :loading="saving === data.id"
+                v-if="canManage" size="small" text :severity="data.isDemo ? 'secondary' : 'warn'" :loading="saving === data.id"
                 :label="data.isDemo ? 'إلغاء العرض التوضيحي' : 'عرض توضيحي'" :data-testid="`clinic-demo-${data.id}`"
                 @click="toggleDemo(data)"
               />
