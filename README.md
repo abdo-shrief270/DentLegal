@@ -20,7 +20,7 @@ Needs Docker with Compose v2.
 make up
 ```
 
-Builds and starts PostgreSQL 17 + pgvector, Redis, the Laravel API (http://localhost:8000), Horizon, the scheduler, ai-svc (http://localhost:8001, stand-in models, no weights) and Mailpit (http://localhost:8025). It then migrates and seeds the synthetic demo data. Sign in from the app with `0551234417`; the OTP is in `backend/storage/logs/sms-*.log`. Set `ANTHROPIC_API_KEY` in your shell before `make up` to try real Claude calls with synthetic data. `make test` runs the backend and ai-svc tests against the stack, `make down` stops it, `make reset` also drops the database. Each service also runs without Docker; see its README.
+Builds and starts PostgreSQL 17 + pgvector, Redis, the Laravel API (http://localhost:8000), Horizon, the scheduler, ai-svc (http://localhost:8001, stand-in models, no weights) and Mailpit (http://localhost:8025). It then migrates and seeds the synthetic demo data. Sign in from the app with `0551234417`; the OTP is in `backend/storage/logs/sms-*.log`. Set `ANTHROPIC_API_KEY` in your shell before `make up` to try real Claude calls with synthetic data. `make test` runs the backend and ai-svc tests against the stack, `make down` stops it, `make reset` also drops the database. Each service also runs without Docker; see its README. The stack is the Compose project `dentlegal-dev`; production's is `dentlegal`. Run it on your own machine, never on a server that runs production.
 
 ## Reference material (approved by the client)
 
