@@ -12,6 +12,8 @@ return [
         'events_url' => env('CONSENT_EVENTS_URL'),
         'events_key' => env('CONSENT_EVENTS_KEY'),
         'client_secret' => env('CONSENT_CLIENT_SECRET'),
+        // Where a doctor may be sent back to after signing in on DentLegal's page, separated by commas.
+        'redirect_uris' => env('CONSENT_REDIRECT_URIS'),
     ],
 
     // Oldest app build that may call the API; older ones get 426 app_update_required.

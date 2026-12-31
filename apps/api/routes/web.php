@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Identity\Http\Controllers\Dashboard\DashboardAuthController;
+use App\Modules\Partner\Http\Controllers\SignInPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,3 +25,7 @@ Route::middleware(['auth:web', 'throttle:dashboard'])->group(function (): void {
     Route::post('user/confirmed-two-factor-authentication', [DashboardAuthController::class, 'confirm'])->middleware('throttle:dashboard-2fa')->name('dashboard.two-factor.confirm');
     Route::post('logout', [DashboardAuthController::class, 'logout'])->name('dashboard.logout');
 });
+
+// DentLegal's page where a doctor signs in for Dental Consent's own program. 404 until that program is set up (config dentlegal.consent_program).
+Route::get('oauth/authorize', [SignInPageController::class, 'show'])->middleware('throttle:partner')->name('partner.sign-in');
+Route::post('oauth/authorize', [SignInPageController::class, 'submit'])->middleware('throttle:otp')->name('partner.sign-in.submit');

@@ -19,6 +19,7 @@ use App\Modules\Feedback\Console\AiHealthDigest;
 use App\Modules\Feedback\Console\RollUpUsageStats;
 use App\Modules\Nda\Http\Middleware\RequireNdaAcceptance;
 use App\Modules\Partner\Console\SendDoctorFeed;
+use App\Modules\Partner\Http\Middleware\RequirePartnerClient;
 use App\Modules\Security\Console\ScanAiUsage;
 use App\Modules\Security\Console\SecurityDigest;
 use App\Modules\Security\Http\Middleware\RecordAccessDenials;
@@ -65,6 +66,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'dc.scope' => ResolveConsentScope::class,
             'dc.entitled' => RequireConsentEntitlement::class,
             'nda' => RequireNdaAcceptance::class,
+            'partner.client' => RequirePartnerClient::class,
         ]);
     })
     ->withCommands([
