@@ -1,8 +1,8 @@
 // Store screenshots for the two Flutter apps, from their real screens on fake data (synthetic patients only).
 //
 //   (cd consent && flutter build web --dart-define=SCREENSHOTS=true)   # or mobile/ for DentLegal
-//   node tools/store-screens.cjs consent      # → consent/store/google-play and consent/store/app-store
-//   node tools/store-screens.cjs dentlegal    # → mobile/store/app-store/ipad-13-*.png
+//   node tools/store-screens.cjs consent      # → apps/consent/store/google-play and apps/consent/store/app-store
+//   node tools/store-screens.cjs dentlegal    # → apps/mobile/store/app-store/ipad-13-*.png
 //   node tools/store-screens.cjs consent --compose-only   # re-lay the captions over the last captures
 //
 // SCREENSHOTS=true hides the fake-data badges, gives the browser window to the app (no phone-width WebFrame, so a
@@ -79,7 +79,7 @@ const toSignature = [
 
 const APPS = {
   consent: {
-    web: 'consent/build/web',
+    web: 'apps/consent/build/web',
     start: '/',
     login: consentLogin,
     theme: { top: '#141B4D', bottom: '#2F3596', bezel: '#0B0F30', accent: '#5FE3C8' },
@@ -169,20 +169,20 @@ const APPS = {
       },
     ],
     outputs: [
-      { dir: 'consent/store/google-play', name: (i, s) => `screenshot-${i}-${s.id}.png`, w: 1080, h: 1920, device: 'phone' },
-      { dir: 'consent/store/google-play', name: (i, s) => `tablet-10-${i}-${s.id}.png`, w: 1600, h: 2560, device: 'tablet' },
-      { dir: 'consent/store/app-store', name: (i, s) => `iphone-69-${i}-${s.id}.png`, w: 1320, h: 2868, device: 'phone' },
-      { dir: 'consent/store/app-store', name: (i, s) => `ipad-13-${i}-${s.id}.png`, w: 2064, h: 2752, device: 'tablet' },
+      { dir: 'apps/consent/store/google-play', name: (i, s) => `screenshot-${i}-${s.id}.png`, w: 1080, h: 1920, device: 'phone' },
+      { dir: 'apps/consent/store/google-play', name: (i, s) => `tablet-10-${i}-${s.id}.png`, w: 1600, h: 2560, device: 'tablet' },
+      { dir: 'apps/consent/store/app-store', name: (i, s) => `iphone-69-${i}-${s.id}.png`, w: 1320, h: 2868, device: 'phone' },
+      { dir: 'apps/consent/store/app-store', name: (i, s) => `ipad-13-${i}-${s.id}.png`, w: 2064, h: 2752, device: 'tablet' },
     ],
     feature: {
-      file: 'consent/store/google-play/feature-graphic-1024x500.png',
-      icon: 'consent/assets/branding/icon.png',
+      file: 'apps/consent/store/google-play/feature-graphic-1024x500.png',
+      icon: 'apps/consent/assets/branding/icon.png',
       name: 'Dental Consent',
       lines: ['إقرارات موافقة مستنيرة لعيادات الأسنان', 'إعداد وتوقيع المريض وحفظ موثّق'],
     },
   },
   dentlegal: {
-    web: 'mobile/build/web',
+    web: 'apps/mobile/build/web',
     start: '/#/login',
     login: (d) => [
       { type: [d.w / 2, 200, '551234417'] },
@@ -190,7 +190,7 @@ const APPS = {
       { button: 'دخول' },
       { wait: 3000 },
     ],
-    // The iPhone set (iphone-69-*.png) came from web/site/public/screens; only the iPad set is made here.
+    // The iPhone set (iphone-69-*.png) came from apps/site/public/screens; only the iPad set is made here.
     theme: { top: '#0A2E3B', bottom: '#13685F', bezel: '#061D25' },
     devices: { tablet: { w: 834, h: 1112, dpr: 2.5, tablet: true } },
     subjects: [
@@ -211,7 +211,7 @@ const APPS = {
         steps: () => [{ hash: '/cases/c-0152' }, { wait: 2500 }, { text: 'المستندات', exact: true }, { wait: 2000 }],
       },
     ],
-    outputs: [{ dir: 'mobile/store/app-store', name: (i, s) => `ipad-13-${i}-${s.id}.png`, w: 2064, h: 2752, device: 'tablet' }],
+    outputs: [{ dir: 'apps/mobile/store/app-store', name: (i, s) => `ipad-13-${i}-${s.id}.png`, w: 2064, h: 2752, device: 'tablet' }],
   },
 };
 
@@ -292,7 +292,7 @@ async function capture(browser) {
   const files = {};
   if (app === 'consent') {
     files.sheet = path.join(RAW, 'exam-sheet.png');
-    require('child_process').execFileSync('python3', [path.join(ROOT, 'consent/tool/gen_exam_sheet.py'), files.sheet, '--store']);
+    require('child_process').execFileSync('python3', [path.join(ROOT, 'apps/consent/tool/gen_exam_sheet.py'), files.sheet, '--store']);
   }
   // ONLY=<subject id> and DEVICE=phone|tablet recapture one subject or one device.
   for (const [kind, d] of Object.entries(cfg.devices)) {
@@ -331,7 +331,7 @@ async function capture(browser) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Compose: the capture in a device frame under the caption, like the DentLegal iPhone set.
 
-const fontUrl = (weight) => 'data:font/ttf;base64,' + fs.readFileSync(path.join(ROOT, `mobile/assets/fonts/Tajawal-${weight}.ttf`)).toString('base64');
+const fontUrl = (weight) => 'data:font/ttf;base64,' + fs.readFileSync(path.join(ROOT, `apps/mobile/assets/fonts/Tajawal-${weight}.ttf`)).toString('base64');
 const FONTS = `
 @font-face { font-family: T; font-weight: 500; src: url(${fontUrl('Medium')}); }
 @font-face { font-family: T; font-weight: 700; src: url(${fontUrl('Bold')}); }

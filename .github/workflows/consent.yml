@@ -9,12 +9,12 @@ on:
   push:
     branches-ignore: [main, "dependabot/**"]
     paths:
-      - "consent/**"
+      - "apps/consent/**"
       - "packages/**"
       - ".github/workflows/consent.yml"
   pull_request:
     paths:
-      - "consent/**"
+      - "apps/consent/**"
       - "packages/**"
       - ".github/workflows/consent.yml"
 
@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [consent, packages/dl_core]
+        dir: [apps/consent, packages/dl_core]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}

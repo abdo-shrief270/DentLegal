@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// Brand palette from the approved prototype (site/assets/tokens.css), with a dark counterpart.
+/// Brand palette from the approved prototype (docs/prototype/assets/tokens.css), with a dark counterpart.
 ///
 /// The colours are getters that follow the brightness the app is drawn in ([use], called by the app root before the
 /// theme is built). The root re-keys the tree when the brightness changes, so every widget is rebuilt with the new

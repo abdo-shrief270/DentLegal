@@ -1,6 +1,6 @@
 # Dental Consent API contract: clinics, staff, patients, library
 
-The contract the back end (`backend/`), the consent app (`consent/`) and the portal (`web/dashboard`) follow for phase 2 (plan stories C1.1–C1.4, C2.1, C3.1–C3.4). Base path `/api/v1`. It refines `DENTAL_CONSENT_PLAN.md` §5; where the two differ, this file wins for these endpoints.
+The contract the back end (`apps/api/`), the consent app (`apps/consent/`) and the portal (`web/dashboard`) follow for phase 2 (plan stories C1.1–C1.4, C2.1, C3.1–C3.4). Base path `/api/v1`. It refines `DENTAL_CONSENT_PLAN.md` §5; where the two differ, this file wins for these endpoints.
 
 ## Conventions
 

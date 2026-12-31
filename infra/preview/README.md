@@ -8,7 +8,7 @@ Until the API exists, the staging Hostinger VPS serves the two UIs with **fake d
 | `https://<PREVIEW_HOST>/app/` | Dentist app, Flutter web build (phone `551234417`, code `123456`) |
 | `https://<PREVIEW_HOST>/consent/` | Dental Consent app, Flutter web build (fake data) |
 
-`.github/workflows/preview.yml` builds both on every push to `main` that touches `web/`, `mobile/`, `consent/`, `packages/` or this folder, then copies them to the VPS with `rsync` and (re)starts Caddy, which gets the TLS certificate by itself. The deploy job is skipped until `PREVIEW_HOST` is set, so builds still run before the server is ready.
+`.github/workflows/preview.yml` builds both on every push to `main` that touches `web/`, `apps/mobile/`, `apps/consent/`, `packages/` or this folder, then copies them to the VPS with `rsync` and (re)starts Caddy, which gets the TLS certificate by itself. The deploy job is skipped until `PREVIEW_HOST` is set, so builds still run before the server is ready.
 
 No real patient data goes on the preview. It is replaced by the real staging stack in W4 (S0.4).
 

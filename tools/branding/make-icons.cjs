@@ -104,7 +104,7 @@ async function main() {
   const opaque = [];
   for (const [dir, app] of Object.entries(APPS)) {
     for (const [name, [content, size, solid]] of Object.entries(files(app))) {
-      const svgPath = path.join(ROOT, dir, 'assets', 'branding', name);
+      const svgPath = path.join(ROOT, 'apps', dir, 'assets', 'branding', name);
       fs.writeFileSync(svgPath, content);
       await page.setViewportSize({ width: size, height: size });
       await page.setContent(`<html><body style="margin:0;background:transparent">${content}</body></html>`);
@@ -115,7 +115,7 @@ async function main() {
     }
   }
   await browser.close();
-  for (const site of ['web/site/public/favicon.svg', 'web/dashboard/public/favicon.svg']) {
+  for (const site of ['apps/site/public/favicon.svg', 'apps/portal/public/favicon.svg']) {
     fs.writeFileSync(path.join(ROOT, site), favicon(APPS.mobile));
     console.log(site);
   }

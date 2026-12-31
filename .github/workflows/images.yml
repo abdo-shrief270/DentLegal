@@ -9,32 +9,32 @@ on:
   push:
     branches-ignore: [main, "dependabot/**"]
     paths:
-      - "backend/Dockerfile"
-      - "backend/docker/**"
-      - "backend/.dockerignore"
-      - "backend/composer.lock"
-      - "ai/Dockerfile"
-      - "ai/pyproject.toml"
+      - "apps/api/Dockerfile"
+      - "apps/api/docker/**"
+      - "apps/api/.dockerignore"
+      - "apps/api/composer.lock"
+      - "apps/ai/Dockerfile"
+      - "apps/ai/pyproject.toml"
       - "infra/prod/**"
       - "infra/dev/**"
       - "compose.yaml"
       - "Makefile"
-      - "backend/docker/**"
+      - "apps/api/docker/**"
       - ".github/workflows/images.yml"
       - ".github/workflows/deploy*.yml"
   pull_request:
     paths:
-      - "backend/Dockerfile"
-      - "backend/docker/**"
-      - "backend/.dockerignore"
-      - "backend/composer.lock"
-      - "ai/Dockerfile"
-      - "ai/pyproject.toml"
+      - "apps/api/Dockerfile"
+      - "apps/api/docker/**"
+      - "apps/api/.dockerignore"
+      - "apps/api/composer.lock"
+      - "apps/ai/Dockerfile"
+      - "apps/ai/pyproject.toml"
       - "infra/prod/**"
       - "infra/dev/**"
       - "compose.yaml"
       - "Makefile"
-      - "backend/docker/**"
+      - "apps/api/docker/**"
       - ".github/workflows/images.yml"
       - ".github/workflows/deploy*.yml"
   workflow_dispatch:
@@ -55,12 +55,12 @@ jobs:
       matrix:
         include:
           - name: api
-            context: backend
-            file: backend/Dockerfile
+            context: apps/api
+            file: apps/api/Dockerfile
             target: prod
           - name: ai
-            context: ai
-            file: ai/Dockerfile
+            context: apps/ai
+            file: apps/ai/Dockerfile
             target: prod
           - name: web
             context: infra/prod
@@ -94,7 +94,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          build-contexts: ${{ matrix.name == 'ai' && 'evaldata=eval/datasets' || '' }}
+          build-contexts: ${{ matrix.name == 'ai' && 'evaldata=tests/eval/datasets' || '' }}
           target: ${{ matrix.target }}
           push: false
           load: ${{ matrix.name == 'api' }}

@@ -3,7 +3,7 @@
 version: 2
 updates:
   - package-ecosystem: composer
-    directory: /backend
+    directory: /apps/api
     schedule: { interval: weekly, day: sunday, time: "06:00", timezone: Asia/Riyadh }
     open-pull-requests-limit: 5
     groups:
@@ -11,7 +11,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: pip
-    directory: /ai
+    directory: /apps/ai
     schedule: { interval: weekly, day: sunday, time: "06:00", timezone: Asia/Riyadh }
     open-pull-requests-limit: 5
     groups:
@@ -19,7 +19,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directory: /web
+    directory: /
     schedule: { interval: weekly, day: sunday, time: "06:00", timezone: Asia/Riyadh }
     open-pull-requests-limit: 5
     groups:
@@ -38,7 +38,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pub
-    directory: /mobile
+    directory: /apps/mobile
     schedule: { interval: weekly, day: sunday, time: "06:00", timezone: Asia/Riyadh }
     open-pull-requests-limit: 5
     groups:
@@ -46,7 +46,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: docker
-    directories: [/backend, /ai, /infra/prod]
+    directories: [/apps/api, /apps/ai, /infra/prod]
     schedule: { interval: monthly }
     open-pull-requests-limit: 3
     ignore:

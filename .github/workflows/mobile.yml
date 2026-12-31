@@ -8,13 +8,13 @@ on:
   push:
     branches-ignore: [main, "dependabot/**"]
     paths:
-      - "mobile/**"
+      - "apps/mobile/**"
       # The shared Flutter package the app depends on (../packages/dl_core); its own tests run in consent.yml.
       - "packages/**"
       - ".github/workflows/mobile.yml"
   pull_request:
     paths:
-      - "mobile/**"
+      - "apps/mobile/**"
       # The shared Flutter package the app depends on (../packages/dl_core); its own tests run in consent.yml.
       - "packages/**"
       - ".github/workflows/mobile.yml"
@@ -31,9 +31,9 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: mobile
+        working-directory: apps/mobile
     steps:
-      # Full checkout: the app resolves packages/dl_core through a path dependency outside mobile/.
+      # Full checkout: the app resolves packages/dl_core through a path dependency outside apps/mobile/.
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:

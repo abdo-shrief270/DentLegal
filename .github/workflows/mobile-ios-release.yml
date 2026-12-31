@@ -65,7 +65,7 @@ jobs:
     environment: ${{ inputs.environment }}
     defaults:
       run:
-        working-directory: mobile
+        working-directory: apps/mobile
     env:
       BUNDLE_ID: sa.dentlegal.dentlegal
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer

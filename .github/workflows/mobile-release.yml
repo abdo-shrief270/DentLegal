@@ -6,7 +6,7 @@
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #   ERROR_TRACKING_DSN        optional, crash reporting (§8.6)
 #   PLAY_SERVICE_ACCOUNT_JSON a Google Cloud service-account key (JSON) with release access to the app in Play
-#                             Console; needed only to upload (input "play_track"), see mobile/store/google-play/README.md
+#                             Console; needed only to upload (input "play_track"), see apps/mobile/store/google-play/README.md
 # The run stops if the keystore is missing: a debug-signed bundle would be rejected by Google Play.
 # With play_track set (production App Bundles only), the bundle goes straight to that Google Play track.
 name: Mobile release
@@ -60,7 +60,7 @@ jobs:
     environment: ${{ inputs.environment }}
     defaults:
       run:
-        working-directory: mobile
+        working-directory: apps/mobile
     env:
       FLAVOR: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
       TARGET: ${{ inputs.target }}

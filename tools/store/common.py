@@ -269,12 +269,13 @@ def pubspec_version(app_dir: Path) -> str:
 def load_listing(app: str, root: Path = REPO_ROOT) -> Listing:
     if app not in APPS:
         raise StoreError(f"unknown app {app!r}; use one of {', '.join(APPS)}")
-    base = root / app / "store"
+    folder = root / "apps" / app
+    base = folder / "store"
     path = base / "listing.json"
     if not path.is_file():
         raise StoreError(f"{_rel(path)} not found")
     raw = json.loads(path.read_text(encoding="utf-8"))
-    return parse_listing(app, base, raw, pubspec_version(root / app))
+    return parse_listing(app, base, raw, pubspec_version(folder))
 
 
 def parse_listing(app: str, base: Path, raw: dict[str, Any], version: str) -> Listing:

@@ -10,7 +10,7 @@
 #   APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_P8, IOS_CERTIFICATE_PRIVATE_KEY,
 #   ERROR_TRACKING_DSN (optional); see mobile-ios-release.yml for how each one is made.
 # Variable API_HOST comes from the chosen GitHub environment, as in the Android release.
-# Store text for app_store_review: consent/store/app-store/ar-SA.json and consent/store/google-play/full-description-ar.txt.
+# Store text for app_store_review: apps/consent/store/app-store/ar-SA.json and apps/consent/store/google-play/full-description-ar.txt.
 name: Consent iOS release
 
 on:
@@ -64,7 +64,7 @@ jobs:
     environment: ${{ inputs.environment }}
     defaults:
       run:
-        working-directory: consent
+        working-directory: apps/consent
     env:
       BUNDLE_ID: sa.dentlegal.consent
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer

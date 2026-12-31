@@ -1,4 +1,4 @@
-// Captures the official product screenshots from the prototype into site/screenshots/.
+// Captures the official product screenshots from the prototype into docs/prototype/screenshots/.
 // Usage: (serve the site first: node serve.js 5173) then: node screenshots.js
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
@@ -6,7 +6,7 @@ const path = require('path');
 
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const BASE = (process.env.BASE_URL || 'http://localhost:5173') + '/prototype/index.html';
-const OUT = path.resolve(__dirname, '..', 'site', 'screenshots');
+const OUT = path.resolve(__dirname, '..', 'docs', 'prototype', 'screenshots');
 
 const HIDE_CHROME = `document.head.insertAdjacentHTML('beforeend','<style id="shot">.demobar,.tour{display:none!important}.phone{height:100vh!important}.side,.topbar{top:0!important}.web{min-height:100vh!important}.side{height:100vh!important}</style>')`;
 const MOBILE = { w: 390, h: 844, mobile: true, scale: 2 };

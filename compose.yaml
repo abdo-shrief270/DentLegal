@@ -6,10 +6,10 @@
 name: dentlegal-dev
 
 x-backend: &backend
-  build: { context: ./backend, target: dev }
-  volumes: ["./backend:/app"]
-  # Optional: the entrypoint creates backend/.env from .env.example on first start; the values below win.
-  env_file: [{ path: ./backend/.env, required: false }]
+  build: { context: ./apps/api, target: dev }
+  volumes: ["./apps/api:/app"]
+  # Optional: the entrypoint creates apps/api/.env from .env.example on first start; the values below win.
+  env_file: [{ path: ./apps/api/.env, required: false }]
   environment: &backend-env
     APP_ENV: local
     DB_HOST: postgres
@@ -85,8 +85,8 @@ services:
       api: { condition: service_healthy }
 
   ai:
-    build: { context: ./ai, target: dev }
-    volumes: ["./ai/app:/srv/ai/app", "./ai/config:/srv/ai/config", "./eval/datasets:/srv/ai/eval/datasets:ro"]
+    build: { context: ./apps/ai, target: dev }
+    volumes: ["./apps/ai/app:/srv/ai/app", "./apps/ai/config:/srv/ai/config", "./tests/eval/datasets:/srv/ai/eval/datasets:ro"]
     environment:
       AI_ENV: local
       AI_SERVICE_TOKEN: dev-service-token
