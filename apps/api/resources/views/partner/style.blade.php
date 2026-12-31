@@ -2,13 +2,15 @@
 @font-face{font-family:Tajawal;src:url(/sign-in/tajawal-400.ttf);font-weight:400;font-display:swap}
 @font-face{font-family:Tajawal;src:url(/sign-in/tajawal-700.ttf);font-weight:700;font-display:swap}
 *{box-sizing:border-box;margin:0}
-body{font-family:Tajawal,"Segoe UI",Tahoma,system-ui,sans-serif;color:#10242c;min-height:100vh;padding:32px 16px;background:linear-gradient(160deg,#061f28,#0a2e3b 55%,#0d6b5d) fixed}
+html{background:#0a2e3b}
+body{font-family:Tajawal,"Segoe UI",Tahoma,system-ui,sans-serif;color:#10242c;min-height:100vh;padding:32px 16px;background:linear-gradient(160deg,#061f28,#0a2e3b 55%,#0d6b5d)}
 main{width:100%;max-width:430px;margin:0 auto}
 .brand{display:flex;gap:12px;align-items:center;justify-content:center;color:#fff;margin-bottom:22px}
 .brand b{display:block;font-size:24px;line-height:1.2}.brand span{font-size:14px;color:#a9c3ca}
 .card{background:#fff;border-radius:22px;padding:24px 22px;box-shadow:0 18px 50px rgba(10,46,59,.16)}
 h1{font-size:21px}
 .to{display:flex;align-items:center;gap:10px;background:#ebf7f4;border-radius:12px;padding:10px 12px;margin:14px 0 18px;font-size:15px}
+.to b{white-space:nowrap}
 .error{background:#fdecec;color:#a92f2f;border-radius:12px;padding:11px 13px;font-weight:700;font-size:14.5px;line-height:1.5;margin-bottom:14px}
 label{display:block;font-size:14.5px;font-weight:700;margin-bottom:6px}
 .field{position:relative;margin-bottom:14px}
