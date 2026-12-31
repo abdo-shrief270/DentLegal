@@ -98,6 +98,7 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:consent' => 60,
     ],
 
     /*
@@ -210,6 +211,17 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+        // Dental Consent's own work (reading examination sheets): a flood on one side does not hold up the other.
+        'supervisor-consent' => [
+            'connection' => 'redis',
+            'queue' => ['consent'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 60,
+            'nice' => 0,
+        ],
         // Claude calls: consultant answers and the case pipeline (job timeouts 150 and 900 s).
         'supervisor-ai' => [
             'connection' => 'redis-long',
@@ -241,6 +253,7 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'supervisor-consent' => ['maxProcesses' => 2],
             'supervisor-ai' => ['maxProcesses' => 6],
             'supervisor-ingest' => [],
         ],
@@ -249,6 +262,7 @@ return [
             'supervisor-1' => [
                 'maxProcesses' => 3,
             ],
+            'supervisor-consent' => [],
             'supervisor-ai' => [],
             'supervisor-ingest' => [],
         ],

@@ -35,7 +35,7 @@ One Hostinger KVM 8 VPS, Ubuntu 24.04, Docker Compose under `/srv/dentlegal` (PR
 |---|---|
 | `caddy` | TLS (Let's Encrypt), the only service with open ports (80/443); serves the dashboard and landing page builds |
 | `app` | Laravel API |
-| `horizon` | queues: `default`, `ai` (consultations, analysis, drafts), `ingest` (knowledge sources) |
+| `horizon` | queues: `default`, `consent` (Dental Consent), `ai` (consultations, analysis, drafts), `ingest` (knowledge sources) |
 | `scheduler` | `schedule:work`: stats roll-up 00:20, retention purge 01:10 (Riyadh) |
 | `ai-svc` | masking, retrieval, Claude calls, OCR; models in memory (about 5 GB) |
 | `postgres` | PostgreSQL 17 with pgvector |

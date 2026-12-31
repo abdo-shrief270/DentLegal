@@ -30,6 +30,23 @@ class TableBorderTest extends TestCase
         $this->assertSame([], array_values(array_diff($looksLikeConsent, self::CONSENT_TABLES)), 'A new Consent table belongs on the list.');
     }
 
+    public function test_consent_has_its_own_migrations_folder(): void
+    {
+        $theirs = array_map('basename', glob(database_path('consent-migrations/*.php')) ?: []);
+        $this->assertNotEmpty($theirs);
+        $this->assertSame([], array_values(array_intersect($theirs, array_map('basename', glob(database_path('migrations/*.php')) ?: []))));
+
+        $table = '/Schema::\w+\(\'(\w+)\'/';
+        foreach (['migrations' => false, 'consent-migrations' => true] as $folder => $isConsent) {
+            foreach (glob(database_path("$folder/*.php")) ?: [] as $file) {
+                preg_match_all($table, (string) file_get_contents($file), $found);
+                foreach ($found[1] as $name) {
+                    $this->assertSame($isConsent, in_array($name, self::CONSENT_TABLES, true), basename($file)." changes $name: it belongs in the other folder.");
+                }
+            }
+        }
+    }
+
     public function test_the_only_foreign_key_over_the_border_is_the_account(): void
     {
         $over = [];

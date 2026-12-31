@@ -5,4 +5,7 @@ parameters:
     level: 6
     paths:
         - app
+    databaseMigrationsPath:
+        - database/migrations
+        - database/consent-migrations
     tmpDir: storage/framework/phpstan

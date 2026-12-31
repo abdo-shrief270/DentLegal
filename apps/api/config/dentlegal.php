@@ -233,7 +233,7 @@ return [
     'health' => [
         'token' => env('HEALTH_TOKEN'),
         // connection:queue pairs whose waiting jobs count as backlog (config/queue.php, config/horizon.php).
-        'queues' => ['redis:default', 'redis-long:ai', 'redis-long:ingest'],
+        'queues' => ['redis:default', 'redis:consent', 'redis-long:ai', 'redis-long:ingest'],
         'max_queue_backlog' => (int) env('HEALTH_MAX_QUEUE_BACKLOG', 500),
         'min_free_disk_ratio' => (float) env('HEALTH_MIN_FREE_DISK_RATIO', 0.10),
         'disk_path' => env('HEALTH_DISK_PATH', env('DOCUMENTS_ROOT', storage_path())),

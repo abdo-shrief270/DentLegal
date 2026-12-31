@@ -309,7 +309,7 @@ class OcrJobTest extends TestCase
     {
         Queue::fake();
         $id = $this->upload()->assertStatus(202)->assertJsonPath('data.status', 'pending')->assertJsonPath('data.fields', null)->json('data.id');
-        Queue::assertPushed(ReadExamSheet::class, fn (ReadExamSheet $j): bool => $j->ocrJobId === $id);
+        Queue::assertPushedOn('consent', ReadExamSheet::class, fn (ReadExamSheet $j): bool => $j->ocrJobId === $id);
 
         $this->confirm($id, $this->patient($this->doctor, $this->clinic)->id)->assertStatus(409)->assertJsonPath('error.code', 'ocr_job_not_ready');
     }

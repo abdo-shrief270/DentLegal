@@ -61,6 +61,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Dental Consent's final PDF is a Blade view, `consent::pdf` (docs/dental-consent-api.md §12.2).
         View::addNamespace('consent', resource_path('views/consent'));
+        // Its database steps have a folder of their own, and leave with it. Laravel runs both folders together, in the order of their names.
+        $this->loadMigrationsFrom(database_path('consent-migrations'));
 
         Gate::policy(DentalCase::class, CasePolicy::class);
         Route::model('case', DentalCase::class);

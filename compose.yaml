@@ -70,7 +70,7 @@ services:
       start_period: 60s
       retries: 10
 
-  # Queues (default, ai, ingest) through Horizon, as in production.
+  # Queues (default, consent, ai, ingest) through Horizon, as in production.
   horizon:
     <<: *backend
     command: ["php", "artisan", "horizon"]
