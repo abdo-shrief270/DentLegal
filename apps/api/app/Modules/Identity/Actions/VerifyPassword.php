@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * The one check of a phone number or email with its password, for the apps' sign-in (PasswordLogin) and for DentLegal's
- * page that other programs send doctors to (Partner). It counts failures, locks the account and writes the audit log, so
+ * The one check of a phone number or email with its password, for the apps' sign-in (PasswordLogin) and for
+ * Dental Consent's server, which asks for the doctors who sign in there (Partner). It counts failures, locks the account and writes the audit log, so
  * a second way in is never a way around the first one's limits. Wrong details, unknown accounts, disabled accounts and
  * accounts of another kind get the same answer.
  */
@@ -31,8 +31,11 @@ final class VerifyPassword
         private readonly SecurityMonitor $monitor,
     ) {}
 
-    /** @param list<Role> $roles the kinds of account that may come in here */
-    public function __invoke(string $login, string $password, array $roles): User
+    /**
+     * @param  list<Role>  $roles  the kinds of account that may come in here
+     * @param  bool  $partner  asked by another program's server: the address is that server's, so it says nothing about who tried
+     */
+    public function __invoke(string $login, #[\SensitiveParameter] string $password, array $roles, bool $partner = false): User
     {
         $identifier = PasswordLogin::identifier($login);
         $key = 'login:'.hash('sha256', $identifier ?? $login);
@@ -50,7 +53,9 @@ final class VerifyPassword
         if (! $valid || $user->status !== UserStatus::Active) {
             RateLimiter::hit($key, 3600);
             $this->audit->record('auth.login_failed', null, null, ['reason' => $user === null ? 'unknown' : ($valid ? 'disabled' : 'password')]);
-            $this->monitor->loginFailed('app');
+            if (! $partner) {
+                $this->monitor->loginFailed('app');
+            }
             $locked = $this->lockout->failed('app:'.($identifier ?? $login), 'app', $user?->id);
             if ($locked !== null) {
                 throw AccountLockout::lockedException($locked);
