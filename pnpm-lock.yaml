@@ -34,19 +34,6 @@ importers:
         specifier: 10.2.0
         version: 10.2.0(eslint@9.39.4(jiti@2.7.0))
 
-  packages/web-base:
-    dependencies:
-      '@fontsource/tajawal':
-        specifier: 5.2.6
-        version: 5.2.6
-    devDependencies:
-      '@types/node':
-        specifier: 22.20.5
-        version: 22.20.5
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
-
   apps/portal:
     dependencies:
       '@dentlegal/base':
@@ -144,6 +131,19 @@ importers:
       vue-tsc:
         specifier: 3.3.14
         version: 3.3.14(typescript@5.9.3)
+
+  packages/web-base:
+    dependencies:
+      '@fontsource/tajawal':
+        specifier: 5.2.6
+        version: 5.2.6
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
 
 packages:
 
