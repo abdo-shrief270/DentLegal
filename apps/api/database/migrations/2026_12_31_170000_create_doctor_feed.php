@@ -26,7 +26,7 @@ return new class extends Migration
             );
             CREATE INDEX doctor_feed_waiting ON doctor_feed (changed_at) WHERE version > sent_version;
 
-            CREATE FUNCTION doctor_feed_touch(doctor uuid) RETURNS void AS $$
+            CREATE OR REPLACE FUNCTION doctor_feed_touch(doctor uuid) RETURNS void AS $$
             BEGIN
                 UPDATE doctor_feed SET version = version + 1, attempts = 0, next_try_at = NULL, changed_at = now() WHERE user_id = doctor;
                 -- Only a doctor gets a row. One who stops being a doctor keeps it, so that this is told too.
@@ -38,13 +38,13 @@ return new class extends Migration
             END;
             $$ LANGUAGE plpgsql;
 
-            CREATE FUNCTION doctor_feed_on_user() RETURNS trigger AS $$
+            CREATE OR REPLACE FUNCTION doctor_feed_on_user() RETURNS trigger AS $$
             BEGIN PERFORM doctor_feed_touch(NEW.id); RETURN NULL; END;
             $$ LANGUAGE plpgsql;
-            CREATE FUNCTION doctor_feed_on_profile() RETURNS trigger AS $$
+            CREATE OR REPLACE FUNCTION doctor_feed_on_profile() RETURNS trigger AS $$
             BEGIN PERFORM doctor_feed_touch(CASE WHEN TG_OP = 'DELETE' THEN OLD.user_id ELSE NEW.user_id END); RETURN NULL; END;
             $$ LANGUAGE plpgsql;
-            CREATE FUNCTION doctor_feed_on_role() RETURNS trigger AS $$
+            CREATE OR REPLACE FUNCTION doctor_feed_on_role() RETURNS trigger AS $$
             BEGIN PERFORM doctor_feed_touch(CASE WHEN TG_OP = 'DELETE' THEN OLD.model_id ELSE NEW.model_id END); RETURN NULL; END;
             $$ LANGUAGE plpgsql;
 
