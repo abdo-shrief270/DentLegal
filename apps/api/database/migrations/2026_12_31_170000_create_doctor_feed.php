@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\DB;
  * The database does the counting, in the same transaction as the change. So no code path can forget it: neither the raw
  * updates of the purge nor one that is written later. A row says "the newest facts are not sent yet" (version above
  * sent_version), never which change it was: every message carries all facts.
+ *
+ * The application empties a deleted account and keeps its row, which is told like any change. An account that is taken out
+ * of the table by hand takes its line here along; Dental Consent finds it missing in the nightly comparison.
  */
 return new class extends Migration
 {
@@ -17,7 +20,7 @@ return new class extends Migration
     {
         DB::unprepared(<<<'SQL'
             CREATE TABLE doctor_feed (
-                user_id uuid PRIMARY KEY REFERENCES users (id) ON DELETE RESTRICT,
+                user_id uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
                 version bigint NOT NULL DEFAULT 1,
                 sent_version bigint NOT NULL DEFAULT 0,
                 attempts integer NOT NULL DEFAULT 0,
@@ -32,7 +35,7 @@ return new class extends Migration
                 -- Only a doctor gets a row. One who stops being a doctor keeps it, so that this is told too.
                 IF NOT FOUND THEN
                     INSERT INTO doctor_feed (user_id)
-                        SELECT doctor WHERE EXISTS (SELECT 1 FROM model_has_roles m JOIN roles r ON r.id = m.role_id WHERE m.model_id = doctor AND r.name = 'dentist')
+                        SELECT doctor WHERE EXISTS (SELECT 1 FROM users u JOIN model_has_roles m ON m.model_id = u.id JOIN roles r ON r.id = m.role_id WHERE u.id = doctor AND r.name = 'dentist')
                         ON CONFLICT (user_id) DO UPDATE SET version = doctor_feed.version + 1, attempts = 0, next_try_at = NULL, changed_at = now();
                 END IF;
             END;

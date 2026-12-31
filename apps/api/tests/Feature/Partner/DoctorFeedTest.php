@@ -69,6 +69,14 @@ class DoctorFeedTest extends TestCase
         $this->assertSame($before, $this->version($doctor));
     }
 
+    public function test_an_account_can_still_be_taken_out_of_the_database(): void
+    {
+        $doctor = User::factory()->dentist()->create();
+        DB::table('users')->where('id', $doctor->id)->delete();
+
+        $this->assertNull($this->version($doctor));
+    }
+
     public function test_only_doctors_are_in_the_feed(): void
     {
         $lawyer = User::factory()->lawyer()->create();
