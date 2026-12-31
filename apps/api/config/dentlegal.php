@@ -7,6 +7,13 @@ return [
     // The Dental Consent app built for the browser (consent.<domain>): the same rule, bearer tokens and no cookies.
     'consent_web_url' => env('CONSENT_WEB_URL'),
 
+    // Dental Consent as a program of its own (the module Partner). All empty: nothing is sent and nothing is answered.
+    'consent_program' => [
+        'events_url' => env('CONSENT_EVENTS_URL'),
+        'events_key' => env('CONSENT_EVENTS_KEY'),
+        'client_secret' => env('CONSENT_CLIENT_SECRET'),
+    ],
+
     // Oldest app build that may call the API; older ones get 426 app_update_required.
     'min_app_version' => env('DENTLEGAL_MIN_APP_VERSION', '1.0.0'),
 

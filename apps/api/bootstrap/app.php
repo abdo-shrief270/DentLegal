@@ -18,6 +18,7 @@ use App\Modules\Credits\Console\LoadTestConsultations;
 use App\Modules\Feedback\Console\AiHealthDigest;
 use App\Modules\Feedback\Console\RollUpUsageStats;
 use App\Modules\Nda\Http\Middleware\RequireNdaAcceptance;
+use App\Modules\Partner\Console\SendDoctorFeed;
 use App\Modules\Security\Console\ScanAiUsage;
 use App\Modules\Security\Console\SecurityDigest;
 use App\Modules\Security\Http\Middleware\RecordAccessDenials;
@@ -80,6 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
         PruneOrphanFiles::class,
         SecurityDigest::class,
         ScanAiUsage::class,
+        SendDoctorFeed::class,
     ])
     ->withExceptions(function (Exceptions $exceptions): void {
         ErrorRenderer::register($exceptions);
