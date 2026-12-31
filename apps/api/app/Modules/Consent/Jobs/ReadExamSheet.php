@@ -31,10 +31,13 @@ final class ReadExamSheet implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [3, 10];
 
-    /** Inside the default supervisor's 60 s; docgen's OCR timeout is 40 s. */
+    /** Inside the consent supervisor's 60 s; docgen's OCR timeout is 40 s. */
     public int $timeout = 55;
 
-    public function __construct(public string $ocrJobId) {}
+    public function __construct(public string $ocrJobId)
+    {
+        $this->onQueue('consent');
+    }
 
     public function handle(DocgenClient $docgen, ExamSheetImages $images, OcrResultCache $results): void
     {
