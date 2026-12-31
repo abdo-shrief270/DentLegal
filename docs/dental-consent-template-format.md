@@ -171,17 +171,17 @@ block.
   procedure are updated only while it has no published version.
 - Each file is one transaction. The import is recorded in the audit log.
 
-The seeders load `backend/database/seeders/consent-templates/modules/*.txt` (the general local anaesthesia and
-radiography modules, in every environment), `backend/database/seeders/consent-templates/library/*.txt` (the client's
+The seeders load `apps/api/database/seeders/consent-templates/modules/*.txt` (the general local anaesthesia and
+radiography modules, in every environment), `apps/api/database/seeders/consent-templates/library/*.txt` (the client's
 own consent forms, transcribed as drafts, and the general dental photography consent `GEN-PHOTOGRAPHY`, in every
-environment; usable for real patients once published) and `backend/database/seeders/consent-templates/*.txt` (synthetic demo
+environment; usable for real patients once published) and `apps/api/database/seeders/consent-templates/*.txt` (synthetic demo
 drafts, never in production). They import a file only when its code is not in the library yet.
 
 ## Specialty codes
 
 `general`, `endodontics`, `oral_surgery`, `implants`, `orthodontics`, `periodontics`, `prosthodontics`, `cosmetic`,
 `pediatric`, `pediatric_sedation`, `radiology` (modules only), `oral_medicine`, `tmj`, `emergency`. Procedure codes
-are listed in `backend/database/seeders/ConsentLibrarySeeder.php` and by `GET /api/v1/admin/dc/procedures`.
+are listed in `apps/api/database/seeders/ConsentLibrarySeeder.php` and by `GET /api/v1/admin/dc/procedures`.
 
 ## Full example
 

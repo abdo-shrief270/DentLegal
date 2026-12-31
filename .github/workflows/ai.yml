@@ -7,17 +7,18 @@ on:
   push:
     branches-ignore: [main, "dependabot/**"]
     paths:
-      - "ai/**"
-      - "eval/datasets/**"
-      - "eval/redteam/**"
-      - "backend/database/migrations/*knowledge*"
-      - "*.pdf"
+      - "apps/ai/**"
+      - "tests/eval/datasets/**"
+      - "tests/eval/redteam/**"
+      - "apps/api/database/migrations/*knowledge*"
+      - "docs/laws/*.pdf"
+      - "tests/documents/**"
       - ".github/workflows/ai.yml"
   pull_request:
     paths:
-      - "ai/**"
-      - "eval/datasets/**"
-      - "eval/redteam/**"
+      - "apps/ai/**"
+      - "tests/eval/datasets/**"
+      - "tests/eval/redteam/**"
       - ".github/workflows/ai.yml"
 
 concurrency:
@@ -33,7 +34,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: ai
+        working-directory: apps/ai
     services:
       postgres:
         image: pgvector/pgvector:0.8.1-pg17
@@ -50,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # OCR tests run on pages of the supplied PDFs and on docgen's synthetic examination sheets; Pango and HarfBuzz's
-      # subsetter are WeasyPrint's (docgen's PDF tests), as in ai/Dockerfile.
+      # subsetter are WeasyPrint's (docgen's PDF tests), as in apps/ai/Dockerfile.
       - name: Tesseract with Arabic, and WeasyPrint's libraries
         run: >-
           sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng
@@ -59,7 +60,7 @@ jobs:
         with:
           python-version: "3.15"
           cache: pip
-          cache-dependency-path: ai/pyproject.toml
+          cache-dependency-path: apps/ai/pyproject.toml
       - run: pip install -e ".[dev]"
       - name: Lint (ruff)
         run: ruff check . && ruff format --check .
@@ -67,8 +68,8 @@ jobs:
         run: mypy app scripts
       - name: Tests (ai-svc and docgen; includes the red-team set against the guardrails, tests/test_redteam.py)
         run: pytest
-      # The guardrails' deterministic layers on eval/redteam (pre-filter, output guard, validators): no model call. The
-      # live run against the model costs money and is run by hand (ai/README.md «Guardrails»).
+      # The guardrails' deterministic layers on tests/eval/redteam (pre-filter, output guard, validators): no model call. The
+      # live run against the model costs money and is run by hand (apps/ai/README.md «Guardrails»).
       - name: Red-team set, offline (report per category)
         run: python -m app.eval redteam --offline
       - name: docgen OCR read rate on the synthetic sheets (report only; the thresholds are asserted in pytest)

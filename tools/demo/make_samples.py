@@ -1,9 +1,9 @@
-"""Draws the synthetic exam sheets in tools/demo/samples with docgen's OCR test-sheet painter (ai/scripts).
+"""Draws the synthetic exam sheets in tools/demo/samples with docgen's OCR test-sheet painter (apps/ai/scripts).
 
 One printed Arabic sheet per demo patient of review_demo.py (same invented name, ID, mobile, age and file number),
 so scanning a sheet in the app, or the review_demo script, fills the patient form. Synthetic data only.
 
-    ai/.venv/bin/python tools/demo/make_samples.py
+    apps/ai/.venv/bin/python tools/demo/make_samples.py
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "ai" / "scripts"))
+sys.path.insert(0, str(ROOT / "apps" / "ai" / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import make_ocr_sheets as m

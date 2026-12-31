@@ -1,35 +1,35 @@
 # Dental Consent: CI, store releases and web hosting
 
-Dental Consent (`consent/`, plan in [`DENTAL_CONSENT_PLAN.md`](../DENTAL_CONSENT_PLAN.md)) ships through the same
-pipeline as the DentLegal app (`mobile/`), in this repository, with the same GitHub secrets and variables. Each
+Dental Consent (`apps/consent/`, plan in [`DENTAL_CONSENT_PLAN.md`](plans/DENTAL_CONSENT_PLAN.md)) ships through the same
+pipeline as the DentLegal app (`apps/mobile/`), in this repository, with the same GitHub secrets and variables. Each
 workflow below is a copy of its DentLegal counterpart with the app folder, bundle ID and artifact names changed.
 
 | Workflow | DentLegal counterpart | What it does |
 |---|---|---|
-| `consent.yml` (**Consent**) | `mobile.yml` | Format, analyze and test `consent/` and the shared package `packages/dl_core` on every change to them |
+| `consent.yml` (**Consent**) | `mobile.yml` | Format, analyze and test `apps/consent/` and the shared package `packages/dl_core` on every change to them |
 | `store-release.yml` (**Store release**) | the same workflow | On a `v*` tag (or by hand): both apps to the Google Play closed-testing track and TestFlight; see [`store-release.md`](store-release.md) |
 | `consent-release.yml` (**Consent release**) | `mobile-release.yml` | By hand or from **Store release**: signed App Bundle / APK, optional upload to a Google Play track for `sa.dentlegal.consent` |
 | `consent-ios-release.yml` (**Consent iOS release**) | `mobile-ios-release.yml` | By hand: signed IPA, TestFlight upload, or App Store review submission for `sa.dentlegal.consent` |
-| `store-listing.yml` (**Store listing**) | the same workflow, `app: consent` | By hand: pushes the Play and App Store listings (texts, category, age rating, review information, screenshots) from `consent/store/listing.json`; dry run by default |
+| `store-listing.yml` (**Store listing**) | the same workflow, `app: consent` | By hand: pushes the Play and App Store listings (texts, category, age rating, review information, screenshots) from `apps/consent/store/listing.json`; dry run by default |
 | `store-tools.yml` (**Store tools**) | the same workflow | Lint and tests of `tools/store`, and a dry run of both apps' listings, on changes to a `store/` folder |
 | `deploy-env.yml` (via **Deploy**) | — | Also builds the consent web app and serves it at `consent.<SITE_HOST>` (staging on `main`, production on a `v*` tag, as before) |
 | `preview.yml` (**UI preview**) | — | Also builds the consent web app with fake data at `https://<PREVIEW_HOST>/consent/` |
 
 `mobile.yml` also runs on changes to `packages/`, since the DentLegal app depends on `packages/dl_core` too.
 
-## What the workflows expect from `consent/`
+## What the workflows expect from `apps/consent/`
 
-- `consent/tool/build_release.sh <staging|prod> <appbundle|apk|ipa|web>`, the same interface as
-  `mobile/tool/build_release.sh`: needs an `https://` `API_BASE_URL`; reads `BUILD_NUMBER`, `ERROR_TRACKING_DSN`,
+- `apps/consent/tool/build_release.sh <staging|prod> <appbundle|apk|ipa|web>`, the same interface as
+  `apps/mobile/tool/build_release.sh`: needs an `https://` `API_BASE_URL`; reads `BUILD_NUMBER`, `ERROR_TRACKING_DSN`,
   `ANDROID_KEYSTORE_*` and `EXPORT_OPTIONS_PLIST` the same way. Android flavors `staging` and `prod`; iOS has none.
 - Outputs: `build/app/outputs/bundle/<flavor>Release/app-<flavor>-release.aab`,
   `build/app/outputs/flutter-apk/app-<flavor>-release.apk`, `build/ios/ipa/*.ipa`, `build/web`, debug symbols in
   `build/symbols/<flavor>`.
 - `pubspec.yaml` with a `version: x.y.z+n` line; `lib/` and `test/` formatted with `dart format`.
 - `ios/Runner.xcodeproj` with bundle ID `sa.dentlegal.consent`; Android `applicationId` `sa.dentlegal.consent` for `prod`.
-- Store text: `consent/store/app-store/ar-SA.json` (App Store localization: keywords, URLs, …) and
-  `consent/store/google-play/full-description-ar.txt` (description, shared by both stores), as in `mobile/store/`.
-- Store listing: `consent/store/listing.json` (names, short description, subtitle, category, privacy URL, age rating,
+- Store text: `apps/consent/store/app-store/ar-SA.json` (App Store localization: keywords, URLs, …) and
+  `apps/consent/store/google-play/full-description-ar.txt` (description, shared by both stores), as in `apps/mobile/store/`.
+- Store listing: `apps/consent/store/listing.json` (names, short description, subtitle, category, privacy URL, age rating,
   image file patterns), read by **Store listing** (`tools/store`).
 - A plain `flutter build web` (no defines) runs on fake data, for the preview.
 - `packages/dl_core` has its own `pubspec.yaml`, `lib/` and `test/`.
@@ -80,5 +80,5 @@ Play support).
    Caddyfile line that forwards the DentLegal hosts (`infra/prod/README.md`, "Shared host") and reload that edge.
 4. **First deploy:** the next `Deploy` run writes `CONSENT_WEB_HOST` into the server's `.env`; Caddy gets the
    certificate on first start (standalone mode).
-5. **Back end:** the API container receives `CONSENT_WEB_URL` (`infra/prod/compose.yaml`); `backend/config/cors.php`
+5. **Back end:** the API container receives `CONSENT_WEB_URL` (`infra/prod/compose.yaml`); `apps/api/config/cors.php`
    must list it next to `DENTIST_WEB_URL`, or the browser blocks the consent web app's API calls.

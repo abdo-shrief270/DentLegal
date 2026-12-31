@@ -71,7 +71,7 @@ and the portal login page every minute.
 
 Before approving:
 
-1. CI is green on the tagged commit, and the dashboard smoke test passed against staging (`web/dashboard/e2e/README.md`).
+1. CI is green on the tagged commit, and the dashboard smoke test passed against staging (`apps/portal/e2e/README.md`).
 2. Take a Hostinger snapshot.
 3. If the release has a migration, read it. Migrations run with `php artisan migrate --force` during the deploy.
 

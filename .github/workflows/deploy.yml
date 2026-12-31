@@ -30,9 +30,9 @@ jobs:
       matrix:
         include:
           - name: api
-            context: backend
+            context: apps/api
           - name: ai
-            context: ai
+            context: apps/ai
     steps:
       - uses: actions/checkout@v7
       # The ai-svc image carries ~5 GB of model weights; make room on the runner.
@@ -51,8 +51,8 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
-          # ai-svc copies the eval sets (repo-root eval/datasets) for runs started from the dashboard.
-          build-contexts: ${{ matrix.name == 'ai' && 'evaldata=eval/datasets' || '' }}
+          # ai-svc copies the eval sets (repo-root tests/eval/datasets) for runs started from the dashboard.
+          build-contexts: ${{ matrix.name == 'ai' && 'evaldata=tests/eval/datasets' || '' }}
           target: prod
           push: true
           tags: ${{ steps.name.outputs.image }}:${{ github.sha }}

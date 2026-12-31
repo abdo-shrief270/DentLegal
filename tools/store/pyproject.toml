@@ -1,4 +1,4 @@
-# Store-listing tools (tools/store): lint and test settings, mirroring ai/pyproject.toml. Not a package; the scripts
+# Store-listing tools (tools/store): lint and test settings, mirroring apps/ai/pyproject.toml. Not a package; the scripts
 # run as `python tools/store/<script>.py`. Dependencies are pinned in requirements*.txt.
 [tool.pytest.ini_options]
 testpaths = ["tests"]

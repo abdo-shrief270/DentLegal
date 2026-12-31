@@ -1,5 +1,5 @@
 # Store build of the Dental Consent app, run by hand (Actions → "Consent release" → Run workflow). The same pipeline as
-# mobile-release.yml: builds a signed Android App Bundle (or APK) with consent/tool/build_release.sh, attaches it, with
+# mobile-release.yml: builds a signed Android App Bundle (or APK) with apps/consent/tool/build_release.sh, attaches it, with
 # its debug symbols, to the run, and can upload it to Google Play (sa.dentlegal.consent).
 # Uses the chosen GitHub environment and the SAME variable and secrets as the DentLegal release (API_HOST,
 # ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ERROR_TRACKING_DSN,
@@ -61,7 +61,7 @@ jobs:
     environment: ${{ inputs.environment }}
     defaults:
       run:
-        working-directory: consent
+        working-directory: apps/consent
     env:
       FLAVOR: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
       TARGET: ${{ inputs.target }}

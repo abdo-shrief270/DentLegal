@@ -9,17 +9,17 @@ on:
     branches-ignore: [main, "dependabot/**"]
     paths:
       - "tools/store/**"
-      - "mobile/store/**"
-      - "consent/store/**"
-      - "mobile/pubspec.yaml"
-      - "consent/pubspec.yaml"
+      - "apps/mobile/store/**"
+      - "apps/consent/store/**"
+      - "apps/mobile/pubspec.yaml"
+      - "apps/consent/pubspec.yaml"
       - ".github/workflows/store-tools.yml"
       - ".github/workflows/store-listing.yml"
   pull_request:
     paths:
       - "tools/store/**"
-      - "mobile/store/**"
-      - "consent/store/**"
+      - "apps/mobile/store/**"
+      - "apps/consent/store/**"
       - ".github/workflows/store-tools.yml"
 
 concurrency:

@@ -39,8 +39,8 @@ def write_png(path: Path, width: int, height: int) -> Path:
 def make_app(
     root: Path, *, listing: dict[str, Any] | None = None, version: str = "1.2.3", localization: dict[str, Any] | None = None
 ) -> Path:
-    """A synthetic `mobile/` app under root with pubspec, texts and a listing.json (overridable)."""
-    app = root / "mobile"
+    """A synthetic `apps/mobile/` app under root with pubspec, texts and a listing.json (overridable)."""
+    app = root / "apps" / "mobile"
     store = app / "store"
     (store / "google-play").mkdir(parents=True, exist_ok=True)
     (store / "app-store").mkdir(parents=True, exist_ok=True)

@@ -3,7 +3,7 @@
 The admin writes the NDA text in the portal; every dentist accepts the current version in the DentLegal app before
 using its features. The client sends the final text later, so the text lives in the database, not in the code.
 
-Code: `backend/app/Modules/Nda`, routes in `backend/routes/api.php`, tests in `backend/tests/Feature/Nda/NdaTest.php`.
+Code: `apps/api/app/Modules/Nda`, routes in `apps/api/routes/api.php`, tests in `apps/api/tests/Feature/Nda/NdaTest.php`.
 Errors use the usual envelope `{ "error": { code, message, details } }` with an Arabic `message`.
 
 ## Model

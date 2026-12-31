@@ -1,7 +1,7 @@
 # Store releases (both apps)
 
-A `v*` tag releases DentLegal (`sa.dentlegal.dentlegal`, `mobile/`) and Dental Consent (`sa.dentlegal.consent`,
-`consent/`) to testers with no further clicks. The same tag deploys production (`deploy.yml`).
+A `v*` tag releases DentLegal (`sa.dentlegal.dentlegal`, `apps/mobile/`) and Dental Consent (`sa.dentlegal.consent`,
+`apps/consent/`) to testers with no further clicks. The same tag deploys production (`deploy.yml`).
 
 | Workflow | When | What |
 |---|---|---|

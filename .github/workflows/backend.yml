@@ -7,11 +7,11 @@ on:
   push:
     branches-ignore: [main, "dependabot/**"]
     paths:
-      - "backend/**"
+      - "apps/api/**"
       - ".github/workflows/backend.yml"
   pull_request:
     paths:
-      - "backend/**"
+      - "apps/api/**"
       - ".github/workflows/backend.yml"
 
 concurrency:
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: backend
+        working-directory: apps/api
     services:
       postgres:
         image: pgvector/pgvector:0.8.1-pg17
@@ -53,12 +53,12 @@ jobs:
           php-version: "8.4"
           extensions: pdo_pgsql, redis, intl, sodium, zip, pcntl, gd
           coverage: none
-      # Dental Consent rasterises SVG clinic logos with librsvg (backend/Dockerfile installs the same package).
+      # Dental Consent rasterises SVG clinic logos with librsvg (apps/api/Dockerfile installs the same package).
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
       - uses: actions/cache@v6
         with:
           path: ~/.cache/composer/files
-          key: composer-${{ hashFiles('backend/composer.lock') }}
+          key: composer-${{ hashFiles('apps/api/composer.lock') }}
       - run: composer install --no-interaction --no-progress --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       - name: Style (Pint)

@@ -178,4 +178,4 @@ patient's name, national ID and file number from an examination-sheet photo (Tes
   scripts; Redis and the app are reachable only inside the Compose network, docgen only from `app` and `horizon`.
 - Laravel trusts `X-Forwarded-For` from the Compose network only (`TRUSTED_PROXIES`), so rate limits see the client.
 - Staging uses the production images with `APP_ENV=staging`, the SMS log driver and the smoke-test accounts
-  (`web/dashboard/e2e/README.md`). Never put real data on staging.
+  (`apps/portal/e2e/README.md`). Never put real data on staging.

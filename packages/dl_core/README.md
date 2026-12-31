@@ -1,6 +1,6 @@
 # dl_core
 
-The app-agnostic core shared by the DentLegal app (`mobile/`) and the Dental Consent app (`consent/`). Both talk to the
+The app-agnostic core shared by the DentLegal app (`apps/mobile/`) and the Dental Consent app (`apps/consent/`). Both talk to the
 same Laravel API (`/api/v1`) with the same user accounts.
 
 Add it with a path dependency:
@@ -45,8 +45,8 @@ ProviderContainer(overrides: [
 ```
 
 The app also sets `ref.read(apiClientProvider).onUnauthorized` (a 401 returns it to sign-in) and calls
-`appLockProvider.notifier.init()` after restoring the session. See `mobile/lib/app_overrides.dart` and
-`mobile/lib/main.dart`.
+`appLockProvider.notifier.init()` after restoring the session. See `apps/mobile/lib/app_overrides.dart` and
+`apps/mobile/lib/main.dart`.
 
 The key prefix decides the device keys: `<prefix>.api_token`, `<prefix>.biometric_lock` (secure storage) and
 `<prefix>.theme_mode` (preferences). Keep DentLegal on `dentlegal`, or signed-in users lose their session on update.
