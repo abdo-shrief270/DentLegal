@@ -48,6 +48,7 @@ use App\Modules\Identity\Http\Controllers\PasswordAuthController;
 use App\Modules\Knowledge\Http\Controllers\ChunkController;
 use App\Modules\Nda\Http\Controllers\AdminNdaController;
 use App\Modules\Nda\Http\Controllers\NdaController;
+use App\Modules\Partner\Http\Controllers\DoctorListController;
 use App\Modules\Pipeline\Http\Controllers\AnalysisController;
 use App\Modules\Pipeline\Http\Controllers\DraftController;
 use App\Modules\Review\Http\Controllers\ReviewController;
@@ -364,6 +365,9 @@ Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', AdminPer
 
 // Deep health check for the uptime monitor (.github/workflows/uptime.yml): X-Health-Token = HEALTH_TOKEN, else 404/401.
 Route::get('v1/health', DeepHealthController::class)->middleware('throttle:health')->name('health.deep');
+
+// Dental Consent's own program compares its doctors every night: server to server, 404 without CONSENT_CLIENT_SECRET.
+Route::get('v1/partner/doctors', DoctorListController::class)->middleware('throttle:partner')->name('partner.doctors');
 
 // Admin: «الأمان والمراقبة» (`admin.security.view`: super admins and auditors).
 Route::prefix('v1/admin/security')->middleware(['auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), AdminPermission::SecurityView->middleware(), 'throttle:dashboard'])->group(function (): void {

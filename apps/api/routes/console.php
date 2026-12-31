@@ -29,3 +29,7 @@ Schedule::command('dc:files:prune-orphans')->dailyAt('02:40')->timezone('Asia/Ri
 // Security monitoring (docs/runbook.md «تنبيهات الأمان»): the daily digest next to the AI health digest, and AI usage spikes.
 Schedule::command('security:digest')->dailyAt('07:45')->timezone('Asia/Riyadh')->onOneServer()->withoutOverlapping();
 Schedule::command('security:scan-ai-usage')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+
+// Doctors whose facts changed, to Dental Consent's own program. Does nothing until CONSENT_EVENTS_URL and _KEY are set.
+Schedule::command('partner:send-doctors')->everyTenSeconds()->onOneServer()->withoutOverlapping(5)
+    ->when(fn (): bool => (string) config('dentlegal.consent_program.events_url') !== '');
