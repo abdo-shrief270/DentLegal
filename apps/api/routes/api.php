@@ -122,7 +122,7 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
 
     // Dental Consent (DENTAL_CONSENT_PLAN.md §5): doctors and clinic employees. `dc.scope` resolves the acting doctor
     // and clinic; routes that create, customise, sign or finalise add `dc.entitled`, read routes never do.
-    Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api'])->group(function (): void {
+    Route::prefix('dc')->middleware(['dc.here', 'auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api'])->group(function (): void {
         Route::middleware('dc.scope')->group(function (): void {
             Route::get('entitlement', [EntitlementController::class, 'show'])->name('dc.entitlement');
         });
@@ -159,7 +159,7 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
     });
 
     // Dental Consent patients (docs/dental-consent-api.md §4): always one doctor in one clinic (`dc.scope:clinic`).
-    Route::prefix('dc/patients')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
+    Route::prefix('dc/patients')->middleware(['dc.here', 'auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
         Route::post('match', [PatientController::class, 'match'])->name('dc.patients.match');
         Route::get('search', [PatientController::class, 'search'])->name('dc.patients.search');
         Route::post('/', [PatientController::class, 'store'])->middleware('dc.entitled')->name('dc.patients.store');
@@ -169,7 +169,7 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
     });
     // Dental Consent records, composer and preview (docs/dental-consent-api.md §8): one doctor in one clinic.
     // `{consent}` is a plain id looked up through ConsentDirectory, never route-model bound.
-    Route::prefix('dc/consents')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
+    Route::prefix('dc/consents')->middleware(['dc.here', 'auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
         Route::get('/', [ConsentController::class, 'index'])->name('dc.consents.index');
         Route::post('/', [ConsentController::class, 'store'])->middleware('dc.entitled')->name('dc.consents.store');
         Route::get('{consent}', [ConsentController::class, 'show'])->whereUuid('consent')->name('dc.consents.show');
@@ -203,9 +203,9 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
         Route::post('{consent}/correction', [LinkedConsentController::class, 'correction'])->whereUuid('consent')->middleware('dc.entitled')->name('dc.consents.correction');
     });
     // A clinic employee's first sign-in with the clinic's access code; throttled like /auth/activate.
-    Route::post('dc/staff/activate', StaffActivationController::class)->middleware('throttle:otp')->name('dc.staff.activate');
+    Route::post('dc/staff/activate', StaffActivationController::class)->middleware(['dc.here', 'throttle:otp'])->name('dc.staff.activate');
     // Dental Consent template library, read-only (docs/dental-consent-api.md §5): no `dc.entitled`.
-    Route::prefix('dc')->middleware(['auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope'])->group(function (): void {
+    Route::prefix('dc')->middleware(['dc.here', 'auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope'])->group(function (): void {
         Route::get('specialties', [LibraryController::class, 'specialties'])->name('dc.specialties.index');
         Route::get('procedures', [LibraryController::class, 'procedures'])->name('dc.procedures.index');
         Route::get('templates', [LibraryController::class, 'templates'])->name('dc.templates.index');
@@ -216,22 +216,22 @@ Route::prefix('v1')->middleware('app.version')->group(function (): void {
 
 // A clinic logo behind a 5-minute signed link (issued with every Clinic and Logo in /dc).
 Route::get('v1/dc/logos/{logo}/file', [BrandingController::class, 'file'])->whereUuid('logo')
-    ->middleware(['signed', 'throttle:api'])->name('dc.logos.file');
+    ->middleware(['dc.here', 'signed', 'throttle:api'])->name('dc.logos.file');
 
 // A temporary signature behind a 5-minute signed link bound to the viewer (issued by signing-evidence, §11).
 Route::get('v1/dc/signatures/{file}/file', [SigningController::class, 'file'])->whereUuid('file')
-    ->middleware(['signed', 'throttle:api'])->name('dc.signatures.file');
+    ->middleware(['dc.here', 'signed', 'throttle:api'])->name('dc.signatures.file');
 // A consent's stored file (final PDF, JSON export, logo snapshot, examination sheet) behind a 5-minute signed link
 // bound to the viewer (issued, recorded and audited by /dc/consents/{consent}/files and /document, §12.1).
 Route::get('v1/dc/consent-files/{file}/file', [FinalizationController::class, 'file'])->whereUuid('file')
-    ->middleware(['signed', 'throttle:api'])->name('dc.consent-files.file');
+    ->middleware(['dc.here', 'signed', 'throttle:api'])->name('dc.consent-files.file');
 // A confirmed examination sheet behind a 5-minute signed link (issued and audited by /dc/patients/{patient}/exam-sheets).
 Route::get('v1/dc/exam-sheets/{file}/file', ExamSheetFileController::class)->whereUuid('file')
-    ->middleware(['signed', 'throttle:api'])->name('dc.exam-sheets.file');
+    ->middleware(['dc.here', 'signed', 'throttle:api'])->name('dc.exam-sheets.file');
 
 // Dental Consent examination-sheet OCR (docs/dental-consent-api.md §7): one doctor in one clinic (`dc.scope:clinic`);
 // employees need `patients.manage` (checked in the controller). Uploads are throttled like other uploads.
-Route::prefix('v1/dc/ocr/jobs')->middleware(['app.version', 'auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
+Route::prefix('v1/dc/ocr/jobs')->middleware(['dc.here', 'app.version', 'auth:sanctum', 'ability:dentist,clinic_staff', 'role:dentist|clinic_staff', 'throttle:api', 'dc.scope:clinic'])->group(function (): void {
     Route::post('/', [OcrJobController::class, 'store'])->middleware(['dc.entitled', 'throttle:uploads'])->name('dc.ocr.jobs.store');
     Route::get('{job}', [OcrJobController::class, 'show'])->whereUuid('job')->name('dc.ocr.jobs.show');
     Route::post('{job}/confirm', [OcrJobController::class, 'confirm'])->whereUuid('job')->name('dc.ocr.jobs.confirm');
@@ -330,7 +330,7 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'two_factor', AdminPermis
 });
 
 // Admin: the Dental Consent template library (docs/dental-consent-api.md §6), same protection as the admin routes above.
-Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), 'throttle:dashboard'])->group(function (): void {
+Route::prefix('v1/admin/dc')->middleware(['dc.here', 'auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), 'throttle:dashboard'])->group(function (): void {
     Route::get('specialties', [AdminCatalogueController::class, 'specialties'])->name('admin.dc.specialties.index')->middleware(AdminPermission::ConsentLibraryManage->middleware());
     Route::post('specialties', [AdminCatalogueController::class, 'storeSpecialty'])->name('admin.dc.specialties.store')->middleware(AdminPermission::ConsentLibraryManage->middleware());
     Route::patch('specialties/{specialty}', [AdminCatalogueController::class, 'updateSpecialty'])->whereUuid('specialty')->name('admin.dc.specialties.update')->middleware(AdminPermission::ConsentLibraryManage->middleware());
@@ -355,7 +355,7 @@ Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', AdminPer
 });
 
 // Admin: Dental Consent oversight (docs/dental-consent-api.md §12.5). Read-only; every read is audited.
-Route::prefix('v1/admin/dc')->middleware(['auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), 'throttle:dashboard'])->group(function (): void {
+Route::prefix('v1/admin/dc')->middleware(['dc.here', 'auth:sanctum', 'two_factor', AdminPermission::Access->middleware(), 'throttle:dashboard'])->group(function (): void {
     Route::get('overview', [AdminOversightController::class, 'overview'])->name('admin.dc.overview')->middleware(AdminPermission::ClinicsView->middleware());
     Route::get('clinics', [AdminOversightController::class, 'clinics'])->name('admin.dc.clinics.index')->middleware(AdminPermission::ClinicsView->middleware());
     Route::patch('clinics/{clinic}', [AdminOversightController::class, 'updateClinic'])->whereUuid('clinic')->name('admin.dc.clinics.update')->middleware(AdminPermission::ClinicsManage->middleware());

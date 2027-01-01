@@ -9,6 +9,8 @@ return [
 
     // Dental Consent as a program of its own (the module Partner). All empty: nothing is sent and nothing is answered.
     'consent_program' => [
+        // From moving day on: Dental Consent is at its own address, and an app that still asks here is told to update.
+        'moved' => (bool) env('CONSENT_MOVED', false),
         'events_url' => env('CONSENT_EVENTS_URL'),
         'events_key' => env('CONSENT_EVENTS_KEY'),
         'client_secret' => env('CONSENT_CLIENT_SECRET'),
