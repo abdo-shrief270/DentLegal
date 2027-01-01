@@ -267,7 +267,7 @@ class ConsentSearchTest extends TestCase
             $this->assertSame(['one'], $this->found(['q' => $q]), $q);
         }
         $this->assertSame(['two_ga', 'two'], $this->found(['age_min' => 30, 'age_max' => 30]));
-        $this->assertSame(['three', 'two_ga', 'two', 'one'], $this->found(['q' => 'DC-2026']));
+        $this->assertSame(['three', 'two_ga', 'two', 'one'], $this->found(['q' => 'DC-'.now('Asia/Riyadh')->year]));
         $this->assertSame([], $this->found(['patient_id' => $twin]));
         $this->assertSame([$inB], array_column($this->search(['q' => '1000000017'], $this->headers($clinicB))->json('data'), 'id'));
         $this->assertNotContains($theirs, array_column($this->search(['per_page' => 50])->json('data'), 'id'));
